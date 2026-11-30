@@ -28,11 +28,13 @@ export const errorMessageFor = (status: number, text: string): string => {
   return toErrorMessage(status, text);
 };
 
-export const useApi = <T>(input: RequestInfo | URL, init?: RequestInit) => {
+/** `input` à `null` : rien à charger (ex. période de référence absente). */
+export const useApi = <T>(input: RequestInfo | URL | null, init?: RequestInit) => {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(input !== null);
   useEffect(() => {
+    if (input === null) return;
     const target = input instanceof Request ? input.url : String(input);
     const fetchData = async () => {
       setError(null);
@@ -58,5 +60,5 @@ export const useApi = <T>(input: RequestInfo | URL, init?: RequestInit) => {
     };
     void fetchData();
   }, [input, init]);
-  return { data, error, loading };
+  return input === null ? { data: undefined, error: null, loading: false } : { data, error, loading };
 };

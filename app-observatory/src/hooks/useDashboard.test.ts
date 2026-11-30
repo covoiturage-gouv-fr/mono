@@ -197,7 +197,7 @@ describe("setters de période et d'affichage", () => {
     const { result } = renderHook(() => useDashboard());
     const { month } = result.current.params;
 
-    act(() => result.current.getParams({ year: 2024 } as never));
+    act(() => result.current.getParams({ year: 2024 }));
 
     expect(result.current.params).toMatchObject({ year: 2024, month, code: "XXXXX" });
   });

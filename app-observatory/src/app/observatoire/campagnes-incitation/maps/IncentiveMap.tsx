@@ -7,7 +7,6 @@ import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
 import { ReactNode, useCallback, useMemo, useState } from "react";
 import { LayerProps, Layer, Popup, Source } from "react-map-gl/maplibre";
 
-import DownloadButton from "@/components/observatoire/DownloadButton";
 import { getUrl } from "@/helpers/search";
 import type { CampaignPropertiesInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { INSEECode, PerimeterType } from "@/interfaces/observatoire/Perimeter";
@@ -160,14 +159,7 @@ export default function IncentiveMap({
           sidebar={sidebar}
           sidebarPosition="right"
           sidebarWidth={4}
-          download={
-            <DownloadButton
-              title={"Télécharger les données de la carte"}
-              data={data}
-              type={"geojson"}
-              filename="occupation"
-            />
-          }
+          download={{ data: data, filename: "occupation", type: "geojson" }}
         >
           <Source id="campaigns" type="geojson" data={data}>
             <Layer {...countryLayer} />

@@ -1,184 +1,197 @@
 "use client";
-import SectionTitle from "@/components/common/SectionTitle";
-import SelectInList from "@/components/common/SelectInList";
-import SelectMonth from "@/components/observatoire/SelectMonth";
-import SelectObserve from "@/components/observatoire/SelectObserve";
-import SelectPeriod from "@/components/observatoire/SelectPeriod";
-import SelectSemester from "@/components/observatoire/SelectSemester";
-import SelectTerritory from "@/components/observatoire/SelectTerritory";
-import SelectTrimester from "@/components/observatoire/SelectTrimester";
-import SelectYear from "@/components/observatoire/SelectYear";
 import { useDashboardContext } from "@/context/DashboardProvider";
-import { GetPeriod } from "@/helpers/dashboard";
-import { graphList, mapList } from "@/helpers/lists";
-import { DashboardContextType } from "@/interfaces/common/contextInterface";
-import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
+import {
+  comparaisonLabel,
+  comparaisonOptions,
+  lastConsolidatedMonth,
+  parsePeriode,
+  periodeApi,
+  PeriodeKind,
+  parseTerritoireUrl,
+  territoireHref,
+  vuesAvecPeriodes,
+  TerritoireUrlState,
+} from "@/helpers/territoireUrl";
+import { PeriodType } from "@/interfaces/observatoire/componentsInterfaces";
+import type { Tableau } from "@/components/observatoire/Cadre";
 import { fr } from "@codegouvfr/react-dsfr";
-import CircularProgress from "@mui/material/CircularProgress";
-import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-import DistanceGraph from "./graphs/DistanceGraph";
-import FluxGraph from "./graphs/FluxGraph";
-import IncentiveGraph from "./graphs/IncentiveGraph";
-import OccupationGraph from "./graphs/OccupationGraph";
-import RepartitionDistanceGraph from "./graphs/RepartitionDistanceGraph";
-import RepartitionHoraireGraph from "./graphs/RepartitionHoraireGraph";
-import KeyFigures from "./KeyFigures";
-import AiresCovoiturageMap from "./maps/AiresMap";
-import DensiteMap from "./maps/DensiteMap";
-import FluxMap from "./maps/FluxMap";
-import OccupationMap from "./maps/OccupationMap";
-import BestFluxTable from "./tables/BestFluxTable";
-import BestTerritoriesTable from "./tables/BestTerritoriesTable";
+import SideMenu from "@codegouvfr/react-dsfr/SideMenu";
+import Tile from "@codegouvfr/react-dsfr/Tile";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import TerritoireHeader from "./TerritoireHeader";
+import ViewFilters from "./ViewFilters";
+import { nextVue, VueId, vueById, vues } from "./views";
+import { Chiffres, Donnees, Flux, Incitations, PhotoDuMois, VueProps } from "./Vues";
 
-export default function Dashboard() {
+const contenus: Record<VueId, (props: VueProps) => React.ReactNode> = {
+  mois: PhotoDuMois,
+  chiffres: Chiffres,
+  flux: Flux,
+  incitations: Incitations,
+  donnees: Donnees,
+};
+
+const BASE = "/observatoire/territoire/";
+
+const periodTypes: Record<PeriodeKind, PeriodType> = {
+  mois: "month",
+  trimestre: "trimester",
+  semestre: "semester",
+  annee: "year",
+};
+
+export default function Dashboard({ glossaire }: { glossaire?: Tableau }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { dashboard } = useDashboardContext();
-  const period = GetPeriod();
-  const observeLabel =
-    dashboard.params.map == 1 ? "Flux entre:" : "Territoires observés";
+  const state = useMemo(
+    () => parseTerritoireUrl(new URLSearchParams(searchParams.toString())),
+    [searchParams],
+  );
+  const dernierMois = useMemo(() => lastConsolidatedMonth(), []);
+  const vue = vueById(state.vue);
+  const suivante = nextVue(state.vue);
+  const mois = vue.filtres ? (state.mois ?? dernierMois) : dernierMois;
+  const href = useCallback(
+    (change: Partial<TerritoireUrlState> = {}) => territoireHref(BASE, state, change),
+    [state],
+  );
 
   useEffect(() => {
-    const params = {
-      code: searchParams.get("code") ? searchParams.get("code")! : "XXXXX",
-      type: searchParams.get("type")
-        ? (searchParams.get("type")! as PerimeterType)
-        : "country",
-    };
-    dashboard.onLoadTerritory(params);
+    dashboard.onLoadTerritory({ code: state.code, type: state.type });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams.get("code"), searchParams.get("type")]);
+  }, [state.code, state.type]);
 
-  function sectionTitle(
-    dashboard: DashboardContextType["dashboard"] | undefined,
-  ) {
-    const name = dashboard && `${dashboard.params.name} du `;
-    const start = new Date(period.start_date);
-    const end = new Date(
-      Math.min(new Date(period.end_date).getTime(), new Date().getTime()),
-    );
-    return `${name}${start.toLocaleDateString()} au ${end.toLocaleDateString()}`;
-  }
+  const periode = vuesAvecPeriodes.includes(state.vue) && state.periode ? state.periode : mois;
+  // La Photo du mois compare toujours au mois précédent ; sinon, repli sur la première comparaison disponible.
+  const voulue = vue.filtres ? state.comparaison : "precedente";
+  const disponibles = comparaisonOptions(periode).map((o) => o.value);
+  const comparaison = !vue.comparaison ? undefined : disponibles.includes(voulue) ? voulue : disponibles[0];
+
+  // Les graphes existants lisent leur période et leur maille dans DashboardProvider.
+  const api = periodeApi(periode);
+  const period = periodTypes[parsePeriode(periode)!.kind];
+  const observe = state.vue === "flux" ? state.filtres.maille : "com";
+  useEffect(() => {
+    // onLoadTerritory remet observe à "com" : on réapplique à la fin du chargement.
+    if (!dashboard.loading) dashboard.getParams({ ...api, period, observe });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [periode, observe, dashboard.loading]);
+  const { params } = dashboard;
+  // Seul le territoire conditionne l'affichage. Changer de période ou de maille ne démonte pas la vue
+  // (sinon toutes les cartes se rechargent) : chaque composant garde son URL jusqu'à la
+  // resynchronisation des paramètres, puis ne recharge que ce qui en dépend.
+  const pret = !dashboard.loading && params.code === state.code && params.type === state.type;
+  const Contenu = contenus[state.vue];
+
+  const name = dashboard.params.name;
+  // Next réécrit le titre du layout, de façon asynchrone, après chaque navigation client.
+  useEffect(() => {
+    const title = `${vue.label} — ${name} | Observatoire.covoiturage.gouv.fr`;
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
+  }, [vue.label, name]);
+
+  // Navigation client : sans ça le focus reste sur le lien cliqué, le lecteur d’écran ne lit pas la nouvelle vue.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const previousVue = useRef(state.vue);
+  useEffect(() => {
+    if (previousVue.current === state.vue) return;
+    previousVue.current = state.vue;
+    titleRef.current?.focus({ preventScroll: true });
+    titleRef.current?.scrollIntoView({ block: "nearest" });
+  }, [state.vue]);
+
+  const status = vue.filtres
+    ? `${vue.label} : ${comparaisonLabel(periode, comparaison)}`
+    : vue.label;
 
   return (
     <>
-      <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters", "fr-mt-5v")}>
-        <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-          <SelectTerritory url={"territoire"} />
+      <TerritoireHeader
+        name={name}
+        loading={dashboard.loading}
+        state={state}
+        dernierMois={dernierMois}
+        href={href}
+      />
+      <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters", "fr-pt-3w", "fr-pb-6w")}>
+        <div className={fr.cx("fr-col-12", "fr-col-md-3")}>
+          <SideMenu
+            align="left"
+            sticky
+            aria-label="Vues du territoire"
+            burgerMenuButtonText={vue.label}
+            items={vues.map((v) => ({
+              text: v.label,
+              isActive: v.id === state.vue,
+              linkProps: { href: href({ vue: v.id }), scroll: false },
+            }))}
+          />
         </div>
-        <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-          <SelectPeriod id="period" label="Type de période" />
-          {dashboard.params.period === "month" && <SelectMonth />}
-          {dashboard.params.period === "trimester" && <SelectTrimester />}
-          {dashboard.params.period === "semester" && <SelectSemester />}
-          <SelectYear />
+        <div className={fr.cx("fr-col-12", "fr-col-md-9")}>
+          <p role="status" className={fr.cx("fr-sr-only")}>
+            {status}
+          </p>
+          <section aria-labelledby="vue-titre">
+            <h2 id="vue-titre" ref={titleRef} tabIndex={-1} className={fr.cx("fr-h3", "fr-mb-1w")}>
+              {vue.label}
+            </h2>
+            {state.vue !== "donnees" && (
+              <p className={fr.cx("fr-text--lead", "fr-text--md")}>
+                <i>{comparaisonLabel(periode, comparaison)}</i>
+              </p>
+            )}
+            {vue.filtres && (
+              <ViewFilters
+                state={state}
+                periode={periode}
+                comparaison={comparaison}
+                comparer={vue.comparaison}
+                dernierMois={dernierMois}
+                onChange={(change) => router.replace(href(change), { scroll: false })}
+              />
+            )}
+            {pret ? (
+              <Contenu
+                code={state.code}
+                type={state.type}
+                mois={mois}
+                periode={periode}
+                comparaison={comparaison}
+                filtres={state.filtres}
+                glossaire={glossaire}
+              />
+            ) : (
+              <p className={fr.cx("fr-text--sm")}>Chargement…</p>
+            )}
+          </section>
+          {state.vue !== "mois" && state.vue !== "donnees" && (
+            <div className={fr.cx("fr-mt-6w")}>
+              <p className={fr.cx("fr-text--sm", "fr-mb-1w")}>Vue suivante</p>
+              <div className={fr.cx("fr-grid-row")}>
+                <div className={fr.cx("fr-col-12", "fr-col-sm-6")}>
+                  <Tile
+                    small
+                    orientation="horizontal"
+                    titleAs="h3"
+                    title={suivante.label}
+                    desc={suivante.description}
+                    linkProps={{ href: href({ vue: suivante.id }), scroll: false }}
+                    enlargeLinkOrButton
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-      {dashboard.loading ? (
-        <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-          <div className={fr.cx("fr-mx-auto", "fr-py-10w")}>
-            <CircularProgress />
-          </div>
-        </div>
-      ) : (
-        <>
-          <SectionTitle title={sectionTitle(dashboard)} />
-          <KeyFigures />
-          <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-            <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-              <RepartitionHoraireGraph title="Trajets par horaire" />
-            </div>
-            <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-              <RepartitionDistanceGraph title="Répartition des trajets par distance" />
-            </div>
-          </div>
-          <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-            <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-              <BestFluxTable
-                title="Top 10 des trajets les plus covoiturés"
-                limit={10}
-              />
-            </div>
-            <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-              <BestTerritoriesTable title="Top 10 des territoires" limit={10} />
-            </div>
-          </div>
-          <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-            <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-              <IncentiveGraph title="Répartition des incitations par types d'incitateurs" />
-            </div>
-          </div>
-          <SectionTitle title="Evolution" />
-          <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-            <div className={fr.cx("fr-col-12")}>
-              <SelectInList
-                labelId="graph"
-                label="Sélectionner un graphique"
-                id={dashboard.params.graph}
-                list={graphList}
-                sx={{ minWidth: 300 }}
-                onChange={dashboard.onChangeGraph}
-              />
-            </div>
-          </div>
-          <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-            <div className={fr.cx("fr-col-12")}>
-              {dashboard.params.graph == 1 && (
-                <FluxGraph title={graphList[0].name} indic="journeys" />
-              )}
-              {dashboard.params.graph == 2 && (
-                <DistanceGraph title={graphList[1].name} />
-              )}
-              {dashboard.params.graph == 3 && (
-                <OccupationGraph
-                  title={graphList[2].name}
-                  indic="occupation_rate"
-                />
-              )}
-            </div>
-          </div>
-          <SectionTitle title="Cartographie" />
-          <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-            <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-              <SelectInList
-                labelId="carte"
-                label="Sélectionner une carte"
-                id={dashboard.params.map}
-                list={mapList}
-                sx={{ minWidth: 300 }}
-                onChange={dashboard.onChangeMap}
-              />
-            </div>
-            {[1, 3].includes(dashboard.params.map) && (
-              <div className={fr.cx("fr-col-12", "fr-col-md-6")}>
-                <SelectObserve id="observe" label={observeLabel} />
-              </div>
-            )}
-          </div>
-          <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-            <div className={fr.cx("fr-col-12")}>
-              {dashboard.params.map == 1 && (
-                <FluxMap title={mapList.find((m) => m.id === 1)?.name ?? ""} />
-              )}
-              {dashboard.params.map == 2 && (
-                <DensiteMap
-                  title={mapList.find((m) => m.id === 2)?.name ?? ""}
-                />
-              )}
-              {dashboard.params.map == 3 && (
-                <OccupationMap
-                  title={mapList.find((m) => m.id === 3)?.name ?? ""}
-                />
-              )}
-              {dashboard.params.map == 4 && (
-                <AiresCovoiturageMap
-                  title={mapList.find((m) => m.id === 4)?.name ?? ""}
-                />
-              )}
-            </div>
-          </div>
-        </>
-      )}
     </>
   );
 }

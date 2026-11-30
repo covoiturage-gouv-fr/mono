@@ -6,6 +6,7 @@ import { MapboxOverlay, MapboxOverlayProps } from '@deck.gl/mapbox';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 import { FullscreenControl, Map, MapRef, NavigationControl, useControl } from 'react-map-gl/maplibre';
+import Cadre from '../Cadre';
 import Legend from './Legend';
 
 function DeckGLOverlay(
@@ -37,13 +38,7 @@ const DeckMap = (props: DeckMapInterface) => {
   const mapClass = props.sidebarWidth && inRange(props.sidebarWidth,1,12) ? `fr-col-md-${12 - Math.trunc(props.sidebarWidth)}` as FrCxArg : undefined;
 
   return (
-    <div className='fr-callout'>
-      <h3 className='fr-callout__title'>
-        {props.title}
-        { props.download &&
-          <span className={fr.cx('fr-ml-5v')}>{props.download}</span>
-        } 
-      </h3>
+    <Cadre title={props.title} etat={props.etat} tableau={props.tableau} download={props.download}>
       <div className={fr.cx('fr-grid-row','fr-grid-row--gutters')}>
         {props.sidebar && props.sidebarPosition == 'left' &&
           <div className={fr.cx('fr-col', sidebarClass)}>
@@ -78,7 +73,7 @@ const DeckMap = (props: DeckMapInterface) => {
           </div>
         }
       </div>
-    </div>
+    </Cadre>
   );
 };
 

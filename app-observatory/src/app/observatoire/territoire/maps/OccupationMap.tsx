@@ -1,4 +1,5 @@
-import DownloadButton from "@/components/observatoire/DownloadButton";
+import { tableauOccupation } from '@/helpers/tableauxCartes';
+import Cadre from '@/components/observatoire/Cadre';
 import AppMap from "@/components/observatoire/maps/Map";
 import { Config } from "@/config";
 import { getLegendClasses } from "@/helpers/analyse";
@@ -7,7 +8,6 @@ import { useApi } from "@/hooks/useApi";
 import { ClasseInterface } from "@/interfaces/observatoire/componentsInterfaces";
 import type { OccupationDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { AnalyseInterface } from "@/interfaces/observatoire/helpersInterfaces";
-import { fr } from "@codegouvfr/react-dsfr";
 import bbox from "@turf/bbox";
 import { feature, featureCollection } from "@turf/helpers";
 import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
@@ -125,25 +125,9 @@ export default function OccupationMap({ title }: { title: string }) {
 
   return (
     <>
-      {loading && (
-        <div className={fr.cx("fr-callout")}>
-          <h3 className={fr.cx("fr-callout__title")}>{title}</h3>
-          <div>Chargement en cours...</div>
-        </div>
+      {(loading || error !== null || !data?.length) && (
+        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
       )}
-      {error && (
-        <div className={fr.cx("fr-callout")}>
-          <h3 className={fr.cx("fr-callout__title")}>{title}</h3>
-          <div>{`Un problème est survenu au chargement des données: ${error}`}</div>
-        </div>
-      )}
-      {!data ||
-        (data.length == 0 && (
-          <div className={fr.cx("fr-callout")}>
-            <h3 className={fr.cx("fr-callout__title")}>{title}</h3>
-            <div>Pas de données disponibles pour cette carte...</div>
-          </div>
-        ))}
       {!loading && !error && data && data.length > 0 && (
         <AppMap
           title={mapTitle}
@@ -168,14 +152,8 @@ export default function OccupationMap({ title }: { title: string }) {
           cursor={cursor}
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
-          download={
-            <DownloadButton
-              title={"Télécharger les données de la carte"}
-              data={geojson}
-              type={"geojson"}
-              filename="occupation"
-            />
-          }
+          download={{ data: geojson, filename: "occupation", type: "geojson" }}
+          tableau={tableauOccupation(data)}
         >
           <Source id="occupation" type="geojson" data={geojson}>
             <Layer {...layer} />

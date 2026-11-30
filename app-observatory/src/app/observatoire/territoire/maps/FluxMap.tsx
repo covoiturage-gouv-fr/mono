@@ -1,11 +1,11 @@
-import DownloadButton from '@/components/observatoire/DownloadButton';
+import { tableauFlux } from '@/helpers/tableauxCartes';
+import Cadre from '@/components/observatoire/Cadre';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
 import { classWidth, getLegendClasses, jenks } from '@/helpers/analyse';
 import { GetApiUrl } from '@/helpers/api';
 import { useApi } from '@/hooks/useApi';
 import type { FluxDataInterface } from '@/interfaces/observatoire/dataInterfaces';
-import { fr } from '@codegouvfr/react-dsfr';
 import type { PickingInfo } from '@deck.gl/core';
 import { ArcLayer } from '@deck.gl/layers';
 import bbox from '@turf/bbox';
@@ -13,6 +13,9 @@ import { multiPoint } from '@turf/helpers';
 import { LngLatBoundsLike } from 'maplibre-gl';
 import { useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
+
+// Seuil de diffusion : les flux de moins de 10 passagers ne sont pas affichés.
+const SEUIL_DIFFUSION = 10;
 
 export default function FluxMap({ title }: { title: string }) {
   const { dashboard } = useDashboardContext();
@@ -26,7 +29,7 @@ export default function FluxMap({ title }: { title: string }) {
   const { data, error, loading } = useApi<FluxDataInterface[]>(url);
   const mapStyle = Config.get<string>('observatoire.mapStyle');
   const filteredData = useMemo(() => {
-    return data ? data.filter(d=>d.passengers >= 10) : []
+    return data ? data.filter(d=>d.passengers >= SEUIL_DIFFUSION) : []
   }, [data]);
 
   const analyse = useMemo(() => {
@@ -82,25 +85,8 @@ export default function FluxMap({ title }: { title: string }) {
 
   return (
     <>
-      {loading && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>
-            {title}
-          </h3>
-          <div>Chargement en cours...</div>
-        </div>
-      )}
-      {error && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>{`Un problème est survenu au chargement des données: ${error}`}</div>
-        </div>
-      )}
-      {!data || data.length == 0 && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>Pas de données disponibles pour cette carte...</div>
-        </div>
+      {(loading || error !== null || !data?.length) && (
+        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <DeckMap 
@@ -117,13 +103,8 @@ export default function FluxMap({ title }: { title: string }) {
               classes: getLegendClasses(analyse,'interval')
             }
           ]}
-          download={
-            <DownloadButton 
-              title={'Télécharger les données de la carte'}
-              data={filteredData}
-              filename='flux'
-            />
-          }
+          download={{ data: filteredData, filename: "flux" }}
+          tableau={tableauFlux(filteredData)}
         />
       )}
     </>

@@ -1,11 +1,10 @@
-import DownloadButton from '@/components/observatoire/DownloadButton';
+import Cadre from '@/components/observatoire/Cadre';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
 import { classColor, getLegendClasses, jenks } from '@/helpers/analyse';
 import { useApi } from '@/hooks/useApi';
 import type { DensiteDataInterface } from '@/interfaces/observatoire/dataInterfaces';
-import { fr } from '@codegouvfr/react-dsfr';
 import type { PickingInfo } from '@deck.gl/core';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
 import bbox from '@turf/bbox';
@@ -85,23 +84,8 @@ export default function DensiteMap({ title }: { title: string }) {
 
   return (
     <>
-      {loading && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>Chargement en cours...</div>
-        </div>
-      )}
-      {error && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>{`Un problème est survenu au chargement des données: ${error}`}</div>
-        </div>
-      )}
-      {!data || data.length == 0 && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>Pas de données disponibles pour cette carte...</div>
-        </div>
+      {(loading || error !== null || !data?.length) && (
+        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <DeckMap 
@@ -121,13 +105,7 @@ export default function DensiteMap({ title }: { title: string }) {
             },
           ]}
           scrollZoom={false}
-          download={
-            <DownloadButton 
-              title={'Télécharger les données de la carte'}
-              data={data}
-              filename='densite'
-            />
-          }
+          download={{ data: data, filename: "densite" }}
         />
       )}
     </>
