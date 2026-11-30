@@ -2,7 +2,9 @@
 
   {% set lb = grain_lookback(grain, ['day', 'month']) %}
 
-  {{ check_user_perim(perim) }}
+  {% if perim not in ['aom', 'aomreg'] %}
+    {{ exceptions.raise_compiler_error("Invalid perim: " ~ perim ~ ". Expected: aom, aomreg") }}
+  {% endif %}
 
   {% if direction not in ['from', 'to', 'both'] %}
     {{ exceptions.raise_compiler_error("Invalid direction: " ~ direction ~ ". Expected: from, to, both") }}

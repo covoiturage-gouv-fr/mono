@@ -1,6 +1,8 @@
 {% macro user_acquisition_model(perim) %}
 
-  {{ check_user_perim(perim) }}
+  {% if perim not in ['aom', 'aomreg'] %}
+    {{ exceptions.raise_compiler_error("Invalid perim: " ~ perim ~ ". Expected: aom, aomreg") }}
+  {% endif %}
 
 {# Table fulle refresh a-la users.sql afin de détecter correctement les nouveaux users#}
 {{ config(

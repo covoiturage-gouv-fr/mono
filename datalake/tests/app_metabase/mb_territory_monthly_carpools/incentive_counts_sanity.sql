@@ -1,5 +1,4 @@
--- Garde-fou : les compteurs de trajets incités sont des sous-ensembles de
--- carpools. Un dépassement trahit un SUM sur les oi_* (lignes d'incitation)
+-- Un dépassement de carpools trahit un SUM sur les oi_* (lignes d'incitation)
 -- au lieu d'un COUNT FILTER > 0. Compteurs NULL : mois jamais construit dans
 -- incited_carpools_month_* (ex. avant 2020 sans backfill). Ne détecte pas les
 -- lignes fantômes : même delete+insert des deux côtés, elles s'y retrouvent.

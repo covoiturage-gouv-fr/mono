@@ -1,6 +1,8 @@
 {% macro user_carpools_distribution_model(perim) %}
 
-  {{ check_user_perim(perim) }}
+  {% if perim not in ['aom', 'aomreg'] %}
+    {{ exceptions.raise_compiler_error("Invalid perim: " ~ perim ~ ". Expected: aom, aomreg") }}
+  {% endif %}
 
 {{ config(
   materialized='incremental',
