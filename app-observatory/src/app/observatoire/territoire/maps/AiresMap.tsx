@@ -1,4 +1,5 @@
-import DownloadButton from '@/components/observatoire/DownloadButton';
+import { tableauAires } from '@/helpers/tableauxCartes';
+import Cadre from '@/components/observatoire/Cadre';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
@@ -114,23 +115,8 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
 
   return (
     <>
-      {loading && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>Chargement en cours...</div>
-        </div>
-      )}
-      {error && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>{`Un problème est survenu au chargement des données: ${error}`}</div>
-        </div>
-      )}
-      {!data || data.length == 0 && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>Pas de données disponibles pour cette carte...</div>
-        </div>
+      {(loading || error !== null || !data?.length) && (
+        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <AppMap 
@@ -167,14 +153,8 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
           cursor={cursor}
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
-          download={
-            <DownloadButton 
-              title={'Télécharger les données de la carte'}
-              data={geojson}
-              type={'geojson'}
-              filename='aires_de_covoiturage'
-            />
-          }
+          download={{ data: geojson, filename: "aires_de_covoiturage", type: "geojson" }}
+          tableau={tableauAires(data)}
         >
           <Source id='aires' type='geojson' data={geojson}>
             <Layer {...layer} />

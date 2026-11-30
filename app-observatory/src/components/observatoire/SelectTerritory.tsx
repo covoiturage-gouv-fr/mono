@@ -11,7 +11,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDashboardContext } from '../../context/DashboardProvider';
 
-export default function SelectTerritory(props: { url:string }) {
+export default function SelectTerritory(props: {
+  url: string;
+  href?: (option: TerritorySearchResult | null) => string;
+  label?: string;
+}) {
   const { dashboard } = useDashboardContext();
   const router = useRouter();
   const defaultOption: TerritorySearchResult = {
@@ -65,7 +69,7 @@ export default function SelectTerritory(props: { url:string }) {
         )
       }}
       noOptionsText={'Pas de résultats'}
-      renderInput={(params) => <TextField {...params} label='Chercher mon territoire' />}
+      renderInput={(params) => <TextField {...params} label={props.label ?? 'Chercher mon territoire'} />}
       filterOptions={(options) => options}
       onInputChange={(e, v, reason) => {
         // `reset` = libellé réinjecté après sélection, pas une saisie : ne pas rechercher.
@@ -81,7 +85,7 @@ export default function SelectTerritory(props: { url:string }) {
       }}
       
       onChange={(e,v) =>{
-        router.push(getUrl(props.url, v!))
+        router.push(props.href ? props.href(v) : getUrl(props.url, v!))
         }
       }
     />

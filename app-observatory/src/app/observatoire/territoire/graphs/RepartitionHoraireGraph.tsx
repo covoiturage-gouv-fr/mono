@@ -46,6 +46,7 @@ export default function RepartitionHoraireGraph({ title }: { title: string }) {
     <Chart
       kind="bar"
       title={title}
+      axe="Heure"
       labels={LABELS}
       data={series}
       unit="trajets"

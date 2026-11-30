@@ -1,0 +1,33 @@
+// Cadre « box » de la maquette GEN-846.
+.cadre {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 1rem;
+  border: 1px solid var(--border-default-grey);
+  background-color: var(--background-default-grey);
+}
+
+.sansBordure {
+  min-width: 0;
+}
+
+.lecture {
+  margin: 0 0 0.75rem;
+  color: var(--text-default-grey);
+  font-size: 0.875rem;
+}
+
+.corps {
+  margin-top: 0.5rem;
+}
+
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-default-grey);
+}
