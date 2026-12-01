@@ -62,14 +62,51 @@ describe("Cadre", () => {
     expect(calcul).toHaveBeenCalledTimes(1);
   });
 
-  test("tableau tronqué : renvoie au téléchargement pour les données complètes", () => {
+  const lignes = (n: number) => ({
+    headers: ["Trajet", "Passagers"],
+    rows: Array.from({ length: n }, (_, i) => [`T${i + 1}`, i]),
+  });
+  const entetesDeLigne = () => screen.getAllByRole("rowheader").map((th) => th.textContent);
+
+  test("tableau paginé par 20 lignes, toutes les lignes consultables", () => {
     render(
-      <Cadre title="Flux" tableau={{ ...tableau, total: 17840 }} download={{ data: [], filename: "flux" }}>
+      <Cadre title="Flux" tableau={lignes(45)}>
         carte
       </Cadre>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Voir les données en tableau" }));
-    expect(screen.getByText(/2 premières lignes sur 17\s840/)).toBeTruthy();
+    expect(entetesDeLigne()).toHaveLength(20);
+    expect(entetesDeLigne()[0]).toBe("T1");
+    expect(screen.getByText("Page 1 sur 3")).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Page précédente" }).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Page suivante" }));
+    expect(entetesDeLigne()[0]).toBe("T21");
+
+    fireEvent.click(screen.getByRole("button", { name: "Dernière page" }));
+    expect(entetesDeLigne()).toEqual(["T41", "T42", "T43", "T44", "T45"]);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Page suivante" }).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Première page" }));
+    expect(entetesDeLigne()[0]).toBe("T1");
+  });
+
+  test("une seule page : pas de pagination", () => {
+    render(<Cadre title="Flux" tableau={lignes(20)}>carte</Cadre>);
+    fireEvent.click(screen.getByRole("button", { name: "Voir les données en tableau" }));
+    expect(screen.queryByRole("navigation", { name: /Pagination/ })).toBeNull();
+  });
+
+  test("boutons sous le tableau : téléchargement sans remonter", () => {
+    render(
+      <Cadre title="Flux" tableau={lignes(45)} download={{ data: [], filename: "flux" }}>
+        carte
+      </Cadre>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Voir les données en tableau" }));
+    const table = screen.getByRole("table");
+    const telecharger = screen.getByRole("button", { name: /^Télécharger les données/ });
+    expect(table.compareDocumentPosition(telecharger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test("le bouton de téléchargement dit ce qu'il télécharge", () => {
