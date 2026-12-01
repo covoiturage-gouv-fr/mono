@@ -4,7 +4,7 @@ import { exit } from "@/lib/process/index.ts";
 import { TemplateInterface, TemplateProviderInterfaceResolver } from "@/pdc/providers/template/index.ts";
 import Handlebars from "dep:handlebars";
 import mjml2html from "dep:mjml";
-import mailer, { MailOptions } from "dep:nodemailer";
+import mailer, { SendMailOptions, Transporter } from "dep:nodemailer";
 import {
   MailTemplateNotificationInterface,
   NotificationTransporterInterface,
@@ -24,8 +24,8 @@ const log = taggedLogger("[mail]");
   identifier: NotificationTransporterInterfaceResolver,
 })
 export class NotificationMailTransporter
-  implements NotificationTransporterInterface<MailTemplateNotificationInterface, Partial<MailOptions>> {
-  transporter: mailer.Transporter | null = null;
+  implements NotificationTransporterInterface<MailTemplateNotificationInterface, Partial<SendMailOptions>> {
+  transporter: Transporter | null = null;
   protected options: NotificationOptions = {} as NotificationOptions;
 
   constructor(

@@ -45,7 +45,7 @@
     "dep:cors": "npm:cors@^2.8",
     "dep:mjml": "npm:mjml@^5.4.1",
     "dep:helmet": "npm:helmet@^8.3",
-    "dep:nodemailer": "npm:nodemailer@^6.9",
+    "dep:nodemailer": "npm:nodemailer@^10.0.6",
     "dep:semver": "jsr:@std/semver@^1",
     "dep:collections": "jsr:@std/collections@^1.4",
     "dep:crypto": "jsr:@std/crypto@^1.1",
