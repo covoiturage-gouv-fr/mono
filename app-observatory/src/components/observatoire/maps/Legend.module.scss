@@ -44,6 +44,7 @@
 
 .pastille {
   display: flex;
+  align-items: center;
   justify-content: center;
   width: 100%;
 }
@@ -53,16 +54,38 @@
   width: 100%;
 }
 
-.cercle {
+.cercles {
   display: block;
-  border: 1px solid var(--border-contrast-grey);
-  border-radius: 50%;
+  margin-top: 0.5rem;
+  overflow: visible;
+
+  text {
+    fill: currentColor;
+    font-size: 0.75rem;
+  }
+}
+
+.cercle {
+  stroke: var(--text-default-grey);
+  stroke-width: 1;
+}
+
+.rappel {
+  fill: none;
+  stroke: var(--text-default-grey);
+  stroke-width: 1;
 }
 
 .libelle {
   margin-top: 0.25rem;
   font-size: 0.75rem;
   white-space: nowrap;
+}
+
+// Contexte d'empilement propre : les contrôles MapLibre (z-index 2, où deck.gl pose sa couche)
+// passeraient sinon devant le bandeau de filtres collant.
+.conteneur {
+  isolation: isolate;
 }
 
 // Plein écran : carte + légendes, la carte prend la hauteur restante.
