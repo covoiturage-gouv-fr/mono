@@ -39,7 +39,7 @@ export interface FluxDataInterface {
   duration: number;
 }
 
-export interface DensiteDataInterface {
+export interface DensityDataInterface {
   hex: string;
   count: number;
 }
@@ -102,7 +102,7 @@ export interface DistributionDistanceDataInterface {
   direction: Direction;
   distances: Distance[];
 }
-export interface DistributionHoraireDataInterface {
+export interface HourlyDistributionDataInterface {
   territory: INSEECode;
   l_territory: PerimeterLabel;
   direction: Direction;

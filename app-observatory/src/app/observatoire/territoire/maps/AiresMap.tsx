@@ -1,6 +1,6 @@
-import InfobulleCarte from '@/components/observatoire/maps/InfobulleCarte';
-import { tableauAires } from '@/helpers/tableauxCartes';
-import Cadre from '@/components/observatoire/Cadre';
+import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
+import { parkingAreasTable } from '@/helpers/mapTables';
+import Frame from '@/components/observatoire/Frame';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
@@ -36,7 +36,7 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
   const { switchFilters, onChangeSwitchFilter } = useSwitchFilters(defaultFilters);
 
   const { data, error, loading } = useApi<AiresCovoiturageDataInterface[]>(url);
-  const tableau = useCallback(() => tableauAires(data ?? []), [data]);
+  const table = useCallback(() => parkingAreasTable(data ?? []), [data]);
 
   const geojson = useMemo(()=>{
     const features = data ? data.map((d) =>
@@ -118,7 +118,7 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
   return (
     <>
       {(loading || error !== null || !data?.length) && (
-        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
+        <Frame title={title} state={loading ? "loading" : error !== null ? "error" : "empty"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <AppMap 
@@ -156,16 +156,16 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
           download={{ data: geojson, filename: "aires_de_covoiturage", type: "geojson" }}
-          tableau={tableau}
+          table={table}
         >
           <Source id='aires' type='geojson' data={geojson}>
             <Layer {...layer} />
             {hoverInfo && (
-              <InfobulleCarte
+              <MaplibreTooltip
                 longitude={hoverInfo.longitude}
                 latitude={hoverInfo.latitude}
-                titre={hoverInfo.properties.nom_lieu ?? 'Aire sans nom'}
-                lignes={[
+                title={hoverInfo.properties.nom_lieu ?? 'Aire sans nom'}
+                rows={[
                   ['Commune', hoverInfo.properties.com_lieu],
                   ['Type', hoverInfo.properties.type],
                   ['Places', hoverInfo.properties.nbre_pl],

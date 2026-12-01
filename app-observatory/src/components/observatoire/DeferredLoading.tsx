@@ -1,12 +1,12 @@
 "use client";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import Cadre from "./Cadre";
+import Frame from "./Frame";
 
 /**
  * N'affiche son contenu (carte, graphique coûteux) qu'à l'approche de l'écran.
  * D'ici là : le cadre avec son titre, pour garder la structure des titres.
  */
-export default function ChargementDiffere(props: { title: string; hauteur?: string; children: ReactNode }) {
+export default function DeferredLoading(props: { title: string; height?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
 
@@ -29,8 +29,8 @@ export default function ChargementDiffere(props: { title: string; hauteur?: stri
   // Hauteur réservée même après affichage : le contenu commence par un petit message de chargement,
   // la page se tasserait et ferait entrer le bloc suivant dans l'écran (chargement en cascade).
   return (
-    <div ref={ref} style={{ minHeight: props.hauteur ?? "60vh" }}>
-      {visible ? props.children : <Cadre title={props.title} etat="chargement" />}
+    <div ref={ref} style={{ minHeight: props.height ?? "60vh" }}>
+      {visible ? props.children : <Frame title={props.title} state="loading" />}
     </div>
   );
 }

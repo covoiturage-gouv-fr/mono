@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { valeursIndicateurs, variation } from "./indicateurs";
+import { indicatorValues, variation } from "./indicators";
 
 const kf: KeyFiguresDataInterface = {
   territory: "35238",
@@ -18,7 +18,7 @@ const kf: KeyFiguresDataInterface = {
 
 describe("valeursIndicateurs", () => {
   test("dérive les indicateurs de la réponse keyfigures", () => {
-    expect(valeursIndicateurs(kf)).toEqual({
+    expect(indicatorValues(kf)).toEqual({
       passagers: 6259,
       personnesVehicule: 2.19,
       nouveaux: 333,
@@ -33,11 +33,11 @@ describe("valeursIndicateurs", () => {
 
   test("l'API renvoie parfois des nombres en chaîne", () => {
     const raw = { ...kf, new_drivers: "140", new_passengers: "193" } as unknown as KeyFiguresDataInterface;
-    expect(valeursIndicateurs(raw).nouveaux).toBe(333);
+    expect(indicatorValues(raw).nouveaux).toBe(333);
   });
 
   test("aucun passager : moyennes absentes plutôt que NaN", () => {
-    const vide = valeursIndicateurs({ ...kf, passengers: 0, journeys: 0 });
+    const vide = indicatorValues({ ...kf, passengers: 0, journeys: 0 });
     expect(vide.distance).toBeUndefined();
     expect(vide.duree).toBeUndefined();
     expect(vide.interne).toBeUndefined();
@@ -46,34 +46,34 @@ describe("valeursIndicateurs", () => {
 
 describe("variation", () => {
   test("comptage : écart relatif arrondi, signe typographique", () => {
-    expect(variation("passagers", 6259, 4716)).toEqual({ texte: "+33 %", sens: "hausse", significatif: true });
-    expect(variation("passagers", 4000, 5000)).toEqual({ texte: "−20 %", sens: "baisse", significatif: true });
+    expect(variation("passagers", 6259, 4716)).toEqual({ text: "+33 %", direction: "up", significant: true });
+    expect(variation("passagers", 4000, 5000)).toEqual({ text: "−20 %", direction: "down", significant: true });
   });
 
   test("comptage : stable sous 2 %, peu significatif sous 5 %", () => {
-    expect(variation("passagers", 1010, 1000)).toEqual({ texte: "=", sens: "stable", significatif: false });
-    expect(variation("passagers", 1000, 1000)).toEqual({ texte: "=", sens: "stable", significatif: false });
-    expect(variation("passagers", 1030, 1000)?.significatif).toBe(false);
+    expect(variation("passagers", 1010, 1000)).toEqual({ text: "=", direction: "stable", significant: false });
+    expect(variation("passagers", 1000, 1000)).toEqual({ text: "=", direction: "stable", significant: false });
+    expect(variation("passagers", 1030, 1000)?.significant).toBe(false);
   });
 
   test("comptage : multiplicateur au-delà de +100 %, la référence est affichée à part", () => {
-    expect(variation("nouveaux", 333, 97)?.texte).toBe("×3,4");
+    expect(variation("nouveaux", 333, 97)?.text).toBe("×3,4");
   });
 
   test("part en % : écart en points", () => {
-    expect(variation("interne", 10, 7)?.texte).toBe("+3 pts");
-    expect(variation("interne", 10, 9.4)?.texte).toBe("+0,6 pt");
-    expect(variation("interne", 10, 9.8)).toEqual({ texte: "=", sens: "stable", significatif: false });
+    expect(variation("interne", 10, 7)?.text).toBe("+3 pts");
+    expect(variation("interne", 10, 9.4)?.text).toBe("+0,6 pt");
+    expect(variation("interne", 10, 9.8)).toEqual({ text: "=", direction: "stable", significant: false });
   });
 
   test("personnes par véhicule : écart absolu, stable sous 0,05", () => {
-    expect(variation("personnesVehicule", 2.19, 2.22)).toEqual({ texte: "=", sens: "stable", significatif: false });
-    expect(variation("personnesVehicule", 2.19, 2.1)?.texte).toBe("+0,09");
+    expect(variation("personnesVehicule", 2.19, 2.22)).toEqual({ text: "=", direction: "stable", significant: false });
+    expect(variation("personnesVehicule", 2.19, 2.1)?.text).toBe("+0,09");
   });
 
   test("unités km et min : écart absolu avec l'unité", () => {
-    expect(variation("distance", 20, 22)).toEqual({ texte: "−2 km", sens: "baisse", significatif: true });
-    expect(variation("distance", 20, 20.02)).toEqual({ texte: "=", sens: "stable", significatif: false });
+    expect(variation("distance", 20, 22)).toEqual({ text: "−2 km", direction: "down", significant: true });
+    expect(variation("distance", 20, 20.02)).toEqual({ text: "=", direction: "stable", significant: false });
   });
 
   test("référence absente ou nulle : pas de variation", () => {

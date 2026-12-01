@@ -1,9 +1,9 @@
 import ButtonsGroup from '@codegouvfr/react-dsfr/ButtonsGroup';
-import style from './Analyse.module.scss';
+import style from './Analysis.module.scss';
 import { fr } from '@codegouvfr/react-dsfr';
 import MDContent from "@/components/common/MDContent";
 
-export interface AnalyseProps {
+export interface AnalysisProps {
   title?: string;
   content: string;
   link?:{
@@ -11,10 +11,10 @@ export interface AnalyseProps {
     url: string;
   }
 }
-export default function Analyse(props: AnalyseProps) {
+export default function Analysis(props: AnalysisProps) {
   return (
     <div className={`${fr.cx('fr-col')} ${style.col}`}>
-      <div className={`fr-callout ${style.analyse}`}>
+      <div className={`fr-callout ${style.analysis}`}>
         {props.title && <p className={`fr-h3 fr-callout__title ${style.title}`}>{props.title}</p>}
         <div className={`fr-callout__text ${style.content}`}>
           <MDContent source={props.content}/>

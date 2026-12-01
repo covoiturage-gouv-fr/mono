@@ -5,11 +5,11 @@ import { Context } from "chartjs-plugin-datalabels";
  * Barres de répartition : nombre de trajets, part du total écrite dans le haut de chaque barre.
  * Commun à la répartition par distance et par type d'incitateur.
  */
-export const serieRepartition = (values: number[]) => {
+export const distributionSeries = (values: number[]) => {
   const total = values.reduce((acc, v) => acc + v, 0);
   const max = Math.max(...values, 0);
   const pct = (value: number) => `${((value * 100) / total).toFixed(1)} %`;
-  const serie: ChartSeries = {
+  const series: ChartSeries = {
     label: "trajets",
     data: values,
     color: "#3182bd",
@@ -31,5 +31,5 @@ export const serieRepartition = (values: number[]) => {
       },
     },
   };
-  return { serie, pct };
+  return { serie: series, pct };
 };

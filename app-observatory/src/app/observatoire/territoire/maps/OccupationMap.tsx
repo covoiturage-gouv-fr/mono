@@ -1,14 +1,14 @@
-import InfobulleCarte from "@/components/observatoire/maps/InfobulleCarte";
-import { tableauOccupation } from '@/helpers/tableauxCartes';
-import Cadre from '@/components/observatoire/Cadre';
+import MaplibreTooltip from "@/components/observatoire/maps/MaplibreTooltip";
+import { occupationTable } from '@/helpers/mapTables';
+import Frame from '@/components/observatoire/Frame';
 import AppMap from "@/components/observatoire/maps/Map";
 import { Config } from "@/config";
-import { getLegendClasses } from "@/helpers/analyse";
+import { getLegendClasses } from "@/helpers/analysis";
 import { GetApiUrl } from "@/helpers/api";
 import { useApi } from "@/hooks/useApi";
 import { ClasseInterface } from "@/interfaces/observatoire/componentsInterfaces";
 import type { OccupationDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { AnalyseInterface } from "@/interfaces/observatoire/helpersInterfaces";
+import { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
 import bbox from "@turf/bbox";
 import { feature, featureCollection } from "@turf/helpers";
 import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
@@ -28,7 +28,7 @@ export default function OccupationMap({ title }: { title: string }) {
   ];
   const url = GetApiUrl("occupation", params);
   const { data, error, loading } = useApi<OccupationDataInterface[]>(url);
-  const tableau = useCallback(() => tableauOccupation(data ?? []), [data]);
+  const table = useCallback(() => occupationTable(data ?? []), [data]);
   const geojson = useMemo(() => {
     const occupationData = data ?? [];
     return featureCollection(
@@ -79,7 +79,7 @@ export default function OccupationMap({ title }: { title: string }) {
 
   const mapStyle = Config.get<string>("observatoire.mapStyle");
 
-  const analyse: AnalyseInterface[] = [
+  const analysis: AnalysisInterface[] = [
     { color: [229, 229, 244], val: 2, width: 10 },
     { color: [154, 154, 255], val: 2.25, width: 10 },
     { color: [127, 127, 200], val: 2.5, width: 10 },
@@ -128,7 +128,7 @@ export default function OccupationMap({ title }: { title: string }) {
   return (
     <>
       {(loading || error !== null || !data?.length) && (
-        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
+        <Frame title={title} state={loading ? "loading" : error !== null ? "error" : "empty"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <AppMap
@@ -146,7 +146,7 @@ export default function OccupationMap({ title }: { title: string }) {
             {
               title: "Taux d'occupation",
               type: "interval",
-              classes: getLegendClasses(analyse, "interval"),
+              classes: getLegendClasses(analysis, "interval"),
               order: 1,
             },
           ]}
@@ -155,16 +155,16 @@ export default function OccupationMap({ title }: { title: string }) {
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
           download={{ data: geojson, filename: "occupation", type: "geojson" }}
-          tableau={tableau}
+          table={table}
         >
           <Source id="occupation" type="geojson" data={geojson}>
             <Layer {...layer} />
             {hoverInfo && (
-              <InfobulleCarte
+              <MaplibreTooltip
                 longitude={hoverInfo.longitude}
                 latitude={hoverInfo.latitude}
-                titre={(hoverInfo.properties as unknown as { l_territory: string }).l_territory}
-                lignes={[
+                title={(hoverInfo.properties as unknown as { l_territory: string }).l_territory}
+                rows={[
                   ["Taux d’occupation", Number(hoverInfo.properties.occupation_rate).toLocaleString("fr-FR", { maximumFractionDigits: 2 })],
                   ["Véhicules partagés", hoverInfo.properties.journeys],
                 ]}

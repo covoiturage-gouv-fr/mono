@@ -3,7 +3,7 @@ import { INSEECode, PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { TerritoryListInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { useCallback, useState } from "react";
 import { fetchTerritoryName } from "../helpers/api";
-import { targetMillesime } from "../helpers/lists";
+import { targetVintage } from "../helpers/lists";
 import { DashboardParams } from "../interfaces/common/contextInterface";
 import { PeriodType } from "../interfaces/observatoire/componentsInterfaces";
 
@@ -43,7 +43,7 @@ export const useDashboard = () => {
     async (value?: { code: INSEECode; type: PerimeterType }) => {
       setLoading(true);
       const territory = value ?? { code: "XXXXX", type: "country" as PerimeterType };
-      const name = await fetchTerritoryName(territory, targetMillesime(params.year));
+      const name = await fetchTerritoryName(territory, targetVintage(params.year));
       setParams((p) => {
         return { ...p, ...territory, name: name, observe: "com" };
       });

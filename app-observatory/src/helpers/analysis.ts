@@ -1,12 +1,12 @@
 import { ClasseInterface } from '@/interfaces/observatoire/componentsInterfaces';
-import type { AnalyseInterface } from '@/interfaces/observatoire/helpersInterfaces';
+import type { AnalysisInterface } from '@/interfaces/observatoire/helpersInterfaces';
 import { ckmeans } from 'simple-statistics';
 
 export function jenks<K extends string>(data: Record<K, number>[], field: K, colors: string[], width: number[]) {
   const vals: number[] = data.map((d) => d[field]);
   const nbClasses = Math.min(colors.length, vals.length);
   const breaks =  nbClasses > 1 ? ckmeans(vals, nbClasses) : [];
-  const analysis: AnalyseInterface[] = breaks.map((b, i) => {
+  const analysis: AnalysisInterface[] = breaks.map((b, i) => {
     return { val: b[0], max: b[b.length - 1], color: hexToRgb(colors[i]), width: width[i] };
   });
   return analysis;
@@ -23,15 +23,15 @@ export function hexToRgb(hex: string): [number, number, number] {
 }
 
 // Classe qui contient la valeur : la dernière dont le seuil bas est <= val (classes triées).
-function classOf(val: number, analysis: AnalyseInterface[]) {
+function classOf(val: number, analysis: AnalysisInterface[]) {
   return analysis.findLast((d) => d.val <= val) ?? analysis[0];
 }
 
-export function classColor(val: number, analysis: AnalyseInterface[]) {
+export function classColor(val: number, analysis: AnalysisInterface[]) {
   return classOf(val, analysis)?.color || [0, 0, 0];
 }
 
-export function classWidth(val: number, analysis: AnalyseInterface[]) {
+export function classWidth(val: number, analysis: AnalysisInterface[]) {
   return classOf(val, analysis)?.width || 1;
 }
 
@@ -43,7 +43,7 @@ export function getPeriod(year: number, month: number) {
   return period;
 }
 
-export function getLegendClasses(analysis: AnalyseInterface[], type: string){
+export function getLegendClasses(analysis: AnalysisInterface[], type: string){
   const legend:ClasseInterface[] =  []
   if (analysis.length > 1){
     if(type === 'interval' && analysis.every((d) => d.max !== undefined)){
@@ -58,31 +58,31 @@ export function getLegendClasses(analysis: AnalyseInterface[], type: string){
     } else if(type === 'interval'){
       for(let i = 0; i < analysis.length; i++){
         const d = analysis[i]
-        const classe = {
+        const legendClass = {
           color:[255,255,255],
           val:'',
           width:0
         }
         if(i === analysis.length-1){
-          classe.color = d.color
-          classe.val = `>= ${d.val}`
-          classe.width =  d.width
+          legendClass.color = d.color
+          legendClass.val = `>= ${d.val}`
+          legendClass.width =  d.width
           
         } else {
-          classe.color = d.color
-          classe.val = `${d.val} à ${(analysis[i+1].val)}`
-          classe.width =  d.width
+          legendClass.color = d.color
+          legendClass.val = `${d.val} à ${(analysis[i+1].val)}`
+          legendClass.width =  d.width
         }
-        legend.push(classe)
+        legend.push(legendClass)
       }
     } else if(['category','proportional_circles'].includes(type)){
       for(const d of analysis){
-        const classe = {
+        const legendClass = {
           color: d.color,
           val : `${d.val}`,
           width :  d.width
         }
-        legend.push(classe)
+        legend.push(legendClass)
       }
     }
   }

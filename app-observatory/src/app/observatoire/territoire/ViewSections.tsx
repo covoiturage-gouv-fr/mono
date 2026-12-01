@@ -1,101 +1,101 @@
 "use client";
-import Cadre, { Tableau } from "@/components/observatoire/Cadre";
+import Frame, { DataTable } from "@/components/observatoire/Frame";
 import Link from "next/link";
-import { reperesEvolution } from "@/helpers/graph";
-import { Comparaison, Filtres } from "@/helpers/territoireUrl";
+import { evolutionMarkers } from "@/helpers/graph";
+import { Comparison, Filters } from "@/helpers/territoryUrl";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { fr } from "@codegouvfr/react-dsfr";
 import Accordion from "@codegouvfr/react-dsfr/Accordion";
 import DistanceGraph from "./graphs/DistanceGraph";
 import FluxGraph from "./graphs/FluxGraph";
 import OccupationGraph from "./graphs/OccupationGraph";
-import RepartitionDistanceGraph from "./graphs/RepartitionDistanceGraph";
-import RepartitionHoraireGraph from "./graphs/RepartitionHoraireGraph";
+import DistanceDistributionGraph from "./graphs/DistanceDistributionGraph";
+import HourlyDistributionGraph from "./graphs/HourlyDistributionGraph";
 import AiresCovoiturageMap from "./maps/AiresMap";
-import DensiteMap from "./maps/DensiteMap";
+import DensityMap from "./maps/DensityMap";
 import FluxMap from "./maps/FluxMap";
 import OccupationMap from "./maps/OccupationMap";
 import BestFluxTable from "./tables/BestFluxTable";
 import BestTerritoriesTable from "./tables/BestTerritoriesTable";
-import ChargementDiffere from "@/components/observatoire/ChargementDiffere";
-import ChiffresCles from "./ChiffresCles";
-import IncitationsGraph from "./IncitationsGraph";
+import DeferredLoading from "@/components/observatoire/DeferredLoading";
+import KeyFigures from "./KeyFigures";
+import IncentivesGraph from "./IncentivesGraph";
 import styles from "./Dashboard.module.scss";
 
-export interface VueProps {
+export interface ViewProps {
   code: string;
   type: PerimeterType;
-  mois: string;
+  yearMonth: string;
   /** Mois, ou trimestre / semestre / année pour la vue Chiffres par période. */
-  periode: string;
-  comparaison: Comparaison | undefined;
-  filtres: Filtres;
+  periodKey: string;
+  comparison: Comparison | undefined;
+  filters: Filters;
   /** Tableau tiré de la page CMS du glossaire ; absent si le CMS n'a pas répondu au build. */
-  glossaire?: Tableau;
+  glossary?: DataTable;
 }
 
-const Bloc = ({ children }: { children: React.ReactNode }) => (
-  <div className={styles.bloc}>{children}</div>
+const ViewBlock = ({ children }: { children: React.ReactNode }) => (
+  <div className={styles.block}>{children}</div>
 );
 
-export function PhotoDuMois(props: VueProps) {
+export function MonthSnapshot(props: ViewProps) {
   return (
     <>
-      <ChiffresCles
+      <KeyFigures
         code={props.code}
         type={props.type}
-        periode={props.mois}
-        comparaison={props.comparaison}
-        groupes={[{ ids: ["passagers", "personnesVehicule", "nouveaux"] }]}
+        periodKey={props.yearMonth}
+        comparison={props.comparison}
+        groups={[{ ids: ["passagers", "personnesVehicule", "nouveaux"] }]}
       />
-      <Bloc>
+      <ViewBlock>
         <FluxGraph
           title="Évolution des trajets sur 24 mois"
           indic="journeys"
-          jusqua={props.mois}
-          reperes={reperesEvolution(props.mois)}
+          until={props.yearMonth}
+          markers={evolutionMarkers(props.yearMonth)}
         />
-      </Bloc>
-      <Bloc>
+      </ViewBlock>
+      <ViewBlock>
         <DistanceGraph
           title="Évolution de la distance moyenne des trajets (en km)"
-          jusqua={props.mois}
-          reperes={reperesEvolution(props.mois)}
+          until={props.yearMonth}
+          markers={evolutionMarkers(props.yearMonth)}
         />
-      </Bloc>
-      <Bloc>
+      </ViewBlock>
+      <ViewBlock>
         <OccupationGraph
           title="Évolution du taux d’occupation"
           indic="occupation_rate"
-          jusqua={props.mois}
-          reperes={reperesEvolution(props.mois)}
+          until={props.yearMonth}
+          markers={evolutionMarkers(props.yearMonth)}
         />
-      </Bloc>
+      </ViewBlock>
     </>
   );
 }
 
-export function Chiffres(props: VueProps) {
+export function FiguresView(props: ViewProps) {
   return (
     <>
-      <ChiffresCles
+      <KeyFigures
         code={props.code}
         type={props.type}
-        periode={props.periode}
-        comparaison={props.comparaison}
-        groupes={[
-          { titre: "Volume", ids: ["passagers", "personnesVehicule", "co2"] },
-          { titre: "Usagers", ids: ["primoConducteurs", "primoPassagers"] },
-          { titre: "Trajet type", ids: ["distance", "duree", "interne"] },
+        periodKey={props.periodKey}
+        comparison={props.comparison}
+        groups={[
+          { title: "Volume", ids: ["passagers", "personnesVehicule", "co2"] },
+          { title: "Usagers", ids: ["primoConducteurs", "primoPassagers"] },
+          { title: "Trajet type", ids: ["distance", "duree", "interne"] },
         ]}
       />
-      <Bloc>
-        <RepartitionHoraireGraph title="Répartition horaire des trajets" />
-      </Bloc>
-      <Bloc>
-        <RepartitionDistanceGraph title="Répartition des trajets par distance" />
-      </Bloc>
-      <Bloc>
+      <ViewBlock>
+        <HourlyDistributionGraph title="Répartition horaire des trajets" />
+      </ViewBlock>
+      <ViewBlock>
+        <DistanceDistributionGraph title="Répartition des trajets par distance" />
+      </ViewBlock>
+      <ViewBlock>
         <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
           <div className={fr.cx("fr-col-12", "fr-col-lg-6")}>
             <BestFluxTable title="Top 10 des trajets les plus covoiturés" limit={10} />
@@ -107,16 +107,16 @@ export function Chiffres(props: VueProps) {
             </div>
           )}
         </div>
-      </Bloc>
+      </ViewBlock>
     </>
   );
 }
 
 // Toutes les cartes l'une sous l'autre ; la maille s'applique aux flux et à l'occupation.
 // Chargées à l'approche de l'écran : quatre cartes MapLibre et leurs appels d'API d'un coup pèsent trop.
-const CARTES: [string, (props: { title: string }) => React.ReactNode][] = [
+const MAPS: [string, (props: { title: string }) => React.ReactNode][] = [
   ["Flux de covoiturage", FluxMap],
-  ["Densité des départs et arrivées", DensiteMap],
+  ["Densité des départs et arrivées", DensityMap],
   ["Taux d’occupation et nombre de véhicules partagés", OccupationMap],
   ["Aires de covoiturage", AiresCovoiturageMap],
 ];
@@ -124,22 +124,22 @@ const CARTES: [string, (props: { title: string }) => React.ReactNode][] = [
 export function Flux() {
   return (
     <>
-      {CARTES.map(([title, Carte], i) => (
-        <div key={title} className={i > 0 ? styles.bloc : undefined}>
-          <ChargementDiffere title={title}>
-            <Carte title={title} />
-          </ChargementDiffere>
+      {MAPS.map(([title, MapComponent], i) => (
+        <div key={title} className={i > 0 ? styles.block : undefined}>
+          <DeferredLoading title={title}>
+            <MapComponent title={title} />
+          </DeferredLoading>
         </div>
       ))}
     </>
   );
 }
 
-export function Incitations() {
-  return <IncitationsGraph title="Part des trajets par type d’incitateur" />;
+export function IncentivesView() {
+  return <IncentivesGraph title="Part des trajets par type d’incitateur" />;
 }
 
-export function Donnees(props: VueProps) {
+export function DataView(props: ViewProps) {
   return (
     <>
       <h3 className={fr.cx("fr-h5")}>À savoir avant de lire les chiffres</h3>
@@ -155,15 +155,15 @@ export function Donnees(props: VueProps) {
           toutes les données reçues et contrôlées.
         </Accordion>
       </div>
-      <Bloc>
-        {props.glossaire ? (
-          <Cadre title="Glossaire des indicateurs" tableau={props.glossaire} tableauSeul sansBordure />
+      <ViewBlock>
+        {props.glossary ? (
+          <Frame title="Glossaire des indicateurs" table={props.glossary} tableOnly borderless />
         ) : (
           <Link className={fr.cx("fr-link")} href="/observatoire/glossaire-des-indicateurs/">
             Glossaire des indicateurs
           </Link>
         )}
-      </Bloc>
+      </ViewBlock>
     </>
   );
 }

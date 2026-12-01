@@ -1,4 +1,4 @@
-import InfobulleCarte from "@/components/observatoire/maps/InfobulleCarte";
+import MaplibreTooltip from "@/components/observatoire/maps/MaplibreTooltip";
 import AppMap from "@/components/observatoire/maps/Map";
 import { Config } from "@/config";
 import { fr } from "@codegouvfr/react-dsfr";
@@ -169,11 +169,11 @@ export default function IncentiveMap({
             <Layer {...aomLayer} />
             <Layer {...epciLayer} />
             {hoverInfo && (
-              <InfobulleCarte
+              <MaplibreTooltip
                 longitude={hoverInfo.longitude}
                 latitude={hoverInfo.latitude}
-                titre={hoverInfo.properties.name ?? "Campagne"}
-                lignes={[
+                title={hoverInfo.properties.name ?? "Campagne"}
+                rows={[
                   [
                     "Campagne active",
                     hoverInfo.properties.debut && hoverInfo.properties.fin

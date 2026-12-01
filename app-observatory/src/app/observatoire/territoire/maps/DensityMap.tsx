@@ -1,13 +1,13 @@
-import { infobulleDeck } from '@/components/observatoire/maps/Infobulle';
-import Cadre from '@/components/observatoire/Cadre';
+import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
+import Frame from '@/components/observatoire/Frame';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
-import { classColor, getLegendClasses, jenks } from '@/helpers/analyse';
-import { empriseHexagones } from '@/helpers/map';
-import { tableauDensite } from '@/helpers/tableauxCartes';
+import { classColor, getLegendClasses, jenks } from '@/helpers/analysis';
+import { hexagonsExtent } from '@/helpers/map';
+import { densityTable } from '@/helpers/mapTables';
 import { useApi } from '@/hooks/useApi';
-import type { DensiteDataInterface } from '@/interfaces/observatoire/dataInterfaces';
+import type { DensityDataInterface } from '@/interfaces/observatoire/dataInterfaces';
 import type { PickingInfo } from '@deck.gl/core';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
 import { LngLatBoundsLike } from 'maplibre-gl';
@@ -17,7 +17,7 @@ import { useDashboardContext } from '../../../../context/DashboardProvider';
 // laisse lire les noms de lieux sous les mailles
 const OPACITY = 0.8;
 
-export default function DensiteMap({ title }: { title: string }) {
+export default function DensityMap({ title }: { title: string }) {
   const { dashboard } = useDashboardContext();
   const mapTitle = title;
   const url = () => {
@@ -40,10 +40,10 @@ export default function DensiteMap({ title }: { title: string }) {
     }
     return `${OBSERVATORY_API_URL}/location?${params.join("&")}`;
   };
-  const { data, error, loading } = useApi<DensiteDataInterface[]>(url());
+  const { data, error, loading } = useApi<DensityDataInterface[]>(url());
   const mapStyle = Config.get<string>('observatoire.mapStyle');
 
-  const analyse = useMemo(() => {
+  const analysis = useMemo(() => {
     return data ? jenks(
       data,
         'count',
@@ -54,9 +54,9 @@ export default function DensiteMap({ title }: { title: string }) {
     : [];
   }, [data]);
 
-  const tableau = useCallback(() => tableauDensite(data ?? [], analyse), [data, analyse]);
+  const table = useCallback(() => densityTable(data ?? [], analysis), [data, analysis]);
 
-  const layer = new H3HexagonLayer<DensiteDataInterface>({
+  const layer = new H3HexagonLayer<DensityDataInterface>({
     id: 'densite-layer',
     data: data ?? [],
     opacity: OPACITY,
@@ -64,24 +64,24 @@ export default function DensiteMap({ title }: { title: string }) {
     extruded: false,
     stroked: false,
     getHexagon: (d) => d.hex,
-    getFillColor: (d) => classColor(d.count, analyse),
+    getFillColor: (d) => classColor(d.count, analysis),
   });
   const bounds = useMemo<LngLatBoundsLike | undefined>(
-    () => (dashboard.params.code === 'XXXXX' ? [-5.225, 41.333, 9.55, 51.2] : empriseHexagones(data ?? [])),
+    () => (dashboard.params.code === 'XXXXX' ? [-5.225, 41.333, 9.55, 51.2] : hexagonsExtent(data ?? [])),
     [dashboard.params.code, data],
   );
-  const tooltip = ({ object }: PickingInfo<DensiteDataInterface>) =>
+  const tooltip = ({ object }: PickingInfo<DensityDataInterface>) =>
     object
-      ? infobulleDeck({
-          titre: 'Maille hexagonale',
-          lignes: [['Départs et arrivées', object.count]],
+      ? deckTooltip({
+          title: 'Maille hexagonale',
+          rows: [['Départs et arrivées', object.count]],
         })
       : null;
 
   return (
     <>
       {(loading || error !== null || !data?.length) && (
-        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
+        <Frame title={title} state={loading ? "loading" : error !== null ? "error" : "empty"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <DeckMap 
@@ -95,13 +95,13 @@ export default function DensiteMap({ title }: { title: string }) {
               title: 'Départs et arrivées par maille',
               subtitle: "Maille hexagonale d'environ 0,7 km²",
               type: 'interval',
-              classes: getLegendClasses(analyse, 'interval'),
+              classes: getLegendClasses(analysis, 'interval'),
               note: 'Chaque trajet compte dans la maille de son départ et dans celle de son arrivée. Classes calculées sur la période affichée.',
               opacity: OPACITY,
             },
           ]}
           scrollZoom={false}
-          tableau={tableau}
+          table={table}
           download={{ data: data, filename: "densite" }}
         />
       )}

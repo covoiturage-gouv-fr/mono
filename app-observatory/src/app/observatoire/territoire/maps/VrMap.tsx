@@ -1,4 +1,4 @@
-import InfobulleCarte from '@/components/observatoire/maps/InfobulleCarte';
+import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
 import { LayerProps, Layer, Source } from 'react-map-gl/maplibre';
@@ -103,7 +103,7 @@ export default function VrMap({ title}: { title: string }) {
         <Source id='vr' type='geojson' data={geojson}>
           <Layer {...layer} />
           {hoverInfo?.properties.name && (
-            <InfobulleCarte longitude={hoverInfo.longitude} latitude={hoverInfo.latitude} titre={hoverInfo.properties.name} />
+            <MaplibreTooltip longitude={hoverInfo.longitude} latitude={hoverInfo.latitude} title={hoverInfo.properties.name} />
           )}
         </Source>
       </AppMap>

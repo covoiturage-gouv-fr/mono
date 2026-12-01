@@ -14,17 +14,17 @@ export function getBbox(data: MapGeoJSONFeature) {
 const PADDING = 20;
 
 // bbox de turf sur une liste vide : [Infinity, Infinity, -Infinity, -Infinity].
-const valide = (bounds?: LngLatBoundsLike): bounds is LngLatBoundsLike =>
+const isValid = (bounds?: LngLatBoundsLike): bounds is LngLatBoundsLike =>
   Array.isArray(bounds) && bounds.flat().every((v) => Number.isFinite(v));
 
-export const VUE_FRANCE: ViewInterface = { latitude: 46.9, longitude: 1.7, zoom: 5 };
+export const FRANCE_VIEW: ViewInterface = { latitude: 46.9, longitude: 1.7, zoom: 5 };
 
 /** Vue de départ : la bounding box est appliquée à la création de la carte, sans attendre son `load`. */
-export const vueInitiale = (bounds?: LngLatBoundsLike, vue?: ViewInterface) =>
-  vue ?? (valide(bounds) ? { bounds, fitBoundsOptions: { padding: PADDING } } : VUE_FRANCE);
+export const initialViewFor = (bounds?: LngLatBoundsLike, view?: ViewInterface) =>
+  view ?? (isValid(bounds) ? { bounds, fitBoundsOptions: { padding: PADDING } } : FRANCE_VIEW);
 
 export const fitBounds = (map: MapRef | null, bounds?: LngLatBoundsLike) => {
-  if (map && valide(bounds)) {
+  if (map && isValid(bounds)) {
     map.fitBounds(bounds, { padding: PADDING });
   }
 };
@@ -57,18 +57,18 @@ export const downloadData = <T extends object>(filename:string, data:T[] | Featu
 }
 
 // Part des départs et arrivées gardée pour cadrer la carte de densité.
-const PART_EMPRISE = 0.95;
+const EXTENT_SHARE = 0.95;
 // Marge autour des centres des hexagones extrêmes (~1 km), pour ne pas couper leurs bords.
-const MARGE_DEGRES = 0.01;
+const MARGIN_DEGREES = 0.01;
 
-const quantilePondere = (valeurs: [number, number][], q: number) => {
-  const total = valeurs.reduce((s, [, poids]) => s + poids, 0);
-  let cumul = 0;
-  for (const [v, poids] of valeurs) {
-    cumul += poids;
-    if (cumul >= q * total) return v;
+const weightedQuantile = (indicatorValuesById: [number, number][], q: number) => {
+  const total = indicatorValuesById.reduce((s, [, weight]) => s + weight, 0);
+  let cumulative = 0;
+  for (const [v, weight] of indicatorValuesById) {
+    cumulative += weight;
+    if (cumulative >= q * total) return v;
   }
-  return valeurs[valeurs.length - 1][0];
+  return indicatorValuesById[indicatorValuesById.length - 1][0];
 };
 
 /**
@@ -76,25 +76,25 @@ const quantilePondere = (valeurs: [number, number][], q: number) => {
  * Les trajets comptent aussi à leur autre bout, parfois très loin du territoire :
  * on garde le cœur (PART_EMPRISE) plutôt que la bbox de tous les hexagones.
  */
-export const empriseHexagones = (data: { hex: string; count: number }[]): LngLatBoundsLike | undefined => {
+export const hexagonsExtent = (data: { hex: string; count: number }[]): LngLatBoundsLike | undefined => {
   if (!data.length) return undefined;
-  const centres = data.map((d) => ({ latLng: cellToLatLng(d.hex), poids: Math.max(d.count, 0) || 1 }));
+  const centers = data.map((d) => ({ latLng: cellToLatLng(d.hex), poids: Math.max(d.count, 0) || 1 }));
   const axe = (i: 0 | 1) =>
-    centres.map((c) => [c.latLng[i], c.poids] as [number, number]).sort((a, b) => a[0] - b[0]);
+    centers.map((c) => [c.latLng[i], c.poids] as [number, number]).sort((a, b) => a[0] - b[0]);
   const lat = axe(0);
   const lng = axe(1);
-  const queue = (1 - PART_EMPRISE) / 2;
+  const queue = (1 - EXTENT_SHARE) / 2;
   return [
-    quantilePondere(lng, queue) - MARGE_DEGRES,
-    quantilePondere(lat, queue) - MARGE_DEGRES,
-    quantilePondere(lng, 1 - queue) + MARGE_DEGRES,
-    quantilePondere(lat, 1 - queue) + MARGE_DEGRES,
+    weightedQuantile(lng, queue) - MARGIN_DEGREES,
+    weightedQuantile(lat, queue) - MARGIN_DEGREES,
+    weightedQuantile(lng, 1 - queue) + MARGIN_DEGREES,
+    weightedQuantile(lat, 1 - queue) + MARGIN_DEGREES,
   ];
 };
 
 /** Libellés MapLibre en français ; le nom de la carte distingue les régions de la page (RGAA 8.7, 11.9). */
-export const mapLocale = (titre?: string): Record<string, string> => ({
-  'Map.Title': titre ? `Carte : ${titre}` : 'Carte',
+export const mapLocale = (title?: string): Record<string, string> => ({
+  'Map.Title': title ? `Carte : ${title}` : 'Carte',
   'NavigationControl.ZoomIn': 'Zoomer',
   'NavigationControl.ZoomOut': 'Dézoomer',
   'NavigationControl.ResetBearing': 'Faire pivoter la carte (glisser), réorienter vers le nord (cliquer)',

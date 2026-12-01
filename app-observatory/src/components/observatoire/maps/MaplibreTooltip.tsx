@@ -1,12 +1,12 @@
 import { Popup } from 'react-map-gl/maplibre';
-import Infobulle, { InfobulleProps } from './Infobulle';
-import style from './Infobulle.module.scss';
+import MapTooltip, { MapTooltipProps } from './MapTooltip';
+import style from './MapTooltip.module.scss';
 import { useEscapeDismiss } from './useEscapeDismiss';
 
 /** Popup MapLibre au survol, habillée comme les tooltips deck.gl. */
-export default function InfobulleCarte(props: InfobulleProps & { longitude: number; latitude: number }) {
+export default function MaplibreTooltip(props: MapTooltipProps & { longitude: number; latitude: number }) {
   // Les coordonnées suivent la souris : seul le contenu identifie l'élément survolé.
-  const dismissed = useEscapeDismiss(JSON.stringify([props.titre, props.lignes]));
+  const dismissed = useEscapeDismiss(JSON.stringify([props.title, props.rows]));
   if (dismissed) return null;
   return (
     <Popup
@@ -18,7 +18,7 @@ export default function InfobulleCarte(props: InfobulleProps & { longitude: numb
       maxWidth="none"
       className={style.popup}
     >
-      <Infobulle titre={props.titre} lignes={props.lignes} />
+      <MapTooltip title={props.title} rows={props.rows} />
     </Popup>
   );
 }

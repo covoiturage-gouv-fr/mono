@@ -1,4 +1,4 @@
-import Cadre from "@/components/observatoire/Cadre";
+import Frame from "@/components/observatoire/Frame";
 import { GetApiUrl } from "@/helpers/api";
 import { useApi } from "@/hooks/useApi";
 import { BestTerritoriesDataInterface } from "@/interfaces/observatoire/dataInterfaces";
@@ -14,14 +14,14 @@ export default function BestTerritoriesTable({ title, limit }: { title: string; 
     `limit=${limit}`,
   ];
   const { data, error, loading } = useApi<BestTerritoriesDataInterface[]>(GetApiUrl("best-territories", params));
-  const etat = loading ? "chargement" : error !== null ? "erreur" : !data?.length ? "vide" : undefined;
+  const state = loading ? "loading" : error !== null ? "error" : !data?.length ? "empty" : undefined;
 
   return (
-    <Cadre
+    <Frame
       title={title}
-      etat={etat}
-      tableauSeul
-      tableau={{
+      state={state}
+      tableOnly
+      table={{
         headers: ["Territoire", "Trajets covoiturés"],
         rows: (data ?? []).map((d, i) => [`${i + 1}. ${d.libelle}`, Number(d.journeys)]),
       }}

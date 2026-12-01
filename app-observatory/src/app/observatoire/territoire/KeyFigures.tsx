@@ -1,0 +1,157 @@
+"use client";
+import { OBSERVATORY_API_URL } from "@/helpers/api";
+import {
+  formatIndicatorValue,
+  IndicatorId,
+  indicators,
+  IndicatorValues,
+  indicatorValues,
+  variation,
+} from "@/helpers/indicators";
+import {
+  Comparison,
+  apiPeriod,
+  periodLabel,
+  referencePeriod,
+} from "@/helpers/territoryUrl";
+import { useApi } from "@/hooks/useApi";
+import { KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
+import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
+import { fr } from "@codegouvfr/react-dsfr";
+import Badge from "@codegouvfr/react-dsfr/Badge";
+import { useId } from "react";
+import styles from "./Dashboard.module.scss";
+
+const keyfiguresUrl = (code: string, type: PerimeterType, periodKey: string | undefined) => {
+  if (!periodKey) return null;
+  const params = new URLSearchParams({ code, type, direction: "both" });
+  for (const [k, v] of Object.entries(apiPeriod(periodKey))) params.set(k, String(v));
+  return `${OBSERVATORY_API_URL}/keyfigures?${params}`;
+};
+
+const useIndicatorValues = (url: string | null) => {
+  const { data, error, loading } = useApi<KeyFiguresDataInterface[]>(url);
+  const indicatorValuesById: IndicatorValues | undefined = data?.[0] ? indicatorValues(data[0]) : undefined;
+  return { valeurs: indicatorValuesById, error, loading };
+};
+
+// Balisage DSFR écrit à la main : le composant Tooltip impose le libellé « Information contextuelle »
+// à tous les boutons, indistinguables pour un lecteur d'écran (RGAA 11.9).
+// Bouton icône plutôt que fr-btn--tooltip : le JS DSFR n'ouvre ce dernier qu'au clic, jamais au survol.
+function Definition(props: { label: string; help: string }) {
+  // useId produit des « : », que le JS DSFR ne retrouve pas dans ses sélecteurs.
+  const id = `definition-${useId().replace(/:/g, "")}`;
+  return (
+    <>
+      <button
+        className={fr.cx("fr-btn", "fr-btn--tertiary-no-outline", "fr-btn--sm", "fr-icon-question-line")}
+        type="button"
+        aria-describedby={id}
+      >
+        Définition : {props.label}
+      </button>
+      <span className={fr.cx("fr-tooltip", "fr-placement")} id={id} role="tooltip" aria-hidden="true">
+        {props.help}
+      </span>
+    </>
+  );
+}
+
+function KeyFigureTile(props: { id: IndicatorId; indicatorValuesById: IndicatorValues; reference?: IndicatorValues }) {
+  const { id, indicatorValuesById, reference } = props;
+  const def = indicators[id];
+  const indicatorValue = indicatorValuesById[id];
+  const v = reference ? variation(id, indicatorValue, reference[id]) : undefined;
+  const referenceValue = reference?.[id];
+  const severity =
+    v?.significant && !def.unit ? (v.direction === "up" ? "success" : "error") : undefined;
+  return (
+    <div className={styles.kpi}>
+      <span className={styles.kpiHelp}>
+        <Definition label={def.label} help={def.help} />
+      </span>
+      <p className={styles.kpiValue}>
+        {indicatorValue === undefined ? "—" : formatIndicatorValue(indicatorValue, def.format)}
+        {def.unit && indicatorValue !== undefined && <span className={styles.kpiUnit}> {def.unit}</span>}
+      </p>
+      <p className={styles.kpiLabel}>
+        {def.label}
+      </p>
+      {v && (
+        <p className={fr.cx("fr-text--sm", "fr-mb-0")}>
+          <Badge as="span" small noIcon severity={severity}>
+            {v.direction === "stable" ? (
+              <>
+                <span aria-hidden="true">{v.text}</span>
+                <span className={fr.cx("fr-sr-only")}>stable</span>
+              </>
+            ) : (
+              v.text
+            )}
+          </Badge>
+          {referenceValue !== undefined && (
+            <span className={styles.kpiRef}>
+              {" "}
+              contre {formatIndicatorValue(referenceValue, def.format)}
+              {def.unit && ` ${def.unit}`}
+            </span>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export interface IndicatorGroup {
+  title?: string;
+  ids: IndicatorId[];
+}
+
+export default function KeyFigures(props: {
+  code: string;
+  type: PerimeterType;
+  periodKey: string;
+  comparison: Comparison | undefined;
+  groups: IndicatorGroup[];
+}) {
+  const refPeriod = props.comparison && referencePeriod(props.periodKey, props.comparison);
+  const currentValue = useIndicatorValues(keyfiguresUrl(props.code, props.type, props.periodKey));
+  const reference = useIndicatorValues(keyfiguresUrl(props.code, props.type, refPeriod));
+
+  if (currentValue.loading) {
+    return <p className={fr.cx("fr-text--sm")}>Chargement des indicateurs…</p>;
+  }
+  if (currentValue.error) {
+    return (
+      <div className={fr.cx("fr-callout")}>
+        <p className={fr.cx("fr-callout__text")}>Indicateurs indisponibles : {currentValue.error}</p>
+      </div>
+    );
+  }
+  if (!currentValue.valeurs) {
+    return (
+      <div className={fr.cx("fr-callout")}>
+        <p className={fr.cx("fr-callout__text")}>Pas de données pour : {periodLabel(props.periodKey).toLowerCase()}.</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      {props.groups.map((g, i) => (
+        <section key={g.title ?? i} aria-label={g.title}>
+          {g.title && <h3 className={fr.cx("fr-text--bold", "fr-text--md", "fr-mb-1w", "fr-mt-3w")}>{g.title}</h3>}
+          <div className={styles.kpis}>
+            {g.ids.map((id) => (
+              <KeyFigureTile
+                key={id}
+                id={id}
+                indicatorValuesById={currentValue.valeurs!}
+                reference={reference.valeurs}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}

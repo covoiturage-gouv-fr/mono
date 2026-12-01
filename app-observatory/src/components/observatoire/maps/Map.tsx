@@ -1,23 +1,23 @@
 'use client';
 import { Config } from '@/config';
-import { fitBounds, mapLocale, vueInitiale } from '@/helpers/map';
+import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { MapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Map, { FullscreenControl, MapRef, NavigationControl } from 'react-map-gl/maplibre';
-import Cadre from '../Cadre';
-import { Legendes } from './Legend';
+import Frame from '../Frame';
+import { Legends } from './Legend';
 import style from './Legend.module.scss';
 
 const AppMap = (props: MapInterface) => {
   const mapRef = useRef<MapRef>(null);
   // Recadre quand la bbox change de valeur, pas à chaque rendu (les cartes la recalculent à chaque fois).
-  const cadrage = useRef(JSON.stringify(props.bounds));
+  const framedBounds = useRef(JSON.stringify(props.bounds));
   useEffect(() => {
-    const cle = JSON.stringify(props.bounds);
-    if (cle === cadrage.current) return;
-    cadrage.current = cle;
+    const boundsKey = JSON.stringify(props.bounds);
+    if (boundsKey === framedBounds.current) return;
+    framedBounds.current = boundsKey;
     fitBounds(mapRef.current, props.bounds);
   }, [props.bounds]);
   
@@ -32,10 +32,10 @@ const AppMap = (props: MapInterface) => {
   const mapClass = props.sidebarWidth && inRange(props.sidebarWidth,1,12) ? `fr-col-md-${12 - Math.trunc(props.sidebarWidth)}` as FrCxArg : undefined;
   
   // Plein écran sur carte + légendes : sinon la légende, hors de la carte, disparaît en plein écran.
-  const conteneurId = `carte-${useId().replace(/:/g, '')}`;
+  const containerId = `carte-${useId().replace(/:/g, '')}`;
 
   return (
-    <Cadre title={props.title} etat={props.etat} tableau={props.tableau} download={props.download} pleineLargeur>
+    <Frame title={props.title} state={props.state} table={props.table} download={props.download} fullWidth>
       <div className={fr.cx('fr-grid-row','fr-grid-row--gutters')}>
         {props.sidebar && props.sidebarPosition == 'left' &&
           <div className={fr.cx('fr-col-12', sidebarClass)}>
@@ -43,11 +43,11 @@ const AppMap = (props: MapInterface) => {
           </div>
         }
         <div className={fr.cx('fr-col-12', mapClass)}>
-          <div id={conteneurId} className={style.conteneur}>
-            <div className={style.carte}>
+          <div id={containerId} className={style.container}>
+            <div className={style.map}>
               <Map
                 ref={mapRef}
-                initialViewState={vueInitiale(props.bounds, props.initialView)}
+                initialViewState={initialViewFor(props.bounds, props.initialView)}
                 style={{
                   width: props.width ?? '100%',
                   height: props.height ?? '60vh',
@@ -65,11 +65,11 @@ const AppMap = (props: MapInterface) => {
                 interactiveLayerIds={props.interactiveLayerIds}
               >
                 <NavigationControl />
-                <FullscreenControl containerId={conteneurId} />
+                <FullscreenControl containerId={containerId} />
                 {props.children}
               </Map>
             </div>
-            <Legendes legend={props.legend} />
+            <Legends legend={props.legend} />
           </div>
         </div>
         {props.sidebar && props.sidebarPosition == 'right' &&
@@ -78,7 +78,7 @@ const AppMap = (props: MapInterface) => {
           </div>
         }
       </div>
-    </Cadre>
+    </Frame>
   );
 };
 

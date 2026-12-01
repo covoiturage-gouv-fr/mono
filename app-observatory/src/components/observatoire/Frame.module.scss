@@ -1,5 +1,5 @@
 // Cadre « box » de la maquette GEN-846.
-.cadre {
+.frame {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -9,26 +9,26 @@
   background-color: var(--background-default-grey);
 }
 
-.sansBordure {
+.borderless {
   min-width: 0;
 }
 
-.lecture {
+.summary {
   margin: 0 0 0.75rem;
   color: var(--text-default-grey);
   font-size: 0.875rem;
 }
 
-.corps {
+.body {
   margin-top: 0.5rem;
 }
 
 // Cartes : bord à bord, sans la marge latérale du cadre.
-.pleineLargeur {
+.fullWidth {
   margin-inline: calc(-1 * var(--cadre-marge, 0px));
 }
 
-.pied {
+.footer {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;

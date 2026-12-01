@@ -1,6 +1,6 @@
 "use client";
 
-import Cadre from "@/components/observatoire/Cadre";
+import Frame from "@/components/observatoire/Frame";
 import { fr } from "@codegouvfr/react-dsfr";
 import {
   ArcElement,
@@ -18,9 +18,9 @@ import {
 } from "chart.js";
 import ChartDataLabels from "chartjs-plugin-datalabels";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
-import type { Repere } from "@/helpers/graph";
+import type { Marker } from "@/helpers/graph";
 import { goalLinePlugin } from "./goalLinePlugin";
-import { reperesPlugin } from "./reperesPlugin";
+import { markersPlugin } from "./markersPlugin";
 import styles from "./Chart.module.scss";
 
 ChartJS.register(
@@ -70,7 +70,7 @@ export interface ChartProps {
   /** Affiche la valeur au-dessus de chaque barre (séries courtes uniquement). */
   showValues?: boolean;
   /** Traits verticaux sur des abscisses (mois comparés), avec leur légende. */
-  reperes?: Repere[];
+  markers?: Marker[];
   /** Nom de la première colonne du tableau de données (heures, mois, catégories…). */
   axe?: string;
   /** Affiche un bouton de téléchargement CSV des données passées. */
@@ -106,7 +106,7 @@ export default function Chart({
   goal,
   goalLabel,
   showValues = false,
-  reperes = [],
+  markers = [],
   axe = "Catégorie",
   download,
   srIntro,
@@ -123,11 +123,11 @@ export default function Chart({
 
   if (loading || error || series.every((s) => s.data.length === 0)) {
     if (error) console.error(`Chart "${title}" :`, error);
-    return <Cadre title={title} etat={loading ? "chargement" : error ? "erreur" : "vide"} />;
+    return <Frame title={title} state={loading ? "loading" : error ? "error" : "empty"} />;
   }
 
   const showLegend = legend ?? series.length > 1;
-  const traces = reperes
+  const drawn = markers
     .map((r) => ({ ...r, index: labels.indexOf(r.label) }))
     .filter((r) => r.index >= 0);
   const options = {
@@ -136,10 +136,10 @@ export default function Chart({
     plugins: {
       legend: { display: showLegend },
       goalLine: goal ? { value: goal, label: goalLabel } : { value: undefined },
-      reperes: { reperes: traces },
+      reperes: { reperes: drawn },
     },
     // Place pour les étiquettes des repères au-dessus de la zone de tracé.
-    layout: traces.length ? { padding: { top: 20 } } : undefined,
+    layout: drawn.length ? { padding: { top: 20 } } : undefined,
     // Doughnut : pas d'axes. Sinon, seules les lignes horizontales de la grille (maquette GEN-846).
     scales:
       kind === "doughnut"
@@ -158,7 +158,7 @@ export default function Chart({
   const plugins: Plugin[] = [];
   if (showValues || series.some((s) => s.datalabels)) plugins.push(ChartDataLabels);
   if (goal) plugins.push(goalLinePlugin);
-  if (traces.length) plugins.push(reperesPlugin);
+  if (drawn.length) plugins.push(markersPlugin);
 
   const datasets = series.map((s, i) => {
     const color = s.color ?? PALETTE[i % PALETTE.length];
@@ -192,24 +192,24 @@ export default function Chart({
   const chartData = { labels, datasets };
   const common = { options, plugins, "aria-hidden": true } as const;
   const intros = srIntro ? (Array.isArray(srIntro) ? srIntro : [srIntro]) : [];
-  const tableau = {
+  const table = {
     // Série unique sans libellé : la colonne prend l'unité.
     headers: [axe, ...series.map((sr) => (sr.label !== "" ? sr.label : (unit ?? "Valeur")))],
     rows: labels.map((label, j) => [label, ...series.map((sr) => format(sr.data[j]))]),
   };
 
   return (
-    <Cadre
+    <Frame
       title={title}
-      tableau={tableau}
+      table={table}
       download={download && { data: download.data as object[], filename: download.filename }}
     >
-      {traces.length > 0 && (
-        <ul className={styles.legende} aria-hidden="true">
-          {traces.map((r) => (
+      {drawn.length > 0 && (
+        <ul className={styles.legend} aria-hidden="true">
+          {drawn.map((r) => (
             <li key={r.label}>
-              <i style={{ borderTop: `2px ${r.pointille ? "dashed" : "solid"} ${r.couleur}` }} />
-              {r.legende} ({r.etiquette})
+              <i style={{ borderTop: `2px ${r.dashed ? "dashed" : "solid"} ${r.color}` }} />
+              {r.legend} ({r.caption})
             </li>
           ))}
         </ul>
@@ -231,12 +231,12 @@ export default function Chart({
               {goalLabel ?? "Objectif"} : {format(goal)}
             </p>
           )}
-          {traces.length > 0 && (
-            <p>Repères : {traces.map((r) => `${r.legende.toLowerCase()}, ${r.label.toLowerCase()}`).join(" ; ")}.</p>
+          {drawn.length > 0 && (
+            <p>Repères : {drawn.map((r) => `${r.legend.toLowerCase()}, ${r.label.toLowerCase()}`).join(" ; ")}.</p>
           )}
           <p>Les valeurs sont dans le tableau de données, sous le graphique.</p>
         </figcaption>
       </figure>
-    </Cadre>
+    </Frame>
   );
 }
