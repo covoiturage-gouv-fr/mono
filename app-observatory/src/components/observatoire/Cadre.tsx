@@ -43,6 +43,8 @@ export default function Cadre(props: {
   tableau?: TableauSource;
   /** Sans bordure ni marge intérieure (ex. glossaire dans le fil du texte). */
   sansBordure?: boolean;
+  /** Contenu bord à bord, sans marge à gauche ni à droite (cartes). */
+  pleineLargeur?: boolean;
   /** Le tableau est le contenu (tops) : affiché d'emblée, sans bouton. */
   tableauSeul?: boolean;
   download?: Telechargement;
@@ -69,7 +71,7 @@ export default function Cadre(props: {
         </h3>
       )}
       {props.lecture && <p className={styles.lecture}>{props.lecture}</p>}
-      <div className={styles.corps}>{pret ? props.children : <p className={fr.cx("fr-mb-0")}>{MESSAGES[props.etat!]}</p>}</div>
+      <div className={props.pleineLargeur ? `${styles.corps} ${styles.pleineLargeur}` : styles.corps}>{pret ? props.children : <p className={fr.cx("fr-mb-0")}>{MESSAGES[props.etat!]}</p>}</div>
       {actions && (
         <div className={styles.pied}>
           {bascule && (

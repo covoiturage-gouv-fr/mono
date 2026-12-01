@@ -3,7 +3,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1.25rem 1.5rem 1rem;
+  --cadre-marge: 1.5rem;
+  padding: 1.25rem var(--cadre-marge) 1rem;
   border: 1px solid var(--border-default-grey);
   background-color: var(--background-default-grey);
 }
@@ -20,6 +21,11 @@
 
 .corps {
   margin-top: 0.5rem;
+}
+
+// Cartes : bord à bord, sans la marge latérale du cadre.
+.pleineLargeur {
+  margin-inline: calc(-1 * var(--cadre-marge, 0px));
 }
 
 .pied {

@@ -38,7 +38,7 @@ const DeckMap = (props: DeckMapInterface) => {
   const mapClass = props.sidebarWidth && inRange(props.sidebarWidth,1,12) ? `fr-col-md-${12 - Math.trunc(props.sidebarWidth)}` as FrCxArg : undefined;
 
   return (
-    <Cadre title={props.title} etat={props.etat} tableau={props.tableau} download={props.download}>
+    <Cadre title={props.title} etat={props.etat} tableau={props.tableau} download={props.download} pleineLargeur>
       <div className={fr.cx('fr-grid-row','fr-grid-row--gutters')}>
         {props.sidebar && props.sidebarPosition == 'left' &&
           <div className={fr.cx('fr-col', sidebarClass)}>
