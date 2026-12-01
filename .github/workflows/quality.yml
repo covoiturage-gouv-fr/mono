@@ -46,6 +46,24 @@ jobs:
         continue-on-error: true
         run: deno lint
 
+  api-audit:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.api == 'true' }}
+    name: (api) audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+      - name: Audit dependencies
+        working-directory: ./api
+        # sort en 1 sur vulnérabilité ou erreur registre ; ne pas ajouter --ignore-registry-errors
+        run: deno audit --level=high
+
   api-unit:
     needs: [changes, api-lint]
     if: ${{ needs.changes.outputs.api == 'true' }}
@@ -466,6 +484,7 @@ jobs:
     needs:
       - changes
       - api-lint
+      - api-audit
       - api-unit
       - api-integration
       - api-e2e
