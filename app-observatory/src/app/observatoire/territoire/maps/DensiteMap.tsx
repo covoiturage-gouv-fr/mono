@@ -1,15 +1,14 @@
+import { infobulleDeck } from '@/components/observatoire/maps/Infobulle';
 import Cadre from '@/components/observatoire/Cadre';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
 import { classColor, getLegendClasses, jenks } from '@/helpers/analyse';
+import { empriseHexagones } from '@/helpers/map';
 import { useApi } from '@/hooks/useApi';
 import type { DensiteDataInterface } from '@/interfaces/observatoire/dataInterfaces';
 import type { PickingInfo } from '@deck.gl/core';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
-import bbox from '@turf/bbox';
-import { multiPolygon } from '@turf/helpers';
-import { cellsToMultiPolygon } from 'h3-js';
 import { LngLatBoundsLike } from 'maplibre-gl';
 import { useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
@@ -64,23 +63,17 @@ export default function DensiteMap({ title }: { title: string }) {
     getHexagon: (d) => d.hex,
     getFillColor: (d) => classColor(d.count, analyse),
   });
-  const bounds = () => {
-    const hexagons = data?.map((d) => d.hex);
-    const polygon = cellsToMultiPolygon(hexagons!, true);
-    const bounds = dashboard.params.code === 'XXXXX' ? [-5.225, 41.333, 9.55, 51.2] : bbox(multiPolygon(polygon));
-    return bounds as LngLatBoundsLike;
-  };
+  const bounds = useMemo<LngLatBoundsLike | undefined>(
+    () => (dashboard.params.code === 'XXXXX' ? [-5.225, 41.333, 9.55, 51.2] : empriseHexagones(data ?? [])),
+    [dashboard.params.code, data],
+  );
   const tooltip = ({ object }: PickingInfo<DensiteDataInterface>) =>
-    object ? {
-      html: `<div><b>${object.count.toLocaleString('fr-FR')}</b> ${object.count > 1 ? 'départs ou arrivées' : 'départ ou arrivée'} de covoiturage dans cette maille</div>`,
-      className: 'fr-callout',
-      style: {
-        color: '#000',
-        backgroundColor: '#fff',
-        fontSize: '0.8em',
-        maxWidth: '250px',
-      },
-    } : null;
+    object
+      ? infobulleDeck({
+          titre: 'Maille hexagonale',
+          lignes: [['Départs et arrivées', object.count]],
+        })
+      : null;
 
   return (
     <>
@@ -93,7 +86,7 @@ export default function DensiteMap({ title }: { title: string }) {
           tooltip={tooltip} 
           mapStyle={mapStyle} 
           layers={[layer]} 
-          bounds={bounds()} 
+          bounds={bounds} 
           legend={[
             {
               title: 'Départs et arrivées par maille',

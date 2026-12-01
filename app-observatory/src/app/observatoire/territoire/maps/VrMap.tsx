@@ -1,6 +1,7 @@
+import InfobulleCarte from '@/components/observatoire/maps/InfobulleCarte';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
-import { LayerProps, Layer, Source, Popup } from 'react-map-gl/maplibre';
+import { LayerProps, Layer, Source } from 'react-map-gl/maplibre';
 import { LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl';
 import { useJson } from '@/hooks/useJson';
 import { Feature, FeatureCollection, Geometry } from 'geojson';
@@ -101,13 +102,9 @@ export default function VrMap({ title}: { title: string }) {
       >
         <Source id='vr' type='geojson' data={geojson}>
           <Layer {...layer} />
-          <Popup longitude={hoverInfo ? hoverInfo.longitude : 0} latitude={hoverInfo ? hoverInfo.latitude : 0} closeButton={false}>
-              {hoverInfo && 
-                <div>
-                  {hoverInfo.properties.name && <p><b>nom : </b>{hoverInfo.properties.name}</p>}
-                </div>
-              }
-            </Popup>
+          {hoverInfo?.properties.name && (
+            <InfobulleCarte longitude={hoverInfo.longitude} latitude={hoverInfo.latitude} titre={hoverInfo.properties.name} />
+          )}
         </Source>
       </AppMap>
     </>

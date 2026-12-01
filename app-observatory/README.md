@@ -64,7 +64,7 @@ Page `/observatoire/territoire/` en cinq vues (menu latéral) : Photo du mois, C
 - Chaque indicateur porte sa variation par rapport à la période précédente ou à la même période n ans avant (deux appels `keyfigures`, écart calculé côté navigateur)
 - Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
 - Cartes : flux, densité, taux d'occupation, aires de covoiturage
-- Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et limité aux 100 premières lignes ; le téléchargement donne les données complètes
+- Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau
 
 ### Cartographie avancée
 
