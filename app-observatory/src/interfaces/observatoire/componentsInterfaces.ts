@@ -1,4 +1,4 @@
-import type { EtatCadre, Tableau, Telechargement } from "@/components/observatoire/Cadre";
+import type { EtatCadre, TableauSource, Telechargement } from "@/components/observatoire/Cadre";
 import { FrCxArg } from "@codegouvfr/react-dsfr";
 import type { LayersList, PickingInfo } from "@deck.gl/core";
 import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
@@ -39,7 +39,7 @@ export interface MapInterface {
   bounds?: LngLatBoundsLike;
   download?: Telechargement;
   /** Équivalent texte de la carte (RGAA 1.x). */
-  tableau?: Tableau;
+  tableau?: TableauSource;
   etat?: EtatCadre;
   children?: ReactNode;
   legend?: LegendInterface[];

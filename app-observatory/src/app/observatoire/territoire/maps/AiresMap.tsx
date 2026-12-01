@@ -35,6 +35,7 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
   const { switchFilters, onChangeSwitchFilter } = useSwitchFilters(defaultFilters);
 
   const { data, error, loading } = useApi<AiresCovoiturageDataInterface[]>(url);
+  const tableau = useCallback(() => tableauAires(data ?? []), [data]);
 
   const geojson = useMemo(()=>{
     const features = data ? data.map((d) =>
@@ -154,7 +155,7 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
           download={{ data: geojson, filename: "aires_de_covoiturage", type: "geojson" }}
-          tableau={tableauAires(data)}
+          tableau={tableau}
         >
           <Source id='aires' type='geojson' data={geojson}>
             <Layer {...layer} />

@@ -4,7 +4,7 @@ import {
   FluxDataInterface,
   OccupationDataInterface,
 } from "@/interfaces/observatoire/dataInterfaces";
-import { tableauAires, tableauFlux, tableauOccupation } from "./tableauxCartes";
+import { PLAFOND_TABLEAU_CARTE, tableauAires, tableauFlux, tableauOccupation } from "./tableauxCartes";
 
 const flux = (ter_1: string, ter_2: string, passengers: number, distance: number): FluxDataInterface => ({
   ter_1,
@@ -29,6 +29,20 @@ describe("tableauFlux", () => {
         ["Liffré – Rennes", 12, 194],
       ],
     });
+  });
+});
+
+describe("plafond des tableaux de cartes", () => {
+  test("seules les premières lignes après tri, avec le total", () => {
+    const lignes = Array.from({ length: PLAFOND_TABLEAU_CARTE + 50 }, (_, i) => flux(`A${i}`, "B", i, 1));
+    const t = tableauFlux(lignes);
+    expect(t.rows).toHaveLength(PLAFOND_TABLEAU_CARTE);
+    expect(t.rows[0][0]).toBe(`A${PLAFOND_TABLEAU_CARTE + 49} – B`);
+    expect(t.total).toBe(PLAFOND_TABLEAU_CARTE + 50);
+  });
+
+  test("sous le plafond : pas de total", () => {
+    expect(tableauFlux([flux("A", "B", 12, 1)]).total).toBeUndefined();
   });
 });
 

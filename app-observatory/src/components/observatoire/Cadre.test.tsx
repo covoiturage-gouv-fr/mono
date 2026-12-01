@@ -47,6 +47,31 @@ describe("Cadre", () => {
     expect(table.textContent).toContain("1 217");
   });
 
+  test("tableau replié : absent du DOM, calculé seulement au dépliage", () => {
+    const calcul = vi.fn(() => tableau);
+    const { container } = render(
+      <Cadre title="Flux" tableau={calcul}>
+        carte
+      </Cadre>,
+    );
+    expect(container.querySelector("table")).toBeNull();
+    expect(calcul).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Voir les données en tableau" }));
+    expect(screen.getByRole("table", { name: "Flux" })).toBeTruthy();
+    expect(calcul).toHaveBeenCalledTimes(1);
+  });
+
+  test("tableau tronqué : renvoie au téléchargement pour les données complètes", () => {
+    render(
+      <Cadre title="Flux" tableau={{ ...tableau, total: 17840 }} download={{ data: [], filename: "flux" }}>
+        carte
+      </Cadre>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Voir les données en tableau" }));
+    expect(screen.getByText(/2 premières lignes sur 17\s840/)).toBeTruthy();
+  });
+
   test("le bouton de téléchargement dit ce qu'il télécharge", () => {
     render(
       <Cadre title="Répartition horaire" download={{ data: [{ a: 1 }], filename: "horaire" }}>

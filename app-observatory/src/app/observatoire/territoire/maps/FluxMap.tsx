@@ -11,7 +11,7 @@ import { ArcLayer } from '@deck.gl/layers';
 import bbox from '@turf/bbox';
 import { multiPoint } from '@turf/helpers';
 import { LngLatBoundsLike } from 'maplibre-gl';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 // Seuil de diffusion : les flux de moins de 10 passagers ne sont pas affichés.
@@ -31,6 +31,7 @@ export default function FluxMap({ title }: { title: string }) {
   const filteredData = useMemo(() => {
     return data ? data.filter(d=>d.passengers >= SEUIL_DIFFUSION) : []
   }, [data]);
+  const tableau = useCallback(() => tableauFlux(filteredData), [filteredData]);
 
   const analyse = useMemo(() => {
     return filteredData ? jenks(
@@ -104,7 +105,7 @@ export default function FluxMap({ title }: { title: string }) {
             }
           ]}
           download={{ data: filteredData, filename: "flux" }}
-          tableau={tableauFlux(filteredData)}
+          tableau={tableau}
         />
       )}
     </>
