@@ -1,11 +1,12 @@
 'use client';
 import { Config } from '@/config';
-import { fitBounds, vueInitiale } from '@/helpers/map';
+import { fitBounds, mapLocale, vueInitiale } from '@/helpers/map';
 import { DeckMapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
+import type { PickingInfo } from '@deck.gl/core';
 import { MapboxOverlay, MapboxOverlayProps } from '@deck.gl/mapbox';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { FullscreenControl, Map, MapRef, NavigationControl, useControl } from 'react-map-gl/maplibre';
 import Cadre from '../Cadre';
 import { Legendes } from './Legend';
@@ -40,6 +41,33 @@ const DeckMap = (props: DeckMapInterface) => {
 
   // Plein écran sur carte + légendes : sinon la légende, hors de la carte, disparaît en plein écran.
   const conteneurId = `carte-${useId().replace(/:/g, '')}`;
+  // deck.gl donne à son canevas l'id fixe « deckgl-overlay » et le rend focusable sans nom ni contour :
+  // id unique par carte, et hors de l'ordre de tabulation (la carte MapLibre porte déjà le focus clavier).
+  const deckId = `${conteneurId}-deck`;
+
+  // Échap masque l'infobulle sans bouger la souris (RGAA 10.13), jusqu'au survol d'un autre élément.
+  // deck.gl affiche son infobulle hors de React : on la masque dans le DOM et on la retient au survol suivant.
+  const hovered = useRef<unknown>(null);
+  const dismissed = useRef<unknown>(null);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !hovered.current) return;
+      dismissed.current = hovered.current;
+      document.querySelector<HTMLElement>(`#${conteneurId} .deck-tooltip`)?.style.setProperty('display', 'none');
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [conteneurId]);
+  const { tooltip } = props;
+  const getTooltip = useCallback(
+    (info: PickingInfo) => {
+      hovered.current = info.object ?? null;
+      if (!info.object || info.object === dismissed.current) return null;
+      dismissed.current = null;
+      return tooltip?.(info) ?? null;
+    },
+    [tooltip],
+  );
 
   return (
     <Cadre title={props.title} etat={props.etat} tableau={props.tableau} download={props.download} pleineLargeur>
@@ -49,7 +77,7 @@ const DeckMap = (props: DeckMapInterface) => {
             {props.sidebar}
           </div>
         }
-        <div className={fr.cx('fr-col', mapClass)} tabIndex={0}>
+        <div className={fr.cx('fr-col', mapClass)}>
           <div id={conteneurId} className={style.conteneur}>
             <div className={style.carte}>
               <Map
@@ -60,11 +88,17 @@ const DeckMap = (props: DeckMapInterface) => {
                   height: props.height ?? '60vh',
                 }}
                 mapStyle={props.mapStyle}
+                locale={mapLocale(props.title)}
                 attributionControl={{ customAttribution: Config.get<string>('observatoire.mapAttribution') }}
                 workerUrl="/maplibre-gl-worker.mjs"
                 scrollZoom={props.scrollZoom}
               >
-                <DeckGLOverlay layers={props.layers} getTooltip={props.tooltip} />
+                <DeckGLOverlay
+                  id={deckId}
+                  layers={props.layers}
+                  getTooltip={getTooltip}
+                  onLoad={() => document.getElementById(deckId)?.setAttribute('tabindex', '-1')}
+                />
                 <NavigationControl />
                 <FullscreenControl containerId={conteneurId} />
               </Map>

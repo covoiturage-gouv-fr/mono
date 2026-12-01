@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { latLngToCell } from "h3-js";
-import { VUE_FRANCE, empriseHexagones, vueInitiale } from "./map";
+import { VUE_FRANCE, empriseHexagones, mapLocale, vueInitiale } from "./map";
 
 describe("vueInitiale", () => {
   test("cadrée sur la bounding box dès la création de la carte", () => {
@@ -44,5 +44,23 @@ describe("empriseHexagones", () => {
 
   test("aucun hexagone : pas d'emprise", () => {
     expect(empriseHexagones([])).toBeUndefined();
+  });
+});
+
+describe("mapLocale", () => {
+  test("chaque carte porte un nom propre, en français", () => {
+    expect(mapLocale("Flux de covoiturage")["Map.Title"]).toBe("Carte : Flux de covoiturage");
+  });
+
+  test("contrôles en français", () => {
+    const locale = mapLocale("Flux");
+    expect(locale["NavigationControl.ZoomIn"]).toBe("Zoomer");
+    expect(locale["NavigationControl.ZoomOut"]).toBe("Dézoomer");
+    expect(locale["FullscreenControl.Enter"]).toBe("Afficher la carte en plein écran");
+    expect(locale["FullscreenControl.Exit"]).toBe("Quitter le plein écran");
+  });
+
+  test("sans titre : un nom générique", () => {
+    expect(mapLocale()["Map.Title"]).toBe("Carte");
   });
 });

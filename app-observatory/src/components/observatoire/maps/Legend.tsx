@@ -19,7 +19,14 @@ function CerclesImbriques({ classes }: { classes: LegendInterface['classes'] }) 
   const ys = sommets.reduce<number[]>((acc, y) => [...acc, acc.length ? Math.max(y, acc[acc.length - 1] + INTERLIGNE) : y], []);
 
   return (
-    <svg className={style.cercles} width={xLibelle + 80} height={Math.max(base, ys[ys.length - 1] ?? 0) + 8} aria-hidden="true">
+    <>
+      {/* Le dessin est masqué aux lecteurs d'écran : ils lisent ces valeurs (RGAA 1.2). */}
+      <ul className="fr-sr-only">
+        {tries.map((c, i) => (
+          <li key={i}>{c.val}</li>
+        ))}
+      </ul>
+      <svg className={style.cercles} width={xLibelle + 80} height={Math.max(base, ys[ys.length - 1] ?? 0) + 8} aria-hidden="true">
       {tries.map((c, i) => (
         <circle key={i} cx={r + 1} cy={base - c.width} r={c.width} fill={rgb(c.color)} className={style.cercle} />
       ))}
@@ -31,7 +38,8 @@ function CerclesImbriques({ classes }: { classes: LegendInterface['classes'] }) 
           </text>
         </g>
       ))}
-    </svg>
+      </svg>
+    </>
   );
 }
 

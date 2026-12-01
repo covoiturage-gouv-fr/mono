@@ -5,12 +5,13 @@ import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
 import { classColor, getLegendClasses, jenks } from '@/helpers/analyse';
 import { empriseHexagones } from '@/helpers/map';
+import { tableauDensite } from '@/helpers/tableauxCartes';
 import { useApi } from '@/hooks/useApi';
 import type { DensiteDataInterface } from '@/interfaces/observatoire/dataInterfaces';
 import type { PickingInfo } from '@deck.gl/core';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
 import { LngLatBoundsLike } from 'maplibre-gl';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 // laisse lire les noms de lieux sous les mailles
@@ -52,6 +53,8 @@ export default function DensiteMap({ title }: { title: string }) {
       )
     : [];
   }, [data]);
+
+  const tableau = useCallback(() => tableauDensite(data ?? [], analyse), [data, analyse]);
 
   const layer = new H3HexagonLayer<DensiteDataInterface>({
     id: 'densite-layer',
@@ -98,6 +101,7 @@ export default function DensiteMap({ title }: { title: string }) {
             },
           ]}
           scrollZoom={false}
+          tableau={tableau}
           download={{ data: data, filename: "densite" }}
         />
       )}

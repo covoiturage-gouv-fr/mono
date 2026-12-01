@@ -1,6 +1,6 @@
 'use client';
 import { Config } from '@/config';
-import { fitBounds, vueInitiale } from '@/helpers/map';
+import { fitBounds, mapLocale, vueInitiale } from '@/helpers/map';
 import { MapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -42,7 +42,7 @@ const AppMap = (props: MapInterface) => {
             {props.sidebar}
           </div>
         }
-        <div className={fr.cx('fr-col-12', mapClass)} tabIndex={0}>
+        <div className={fr.cx('fr-col-12', mapClass)}>
           <div id={conteneurId} className={style.conteneur}>
             <div className={style.carte}>
               <Map
@@ -53,6 +53,7 @@ const AppMap = (props: MapInterface) => {
                   height: props.height ?? '60vh',
                 }}
                 mapStyle={props.mapStyle}
+                locale={mapLocale(props.title)}
                 attributionControl={{ customAttribution: Config.get<string>('observatoire.mapAttribution') }}
                 workerUrl="/maplibre-gl-worker.mjs"
                 scrollZoom={props.scrollZoom}

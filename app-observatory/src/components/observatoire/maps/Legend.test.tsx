@@ -24,10 +24,15 @@ describe("Legendes", () => {
 
   test("cercles proportionnels : imbriqués, du plus grand au plus petit, un libellé par cercle", () => {
     const { container } = render(<Legendes legend={[{ title: "Véhicules", type: "proportional_circles", classes }]} />);
-    const legende = screen.getByRole("group", { name: "Véhicules" });
-    expect(within(legende).queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("group", { name: "Véhicules" })).toBeTruthy();
     expect(Array.from(container.querySelectorAll("circle")).map((c) => c.getAttribute("r"))).toEqual(["12", "6", "2"]);
     expect(Array.from(container.querySelectorAll("text")).map((t) => t.textContent)).toEqual(["6 – 12", "3 – 6", "1 – 3"]);
+  });
+
+  test("cercles proportionnels : valeurs lues par les lecteurs d'écran (le dessin est masqué)", () => {
+    render(<Legendes legend={[{ title: "Véhicules", type: "proportional_circles", classes }]} />);
+    const legende = screen.getByRole("group", { name: "Véhicules" });
+    expect(within(legende).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["6 – 12", "3 – 6", "1 – 3"]);
   });
 
   test("cercles proportionnels : trait horizontal depuis le sommet de chaque cercle", () => {

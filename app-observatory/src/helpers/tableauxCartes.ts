@@ -1,6 +1,9 @@
 import type { Tableau } from "@/components/observatoire/Cadre";
+import { AnalyseInterface } from "@/interfaces/observatoire/helpersInterfaces";
+import { getLegendClasses } from "@/helpers/analyse";
 import {
   AiresCovoiturageDataInterface,
+  DensiteDataInterface,
   FluxDataInterface,
   OccupationDataInterface,
 } from "@/interfaces/observatoire/dataInterfaces";
@@ -41,3 +44,17 @@ export const tableauAires = (data: AiresCovoiturageDataInterface[]): Tableau =>
       .sort((a, b) => compare(a.com_lieu, b.com_lieu) || compare(a.nom_lieu, b.nom_lieu))
       .map((d) => [d.nom_lieu ?? "Sans nom", d.com_lieu ?? "Non renseignée", d.type ?? "", Number(d.nbre_pl)]),
   );
+
+// Des milliers de mailles sans nom : on décrit la répartition par classe de la légende, ce que montre la carte.
+export const tableauDensite = (data: DensiteDataInterface[], analyse: AnalyseInterface[]): Tableau => {
+  const total = data.reduce((s, d) => s + d.count, 0);
+  const libelles = getLegendClasses(analyse, "interval");
+  return tableau(
+    ["Départs et arrivées par maille", "Nombre de mailles", "Part des départs et arrivées"],
+    analyse.map((c, i) => {
+      const mailles = data.filter((d) => d.count >= c.val && d.count <= (c.max ?? Infinity));
+      const somme = mailles.reduce((s, d) => s + d.count, 0);
+      return [libelles[i].val, mailles.length, `${Math.round((100 * somme) / total)} %`];
+    }),
+  );
+};

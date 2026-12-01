@@ -22,9 +22,8 @@ export function Follow() {
                       iconId: 'fr-icon-mail-line',
                       linkProps: {
                         href: 'mailto:contact@covoiturage.beta.gouv.fr',
-                        title: "Nous contacter - mailto",
-                        "aria-label": "Nous contacter - mailto",
-                        target: '_blank'
+                        // Le nom accessible commence par le texte visible (RGAA 6.1).
+                        title: "Poser une question par courriel à contact@covoiturage.beta.gouv.fr",
                       }
                     },
                   ]}
