@@ -1,43 +1,51 @@
 import { LegendInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import style from './Legend.module.scss';
 
+const rgb = (c: number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
+
 export default function Legend(props: LegendInterface) {
+  const cercles = props.type === 'proportional_circles';
+  // Même hauteur de pastille pour toutes les cases : les libellés restent alignés.
+  const hauteur = Math.max(...props.classes.map((c) => (cercles ? c.width * 2 : c.width)), 12);
+
   return (
-    <div className={style.legend} style={props.order && props.order > 1 ? {"bottom":`${props.order*90}px`} : {}} >
-      <div className={style.legend_title}>{props.title}</div>
-      {props.subtitle && <div className={style.legend_subtitle}>{props.subtitle}</div>}
-      {props.type !== 'proportional_circles' &&
-        props.classes.map((c,i) =>
-        <div key={i} className={style.item}>
-          <span className={style.legend_class} style={{"height":`${c.width}px`,"backgroundColor":`rgb(${c.color[0]},${c.color[1]},${c.color[2]})`,"opacity":props.opacity}}></span>
-          <span className={style.legend_classname}>{c.val}</span>
-        </div>
-      )}
-      {props.type == 'proportional_circles' &&
-       <div className={style.proportional_circles} style={{"minHeight":`${props.classes[0].width*2}px`}}>
-          {props.classes.map((c,i) =>
-            <div key={i} className={style.item}>
-              <div className={style.circle_class} style={{
-                "height":`${c.width*2}px`,
-                "width":`${c.width*2}px`,
-                "bottom":'0px',
-                "left": `${props.classes[0].width-c.width}px`,
-                "backgroundColor":`rgb(${c.color[0]},${c.color[1]},${c.color[2]})`
-              }}></div>
-              <hr style={{
-                "width":`${props.classes[0].width}px`,
-                "bottom":`${c.width*2-1}px`,
-                "left": `${props.classes[0].width}px`
-              }} />
-              <div className={style.circle_label} style={{
-                "bottom":`${c.width*2-10}px`,
-                "left": `${props.classes[0].width*2+10}px`
-              }}>{c.val}</div>
-            </div>
-          )}
-        </div>
-      }
-      {props.note && <div className={style.legend_note}>{props.note}</div>}
+    <div role="group" aria-label={props.title} className={style.legende}>
+      <div className={style.titre}>{props.title}</div>
+      {props.subtitle && <div className={style.sous_titre}>{props.subtitle}</div>}
+      <ul className={style.cases}>
+        {props.classes.map((c, i) => (
+          <li key={i} className={style.case}>
+            <span className={style.pastille} style={{ height: `${hauteur}px`, alignItems: cercles ? 'flex-end' : 'center' }}>
+              {cercles ? (
+                <span
+                  className={style.cercle}
+                  style={{ width: `${c.width * 2}px`, height: `${c.width * 2}px`, backgroundColor: rgb(c.color) }}
+                />
+              ) : (
+                <span
+                  className={style.trait}
+                  style={{ height: `${Math.max(c.width, 2)}px`, backgroundColor: rgb(c.color), opacity: props.opacity }}
+                />
+              )}
+            </span>
+            <span className={style.libelle}>{c.val}</span>
+          </li>
+        ))}
+      </ul>
+      {props.note && <div className={style.note}>{props.note}</div>}
+    </div>
+  );
+}
+
+/** Légendes sous la carte, côte à côte, rangées par `order`. */
+export function Legendes({ legend }: { legend?: LegendInterface[] }) {
+  if (!legend?.length) return null;
+  const triees = [...legend].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  return (
+    <div className={style.legendes}>
+      {triees.map((l, i) => (
+        <Legend key={i} {...l} />
+      ))}
     </div>
   );
 }
