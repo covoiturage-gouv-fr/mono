@@ -27,6 +27,7 @@ export default function OccupationMap({ title }: { title: string }) {
   ];
   const url = GetApiUrl("occupation", params);
   const { data, error, loading } = useApi<OccupationDataInterface[]>(url);
+  const tableau = useCallback(() => tableauOccupation(data ?? []), [data]);
   const geojson = useMemo(() => {
     const occupationData = data ?? [];
     return featureCollection(
@@ -153,7 +154,7 @@ export default function OccupationMap({ title }: { title: string }) {
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
           download={{ data: geojson, filename: "occupation", type: "geojson" }}
-          tableau={tableauOccupation(data)}
+          tableau={tableau}
         >
           <Source id="occupation" type="geojson" data={geojson}>
             <Layer {...layer} />

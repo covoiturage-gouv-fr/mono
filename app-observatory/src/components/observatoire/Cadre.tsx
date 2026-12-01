@@ -2,14 +2,19 @@
 import { downloadData } from "@/helpers/map";
 import { FeatureCollection } from "geojson";
 import { fr } from "@codegouvfr/react-dsfr";
-import { ReactNode, useId, useState } from "react";
+import { ReactNode, useId, useMemo, useState } from "react";
 import styles from "./Cadre.module.scss";
 
 export interface Tableau {
   headers: string[];
   /** Première cellule de chaque ligne = en-tête de ligne. */
   rows: (string | number)[][];
+  /** Nombre de lignes avant plafond, quand `rows` est tronqué. */
+  total?: number;
 }
+
+/** Une fonction : le tableau n'est calculé qu'au dépliage (cartes à plusieurs milliers de lignes). */
+export type TableauSource = Tableau | (() => Tableau);
 
 export interface Telechargement {
   data: object[] | FeatureCollection;
@@ -35,7 +40,7 @@ export default function Cadre(props: {
   lecture?: ReactNode;
   etat?: EtatCadre;
   /** Équivalent texte du contenu, dépliable (RGAA 1.x). */
-  tableau?: Tableau;
+  tableau?: TableauSource;
   /** Sans bordure ni marge intérieure (ex. glossaire dans le fil du texte). */
   sansBordure?: boolean;
   /** Le tableau est le contenu (tops) : affiché d'emblée, sans bouton. */
@@ -49,6 +54,12 @@ export default function Cadre(props: {
   const pret = !props.etat;
   const bascule = props.tableau !== undefined && !props.tableauSeul;
   const actions = pret && (bascule || props.download !== undefined);
+  // Rendu seulement déplié : un tableau masqué de plusieurs milliers de lignes fige la page.
+  const source = props.tableau;
+  const tableau = useMemo(
+    () => (pret && ouvert && source ? (typeof source === "function" ? source() : source) : undefined),
+    [pret, ouvert, source],
+  );
 
   return (
     <section className={props.sansBordure ? styles.sansBordure : styles.cadre} aria-labelledby={props.title ? `${id}-titre` : undefined}>
@@ -84,11 +95,10 @@ export default function Cadre(props: {
           )}
         </div>
       )}
-      {pret && props.tableau && (
+      {tableau && (
         <div
           id={`${id}-tableau`}
           className={fr.cx("fr-table", "fr-table--sm", "fr-table--multiline", "fr-mb-0", props.tableauSeul ? "fr-table--no-caption" : "fr-mt-2w")}
-          hidden={!ouvert}
         >
           <div className={fr.cx("fr-table__wrapper")}>
             <div className={fr.cx("fr-table__container")}>
@@ -97,7 +107,7 @@ export default function Cadre(props: {
                   <caption>{props.title ?? "Données"}</caption>
                   <thead>
                     <tr>
-                      {props.tableau.headers.map((h) => (
+                      {tableau.headers.map((h) => (
                         <th key={h} scope="col">
                           {h}
                         </th>
@@ -105,7 +115,7 @@ export default function Cadre(props: {
                     </tr>
                   </thead>
                   <tbody>
-                    {props.tableau.rows.map(([tete, ...valeurs], i) => (
+                    {tableau.rows.map(([tete, ...valeurs], i) => (
                       <tr key={i}>
                         <th scope="row">{cellule(tete)}</th>
                         {valeurs.map((v, j) => (
@@ -118,6 +128,12 @@ export default function Cadre(props: {
               </div>
             </div>
           </div>
+          {tableau.total !== undefined && tableau.total > tableau.rows.length && (
+            <p className={fr.cx("fr-text--sm", "fr-mb-0")}>
+              {cellule(tableau.rows.length)} premières lignes sur {cellule(tableau.total)}.
+              {props.download && " Données complètes : « Télécharger les données »."}
+            </p>
+          )}
         </div>
       )}
     </section>
