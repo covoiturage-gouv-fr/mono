@@ -41,6 +41,10 @@ describe("infobulleDeck", () => {
     expect(html).toContain("a &amp; b");
   });
 
+  test("le conteneur de deck.gl garde sa classe deck-tooltip, par laquelle Échap le retrouve", () => {
+    expect(infobulleDeck(contenu).className.split(" ")).toContain("deck-tooltip");
+  });
+
   test("le conteneur de deck.gl perd son style sombre par défaut", () => {
     expect(infobulleDeck(contenu).style).toMatchObject({ backgroundColor: "transparent", padding: "0" });
   });

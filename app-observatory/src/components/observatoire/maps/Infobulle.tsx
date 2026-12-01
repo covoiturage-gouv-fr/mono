@@ -43,6 +43,7 @@ const conteneurDeck: CSSProperties = {
 /** Tooltip deck.gl (HTML attendu) : même balisage que l'infobulle React, texte échappé par React. */
 export const infobulleDeck = (props: InfobulleProps) => ({
   html: renderToStaticMarkup(<Infobulle {...props} />),
-  className: style.deck,
+  // deck.gl remplace sa classe par celle-ci : on garde deck-tooltip, que DeckMap cible pour Échap.
+  className: `deck-tooltip ${style.deck}`,
   style: conteneurDeck,
 });
