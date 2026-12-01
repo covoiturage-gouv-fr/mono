@@ -1,25 +1,25 @@
 import Chart from "@/components/observatoire/charts/Chart";
-import { chartLabels, jusquAuMois, Repere } from "@/helpers/graph";
+import { chartLabels, untilMonth, Marker } from "@/helpers/graph";
 import { useObservatoryData } from "@/hooks/useObservatoryData";
 import { OccupationIndicators } from "@/interfaces/observatoire/componentsInterfaces";
 
 export default function OccupationGraph({
   title,
   indic,
-  jusqua,
-  reperes,
+  until,
+  markers,
 }: {
   title: string;
   indic: OccupationIndicators;
   /** Dernier mois affiché (YYYY-MM). */
-  jusqua?: string;
-  reperes?: Repere[];
+  until?: string;
+  markers?: Marker[];
 }) {
   const { data, error, loading, period } = useObservatoryData<
     Record<string, number>[]
   >("evol-occupation", [`indic=${indic}`]);
 
-  const rows = jusqua ? jusquAuMois(data ?? [], jusqua) : (data ?? []);
+  const rows = until ? untilMonth(data ?? [], until) : (data ?? []);
   const values = rows.map((d) => d[indic]).reverse();
 
   return (
@@ -27,7 +27,7 @@ export default function OccupationGraph({
       kind="line"
       title={title}
       axe="Période"
-      reperes={reperes}
+      markers={markers}
       labels={chartLabels(rows, period)}
       data={values}
       download={{ data: rows, filename: "occupation" }}

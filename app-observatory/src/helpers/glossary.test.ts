@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { tableauGlossaire } from "./glossaire";
+import { glossaryTable } from "./glossary";
 
 const PAGE = `Ce document présente les méthodes de calcul utilisées pour les indicateurs de l'observatoire.
 
@@ -23,7 +23,7 @@ const PAGE = `Ce document présente les méthodes de calcul utilisées pour les 
 
 describe("tableauGlossaire", () => {
   test("une ligne par section de la page glossaire du CMS, sans l'introduction ni l'unité", () => {
-    expect(tableauGlossaire(PAGE)).toEqual({
+    expect(glossaryTable(PAGE)).toEqual({
       headers: ["Indicateur", "Définition"],
       rows: [
         ["Trajets réalisés", "Un trajet correspond à un couple passager / conducteur."],
@@ -40,7 +40,7 @@ describe("tableauGlossaire", () => {
   });
 
   test("page vide : pas de tableau", () => {
-    expect(tableauGlossaire("")).toBeUndefined();
-    expect(tableauGlossaire("Seulement une introduction.")).toBeUndefined();
+    expect(glossaryTable("")).toBeUndefined();
+    expect(glossaryTable("Seulement une introduction.")).toBeUndefined();
   });
 });

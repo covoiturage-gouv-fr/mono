@@ -1,60 +1,60 @@
 "use client";
 import { useDashboardContext } from "@/context/DashboardProvider";
 import {
-  comparaisonLabel,
-  comparaisonOptions,
+  comparisonLabel,
+  comparisonOptions,
   lastConsolidatedMonth,
-  parsePeriode,
-  periodeApi,
-  PeriodeKind,
-  parseTerritoireUrl,
-  territoireHref,
-  vuesAvecPeriodes,
-  TerritoireUrlState,
-} from "@/helpers/territoireUrl";
+  parsePeriod,
+  apiPeriod,
+  PeriodKind,
+  parseTerritoryUrl,
+  territoryHref,
+  viewsWithPeriods,
+  TerritoryUrlState,
+} from "@/helpers/territoryUrl";
 import { PeriodType } from "@/interfaces/observatoire/componentsInterfaces";
-import type { Tableau } from "@/components/observatoire/Cadre";
+import type { DataTable } from "@/components/observatoire/Frame";
 import { fr } from "@codegouvfr/react-dsfr";
 import SideMenu from "@codegouvfr/react-dsfr/SideMenu";
 import Tile from "@codegouvfr/react-dsfr/Tile";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import TerritoireHeader from "./TerritoireHeader";
+import TerritoryHeader from "./TerritoryHeader";
 import ViewFilters from "./ViewFilters";
-import { nextVue, VueId, vueById, vues } from "./views";
-import { Chiffres, Donnees, Flux, Incitations, PhotoDuMois, VueProps } from "./Vues";
+import { nextView, VueId, viewById, views } from "./views";
+import { FiguresView, DataView, Flux, IncentivesView, MonthSnapshot, ViewProps } from "./ViewSections";
 
-const contenus: Record<VueId, (props: VueProps) => React.ReactNode> = {
-  mois: PhotoDuMois,
-  chiffres: Chiffres,
+const viewContents: Record<VueId, (props: ViewProps) => React.ReactNode> = {
+  mois: MonthSnapshot,
+  chiffres: FiguresView,
   flux: Flux,
-  incitations: Incitations,
-  donnees: Donnees,
+  incitations: IncentivesView,
+  donnees: DataView,
 };
 
 const BASE = "/observatoire/territoire/";
 
-const periodTypes: Record<PeriodeKind, PeriodType> = {
+const periodTypes: Record<PeriodKind, PeriodType> = {
   mois: "month",
   trimestre: "trimester",
   semestre: "semester",
   annee: "year",
 };
 
-export default function Dashboard({ glossaire }: { glossaire?: Tableau }) {
+export default function Dashboard({ glossary }: { glossary?: DataTable }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { dashboard } = useDashboardContext();
   const state = useMemo(
-    () => parseTerritoireUrl(new URLSearchParams(searchParams.toString())),
+    () => parseTerritoryUrl(new URLSearchParams(searchParams.toString())),
     [searchParams],
   );
-  const dernierMois = useMemo(() => lastConsolidatedMonth(), []);
-  const vue = vueById(state.vue);
-  const suivante = nextVue(state.vue);
-  const mois = vue.filtres ? (state.mois ?? dernierMois) : dernierMois;
+  const lastMonth = useMemo(() => lastConsolidatedMonth(), []);
+  const view = viewById(state.view);
+  const nextPeriod = nextView(state.view);
+  const yearMonth = view.filters ? (state.yearMonth ?? lastMonth) : lastMonth;
   const href = useCallback(
-    (change: Partial<TerritoireUrlState> = {}) => territoireHref(BASE, state, change),
+    (change: Partial<TerritoryUrlState> = {}) => territoryHref(BASE, state, change),
     [state],
   );
 
@@ -63,32 +63,32 @@ export default function Dashboard({ glossaire }: { glossaire?: Tableau }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.code, state.type]);
 
-  const periode = vuesAvecPeriodes.includes(state.vue) && state.periode ? state.periode : mois;
+  const periodKey = viewsWithPeriods.includes(state.view) && state.periodKey ? state.periodKey : yearMonth;
   // La Photo du mois compare toujours au mois précédent ; sinon, repli sur la première comparaison disponible.
-  const voulue = vue.filtres ? state.comparaison : "precedente";
-  const disponibles = comparaisonOptions(periode).map((o) => o.value);
-  const comparaison = !vue.comparaison ? undefined : disponibles.includes(voulue) ? voulue : disponibles[0];
+  const requested = view.filters ? state.comparison : "precedente";
+  const available = comparisonOptions(periodKey).map((o) => o.value);
+  const comparison = !view.comparison ? undefined : available.includes(requested) ? requested : available[0];
 
   // Les graphes existants lisent leur période et leur maille dans DashboardProvider.
-  const api = periodeApi(periode);
-  const period = periodTypes[parsePeriode(periode)!.kind];
-  const observe = state.vue === "flux" ? state.filtres.maille : "com";
+  const api = apiPeriod(periodKey);
+  const period = periodTypes[parsePeriod(periodKey)!.kind];
+  const observe = state.view === "flux" ? state.filters.maille : "com";
   useEffect(() => {
     // onLoadTerritory remet observe à "com" : on réapplique à la fin du chargement.
     if (!dashboard.loading) dashboard.getParams({ ...api, period, observe });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periode, observe, dashboard.loading]);
+  }, [periodKey, observe, dashboard.loading]);
   const { params } = dashboard;
   // Seul le territoire conditionne l'affichage. Changer de période ou de maille ne démonte pas la vue
   // (sinon toutes les cartes se rechargent) : chaque composant garde son URL jusqu'à la
   // resynchronisation des paramètres, puis ne recharge que ce qui en dépend.
-  const pret = !dashboard.loading && params.code === state.code && params.type === state.type;
-  const Contenu = contenus[state.vue];
+  const ready = !dashboard.loading && params.code === state.code && params.type === state.type;
+  const ViewContent = viewContents[state.view];
 
   const name = dashboard.params.name;
   // Next réécrit le titre du layout, de façon asynchrone, après chaque navigation client.
   useEffect(() => {
-    const title = `${vue.label} — ${name} | Observatoire.covoiturage.gouv.fr`;
+    const title = `${view.label} — ${name} | Observatoire.covoiturage.gouv.fr`;
     const apply = () => {
       if (document.title !== title) document.title = title;
     };
@@ -96,29 +96,29 @@ export default function Dashboard({ glossaire }: { glossaire?: Tableau }) {
     const observer = new MutationObserver(apply);
     observer.observe(document.head, { subtree: true, childList: true, characterData: true });
     return () => observer.disconnect();
-  }, [vue.label, name]);
+  }, [view.label, name]);
 
   // Navigation client : sans ça le focus reste sur le lien cliqué, le lecteur d’écran ne lit pas la nouvelle vue.
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const previousVue = useRef(state.vue);
+  const previousView = useRef(state.view);
   useEffect(() => {
-    if (previousVue.current === state.vue) return;
-    previousVue.current = state.vue;
+    if (previousView.current === state.view) return;
+    previousView.current = state.view;
     titleRef.current?.focus({ preventScroll: true });
     titleRef.current?.scrollIntoView({ block: "nearest" });
-  }, [state.vue]);
+  }, [state.view]);
 
-  const status = vue.filtres
-    ? `${vue.label} : ${comparaisonLabel(periode, comparaison)}`
-    : vue.label;
+  const status = view.filters
+    ? `${view.label} : ${comparisonLabel(periodKey, comparison)}`
+    : view.label;
 
   return (
     <>
-      <TerritoireHeader
+      <TerritoryHeader
         name={name}
         loading={dashboard.loading}
         state={state}
-        dernierMois={dernierMois}
+        lastMonth={lastMonth}
         href={href}
       />
       <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters", "fr-pt-3w", "fr-pb-6w")}>
@@ -127,11 +127,11 @@ export default function Dashboard({ glossaire }: { glossaire?: Tableau }) {
             align="left"
             sticky
             aria-label="Vues du territoire"
-            burgerMenuButtonText={vue.label}
-            items={vues.map((v) => ({
+            burgerMenuButtonText={view.label}
+            items={views.map((v) => ({
               text: v.label,
-              isActive: v.id === state.vue,
-              linkProps: { href: href({ vue: v.id }), scroll: false },
+              isActive: v.id === state.view,
+              linkProps: { href: href({ view: v.id }), scroll: false },
             }))}
           />
         </div>
@@ -139,40 +139,40 @@ export default function Dashboard({ glossaire }: { glossaire?: Tableau }) {
           <p role="status" className={fr.cx("fr-sr-only")}>
             {status}
           </p>
-          <section aria-labelledby="vue-titre">
-            <h2 id="vue-titre" ref={titleRef} tabIndex={-1} className={fr.cx("fr-h3", "fr-mb-1w")}>
-              {vue.label}
+          <section aria-labelledby="view-title">
+            <h2 id="view-title" ref={titleRef} tabIndex={-1} className={fr.cx("fr-h3", "fr-mb-1w")}>
+              {view.label}
             </h2>
-            {state.vue !== "donnees" && (
+            {state.view !== "donnees" && (
               <p className={fr.cx("fr-text--lead", "fr-text--md")}>
-                <i>{comparaisonLabel(periode, comparaison)}</i>
+                <i>{comparisonLabel(periodKey, comparison)}</i>
               </p>
             )}
-            {vue.filtres && (
+            {view.filters && (
               <ViewFilters
                 state={state}
-                periode={periode}
-                comparaison={comparaison}
-                comparer={vue.comparaison}
-                dernierMois={dernierMois}
+                periodKey={periodKey}
+                comparison={comparison}
+                compareWith={view.comparison}
+                lastMonth={lastMonth}
                 onChange={(change) => router.replace(href(change), { scroll: false })}
               />
             )}
-            {pret ? (
-              <Contenu
+            {ready ? (
+              <ViewContent
                 code={state.code}
                 type={state.type}
-                mois={mois}
-                periode={periode}
-                comparaison={comparaison}
-                filtres={state.filtres}
-                glossaire={glossaire}
+                yearMonth={yearMonth}
+                periodKey={periodKey}
+                comparison={comparison}
+                filters={state.filters}
+                glossary={glossary}
               />
             ) : (
               <p className={fr.cx("fr-text--sm")}>Chargement…</p>
             )}
           </section>
-          {state.vue !== "mois" && state.vue !== "donnees" && (
+          {state.view !== "mois" && state.view !== "donnees" && (
             <div className={fr.cx("fr-mt-6w")}>
               <p className={fr.cx("fr-text--sm", "fr-mb-1w")}>Vue suivante</p>
               <div className={fr.cx("fr-grid-row")}>
@@ -181,9 +181,9 @@ export default function Dashboard({ glossaire }: { glossaire?: Tableau }) {
                     small
                     orientation="horizontal"
                     titleAs="h3"
-                    title={suivante.label}
-                    desc={suivante.description}
-                    linkProps={{ href: href({ vue: suivante.id }), scroll: false }}
+                    title={nextPeriod.label}
+                    desc={nextPeriod.description}
+                    linkProps={{ href: href({ view: nextPeriod.id }), scroll: false }}
                     enlargeLinkOrButton
                   />
                 </div>

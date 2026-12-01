@@ -1,5 +1,5 @@
 // Infobulle commune des cartes : titre, puis lignes libellé / valeur.
-.infobulle {
+.tooltip {
   max-width: 18rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-default-grey);
@@ -14,12 +14,12 @@
   pointer-events: none;
 }
 
-.titre {
+.title {
   margin: 0;
   font-weight: 700;
 }
 
-.lignes {
+.rows {
   display: grid;
   grid-template-columns: auto auto;
   gap: 0.125rem 1rem;
@@ -27,7 +27,7 @@
   padding: 0;
 }
 
-.ligne {
+.row {
   display: contents;
 
   dt {
@@ -43,7 +43,7 @@
 }
 
 // deck.gl place le coin haut gauche au pointeur : on remonte l'infobulle au-dessus, centrée.
-.deck > .infobulle {
+.deck > .tooltip {
   transform: translate(-50%, calc(-100% - 12px));
 }
 

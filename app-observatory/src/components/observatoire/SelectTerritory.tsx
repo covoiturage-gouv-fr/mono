@@ -1,6 +1,6 @@
 'use client'
 import { searchTerritories, TerritorySearchResult } from '@/helpers/api';
-import { targetMillesime } from '@/helpers/lists';
+import { targetVintage } from '@/helpers/lists';
 import { castPerimeterType, getUrl } from '@/helpers/search';
 import { fr } from '@codegouvfr/react-dsfr';
 import Tag from '@codegouvfr/react-dsfr/Tag';
@@ -36,7 +36,7 @@ export default function SelectTerritory(props: {
       debounce((v: string | null) => {
         pending.current?.abort();
         const { signal } = (pending.current = new AbortController());
-        void searchTerritories(v, 20, targetMillesime(year), signal).then((results) => {
+        void searchTerritories(v, 20, targetVintage(year), signal).then((results) => {
           if (!signal.aborted) setOptions(results);
         });
       }, 300),

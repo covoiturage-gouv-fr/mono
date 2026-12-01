@@ -60,7 +60,7 @@ src/
 Page `/observatoire/territoire/` en cinq vues (menu latéral) : Photo du mois, Chiffres par période, Territoire & flux, Incitations, Données & méthode.
 
 - Périmètres : national, régional, départemental, EPCI, AOM, communal, territoires personnalisés
-- État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoireUrl.ts`
+- État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoryUrl.ts`
 - Chaque indicateur porte sa variation par rapport à la période précédente ou à la même période n ans avant (deux appels `keyfigures`, écart calculé côté navigateur)
 - Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
 - Cartes : flux, densité, taux d'occupation, aires de covoiturage

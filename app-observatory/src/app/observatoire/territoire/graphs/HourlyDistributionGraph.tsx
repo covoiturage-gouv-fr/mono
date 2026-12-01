@@ -1,7 +1,7 @@
 import Chart, { ChartSeries } from "@/components/observatoire/charts/Chart";
 import { useObservatoryData } from "@/hooks/useObservatoryData";
 import { Hour } from "@/interfaces/observatoire/Perimeter";
-import { DistributionHoraireDataInterface } from "@/interfaces/observatoire/dataInterfaces";
+import { HourlyDistributionDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 
 const LABELS = Array.from({ length: 24 }, (_, h) => `${h}h`);
 
@@ -11,9 +11,9 @@ const fillHours = (hours: Hour[]): number[] => {
   return Array.from({ length: 24 }, (_, h) => byHour.get(h) ?? 0);
 };
 
-export default function RepartitionHoraireGraph({ title }: { title: string }) {
+export default function HourlyDistributionGraph({ title }: { title: string }) {
   const { data, error, loading, type } = useObservatoryData<
-    DistributionHoraireDataInterface[]
+    HourlyDistributionDataInterface[]
   >("journeys-by-hours");
 
   const hoursFor = (direction: string) =>

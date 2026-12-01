@@ -1,5 +1,5 @@
 'use client';
-import InfobulleCarte from '@/components/observatoire/maps/InfobulleCarte';
+import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
 import { pointsToGeoJSON } from '@/helpers/barometer';
@@ -138,7 +138,7 @@ export default function BarometerMap({
         <Layer id='barometer-points' type='circle' paint={paint} />
       </Source>
       {hover && (
-        <InfobulleCarte longitude={hover.lon} latitude={hover.lat} titre={hover.nom} lignes={[['Fournisseur', hover.fournisseur_nom]]} />
+        <MaplibreTooltip longitude={hover.lon} latitude={hover.lat} title={hover.nom} rows={[['Fournisseur', hover.fournisseur_nom]]} />
       )}
     </AppMap>
   );

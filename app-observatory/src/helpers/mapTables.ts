@@ -1,9 +1,9 @@
-import type { Tableau } from "@/components/observatoire/Cadre";
-import { AnalyseInterface } from "@/interfaces/observatoire/helpersInterfaces";
-import { getLegendClasses } from "@/helpers/analyse";
+import type { DataTable } from "@/components/observatoire/Frame";
+import { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
+import { getLegendClasses } from "@/helpers/analysis";
 import {
   AiresCovoiturageDataInterface,
-  DensiteDataInterface,
+  DensityDataInterface,
   FluxDataInterface,
   OccupationDataInterface,
 } from "@/interfaces/observatoire/dataInterfaces";
@@ -11,18 +11,18 @@ import {
 // Équivalents texte des cartes (RGAA 1.x) : les mêmes données que la carte, triées.
 // L'API renvoie certains nombres en chaîne, d'où les Number().
 
-const tableau = (headers: string[], rows: Tableau["rows"]): Tableau => ({ headers, rows });
+const table = (headers: string[], rows: DataTable["rows"]): DataTable => ({ headers, rows });
 
-export const tableauFlux = (data: FluxDataInterface[]): Tableau =>
-  tableau(
+export const flowsTable = (data: FluxDataInterface[]): DataTable =>
+  table(
     ["Trajet", "Passagers transportés", "Distance parcourue (km)"],
     [...data]
       .sort((a, b) => Number(b.passengers) - Number(a.passengers))
       .map((d) => [`${d.ter_1} – ${d.ter_2}`, Number(d.passengers), Math.round(Number(d.distance))]),
   );
 
-export const tableauOccupation = (data: OccupationDataInterface[]): Tableau =>
-  tableau(
+export const occupationTable = (data: OccupationDataInterface[]): DataTable =>
+  table(
     ["Territoire", "Véhicules partagés", "Taux d’occupation"],
     [...data]
       .sort((a, b) => Number(b.journeys) - Number(a.journeys))
@@ -37,8 +37,8 @@ export const tableauOccupation = (data: OccupationDataInterface[]): Tableau =>
 const compare = (a: string | null, b: string | null) =>
   a === null || b === null ? Number(a === null) - Number(b === null) : a.localeCompare(b, "fr");
 
-export const tableauAires = (data: AiresCovoiturageDataInterface[]): Tableau =>
-  tableau(
+export const parkingAreasTable = (data: AiresCovoiturageDataInterface[]): DataTable =>
+  table(
     ["Aire", "Commune", "Type", "Places"],
     [...data]
       .sort((a, b) => compare(a.com_lieu, b.com_lieu) || compare(a.nom_lieu, b.nom_lieu))
@@ -46,15 +46,15 @@ export const tableauAires = (data: AiresCovoiturageDataInterface[]): Tableau =>
   );
 
 // Des milliers de mailles sans nom : on décrit la répartition par classe de la légende, ce que montre la carte.
-export const tableauDensite = (data: DensiteDataInterface[], analyse: AnalyseInterface[]): Tableau => {
+export const densityTable = (data: DensityDataInterface[], analysis: AnalysisInterface[]): DataTable => {
   const total = data.reduce((s, d) => s + d.count, 0);
-  const libelles = getLegendClasses(analyse, "interval");
-  return tableau(
+  const labels = getLegendClasses(analysis, "interval");
+  return table(
     ["Départs et arrivées par maille", "Nombre de mailles", "Part des départs et arrivées"],
-    analyse.map((c, i) => {
-      const mailles = data.filter((d) => d.count >= c.val && d.count <= (c.max ?? Infinity));
-      const somme = mailles.reduce((s, d) => s + d.count, 0);
-      return [libelles[i].val, mailles.length, `${Math.round((100 * somme) / total)} %`];
+    analysis.map((c, i) => {
+      const cells = data.filter((d) => d.count >= c.val && d.count <= (c.max ?? Infinity));
+      const classSum = cells.reduce((s, d) => s + d.count, 0);
+      return [labels[i].val, cells.length, `${Math.round((100 * classSum) / total)} %`];
     }),
   );
 };

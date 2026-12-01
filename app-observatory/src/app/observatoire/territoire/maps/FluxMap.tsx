@@ -1,9 +1,9 @@
-import { infobulleDeck } from '@/components/observatoire/maps/Infobulle';
-import { tableauFlux } from '@/helpers/tableauxCartes';
-import Cadre from '@/components/observatoire/Cadre';
+import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
+import { flowsTable } from '@/helpers/mapTables';
+import Frame from '@/components/observatoire/Frame';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
-import { classWidth, getLegendClasses, jenks } from '@/helpers/analyse';
+import { classWidth, getLegendClasses, jenks } from '@/helpers/analysis';
 import { GetApiUrl } from '@/helpers/api';
 import { useApi } from '@/hooks/useApi';
 import type { FluxDataInterface } from '@/interfaces/observatoire/dataInterfaces';
@@ -16,7 +16,7 @@ import { useCallback, useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 // Seuil de diffusion : les flux de moins de 10 passagers ne sont pas affichés.
-const SEUIL_DIFFUSION = 10;
+const PUBLICATION_THRESHOLD = 10;
 
 export default function FluxMap({ title }: { title: string }) {
   const { dashboard } = useDashboardContext();
@@ -30,11 +30,11 @@ export default function FluxMap({ title }: { title: string }) {
   const { data, error, loading } = useApi<FluxDataInterface[]>(url);
   const mapStyle = Config.get<string>('observatoire.mapStyle');
   const filteredData = useMemo(() => {
-    return data ? data.filter(d=>d.passengers >= SEUIL_DIFFUSION) : []
+    return data ? data.filter(d=>d.passengers >= PUBLICATION_THRESHOLD) : []
   }, [data]);
-  const tableau = useCallback(() => tableauFlux(filteredData), [filteredData]);
+  const table = useCallback(() => flowsTable(filteredData), [filteredData]);
 
-  const analyse = useMemo(() => {
+  const analysis = useMemo(() => {
     return filteredData ? jenks(
       filteredData,
         'passengers',
@@ -49,7 +49,7 @@ export default function FluxMap({ title }: { title: string }) {
     data: filteredData,
     opacity: 0.3,
     pickable: true,
-    getWidth: (d) => classWidth(d.passengers, analyse),
+    getWidth: (d) => classWidth(d.passengers, analysis),
     getSourcePosition: (d) => [d.lng_1, d.lat_1],
     getTargetPosition: (d) => [d.lng_2, d.lat_2],
     getSourceColor: [0, 0, 145],
@@ -70,9 +70,9 @@ export default function FluxMap({ title }: { title: string }) {
 
   const tooltip = ({ object }: PickingInfo<FluxDataInterface>) =>
     object
-      ? infobulleDeck({
-          titre: `${object.ter_1} – ${object.ter_2}`,
-          lignes: [
+      ? deckTooltip({
+          title: `${object.ter_1} – ${object.ter_2}`,
+          rows: [
             ["Passagers transportés", Number(object.passengers)],
             ["Distance parcourue", `${Math.round(Number(object.distance)).toLocaleString('fr-FR')} km`],
           ],
@@ -82,7 +82,7 @@ export default function FluxMap({ title }: { title: string }) {
   return (
     <>
       {(loading || error !== null || !data?.length) && (
-        <Cadre title={title} etat={loading ? "chargement" : error !== null ? "erreur" : "vide"} />
+        <Frame title={title} state={loading ? "loading" : error !== null ? "error" : "empty"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <DeckMap 
@@ -96,11 +96,11 @@ export default function FluxMap({ title }: { title: string }) {
             {
               title: title,
               type:'interval',
-              classes: getLegendClasses(analyse,'interval')
+              classes: getLegendClasses(analysis,'interval')
             }
           ]}
           download={{ data: filteredData, filename: "flux" }}
-          tableau={tableau}
+          table={table}
         />
       )}
     </>

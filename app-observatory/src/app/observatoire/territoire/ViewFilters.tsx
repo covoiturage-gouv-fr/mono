@@ -1,28 +1,28 @@
 "use client";
 import {
-  Comparaison,
-  comparaisonOptions,
-  FiltreId,
-  Filtres,
-  filtresParVue,
-  filtresValeurs,
-  maillesPour,
-  parsePeriode,
-  PeriodeKind,
-  periodeKinds,
-  periodeOptions,
-  TerritoireUrlState,
-  vuesAvecPeriodes,
-} from "@/helpers/territoireUrl";
+  Comparison,
+  comparisonOptions,
+  FilterId,
+  Filters,
+  filtersByView,
+  filterValues,
+  meshLevelsFor,
+  parsePeriod,
+  PeriodKind,
+  periodKinds,
+  periodOptions,
+  TerritoryUrlState,
+  viewsWithPeriods,
+} from "@/helpers/territoryUrl";
 import { fr } from "@codegouvfr/react-dsfr";
 import { SegmentedControl, SegmentedControlProps } from "@codegouvfr/react-dsfr/SegmentedControl";
 import Select from "@codegouvfr/react-dsfr/Select";
 import { useMemo } from "react";
-import { filtresLabels } from "./views";
+import { filterLabels } from "./views";
 import styles from "./Dashboard.module.scss";
 
 
-const kindLabels: Record<PeriodeKind, string> = {
+const kindLabels: Record<PeriodKind, string> = {
   mois: "Mois",
   trimestre: "Trimestre",
   semestre: "Semestre",
@@ -33,47 +33,47 @@ const kindLabels: Record<PeriodeKind, string> = {
 
 
 export default function ViewFilters(props: {
-  state: TerritoireUrlState;
+  state: TerritoryUrlState;
   /** Période affichée : un mois, ou trimestre / semestre / année pour la vue Chiffres par période. */
-  periode: string;
-  comparaison: Comparaison | undefined;
+  periodKey: string;
+  comparison: Comparison | undefined;
   /** La vue affiche des variations : la liste « Comparer à » a un sens. */
-  comparer: boolean;
-  dernierMois: string;
-  onChange: (change: Partial<TerritoireUrlState>) => void;
+  compareWith: boolean;
+  lastMonth: string;
+  onChange: (change: Partial<TerritoryUrlState>) => void;
 }) {
-  const { state, periode, comparaison, dernierMois, onChange } = props;
-  const kind = parsePeriode(periode)!.kind;
+  const { state, periodKey, comparison, lastMonth, onChange } = props;
+  const kind = parsePeriod(periodKey)!.kind;
   const options = useMemo(
-    () => periodeOptions(kind, dernierMois),
-    [kind, dernierMois],
+    () => periodOptions(kind, lastMonth),
+    [kind, lastMonth],
   );
 
-  const choisirKind = (k: PeriodeKind) =>
-    onChange({ periode: k === "mois" ? undefined : periodeOptions(k, dernierMois)[0].value });
+  const chooseKind = (k: PeriodKind) =>
+    onChange({ periodKey: k === "mois" ? undefined : periodOptions(k, lastMonth)[0].value });
 
-  const choisirPeriode = (value: string) =>
+  const choosePeriod = (value: string) =>
     kind === "mois"
-      ? onChange({ mois: value === dernierMois ? undefined : value })
-      : onChange({ periode: value });
+      ? onChange({ yearMonth: value === lastMonth ? undefined : value })
+      : onChange({ periodKey: value });
 
-  const comparaisons = useMemo(() => comparaisonOptions(periode), [periode]);
+  const comparisons = useMemo(() => comparisonOptions(periodKey), [periodKey]);
 
-  const filtre = (id: FiltreId) => {
-    const { label, options } = filtresLabels[id];
+  const filter = (id: FilterId) => {
+    const { label, options } = filterLabels[id];
     return (
       <Select
         key={id}
         label={label}
         className={fr.cx("fr-mb-0")}
         nativeSelectProps={{
-          value: state.filtres[id],
+          value: state.filters[id],
           // Valeur issue des options proposées ci-dessous.
           onChange: (e) =>
-            onChange({ filtres: { ...state.filtres, [id]: e.target.value as Filtres[typeof id] } }),
+            onChange({ filters: { ...state.filters, [id]: e.target.value as Filters[typeof id] } }),
         }}
       >
-        {(id === "maille" ? maillesPour(state.type) : filtresValeurs[id]).map((v) => (
+        {(id === "maille" ? meshLevelsFor(state.type) : filterValues[id]).map((v) => (
           <option key={v} value={v}>
             {(options as Record<string, string>)[v]}
           </option>
@@ -85,15 +85,15 @@ export default function ViewFilters(props: {
   return (
     <div className={styles.filters}>
       <div className={styles.filtersRow} role="group" aria-label="Filtres de la vue">
-        {vuesAvecPeriodes.includes(state.vue) && (
+        {viewsWithPeriods.includes(state.view) && (
           <SegmentedControl
             legend="Période"
             small
             segments={
-              periodeKinds.map(
+              periodKinds.map(
                 (k): SegmentedControlProps.SegmentWithoutIcon => ({
                   label: kindLabels[k],
-                  nativeInputProps: { value: k, checked: kind === k, onChange: () => choisirKind(k) },
+                  nativeInputProps: { value: k, checked: kind === k, onChange: () => chooseKind(k) },
                 }),
               ) as SegmentedControlProps.Segments
             }
@@ -102,7 +102,7 @@ export default function ViewFilters(props: {
         <Select
           label={kindLabels[kind]}
           className={fr.cx("fr-mb-0")}
-          nativeSelectProps={{ value: periode, onChange: (e) => choisirPeriode(e.target.value) }}
+          nativeSelectProps={{ value: periodKey, onChange: (e) => choosePeriod(e.target.value) }}
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -110,23 +110,23 @@ export default function ViewFilters(props: {
             </option>
           ))}
         </Select>
-        {props.comparer && comparaisons.length > 0 && (
+        {props.compareWith && comparisons.length > 0 && (
           <Select
             label="Comparer à"
             className={fr.cx("fr-mb-0")}
             nativeSelectProps={{
-              value: comparaison,
-              onChange: (e) => onChange({ comparaison: e.target.value as Comparaison }),
+              value: comparison,
+              onChange: (e) => onChange({ comparison: e.target.value as Comparison }),
             }}
           >
-            {comparaisons.map((o) => (
+            {comparisons.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
             ))}
           </Select>
         )}
-        {filtresParVue[state.vue].map(filtre)}
+        {filtersByView[state.view].map(filter)}
       </div>
     </div>
   );

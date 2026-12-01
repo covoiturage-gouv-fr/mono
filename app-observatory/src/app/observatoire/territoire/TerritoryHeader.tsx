@@ -1,19 +1,19 @@
 "use client";
 import SelectTerritory from "@/components/observatoire/SelectTerritory";
 import { castPerimeterType } from "@/helpers/search";
-import { codeLabel, finDeMois, TerritoireUrlState } from "@/helpers/territoireUrl";
+import { codeLabel, monthEnd, TerritoryUrlState } from "@/helpers/territoryUrl";
 import { fr } from "@codegouvfr/react-dsfr";
 import Alert from "@codegouvfr/react-dsfr/Alert";
 import Badge from "@codegouvfr/react-dsfr/Badge";
 import Breadcrumb from "@codegouvfr/react-dsfr/Breadcrumb";
 import Link from "next/link";
 
-export default function TerritoireHeader(props: {
+export default function TerritoryHeader(props: {
   name: string;
   loading: boolean;
-  state: TerritoireUrlState;
-  dernierMois: string;
-  href: (change?: Partial<TerritoireUrlState>) => string;
+  state: TerritoryUrlState;
+  lastMonth: string;
+  href: (change?: Partial<TerritoryUrlState>) => string;
 }) {
   const { state, href } = props;
   return (
@@ -35,7 +35,7 @@ export default function TerritoireHeader(props: {
               soit environ 4 % du covoiturage.
             </b>{" "}
             Les trajets anormaux ou frauduleux sont exclus.{" "}
-            <Link href={href({ vue: "donnees" })} scroll={false}>
+            <Link href={href({ view: "donnees" })} scroll={false}>
               En savoir plus sur les données
             </Link>
           </>
@@ -51,7 +51,7 @@ export default function TerritoireHeader(props: {
           </h1>
           <p className={fr.cx("fr-text--sm", "fr-mb-0")}>
             {codeLabel(state.type, state.code) && <>{codeLabel(state.type, state.code)} · </>}
-            Données consolidées au <b>{finDeMois(props.dernierMois)}</b>
+            Données consolidées au <b>{monthEnd(props.lastMonth)}</b>
           </p>
         </div>
         <div className={fr.cx("fr-col-12", "fr-col-md-5")}>

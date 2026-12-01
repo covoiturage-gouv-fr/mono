@@ -1,5 +1,5 @@
 // Légendes sous la carte : une case par classe, de gauche à droite.
-.legendes {
+.legends {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 2.5rem;
@@ -7,15 +7,15 @@
   font-size: 0.875rem;
 }
 
-.legende {
+.legend {
   min-width: 0;
 }
 
-.titre {
+.title {
   font-weight: bold;
 }
 
-.sous_titre,
+.subtitle,
 .note {
   font-size: 0.75rem;
   color: var(--text-mention-grey);
@@ -25,7 +25,7 @@
   margin-top: 0.25rem;
 }
 
-.cases {
+.items {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.25rem;
@@ -34,7 +34,7 @@
   list-style: none;
 }
 
-.case {
+.item {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -42,19 +42,19 @@
   padding: 0;
 }
 
-.pastille {
+.swatch {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
 }
 
-.trait {
+.line {
   display: block;
   width: 100%;
 }
 
-.cercles {
+.circles {
   display: block;
   margin-top: 0.5rem;
   overflow: visible;
@@ -65,18 +65,18 @@
   }
 }
 
-.cercle {
+.circle {
   stroke: var(--text-default-grey);
   stroke-width: 1;
 }
 
-.rappel {
+.reminder {
   fill: none;
   stroke: var(--text-default-grey);
   stroke-width: 1;
 }
 
-.libelle {
+.label {
   margin-top: 0.25rem;
   font-size: 0.75rem;
   white-space: nowrap;
@@ -84,23 +84,23 @@
 
 // Contexte d'empilement propre : les contrôles MapLibre (z-index 2, où deck.gl pose sa couche)
 // passeraient sinon devant le bandeau de filtres collant.
-.conteneur {
+.container {
   isolation: isolate;
 }
 
 // Plein écran : carte + légendes, la carte prend la hauteur restante.
-.conteneur:fullscreen {
+.container:fullscreen {
   display: flex;
   flex-direction: column;
   padding-bottom: 0.75rem;
   background-color: var(--background-default-grey);
 
-  .carte {
+  .map {
     flex: 1;
     min-height: 0;
   }
 
-  .carte > div {
+  .map > div {
     height: 100% !important;
   }
 }
