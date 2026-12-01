@@ -1,5 +1,6 @@
 'use client';
-import { fitBounds } from '@/helpers/map';
+import { Config } from '@/config';
+import { fitBounds, vueInitiale } from '@/helpers/map';
 import { DeckMapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import { MapboxOverlay, MapboxOverlayProps } from '@deck.gl/mapbox';
@@ -22,13 +23,12 @@ function DeckGLOverlay(
 
 const DeckMap = (props: DeckMapInterface) => {
   const mapRef = useRef<MapRef>(null);
-  const defaultView = {
-    latitude: 46.9,
-    longitude: 1.7,
-    zoom: 5,
-  };
- 
+  // Recadre quand la bbox change de valeur, pas à chaque rendu (les cartes la recalculent à chaque fois).
+  const cadrage = useRef(JSON.stringify(props.bounds));
   useEffect(() => {
+    const cle = JSON.stringify(props.bounds);
+    if (cle === cadrage.current) return;
+    cadrage.current = cle;
     fitBounds(mapRef.current, props.bounds);
   }, [props.bounds]);
 
@@ -54,14 +54,14 @@ const DeckMap = (props: DeckMapInterface) => {
             <div className={style.carte}>
               <Map
                 ref={mapRef}
-                initialViewState={props.initialView ?? defaultView}
+                initialViewState={vueInitiale(props.bounds, props.initialView)}
                 style={{
                   width: props.width ?? '100%',
                   height: props.height ?? '60vh',
                 }}
                 mapStyle={props.mapStyle}
+                attributionControl={{ customAttribution: Config.get<string>('observatoire.mapAttribution') }}
                 workerUrl="/maplibre-gl-worker.mjs"
-                onLoad={() => fitBounds(mapRef.current, props.bounds)}
                 scrollZoom={props.scrollZoom}
               >
                 <DeckGLOverlay layers={props.layers} getTooltip={props.tooltip} />

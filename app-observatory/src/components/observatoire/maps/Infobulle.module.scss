@@ -1,0 +1,61 @@
+// Infobulle commune des cartes : titre, puis lignes libellé / valeur.
+.infobulle {
+  max-width: 18rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-default-grey);
+  border-radius: 0.25rem;
+  background-color: var(--background-default-grey);
+  box-shadow: 0 2px 6px rgb(0 0 18 / 16%);
+  color: var(--text-default-grey);
+  // Le conteneur MapLibre impose Helvetica/Arial : on revient à la police du DSFR.
+  font-family: Marianne, arial, sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.titre {
+  margin: 0;
+  font-weight: 700;
+}
+
+.lignes {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.125rem 1rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+}
+
+.ligne {
+  display: contents;
+
+  dt {
+    color: var(--text-mention-grey);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+// deck.gl place le coin haut gauche au pointeur : on remonte l'infobulle au-dessus, centrée.
+.deck > .infobulle {
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+// MapLibre : sans fond, ombre ni pointe propres, l'infobulle porte l'habillage.
+.popup {
+  :global(.maplibregl-popup-content) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  :global(.maplibregl-popup-tip) {
+    display: none;
+  }
+}

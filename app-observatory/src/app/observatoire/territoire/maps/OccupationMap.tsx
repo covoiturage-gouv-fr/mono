@@ -1,3 +1,4 @@
+import InfobulleCarte from "@/components/observatoire/maps/InfobulleCarte";
 import { tableauOccupation } from '@/helpers/tableauxCartes';
 import Cadre from '@/components/observatoire/Cadre';
 import AppMap from "@/components/observatoire/maps/Map";
@@ -12,7 +13,7 @@ import bbox from "@turf/bbox";
 import { feature, featureCollection } from "@turf/helpers";
 import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { LayerProps, Layer, Popup, Source } from "react-map-gl/maplibre";
+import { LayerProps, Layer, Source } from "react-map-gl/maplibre";
 import { useDashboardContext } from "../../../../context/DashboardProvider";
 
 export default function OccupationMap({ title }: { title: string }) {
@@ -158,28 +159,17 @@ export default function OccupationMap({ title }: { title: string }) {
         >
           <Source id="occupation" type="geojson" data={geojson}>
             <Layer {...layer} />
-            <Popup
-              longitude={hoverInfo ? hoverInfo.longitude : 0}
-              latitude={hoverInfo ? hoverInfo.latitude : 0}
-              closeButton={false}
-            >
-              {hoverInfo && (
-                <div>
-                  {hoverInfo.properties.occupation_rate && (
-                    <p>
-                      <b>taux d&rsquo;ocupation des véhicules : </b>
-                      {hoverInfo.properties.occupation_rate.toLocaleString()}
-                    </p>
-                  )}
-                  {hoverInfo.properties.journeys && (
-                    <p>
-                      <b>véhicules partagés : </b>
-                      {hoverInfo.properties.journeys.toLocaleString()}
-                    </p>
-                  )}
-                </div>
-              )}
-            </Popup>
+            {hoverInfo && (
+              <InfobulleCarte
+                longitude={hoverInfo.longitude}
+                latitude={hoverInfo.latitude}
+                titre={(hoverInfo.properties as unknown as { l_territory: string }).l_territory}
+                lignes={[
+                  ["Taux d’occupation", Number(hoverInfo.properties.occupation_rate).toLocaleString("fr-FR", { maximumFractionDigits: 2 })],
+                  ["Véhicules partagés", hoverInfo.properties.journeys],
+                ]}
+              />
+            )}
           </Source>
         </AppMap>
       )}

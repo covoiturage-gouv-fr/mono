@@ -1,6 +1,7 @@
 'use client';
-import { fitBounds } from '@/helpers/map';
-import { MapInterface, ViewInterface } from '@/interfaces/observatoire/componentsInterfaces';
+import { Config } from '@/config';
+import { fitBounds, vueInitiale } from '@/helpers/map';
+import { MapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -11,13 +12,12 @@ import style from './Legend.module.scss';
 
 const AppMap = (props: MapInterface) => {
   const mapRef = useRef<MapRef>(null);
-  const defaultView: ViewInterface = {
-    latitude: 46.9,
-    longitude: 1.7,
-    zoom: 5,
-  };
-  
+  // Recadre quand la bbox change de valeur, pas à chaque rendu (les cartes la recalculent à chaque fois).
+  const cadrage = useRef(JSON.stringify(props.bounds));
   useEffect(() => {
+    const cle = JSON.stringify(props.bounds);
+    if (cle === cadrage.current) return;
+    cadrage.current = cle;
     fitBounds(mapRef.current, props.bounds);
   }, [props.bounds]);
   
@@ -47,14 +47,14 @@ const AppMap = (props: MapInterface) => {
             <div className={style.carte}>
               <Map
                 ref={mapRef}
-                initialViewState={props.initialView ?? defaultView}
+                initialViewState={vueInitiale(props.bounds, props.initialView)}
                 style={{
                   width: props.width ?? '100%',
                   height: props.height ?? '60vh',
                 }}
                 mapStyle={props.mapStyle}
+                attributionControl={{ customAttribution: Config.get<string>('observatoire.mapAttribution') }}
                 workerUrl="/maplibre-gl-worker.mjs"
-                onLoad={() => fitBounds(mapRef.current, props.bounds)}
                 scrollZoom={props.scrollZoom}
                 cursor={props.cursor === undefined || props.cursor === '' ? cursor : props.cursor}
                 onMouseEnter={props.onMouseEnter ?? defaultOnMouseEnter}

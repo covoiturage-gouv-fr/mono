@@ -1,4 +1,5 @@
 'use client';
+import InfobulleCarte from '@/components/observatoire/maps/InfobulleCarte';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
 import { pointsToGeoJSON } from '@/helpers/barometer';
@@ -7,7 +8,7 @@ import { fr } from '@codegouvfr/react-dsfr';
 import bbox from '@turf/bbox';
 import type { ExpressionSpecification, LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl';
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { CircleLayerSpecification, Layer, Popup, Source, useMap } from 'react-map-gl/maplibre';
+import { CircleLayerSpecification, Layer, Source, useMap } from 'react-map-gl/maplibre';
 
 const FRANCE_BOUNDS: LngLatBoundsLike = [-5.225, 41.333, 9.55, 51.2];
 // Zoom 11 : l'axe routier reste lisible autour du point.
@@ -137,11 +138,7 @@ export default function BarometerMap({
         <Layer id='barometer-points' type='circle' paint={paint} />
       </Source>
       {hover && (
-        <Popup longitude={hover.lon} latitude={hover.lat} closeButton={false} offset={10}>
-          <b>{hover.nom}</b>
-          <br />
-          {hover.fournisseur_nom}
-        </Popup>
+        <InfobulleCarte longitude={hover.lon} latitude={hover.lat} titre={hover.nom} lignes={[['Fournisseur', hover.fournisseur_nom]]} />
       )}
     </AppMap>
   );

@@ -1,3 +1,4 @@
+import { infobulleDeck } from '@/components/observatoire/maps/Infobulle';
 import { tableauFlux } from '@/helpers/tableauxCartes';
 import Cadre from '@/components/observatoire/Cadre';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
@@ -68,21 +69,15 @@ export default function FluxMap({ title }: { title: string }) {
   };
 
   const tooltip = ({ object }: PickingInfo<FluxDataInterface>) =>
-    object ? {
-      html: `<div class="tooltip-title"><b>${object.ter_1} - ${object.ter_2}</b></div>
-    <div>${object.passengers} passagers transportés</div>
-    <div>${object.distance.toLocaleString()} Km parcourus</div>`,
-      className: 'fr-callout',
-      style: {
-        color: '#000',
-        backgroundColor: '#fff',
-        fontSize: '1em',
-        width: '250px',
-        height: '110px',
-        left: '-125px',
-        top: '-110px',
-      },
-    } : null;
+    object
+      ? infobulleDeck({
+          titre: `${object.ter_1} – ${object.ter_2}`,
+          lignes: [
+            ["Passagers transportés", Number(object.passengers)],
+            ["Distance parcourue", `${Math.round(Number(object.distance)).toLocaleString('fr-FR')} km`],
+          ],
+        })
+      : null;
 
   return (
     <>

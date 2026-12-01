@@ -1,3 +1,4 @@
+import InfobulleCarte from '@/components/observatoire/maps/InfobulleCarte';
 import { tableauAires } from '@/helpers/tableauxCartes';
 import Cadre from '@/components/observatoire/Cadre';
 import AppMap from '@/components/observatoire/maps/Map';
@@ -14,7 +15,7 @@ import bbox from '@turf/bbox';
 import { feature, featureCollection } from '@turf/helpers';
 import { LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl';
 import { useCallback, useMemo, useState } from 'react';
-import { LayerProps, Layer, Popup, Source } from 'react-map-gl/maplibre';
+import { LayerProps, Layer, Source } from 'react-map-gl/maplibre';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 export default function AiresCovoiturageMap({ title }: { title: string }) {
@@ -159,19 +160,21 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
         >
           <Source id='aires' type='geojson' data={geojson}>
             <Layer {...layer} />
-            <Popup longitude={hoverInfo ? hoverInfo.longitude : 0} latitude={hoverInfo ? hoverInfo.latitude : 0} closeButton={false}>
-              {hoverInfo && 
-                <div>
-                  {hoverInfo.properties.nom_lieu && <p><b>nom : </b>{hoverInfo.properties.nom_lieu}</p>}
-                  {hoverInfo.properties.com_lieu && <p><b>commune : </b>{hoverInfo.properties.com_lieu}</p>}
-                  {hoverInfo.properties.type && <p><b>type : </b>{hoverInfo.properties.type}</p>}
-                  {hoverInfo.properties.nbre_pl && <p><b>Places : </b>{hoverInfo.properties.nbre_pl}</p>}
-                  {hoverInfo.properties.nbre_pmr && <p><b>Places pmr : </b>{hoverInfo.properties.nbre_pmr}</p>}
-                  {hoverInfo.properties.horaires && <p><b>horaires : </b>{hoverInfo.properties.horaires}</p>}
-                  {hoverInfo.properties.date_maj && <p><b>Mise à jour : </b>{new Date(hoverInfo.properties.date_maj).toLocaleDateString('fr-FR')}</p>}
-                </div>
-              }
-            </Popup>
+            {hoverInfo && (
+              <InfobulleCarte
+                longitude={hoverInfo.longitude}
+                latitude={hoverInfo.latitude}
+                titre={hoverInfo.properties.nom_lieu ?? 'Aire sans nom'}
+                lignes={[
+                  ['Commune', hoverInfo.properties.com_lieu],
+                  ['Type', hoverInfo.properties.type],
+                  ['Places', hoverInfo.properties.nbre_pl],
+                  ['Places PMR', hoverInfo.properties.nbre_pmr],
+                  ['Horaires', hoverInfo.properties.horaires],
+                  ['Mise à jour', hoverInfo.properties.date_maj && new Date(hoverInfo.properties.date_maj).toLocaleDateString('fr-FR')],
+                ]}
+              />
+            )}
           </Source>
         </AppMap>
       )}
