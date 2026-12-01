@@ -91,3 +91,16 @@ export const empriseHexagones = (data: { hex: string; count: number }[]): LngLat
     quantilePondere(lat, 1 - queue) + MARGE_DEGRES,
   ];
 };
+
+/** Libellés MapLibre en français ; le nom de la carte distingue les régions de la page (RGAA 8.7, 11.9). */
+export const mapLocale = (titre?: string): Record<string, string> => ({
+  'Map.Title': titre ? `Carte : ${titre}` : 'Carte',
+  'NavigationControl.ZoomIn': 'Zoomer',
+  'NavigationControl.ZoomOut': 'Dézoomer',
+  'NavigationControl.ResetBearing': 'Faire pivoter la carte (glisser), réorienter vers le nord (cliquer)',
+  'FullscreenControl.Enter': 'Afficher la carte en plein écran',
+  'FullscreenControl.Exit': 'Quitter le plein écran',
+  'AttributionControl.ToggleAttribution': 'Afficher ou masquer les sources de la carte',
+  'AttributionControl.MapFeedback': 'Signaler une erreur sur la carte',
+  'LogoControl.Title': 'Logo MapLibre',
+});

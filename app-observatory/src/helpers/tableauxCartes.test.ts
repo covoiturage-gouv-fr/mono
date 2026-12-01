@@ -4,7 +4,8 @@ import {
   FluxDataInterface,
   OccupationDataInterface,
 } from "@/interfaces/observatoire/dataInterfaces";
-import { tableauAires, tableauFlux, tableauOccupation } from "./tableauxCartes";
+import { jenks } from "./analyse";
+import { tableauAires, tableauDensite, tableauFlux, tableauOccupation } from "./tableauxCartes";
 
 const flux = (ter_1: string, ter_2: string, passengers: number, distance: number): FluxDataInterface => ({
   ter_1,
@@ -80,5 +81,25 @@ describe("tableauAires", () => {
       ["Aire de la gare", "Betton", "Aire de covoiturage", 12],
       ["Sans nom", "Non renseignée", "Parking", 5],
     ]);
+  });
+});
+
+describe("tableauDensite", () => {
+  const mailles = [1, 2, 3, 10, 12, 40].map((count, i) => ({ hex: `h${i}`, count }));
+  const analyse = jenks(mailles, "count", ["#a", "#b", "#c"], [1, 1, 1]);
+
+  test("une ligne par classe de la légende : nombre de mailles et part des départs et arrivées", () => {
+    expect(tableauDensite(mailles, analyse)).toEqual({
+      headers: ["Départs et arrivées par maille", "Nombre de mailles", "Part des départs et arrivées"],
+      rows: [
+        ["1 – 3", 3, "9 %"],
+        ["10 – 12", 2, "32 %"],
+        ["40", 1, "59 %"],
+      ],
+    });
+  });
+
+  test("sans données : tableau vide", () => {
+    expect(tableauDensite([], []).rows).toEqual([]);
   });
 });
