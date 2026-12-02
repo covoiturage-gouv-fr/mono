@@ -65,8 +65,9 @@ liés / laissés). Ne pas ré-implémenter la synchro ici.
 
 ### Volet 2 — Mes tickets Zammad ouverts, priorisés
 
-`zammad_search_tickets` : `owner = jonathan.fallon@beta.gouv.fr`, `state = open`,
-`per_page = 100`, `response_format = json`. Pour chaque ticket retenir : `id`,
+`zammad_search_tickets` : `query = "owner_id:3 AND (state.name:open OR state.name:new)"`,
+`per_page = 100`, `response_format = json`. (Pas de `state = open` : il exclut
+les tickets `new` assignés mais sans réponse.) Pour chaque ticket retenir : `id`,
 `number`, `title`, `customer`, `organization`, `group`, `last_contact_customer_at`,
 `last_contact_agent_at`, `update_escalation_at`, `created_at`.
 
@@ -139,3 +140,5 @@ d'appel à l'action (« je t'attribue le 347682 ? je traite le Karos ? »).
   moi » → hors périmètre technique.
 - **Trier sur la priorité Zammad native** (`2 normal` partout) → non
   discriminante ; utiliser l'heuristique métier.
+- **Filtrer mes tickets sur `state = open`** → rate les tickets `new` assignés ;
+  « 0 ticket » le matin est suspect.
