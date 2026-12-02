@@ -1,4 +1,4 @@
-import { env_or_fail } from "@/lib/env/index.ts";
+import { env, env_or_fail } from "@/lib/env/index.ts";
 import { basename, extname } from "@/lib/path/index.ts";
 import { BucketName } from "../interfaces/BucketName.ts";
 
@@ -15,12 +15,34 @@ export function getBucketName(bucket: BucketName, prefix?: string): string {
   return bucketPrefix.length ? `${bucketPrefix}-${bucket}` : bucket;
 }
 
+export function getBucketEnvKey(bucket: BucketName): string {
+  return bucket.toUpperCase().replaceAll("-", "_");
+}
+
+export type BucketCredentials = { accessKey: string; secretKey: string; source: "bucket" | "commun" };
+
+// Per-bucket pair first, then the shared pair (transition); never mix the two pairs.
+export function getBucketCredentials(bucket: BucketName): BucketCredentials {
+  const key = getBucketEnvKey(bucket);
+  const pairs: [BucketCredentials["source"], string, string][] = [
+    ["bucket", `AWS_BUCKET_${key}_ACCESS_KEY_ID`, `AWS_BUCKET_${key}_SECRET_ACCESS_KEY`],
+    ["commun", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"],
+  ];
+  for (const [source, accessVar, secretVar] of pairs) {
+    const accessKey = env(accessVar);
+    const secretKey = env(secretVar);
+    if (accessKey && secretKey) {
+      return { accessKey, secretKey, source };
+    }
+  }
+  throw new Error(`No complete S3 credentials pair for bucket '${bucket}'`);
+}
+
 export function getBucketEndpoint(
   endpoint: string,
   bucket: BucketName,
 ): string {
-  const key = bucket.toUpperCase().replace("-", "_");
-  const override = env_or_fail(`AWS_BUCKET_${key}_ENDPOINT`, "");
+  const override = env_or_fail(`AWS_BUCKET_${getBucketEnvKey(bucket)}_ENDPOINT`, "");
 
   // Force the bucket endpoint with an environment variable.
   // The endpoint does not include the bucket name in the hostname.
