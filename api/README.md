@@ -263,13 +263,15 @@ L'e-mail de bienvenue (création d'un utilisateur) transmet au template Brevo le
 
 | Variable | Requis | Défaut | Description |
 | --- | --- | --- | --- |
-| `AWS_ACCESS_KEY_ID` | **Oui** | — | Clé d'accès S3 |
-| `AWS_SECRET_ACCESS_KEY` | **Oui** | — | Clé secrète S3 |
+| `AWS_BUCKET_APPELS_DE_FONDS_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | Non | — | Paire d'identifiants du bucket `appels-de-fonds` |
+| `AWS_BUCKET_EXPORT_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | Non | — | Paire d'identifiants du bucket `export` |
+| `AWS_ACCESS_KEY_ID` | Repli | — | Clé d'accès commune, utilisée si la paire du bucket est absente ou incomplète |
+| `AWS_SECRET_ACCESS_KEY` | Repli | — | Clé secrète commune (repli, jamais mélangée avec la paire d'un bucket) |
 | `AWS_ENDPOINT` | Non | `https://s3.fr-par.scw.cloud` | Endpoint S3 (Scaleway, RustFS, AWS…) |
 | `AWS_REGION` | Non | `fr-par` | Région S3 |
 
 > Préfixe de bucket configurable via `AWS_BUCKET_PREFIX`. Override par bucket possible via `AWS_BUCKET_{NAME}_ENDPOINT`.
-> Buckets utilisés : `APDF`, `Export`, `Public`, `GeoDatasetsMirror`.
+> Buckets utilisés : `APDF` (`appels-de-fonds`), `Export` (`export`). Au démarrage, le journal indique par bucket la source des identifiants (`bucket` ou `commun`) et le début de la clé d'accès. Sans paire complète (bucket ou commune), l'API refuse de démarrer.
 
 #### OSRM (calcul de routes)
 
