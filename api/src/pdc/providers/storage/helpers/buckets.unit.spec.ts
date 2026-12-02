@@ -1,12 +1,8 @@
-import { assertEquals } from "dep:assert";
+import { assertEquals, assertThrows } from "dep:assert";
 import { it } from "dep:testing-bdd";
 import { setEnv } from "@/lib/env/index.ts";
 import { BucketName } from "../interfaces/BucketName.ts";
-import {
-  getBucketEndpoint,
-  getBucketName,
-  getBucketPrefix,
-} from "./buckets.ts";
+import { getBucketCredentials, getBucketEndpoint, getBucketEnvKey, getBucketName, getBucketPrefix } from "./buckets.ts";
 
 it("[getBucketPrefix] returns AWS_BUCKET_PREFIX or empty", () => {
   setEnv("AWS_BUCKET_PREFIX", "");
@@ -51,4 +47,53 @@ it("[getBucketName] no prefix", () => {
 it("[getBucketName] prefix", () => {
   setEnv("AWS_BUCKET_PREFIX", "name-prefix");
   assertEquals(getBucketName(BucketName.Export), "name-prefix-export");
+});
+
+it("[getBucketEnvKey] replaces every dash", () => {
+  assertEquals(getBucketEnvKey(BucketName.APDF), "APPELS_DE_FONDS");
+  assertEquals(getBucketEnvKey(BucketName.Export), "EXPORT");
+});
+
+const credEnv = [
+  "AWS_ACCESS_KEY_ID",
+  "AWS_SECRET_ACCESS_KEY",
+  "AWS_BUCKET_APPELS_DE_FONDS_ACCESS_KEY_ID",
+  "AWS_BUCKET_APPELS_DE_FONDS_SECRET_ACCESS_KEY",
+];
+const resetCredEnv = () => credEnv.forEach((k) => setEnv(k));
+
+it("[getBucketCredentials] complete bucket pair", () => {
+  resetCredEnv();
+  setEnv("AWS_ACCESS_KEY_ID", "common-id");
+  setEnv("AWS_SECRET_ACCESS_KEY", "common-secret");
+  setEnv("AWS_BUCKET_APPELS_DE_FONDS_ACCESS_KEY_ID", "bucket-id");
+  setEnv("AWS_BUCKET_APPELS_DE_FONDS_SECRET_ACCESS_KEY", "bucket-secret");
+  assertEquals(getBucketCredentials(BucketName.APDF), {
+    accessKey: "bucket-id",
+    secretKey: "bucket-secret",
+    source: "bucket",
+  });
+  resetCredEnv();
+});
+
+it("[getBucketCredentials] incomplete bucket pair falls back to common pair", () => {
+  resetCredEnv();
+  setEnv("AWS_ACCESS_KEY_ID", "common-id");
+  setEnv("AWS_SECRET_ACCESS_KEY", "common-secret");
+  setEnv("AWS_BUCKET_APPELS_DE_FONDS_ACCESS_KEY_ID", "bucket-id");
+  assertEquals(getBucketCredentials(BucketName.APDF), {
+    accessKey: "common-id",
+    secretKey: "common-secret",
+    source: "commun",
+  });
+  resetCredEnv();
+});
+
+it("[getBucketCredentials] no complete pair throws without leaking values", () => {
+  resetCredEnv();
+  setEnv("AWS_ACCESS_KEY_ID", "common-id");
+  setEnv("AWS_BUCKET_APPELS_DE_FONDS_SECRET_ACCESS_KEY", "bucket-secret");
+  const e = assertThrows(() => getBucketCredentials(BucketName.APDF), Error, BucketName.APDF);
+  assertEquals(e.message.includes("common-id") || e.message.includes("bucket-secret"), false);
+  resetCredEnv();
 });
