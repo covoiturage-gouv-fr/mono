@@ -75,13 +75,18 @@ qu'on rapproche. Ne jamais rapprocher sur le `number`.
 
 ### 2. Lister les tickets Zammad ouverts
 
-`zammad_search_tickets` avec `owner` = le `login` Zammad, `state` = `open`,
-`per_page` = 100, `response_format` = `json`. Retenir pour chaque ticket :
-`id` (interne), `number`, `title`, `customer`, `updated_at`.
+`zammad_search_tickets` avec
+`query` = `owner_id:<id Zammad> AND (state.name:open OR state.name:new)`
+(`id` renvoyé par `zammad_get_current_user`), `per_page` = 100,
+`response_format` = `json`. Retenir pour chaque ticket : `id` (interne),
+`number`, `title`, `customer`, `updated_at`.
 
+> Ne pas utiliser le paramètre `state` = `open` : il exclut les tickets `new`
+> (assignés mais encore sans réponse), qui sont justement ceux à traiter.
+>
 > Périmètre par défaut : `owner = moi` (ce que je dois traiter). Si
-> l'utilisateur veut un autre périmètre (`state: "new"`, tickets d'un groupe,
-> etc.), adapter les filtres et le lui confirmer.
+> l'utilisateur veut un autre périmètre (tickets `pending`, d'un groupe, etc.),
+> adapter les filtres et le lui confirmer.
 
 ### 3. Lister les tâches Notion déjà liées
 
@@ -180,6 +185,8 @@ sur le repli de l'étape 3 (plus coûteux, moins fiable).
 - **Créer sans demander** → action sortante non validée. Toujours l'étape 5.
 - **`notion-search` pour collecter les tâches** → résultats incomplets. Utiliser
   la vue.
+- **Filtrer les tickets sur `state = open`** → rate les tickets `new` assignés,
+  faux « tout est synchro ». Utiliser la requête `open OR new` de l'étape 2.
 
 ## Sortie
 
