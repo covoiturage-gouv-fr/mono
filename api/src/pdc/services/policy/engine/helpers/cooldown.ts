@@ -8,10 +8,9 @@ import { MetadataLifetime, StatefulContextInterface, StatelessContextInterface }
  * happening less than `minMinutes` after the previous one, to prevent a driver
  * from splitting a single ride into several short segments.
  *
- * The metadata uses a Month lifetime on purpose: `MetadataStore.store` only
- * persists metadata whose lifetime is greater than Day, so a Day-scoped value
- * would be lost between the finalize 6-hour windows. Month survives the windows
- * (reset only across a month boundary — an accepted edge case).
+ * Month lifetime on purpose: a Day key embeds the date, so the cooldown would
+ * reset at midnight (a ride split across two days). Month resets only across a
+ * month boundary — an accepted edge case.
  */
 
 const COOLDOWN_NAME = "cooldown_last_pickup";

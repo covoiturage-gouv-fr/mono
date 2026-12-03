@@ -9,6 +9,7 @@ export enum LimitTargetEnum {
 export enum LimitCounterTypeEnum {
   Seats,
   Trip,
+  DistinctTrip,
   Amount,
   Other,
 }
@@ -42,6 +43,13 @@ function getTargetUuid(
   }
 
   return `${target.toString()}-${uuid}`;
+}
+
+const TRIP_COUNTED = 1;
+const TRIP_REFUSED = 2;
+
+function tripMarkerUuid(uuid: string): string {
+  return `${uuid}:trip`;
 }
 
 export function applyLimitsOnStatelessStage(
@@ -180,6 +188,34 @@ export const watchForPersonMaxTripByDay: LimitStatelessStageHelper = (() => {
   return fn;
 })();
 
+export const watchForPersonMaxDistinctTripByDay: LimitStatelessStageHelper = (() => {
+  function fn(
+    ctx: StatelessContextInterface,
+    uuid: string,
+    target?: LimitTargetEnum,
+  ): void {
+    ctx.meta.register({
+      uuid,
+      name: "max_trip_restriction",
+      scope: getTargetUuid(target!, ctx),
+      lifetime: MetadataLifetime.Day,
+    });
+    // a line without operator_trip_id is a trip on its own
+    const tripId = ctx.carpool.operator_trip_id?.length
+      ? ctx.carpool.operator_trip_id
+      : ctx.carpool.operator_journey_id;
+    ctx.meta.register({
+      uuid: tripMarkerUuid(uuid),
+      name: "distinct_trip_marker",
+      scope: `${ctx.carpool.operator_id}.${tripId}`,
+      lifetime: MetadataLifetime.Day,
+    });
+  }
+  fn.counter = LimitCounterTypeEnum.DistinctTrip;
+  fn.priority = 21;
+  return fn;
+})();
+
 export const watchForPassengerMaxByTripByDay: LimitStatelessStageHelper = (() => {
   function fn(ctx: StatelessContextInterface, uuid: string): void {
     if ("operator_trip_id" in ctx.carpool && ctx.carpool.operator_trip_id?.length) {
@@ -241,6 +277,11 @@ export function applyLimitOnStatefulStage(
     return;
   }
 
+  if (helper.counter === LimitCounterTypeEnum.DistinctTrip) {
+    applyDistinctTripLimit(ctx, uuid, max);
+    return;
+  }
+
   const state = ctx.meta.get(uuid);
   if (state >= max) {
     // limit is reached
@@ -290,4 +331,21 @@ export function applyLimitOnStatefulStage(
       return;
     }
   }
+}
+
+function applyDistinctTripLimit(ctx: StatefulContextInterface, uuid: string, max: number): void {
+  const state = ctx.meta.get(uuid);
+  const markerUuid = tripMarkerUuid(uuid);
+  // drafts computed before the marker existed have none: count each line
+  const marker = ctx.meta.getRaw(markerUuid) ? ctx.meta.get(markerUuid) : undefined;
+
+  if (marker === TRIP_COUNTED) return;
+  if (marker === TRIP_REFUSED || state >= max) {
+    if (marker !== undefined) ctx.meta.set(markerUuid, TRIP_REFUSED);
+    ctx.incentive.set(0);
+    return;
+  }
+
+  ctx.meta.set(uuid, state + 1);
+  if (marker !== undefined) ctx.meta.set(markerUuid, TRIP_COUNTED);
 }
