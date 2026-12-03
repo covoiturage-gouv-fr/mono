@@ -9,6 +9,7 @@ import {
   StatelessContextInterface,
   StatelessIncentiveInterface,
 } from "../../interfaces/index.ts";
+import { Timezone } from "@/pdc/providers/validator/types.ts";
 import { Incentive } from "./Incentive.ts";
 import { MetadataRegistry } from "./MetadataRegistry.ts";
 
@@ -22,8 +23,9 @@ export class StatelessContext implements StatelessContextInterface {
   static fromCarpool(
     policy_id: number,
     carpool: CarpoolInterface,
+    tz?: Timezone,
   ): StatelessContext {
-    const registry = MetadataRegistry.create(policy_id, carpool.datetime);
+    const registry = MetadataRegistry.create(policy_id, carpool.datetime, tz);
     return new StatelessContext(
       Incentive.create(
         policy_id,
