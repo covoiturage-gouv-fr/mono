@@ -83,7 +83,7 @@ export class InMemoryIncentiveRepository implements IncentiveRepositoryProviderI
   // deno-lint-ignore require-await
   async *findDraftIncentive(to: Date, batchSize = 100, from?: Date): AsyncGenerator<Row[], void, void> {
     const drafts = [...this.rows.values()]
-      .filter((r) => r.status === IncentiveStatusEnum.Draft && (!from || r.datetime >= from) && r.datetime <= to)
+      .filter((r) => r.status === IncentiveStatusEnum.Draft && (!from || r.datetime >= from) && r.datetime < to)
       .sort((a, b) => a.datetime.getTime() - b.datetime.getTime() || a._id - b._id)
       // copies, like a DB read: the caller works on what it receives
       .map((r) => structuredClone(r));

@@ -39,7 +39,7 @@ describe("InMemoryIncentiveRepository", () => {
     assertEquals([row.statelessAmount, row.state], [0, IncentiveStateEnum.Null]);
   });
 
-  it("lists drafts by datetime within [from, to] in batches, as copies", async () => {
+  it("lists drafts by datetime within [from, to) in batches, as copies", async () => {
     const repo = new InMemoryIncentiveRepository();
     await repo.createOrUpdateMany([
       incentive("c", "2026-01-01T12:00:00Z", 1),
@@ -49,7 +49,7 @@ describe("InMemoryIncentiveRepository", () => {
     ]);
 
     const rows = await drafts(repo, "2026-01-01T12:00:00Z", "2026-01-01T09:00:00Z");
-    assertEquals(rows.map((r) => r.operator_journey_id), ["b", "c"]);
+    assertEquals(rows.map((r) => r.operator_journey_id), ["b"]);
 
     rows[0].statefulAmount = 999;
     assertEquals(repo.all().find((r) => r.operator_journey_id === "b")?.statefulAmount, 1);
