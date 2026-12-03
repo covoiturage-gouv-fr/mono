@@ -181,4 +181,58 @@ describe("IncentiveRepositoryProvider", () => {
       3,
     );
   });
+
+  describe("finalize window boundaries", () => {
+    const policy_id = 9999;
+    const to = new Date(Date.now() - 2 * 86_400_000);
+    to.setUTCMinutes(0, 0, 0);
+    const from = new Date(to.getTime() - 6 * 3_600_000);
+
+    const draft = (operator_journey_id: string, datetime: Date) => ({
+      _id: undefined,
+      policy_id,
+      operator_id: 1,
+      operator_journey_id,
+      datetime,
+      statelessAmount: 100,
+      statefulAmount: 100,
+      status: IncentiveStatusEnum.Draft,
+      state: IncentiveStateEnum.Regular,
+      meta: [],
+    });
+
+    beforeAll(async () => {
+      await repository!.createOrUpdateMany([
+        draft("inside", new Date(to.getTime() - 60_000)),
+        draft("boundary", to),
+      ]);
+    });
+
+    afterAll(async () => {
+      await db.connection.query(sql`
+        DELETE FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${policy_id}
+      `);
+    });
+
+    it("findDraftIncentive excludes the upper bound", async () => {
+      const ids: string[] = [];
+      for await (const rows of repository!.findDraftIncentive(to, 100, from)) {
+        ids.push(...rows.filter((r) => r.policy_id === policy_id).map((r) => r.operator_journey_id));
+      }
+      assertEquals(ids, ["inside"]);
+    });
+
+    it("latestDraft starts from orphan pending incentives", async () => {
+      await db.connection.query(sql`
+        UPDATE ${raw(repository!.incentivesTable)}
+        SET status = ${IncentiveStatusEnum.Pending}::policy.incentive_status_enum
+        WHERE policy_id = ${policy_id} AND operator_journey_id = 'inside'
+      `);
+      const [inside] = await db.connection.query<{ datetime: Date }>(sql`
+        SELECT datetime FROM ${raw(repository!.incentivesTable)}
+        WHERE policy_id = ${policy_id} AND operator_journey_id = 'inside'
+      `);
+      assertEquals((await repository!.latestDraft())?.getTime(), inside.datetime.getTime());
+    });
+  });
 });
