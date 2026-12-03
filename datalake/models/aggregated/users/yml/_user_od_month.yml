@@ -4,6 +4,8 @@ models:
     description: >
       Trajets mensuels par usager, rôle et paire d'arrondissements départ → arrivée, avec le
       masque des jours actifs. Projetée sur les périmètres par la macro user_presence.
+      Trace de mobilité par usager : usage interne, à ne jamais exposer telle quelle
+      (zone_exposed, app_metabase) ; tout agrégat dérivé applique le secret statistique.
     columns:
       - name: user_id
         data_type: text

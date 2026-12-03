@@ -4,7 +4,8 @@
   Règles de filtered_carpools(strict=true) : aom exclut les AOM régionales, aomreg exclut les
   trajets internes à une AOM, millésime de perimeters et versions custom à la date.
   both : UNION des codes départ et arrivée, une paire interne au territoire n'est comptée
-  qu'une fois. where : filtre sur u.incremental_date (fenêtre incrémentale de l'appelant).
+  qu'une fois. where : filtre sur u.incremental_date (fenêtre incrémentale de l'appelant),
+  injecté tel quel : chaîne fixe du modèle, jamais une var() ou une valeur externe.
 #}
 {% macro user_presence(perim, direction='both', where='TRUE') %}
 
