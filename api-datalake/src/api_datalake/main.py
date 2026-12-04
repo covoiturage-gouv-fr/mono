@@ -11,11 +11,12 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
 from .access_log import AccessLogMiddleware
+from .auth import AuthError, build_verifier
 from .cache import close_redis, open_redis
 from .config import settings
 from .db import close_pool, open_pool
 from .errors import unavailable_response
-from .routers import observatory
+from .routers import observatory, partners
 
 logger = logging.getLogger("api_datalake")
 
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     # (les UI dérivent du schéma) : on n'expose pas le schéma sur une API publique.
     app = FastAPI(title="api-datalake", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings  # source de vérité unique, surchargeable en test
+    app.state.verifier = build_verifier(settings)
 
     @app.exception_handler(RequestValidationError)
     async def _validation_handler(request, exc):
@@ -63,6 +65,17 @@ def create_app() -> FastAPI:
         # Trace d'observabilité sans la valeur brute (détection de scan/fuzzing).
         logger.info("validation error on %s %s", request.method, request.url.path)
         return JSONResponse({"detail": "invalid request parameters"}, status_code=422)
+
+    @app.exception_handler(AuthError)
+    async def _auth_handler(request, exc: AuthError):
+        # Motif du refus journalisé (auth.py), jamais renvoyé au client.
+        if exc.status == 503:
+            return JSONResponse({"detail": "service temporarily unavailable"}, status_code=503,
+                                headers={"Retry-After": "30"})
+        if exc.status == 403:
+            return JSONResponse({"detail": "forbidden"}, status_code=403)
+        return JSONResponse({"detail": "unauthorized"}, status_code=401,
+                            headers={"WWW-Authenticate": "Bearer"})
 
     @app.exception_handler(QueryCanceled)
     async def _timeout_handler(request, exc):
@@ -99,6 +112,8 @@ def create_app() -> FastAPI:
 
     # Routes publiques : /observatory/... (pas de préfixe de version d'URL).
     app.include_router(observatory.router)
+    # Routes authentifiées par JWT : /partners/... (voir auth.py).
+    app.include_router(partners.router)
     return app
 
 
