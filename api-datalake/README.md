@@ -88,6 +88,7 @@ Variables d'environnement :
   les routes publiques n'en dépendent pas.
 - **Cache** : Redis, préfixe `partners:`, clé = route + params + version de publication, TTL 1 h,
   **pas de copie STALE**. Redis en panne -> lecture directe en base ; timeout SQL -> 503 + `Retry-After`.
+- Table `app_partners.*` absente (dbt pas passé) ou droits non posés (`UndefinedTable`, `InsufficientPrivilege`) -> 503 + `Retry-After` sur les routes internes uniquement.
 
 ## Journal d'accès
 

@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from psycopg.errors import QueryCanceled
+from psycopg.errors import InsufficientPrivilege, QueryCanceled, UndefinedTable
 
 from api_datalake.cache import get_redis
 from api_datalake.config import settings
@@ -217,3 +217,35 @@ def test_timeout_503_retry_after_without_stale():
 def test_not_in_openapi():
     app = create_app()
     assert not any(p.startswith("/internal") for p in app.openapi()["paths"])
+
+
+@pytest.mark.parametrize("error", [
+    UndefinedTable('relation "app_partners.campaigns_by_month" does not exist'),
+    InsufficientPrivilege("permission denied for schema app_partners"),
+])
+def test_missing_table_or_privilege_503_retry_after(error, caplog):
+    redis = FakeRedis()
+    c = make_client(redis=redis, error=error)
+    with caplog.at_level("ERROR", logger="api_datalake"):
+        r = c.get(BY_MONTH, headers=auth())
+    assert r.status_code == 503 and "Retry-After" in r.headers
+    assert redis.store == {}
+    logged = " ".join(rec.getMessage() for rec in caplog.records)
+    assert type(error).__name__ in logged and KEY not in logged and "relation" not in logged
+
+
+def test_public_route_not_affected_by_undefined_table():
+    from api_datalake.routers.observatory import get_conn
+    from tests.test_stale import FakeConn as PublicConn
+
+    app = create_app()
+
+    @asynccontextmanager
+    async def acquire():
+        yield PublicConn([], UndefinedTable("boom"))
+
+    app.dependency_overrides[get_conn] = lambda: acquire
+    app.dependency_overrides[get_redis] = lambda: None
+    c = TestClient(app, raise_server_exceptions=False)
+    r = c.get("/observatory/location", params={"code": "75056", "type": "com", "year": 2022, "n": 8})
+    assert r.status_code == 500
