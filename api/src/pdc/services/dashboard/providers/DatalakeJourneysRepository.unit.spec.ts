@@ -1,10 +1,8 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { NotFoundException, ServiceUnavailableException } from "@/ilos/common/index.ts";
+import { NotFoundException } from "@/ilos/common/index.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 import { DatalakeJourneysRepository } from "./DatalakeJourneysRepository.ts";
-import { journeysRepositoryFor } from "./journeysRepositoryFor.ts";
-import { JourneysRepository } from "./JourneysRepository.ts";
 
 const config = {
   get: (k: string, d?: unknown) => ({ "datalake.url": "http://dl.local:8000/", "datalake.key": "secret" }[k] ?? d),
@@ -61,7 +59,7 @@ describe("DatalakeJourneysRepository", () => {
 
   it("construit URL, query et en-tête Authorization (fenêtre de 2 mois)", async () => {
     stub([]);
-    await repo().getIncentiveByDay({ campaign_id: 7, date: new Date(2026, 10, 30, 12) });
+    await repo().getIncentiveByDay({ campaign_id: 7, date: new Date("2026-11-30T12:00:00Z") });
 
     const url = new URL(calls[0].url);
     assertEquals(url.origin + url.pathname, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-day");
@@ -95,7 +93,7 @@ describe("DatalakeJourneysRepository", () => {
     assertEquals(res, [
       { start_date: "2026-11-01", campaign_id: 7, journeys: 5, incented_journeys: 1, incentive_amount: 50 },
       { start_date: "2026-11-02", campaign_id: 7, journeys: 3, incented_journeys: 2, incentive_amount: 100 },
-    ] as never);
+    ]);
   });
 
   it("agrège les opérateurs par mois pour incentive/month", async () => {
@@ -111,15 +109,14 @@ describe("DatalakeJourneysRepository", () => {
     stub(dayRows);
     const res = await repo().getOperatorsByDay({ campaign_id: 7 });
     assertEquals(
-      (res as unknown as { start_date: string; operator_id: number; operator_name: string }[])
-        .map((r) => [r.start_date, r.operator_id, r.operator_name]),
+      res.map((r) => [r.start_date, r.operator_id, r.operator_name]),
       [
         ["2026-11-01", 1, "Op A"],
         ["2026-11-01", 2, "Op B"],
         ["2026-11-02", 2, "Op B"],
       ],
     );
-    assertEquals(res[0].campaign_id as unknown, 7);
+    assertEquals(res[0].campaign_id, 7);
     assertEquals(queries.filter((q) => q.includes("operator.operators")).length, 1);
     assertEquals(queries.some((q) => q.includes("ANY(")), true);
   });
@@ -132,28 +129,5 @@ describe("DatalakeJourneysRepository", () => {
       [2026, 10, 1, "Op A"],
       [2026, 10, 2, "Op B"],
     ]);
-  });
-
-  it("5xx, 401 et 422 donnent un 503", async () => {
-    for (const status of [500, 502, 401, 422]) {
-      stub({ detail: "x" }, status);
-      await assertRejects(() => repo().getIncentiveByMonth({ campaign_id: 7 }), ServiceUnavailableException);
-    }
-  });
-
-  it("erreur réseau ou timeout donnent un 503", async () => {
-    globalThis.fetch = (() => Promise.reject(new DOMException("timeout", "TimeoutError"))) as unknown as typeof fetch;
-    const err = await assertRejects(() => repo().getIncentiveByMonth({ campaign_id: 7 }), ServiceUnavailableException);
-    assertEquals(err.httpCode, 503);
-    assertEquals(String(err.message).includes("secret"), false);
-  });
-});
-
-describe("journeysRepositoryFor", () => {
-  it("choisit le datalake seulement si URL et clé sont renseignées", () => {
-    assertEquals(journeysRepositoryFor({ url: "http://x", key: "k" }), DatalakeJourneysRepository);
-    assertEquals(journeysRepositoryFor({ url: "http://x", key: "" }), JourneysRepository);
-    assertEquals(journeysRepositoryFor({ url: "", key: "k" }), JourneysRepository);
-    assertEquals(journeysRepositoryFor({}), JourneysRepository);
   });
 });

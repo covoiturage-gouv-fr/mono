@@ -1,5 +1,4 @@
 {{ config(
-  materialized='table',
   indexes=[
     { 'columns': ['campaign_id', 'start_date', 'operator_id'], 'unique': true }
   ],

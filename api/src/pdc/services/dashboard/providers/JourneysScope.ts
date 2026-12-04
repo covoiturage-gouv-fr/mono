@@ -3,14 +3,7 @@ import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import { CallerScope } from "../interfaces/JourneysRepositoryInterface.ts";
 
-/**
- * Cloisonne une statistique de campagne au périmètre de l'appelant.
- *
- * `campaign_id` vient du corps et la seule garde était `common.observatory.stats`, détenue par
- * tout compte : n'importe qui lisait les montants d'incitation, opérateur par opérateur, de la
- * campagne d'un autre territoire. Un territoire ne voit que ses campagnes ; un opérateur ne
- * voit que ses propres lignes (voir `callerOperatorId`) ; un compte RPC n'est pas restreint.
- */
+// Cloisonnement : un territoire ne voit que ses campagnes, un opérateur que ses lignes (voir `callerOperatorId`), un compte RPC n'est pas restreint.
 export async function assertCampaignInScope(
   pgConnection: DenoPostgresConnection,
   params: { campaign_id: number } & CallerScope,
@@ -35,6 +28,6 @@ export function callerOperatorId(params: CallerScope): number | undefined {
 export function dayWindow(date?: Date): { from: string; to: string } {
   const end = date ? new Date(date) : new Date();
   const to = end.toISOString().split("T")[0];
-  end.setMonth(end.getMonth() - 2);
+  end.setUTCMonth(end.getUTCMonth() - 2);
   return { from: end.toISOString().split("T")[0], to };
 }

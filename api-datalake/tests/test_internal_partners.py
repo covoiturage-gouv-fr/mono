@@ -138,6 +138,21 @@ def test_by_day_422(qs):
     assert make_client().get(BY_DAY + qs, headers=auth()).status_code == 422
 
 
+@pytest.mark.parametrize("qs", [
+    "?from=2026-02-01&to=2026-01-31",
+    "?from=2025-01-01&to=2026-01-03",
+])
+def test_by_day_range_422(qs):
+    c = make_client(DAY_ROWS)
+    assert c.get(BY_DAY + qs, headers=auth()).status_code == 422
+    assert c.conn.calls == []
+
+
+def test_by_day_range_366_days_accepted():
+    c = make_client(DAY_ROWS)
+    assert c.get(BY_DAY + "?from=2025-01-01&to=2026-01-02", headers=auth()).status_code == 200
+
+
 @pytest.mark.parametrize("path", [
     "/internal/v1/partners/campaigns/0/by-month",
     "/internal/v1/partners/campaigns/x/by-month",

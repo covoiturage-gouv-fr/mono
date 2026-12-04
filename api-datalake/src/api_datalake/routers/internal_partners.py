@@ -2,22 +2,36 @@
 
 import hmac
 import json
+from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 from datetime import date
+from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
 from starlette.responses import Response
 
 from ..cache import build_partners_key, cache_get, cache_set, get_redis, publication_version
-from ..config import settings
+from ..config import Settings
 from ..db import partners_connection
 from ..repositories import partners as repo
 
 # Données sous secret des affaires : TTL court, pas de copie STALE.
 _PARTNERS_TTL = 3600
+_MAX_DAYS = 366
+
+Acquire = Callable[[], AbstractAsyncContextManager[Any]]
 
 
-def require_internal_key(request: Request, authorization: str | None = Header(None)) -> None:
-    keys = request.app.state.settings.internal_keys
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def require_internal_key(
+    request: Request,
+    authorization: str | None = Header(None),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    keys = settings.internal_keys
     if not keys:
         # Échec fermé : sans clé configurée, jamais d'accès.
         raise HTTPException(status_code=503, detail="internal routes disabled")
@@ -37,14 +51,21 @@ router = APIRouter(
 )
 
 
-def get_partners_conn(request: Request):
+def get_partners_conn(settings: Settings = Depends(get_settings)) -> Acquire:
     """Acquéreur de connexion du pool partenaires ; 503 s'il n'est pas configuré."""
-    if not request.app.state.settings.partners_configured:
+    if not settings.partners_configured:
         raise HTTPException(status_code=503, detail="partners database not configured")
     return partners_connection
 
 
-async def _serve(redis, route: str, params: dict, produce, acquire) -> Response:
+async def _serve(
+    redis: Any,
+    settings: Settings,
+    route: str,
+    params: dict[str, Any],
+    produce: Callable[[Any], Awaitable[list[dict[str, Any]]]],
+    acquire: Acquire,
+) -> Response:
     key = None
     if redis is not None:
         version = await publication_version(redis, settings.app_observatory_published_until)
@@ -66,17 +87,20 @@ async def campaigns_by_day(
     from_: date = Query(..., alias="from"),
     to: date = Query(...),
     operator_id: int | None = Query(None, ge=1),
-    acquire=Depends(get_partners_conn),
-    redis=Depends(get_redis),
+    acquire: Acquire = Depends(get_partners_conn),
+    redis: Any = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
 ):
+    if to < from_ or (to - from_).days > _MAX_DAYS:
+        raise HTTPException(status_code=422, detail=f"from/to: plage de {_MAX_DAYS} jours max")
     params = {"campaign_id": campaign_id, "from": from_.isoformat(),
               "to": to.isoformat(), "operator_id": operator_id}
 
-    async def produce(conn):
+    async def produce(conn: Any) -> list[dict[str, Any]]:
         rows = await repo.by_day(conn, campaign_id, from_, to, operator_id)
         return [{**r, "start_date": r["start_date"].isoformat()} for r in rows]
 
-    return await _serve(redis, "/internal/v1/partners/by-day", params, produce, acquire)
+    return await _serve(redis, settings, "/internal/v1/partners/by-day", params, produce, acquire)
 
 
 @router.get("/campaigns/{campaign_id}/by-month")
@@ -84,12 +108,13 @@ async def campaigns_by_month(
     campaign_id: int = Path(..., ge=1),
     year: int | None = Query(None, ge=2000, le=2100),
     operator_id: int | None = Query(None, ge=1),
-    acquire=Depends(get_partners_conn),
-    redis=Depends(get_redis),
+    acquire: Acquire = Depends(get_partners_conn),
+    redis: Any = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
 ):
     params = {"campaign_id": campaign_id, "year": year, "operator_id": operator_id}
 
-    async def produce(conn):
+    async def produce(conn: Any) -> list[dict[str, Any]]:
         return await repo.by_month(conn, campaign_id, year, operator_id)
 
-    return await _serve(redis, "/internal/v1/partners/by-month", params, produce, acquire)
+    return await _serve(redis, settings, "/internal/v1/partners/by-month", params, produce, acquire)

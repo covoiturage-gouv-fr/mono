@@ -25,8 +25,8 @@ models:
         data_tests:
           - not_null
       - name: journeys
-        data_type: numeric
+        data_type: bigint
       - name: incented_journeys
-        data_type: numeric
+        data_type: bigint
       - name: incentive_amount
-        data_type: numeric
+        data_type: bigint

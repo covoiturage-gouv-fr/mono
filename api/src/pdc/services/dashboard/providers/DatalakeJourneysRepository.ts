@@ -17,25 +17,6 @@ import {
 import { DatalakeClient } from "./DatalakeClient.ts";
 import { assertCampaignInScope, callerOperatorId, dayWindow } from "./JourneysScope.ts";
 
-type Counters = { journeys: number; incented_journeys: number; incentive_amount: number };
-
-const sumCounters = (acc: Counters, row: Counters): Counters => ({
-  journeys: acc.journeys + row.journeys,
-  incented_journeys: acc.incented_journeys + row.incented_journeys,
-  incentive_amount: acc.incentive_amount + row.incentive_amount,
-});
-
-// Somme les lignes par clé (somme des opérateurs), dans l'ordre d'apparition.
-function groupSum<R extends Counters, K>(rows: R[], key: (r: R) => string, head: (r: R) => K): (K & Counters)[] {
-  const groups = new Map<string, K & Counters>();
-  for (const row of rows) {
-    const k = key(row);
-    const prev = groups.get(k) ?? { ...head(row), journeys: 0, incented_journeys: 0, incentive_amount: 0 };
-    groups.set(k, { ...prev, ...sumCounters(prev, row) });
-  }
-  return [...groups.values()];
-}
-
 @provider({
   identifier: JourneysRepositoryInterfaceResolver,
 })
@@ -46,21 +27,46 @@ export class DatalakeJourneysRepository implements JourneysRepositoryInterface {
     params: JourneysIncentiveByDayParamsInterface & CallerScope,
   ): Promise<JourneysIncentiveByDayResultInterface[]> {
     const rows = await this.fetchByDay(params);
-    return groupSum(rows, (r) => r.start_date, (r) => ({
-      start_date: r.start_date,
-      campaign_id: params.campaign_id,
-    })) as unknown as JourneysIncentiveByDayResultInterface[];
+    const byDay = new Map<string, JourneysIncentiveByDayResultInterface>();
+    for (const r of rows) {
+      const total = byDay.get(r.start_date) ??
+        {
+          start_date: r.start_date,
+          campaign_id: params.campaign_id,
+          journeys: 0,
+          incented_journeys: 0,
+          incentive_amount: 0,
+        };
+      total.journeys += r.journeys;
+      total.incented_journeys += r.incented_journeys;
+      total.incentive_amount += r.incentive_amount;
+      byDay.set(r.start_date, total);
+    }
+    return [...byDay.values()];
   }
 
   async getIncentiveByMonth(
     params: JourneysIncentiveByMonthParamsInterface & CallerScope,
   ): Promise<JourneysIncentiveByMonthResultInterface[]> {
     const rows = await this.fetchByMonth(params);
-    return groupSum(rows, (r) => `${r.year}-${r.month}`, (r) => ({
-      year: r.year,
-      month: r.month,
-      campaign_id: params.campaign_id,
-    }));
+    const byMonth = new Map<string, JourneysIncentiveByMonthResultInterface>();
+    for (const r of rows) {
+      const k = `${r.year}-${r.month}`;
+      const total = byMonth.get(k) ??
+        {
+          year: r.year,
+          month: r.month,
+          campaign_id: params.campaign_id,
+          journeys: 0,
+          incented_journeys: 0,
+          incentive_amount: 0,
+        };
+      total.journeys += r.journeys;
+      total.incented_journeys += r.incented_journeys;
+      total.incentive_amount += r.incentive_amount;
+      byMonth.set(k, total);
+    }
+    return [...byMonth.values()];
   }
 
   async getOperatorsByDay(
@@ -76,7 +82,7 @@ export class DatalakeJourneysRepository implements JourneysRepositoryInterface {
       journeys: r.journeys,
       incented_journeys: r.incented_journeys,
       incentive_amount: r.incentive_amount,
-    })) as unknown as JourneysOperatorsByDayResultInterface[];
+    }));
   }
 
   async getOperatorsByMonth(
@@ -93,7 +99,7 @@ export class DatalakeJourneysRepository implements JourneysRepositoryInterface {
       journeys: r.journeys,
       incented_journeys: r.incented_journeys,
       incentive_amount: r.incentive_amount,
-    })) as unknown as JourneysOperatorsByMonthResultInterface[];
+    }));
   }
 
   private async fetchByDay(params: JourneysIncentiveByDayParamsInterface & CallerScope) {
