@@ -193,9 +193,10 @@ SELECT
     {% for f in ['campaign_id', 'campaign_name', 'siret', 'name', 'amount'] %}
       c.campaigns[{{ i }}]
       ->> '{{ f }}'
-        AS incentive_rpc_{{ i }}_{{ f }}
-      {%- if not (last_i and loop.last) %},{% endif %}
+        AS incentive_rpc_{{ i }}_{{ f }},
     {% endfor %}
+    rpc_status.by_campaign ->> (c.campaigns[{{ i }}] ->> 'campaign_id')
+      AS incentive_rpc_{{ i }}_status{% if not last_i %},{% endif %}
   {% endfor %}
 
 FROM {{ ref('carpools') }} AS c
@@ -207,4 +208,10 @@ LEFT JOIN latest_perimeters AS gpe ON c.end_geo_code = gpe.arr
 LEFT JOIN
   {{ ref('cee') }} AS cee
   ON c._id = cee.carpool_v2_id
+-- Statut hors jsonb campaigns : l'y ajouter exigerait un full-refresh.
+LEFT JOIN LATERAL (
+  SELECT jsonb_object_agg(i.campaign_id::text, i.status) AS by_campaign
+  FROM {{ ref('incentives') }} AS i
+  WHERE i.carpool_v2_id = c._id
+) AS rpc_status ON TRUE
 WHERE c.valid_acquisition_status = TRUE

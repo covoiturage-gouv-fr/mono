@@ -5,20 +5,45 @@
   tags=['app_partners', 'daily']
 ) }}
 
--- Filtres de l'ancien dashboard : trajet valide, > 2 j, incitation validée.
+-- Base = territory_*_custom_both du territoire, bornée à la campagne.
+WITH territory_carpools AS (
+  {{ filtered_carpools('custom', with_new_users=false) }}
+),
+
+campaign_carpools AS (
+  SELECT
+    p._id                     AS campaign_id,
+    tc._id,
+    tc.operator_id,
+    tc.carpool_datetime::date AS start_date
+  FROM territory_carpools AS tc
+  INNER JOIN {{ ref('policies') }} AS p
+    ON COALESCE(tc.start_code, tc.end_code) = p.territory_id::varchar
+  INNER JOIN {{ ref('carpools') }} AS c ON tc._id = c._id
+  WHERE
+    p.status IN ('active', 'finished')
+    AND c.start_datetime >= p.start_date
+    AND c.start_datetime <= p.end_date
+),
+
+validated AS (
+  SELECT
+    carpool_v2_id,
+    campaign_id,
+    SUM(amount) AS amount
+  FROM {{ ref('incentives') }}
+  WHERE status = 'validated'
+  GROUP BY carpool_v2_id, campaign_id
+)
+
 SELECT
-  i.campaign_id,
-  c.start_datetime_tz::date                         AS start_date,
-  c.operator_id,
-  COUNT(DISTINCT c._id)                             AS journeys,
-  COUNT(DISTINCT c._id) FILTER (WHERE i.amount > 0) AS incented_journeys,
-  SUM(i.amount)                                     AS incentive_amount
-FROM {{ ref('incentives') }} AS i
-INNER JOIN {{ ref('carpools') }} AS c ON i.carpool_v2_id = c._id
-WHERE
-  i.status = 'validated'
-  AND i.campaign_id IS NOT NULL
-  AND c.valid_acquisition_status
-  AND c.start_datetime >= '2020-01-01'
-  AND c.start_datetime < NOW() - interval '2 days'
-GROUP BY 1, 2, 3
+  cc.campaign_id,
+  cc.start_date,
+  cc.operator_id,
+  COUNT(*)                             AS journeys,
+  COUNT(*) FILTER (WHERE v.amount > 0) AS incented_journeys,
+  COALESCE(SUM(v.amount), 0)::bigint   AS incentive_amount
+FROM campaign_carpools AS cc
+LEFT JOIN validated AS v
+  ON cc._id = v.carpool_v2_id AND cc.campaign_id = v.campaign_id
+GROUP BY cc.campaign_id, cc.start_date, cc.operator_id
