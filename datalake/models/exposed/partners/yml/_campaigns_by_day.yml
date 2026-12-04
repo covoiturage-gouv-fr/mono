@@ -1,0 +1,103 @@
+version: 2
+models:
+  - name: campaigns_by_day
+    description: >
+      Trajets valides dont l'incitation est validée, par campagne, jour local du départ et
+      opérateur. Lu par api-datalake (/v3/partners/campaigns/{id}/incentive|operators/day).
+      Remplace dashboard_stats.campaigns_by_day (dbt legacy, base de l'API). Recalcule les
+      6 derniers mois à chaque exécution.
+    columns:
+      - name: campaign_id
+        data_type: integer
+      - name: start_date
+        data_type: date
+        description: Jour du départ, à l'heure locale du point de départ (DOM compris).
+      - name: operator_id
+        data_type: integer
+      - name: operator_name
+        data_type: character varying
+        description: Nom de l'opérateur (zone_aggregated.operators).
+      - name: journeys
+        data_type: bigint
+        description: Trajets valides avec une incitation validée de la campagne.
+      - name: incented_journeys
+        data_type: bigint
+        description: Dont trajets à montant d'incitation strictement positif.
+      - name: incentive_amount
+        data_type: bigint
+        description: Somme des incitations validées, en centimes.
+
+unit_tests:
+  - name: campaigns_by_day_counts_validated_incentives_of_valid_carpools
+    model: campaigns_by_day
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: source('dlk_import', 'policy_incentives')
+        format: sql
+        rows: |
+          -- trajet 1 : conducteur et passager incités => 1 trajet, montants additionnés
+          SELECT 10 AS policy_id, 1 AS operator_id, 'j1'::varchar AS operator_journey_id, 100 AS amount, 'validated'::text AS status, '2026-10-01 08:00:00+00'::timestamptz AS datetime
+          UNION ALL SELECT 10, 1, 'j1', 50, 'validated', '2026-10-01 08:00:00+00'
+          -- trajet 2 : incitation validée à 0 => compté, pas incité
+          UNION ALL SELECT 10, 1, 'j2', 0, 'validated', '2026-10-01 09:00:00+00'
+          -- trajet 3 : incitation en brouillon => exclu
+          UNION ALL SELECT 10, 1, 'j3', 80, 'draft', '2026-10-01 10:00:00+00'
+          -- trajet 4 : trajet invalide (fraude) => exclu
+          UNION ALL SELECT 10, 1, 'j4', 80, 'validated', '2026-10-01 11:00:00+00'
+          -- trajet 5 : Guadeloupe, 1er octobre 23h locale = 2 octobre UTC => jour local du 1er
+          UNION ALL SELECT 10, 2, 'j5', 30, 'validated', '2026-10-02 03:00:00+00'
+      # carpools porte des colonnes h3index : dbt ne sait pas les typer en dict.
+      - input: ref('carpools')
+        format: sql
+        rows: |
+          SELECT 1 AS _id, 1 AS operator_id, 'j1'::varchar AS operator_journey_id, '2026-10-01 10:00:00'::timestamp AS start_datetime_tz, true AS valid_acquisition_status
+          UNION ALL SELECT 2, 1, 'j2', '2026-10-01 11:00:00', true
+          UNION ALL SELECT 3, 1, 'j3', '2026-10-01 12:00:00', true
+          -- fraude
+          UNION ALL SELECT 4, 1, 'j4', '2026-10-01 13:00:00', false
+          -- Guadeloupe : heure locale
+          UNION ALL SELECT 5, 2, 'j5', '2026-10-01 23:00:00', true
+      - input: ref('operators')
+        format: sql
+        rows: |
+          SELECT 1 AS operator_id, 'Opérateur A'::varchar AS operator_name
+          UNION ALL SELECT 2, 'Opérateur B'
+    expect:
+      rows:
+        - {campaign_id: 10, start_date: '2026-10-01', operator_id: 1, operator_name: Opérateur A, journeys: 2, incented_journeys: 1, incentive_amount: 150}
+        - {campaign_id: 10, start_date: '2026-10-01', operator_id: 2, operator_name: Opérateur B, journeys: 1, incented_journeys: 1, incentive_amount: 30}
+
+  - name: campaigns_by_day_drops_days_outside_the_window
+    model: campaigns_by_day
+    description: Un trajet hors fenêtre locale n'est pas réécrit, même si son incitation y tombe en UTC.
+    overrides:
+      macros:
+        is_incremental: false
+      vars:
+        start: '2026-10-01'
+        end: '2026-10-02'
+    given:
+      - input: source('dlk_import', 'policy_incentives')
+        format: sql
+        rows: |
+          SELECT 10 AS policy_id, 1 AS operator_id, 'j1'::varchar AS operator_journey_id, 100 AS amount, 'validated'::text AS status, '2026-09-30 22:30:00+00'::timestamptz AS datetime
+          UNION ALL SELECT 10, 1, 'j2', 100, 'validated', '2026-10-01 22:30:00+00'
+          UNION ALL SELECT 10, 1, 'j3', 100, 'validated', '2026-09-30 21:30:00+00'
+      - input: ref('carpools')
+        format: sql
+        rows: |
+          -- 1er octobre 00h30 à Paris : dans la fenêtre
+          SELECT 1 AS _id, 1 AS operator_id, 'j1'::varchar AS operator_journey_id, '2026-10-01 00:30:00'::timestamp AS start_datetime_tz, true AS valid_acquisition_status
+          -- 2 octobre 00h30 à Paris : après la fenêtre
+          UNION ALL SELECT 2, 1, 'j2', '2026-10-02 00:30:00', true
+          -- 30 septembre 23h30 à Paris : avant la fenêtre
+          UNION ALL SELECT 3, 1, 'j3', '2026-09-30 23:30:00', true
+      - input: ref('operators')
+        format: sql
+        rows: |
+          SELECT 1 AS operator_id, 'Opérateur A'::varchar AS operator_name
+    expect:
+      rows:
+        - {campaign_id: 10, start_date: '2026-10-01', operator_id: 1, operator_name: Opérateur A, journeys: 1, incented_journeys: 1, incentive_amount: 100}

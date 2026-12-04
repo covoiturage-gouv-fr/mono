@@ -1,0 +1,15 @@
+version: 2
+models:
+  - name: campaign_territories
+    description: >
+      Territoire porteur de chaque campagne. api-datalake s'en sert pour refuser à un
+      appelant territoire les statistiques d'une campagne qui n'est pas la sienne.
+    columns:
+      - name: campaign_id
+        data_type: integer
+        data_tests:
+          - unique
+          - not_null
+      - name: territory_id
+        data_type: integer
+        description: territory.territory_group._id, comparé au territory_id du jeton.
