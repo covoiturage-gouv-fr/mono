@@ -60,9 +60,10 @@ unit_tests:
           -- Guadeloupe : heure locale
           UNION ALL SELECT 5, 2, 'j5', '2026-10-01 23:00:00', true
       - input: ref('operators')
-        rows:
-          - {operator_id: 1, operator_name: Opérateur A}
-          - {operator_id: 2, operator_name: Opérateur B}
+        format: sql
+        rows: |
+          SELECT 1 AS operator_id, 'Opérateur A'::varchar AS operator_name
+          UNION ALL SELECT 2, 'Opérateur B'
     expect:
       rows:
         - {campaign_id: 10, start_date: '2026-10-01', operator_id: 1, operator_name: Opérateur A, journeys: 2, incented_journeys: 1, incentive_amount: 150}
@@ -94,8 +95,9 @@ unit_tests:
           -- 30 septembre 23h30 à Paris : avant la fenêtre
           UNION ALL SELECT 3, 1, 'j3', '2026-09-30 23:30:00', true
       - input: ref('operators')
-        rows:
-          - {operator_id: 1, operator_name: Opérateur A}
+        format: sql
+        rows: |
+          SELECT 1 AS operator_id, 'Opérateur A'::varchar AS operator_name
     expect:
       rows:
         - {campaign_id: 10, start_date: '2026-10-01', operator_id: 1, operator_name: Opérateur A, journeys: 1, incented_journeys: 1, incentive_amount: 100}

@@ -1,4 +1,7 @@
-{# Rattachement campagne -> territoire, pour cloisonner les statistiques d'un appelant territoire. #}
+{#
+  Rattachement campagne -> territoire, pour cloisonner les statistiques
+  d'un appelant territoire.
+#}
 {{ config(
     materialized='table',
     indexes=[

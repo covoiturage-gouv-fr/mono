@@ -26,17 +26,22 @@
 
 {% set window_from -%}
   {%- if var('start', none) -%}
-    '{{ var("start") }}'::date
+    '{{ var("start") }}'::DATE
   {%- elif is_incremental() -%}
-    (SELECT coalesce(date_trunc('month', max(start_date)) - INTERVAL '6 months', '2020-01-01')::date FROM {{ this }})
+    (SELECT coalesce(date_trunc('month', max(start_date)) - INTERVAL '6 months', '2020-01-01')::DATE FROM {{ this }})
   {%- else -%}
-    '2020-01-01'::date
+    '2020-01-01'::DATE
   {%- endif -%}
 {%- endset %}
-{% set window_to = "'" ~ var('end') ~ "'::date" if var('end', none) else none %}
+{# Sans borne haute, 'infinity' : la requête garde la même forme. #}
+{% set window_to = "'" ~ var('end', 'infinity') ~ "'::DATE" %}
 
--- MATERIALIZED : une seule lecture distante de la fenêtre, puis jointure de hachage en local.
--- Sans lui, le planificateur peut paramétrer le scan FDW par trajet (un aller-retour par ligne).
+-- MATERIALIZED : une seule lecture distante de la fenêtre, puis jointure
+-- de hachage en local. Sans lui, le planificateur peut paramétrer le scan
+-- FDW par trajet (un aller-retour par ligne).
+-- Bornes en sous-requêtes : calculées une fois, elles partent au serveur
+-- distant en paramètres. Écrites en ligne, date ± interval comparé à un
+-- timestamptz est STABLE et postgres_fdw garderait le filtre en local.
 WITH incentives AS MATERIALIZED (
   SELECT
     i.policy_id AS campaign_id,
@@ -46,26 +51,28 @@ WITH incentives AS MATERIALIZED (
   FROM {{ source('dlk_import', 'policy_incentives') }} AS i
   WHERE
     i.status = 'validated'
-    AND i.datetime >= {{ window_from }} - INTERVAL '1 day'
-    {% if window_to %}AND i.datetime < {{ window_to }} + INTERVAL '1 day'{% endif %}
+    AND i.datetime
+    >= (SELECT ({{ window_from }} - INTERVAL '1 day')::TIMESTAMPTZ)
+    AND i.datetime
+    < (SELECT ({{ window_to }} + INTERVAL '1 day')::TIMESTAMPTZ)
 )
 
 SELECT
   i.campaign_id,
-  c.start_datetime_tz::date                         AS start_date,
+  c.start_datetime_tz::DATE                         AS start_date,
   c.operator_id,
   o.operator_name,
   count(DISTINCT c._id)                             AS journeys,
   count(DISTINCT c._id) FILTER (WHERE i.amount > 0) AS incented_journeys,
-  coalesce(sum(i.amount), 0)::bigint                AS incentive_amount
+  coalesce(sum(i.amount), 0)::BIGINT                AS incentive_amount
 FROM incentives AS i
 INNER JOIN {{ ref('carpools') }} AS c
   ON
     i.operator_id = c.operator_id
     AND i.operator_journey_id = c.operator_journey_id
-LEFT JOIN {{ ref('operators') }} AS o ON o.operator_id = c.operator_id
+LEFT JOIN {{ ref('operators') }} AS o ON c.operator_id = o.operator_id
 WHERE
   c.valid_acquisition_status
   AND c.start_datetime_tz >= {{ window_from }}
-  {% if window_to %}AND c.start_datetime_tz < {{ window_to }}{% endif %}
+  AND c.start_datetime_tz < {{ window_to }}
 GROUP BY 1, 2, 3, 4
