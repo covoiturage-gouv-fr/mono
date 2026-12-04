@@ -7,11 +7,13 @@ from contextlib import AbstractAsyncContextManager
 from datetime import date
 from typing import Any
 
+from psycopg.errors import InsufficientPrivilege, UndefinedTable
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
 from starlette.responses import Response
 
 from ..cache import build_partners_key, cache_get, cache_set, get_redis, publication_version
 from ..config import Settings
+from ..errors import unavailable_not_ready_response
 from ..db import partners_connection
 from ..repositories import partners as repo
 
@@ -72,8 +74,12 @@ async def _serve(
         key = build_partners_key(version, route, params)
     blob, ok = await cache_get(redis, key)
     if blob is None:
-        async with acquire() as conn:
-            rows = await produce(conn)
+        try:
+            async with acquire() as conn:
+                rows = await produce(conn)
+        except (UndefinedTable, InsufficientPrivilege) as exc:
+            # Tables dbt ou droits pas encore posés : indisponibilité opérationnelle.
+            return unavailable_not_ready_response(route, exc)
         blob = json.dumps(rows, separators=(",", ":"), default=str).encode()
         if ok:
             await cache_set(redis, key, blob, _PARTNERS_TTL)

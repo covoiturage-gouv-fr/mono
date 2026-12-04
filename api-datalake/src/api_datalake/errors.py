@@ -14,3 +14,13 @@ def unavailable_response(route: str) -> JSONResponse:
         status_code=503,
         headers={"Retry-After": "120"},
     )
+
+
+def unavailable_not_ready_response(route: str, exc: Exception) -> JSONResponse:
+    # Classe seule : ni le SQL ni la clé ne sortent dans le journal.
+    logger.error("partners table not ready on %s (%s), served 503", route, type(exc).__name__)
+    return JSONResponse(
+        {"detail": "service temporarily unavailable"},
+        status_code=503,
+        headers={"Retry-After": "120"},
+    )

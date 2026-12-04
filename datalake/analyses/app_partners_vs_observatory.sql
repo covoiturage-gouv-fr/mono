@@ -1,5 +1,14 @@
--- Écarts avec territory_month_custom_both, mois couverts en entier.
-WITH campaign_months AS (
+-- Écarts avec territory_month_custom_both, mois couverts en entier par la
+-- campagne et par une version (repli sélecteurs sans équivalent observatoire).
+WITH coverage AS (
+  SELECT
+    code,
+    RANGE_AGG(TSTZRANGE(valid_from, valid_until)) AS validity
+  FROM {{ ref('custom_perimeters') }}
+  GROUP BY 1
+),
+
+campaign_months AS (
   SELECT
     p._id                                  AS campaign_id,
     p.territory_id::varchar                AS code,
@@ -18,6 +27,14 @@ WITH campaign_months AS (
     -- end_date est stocké en fin de journée (23:59:59)
     AND (m.month_start + interval '1 month') AT TIME ZONE 'Europe/Paris'
     <= p.end_date + interval '1 second'
+    AND EXISTS (
+      SELECT 1 FROM coverage AS cv
+      WHERE
+        cv.code = p.territory_id::varchar
+        -- cast implicite (TZ de session), comme dans filtered_carpools
+        AND cv.validity
+        @> TSTZRANGE(m.month_start, m.month_start + interval '1 month')
+    )
 ),
 
 app AS (

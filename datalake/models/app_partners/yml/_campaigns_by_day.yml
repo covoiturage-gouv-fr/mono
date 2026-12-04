@@ -3,8 +3,10 @@ models:
   - name: campaigns_by_day
     description: >
       Espace partenaire, par campagne, jour local de départ et opérateur. journeys = trajets
-      valides au départ ou à l'arrivée du territoire de la campagne (même base que
-      territory_*_custom_both), pendant la campagne ; incented_journeys / incentive_amount =
+      valides au départ ou à l'arrivée du territoire de la campagne, pendant la campagne. Le
+      périmètre à la date du trajet suit territory.get_arr : version de custom_perimeters si
+      une version couvre la date (même base que territory_*_custom_both), sinon sélecteurs
+      courants sur le dernier millésime de chaque arr. incented_journeys / incentive_amount =
       ceux ayant une incitation RPC validated > 0 de la campagne. Montants dans l'unité de
       policy_incentives.
     data_tests:
