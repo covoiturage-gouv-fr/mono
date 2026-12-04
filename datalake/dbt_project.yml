@@ -57,10 +57,6 @@ models:
       +schema: "app_metabase"
       +materialized: "view"
       +dbt-osmosis: "yml/_{model}.yml"
-    app_partners:
-      +schema: "app_partners"
-      +materialized: "table"
-      +dbt-osmosis: "yml/_{model}.yml"
 
   ## see docs: https://docs.elementary-data.com/
   elementary:

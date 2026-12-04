@@ -23,12 +23,6 @@ class Settings(BaseSettings):
     dbt_user: str = "postgres"
     dbt_password: str = ""
     dbt_dbname: str = "datalake"
-    # Routes internes (espace partenaire) : clés Bearer (NEXT = rotation) et rôle PG dédié.
-    # Vides = routes internes en 503 (échec fermé).
-    datalake_internal_key: str = ""
-    datalake_internal_key_next: str = ""
-    partners_db_user: str = ""
-    partners_db_password: str = ""
     # Plafond par requête : borne les requêtes trop longues, protège le pool (ms).
     # location lit désormais un agrégat exposé indexé (plus de scan de carpools).
     db_statement_timeout_ms: int = 5000
@@ -57,15 +51,7 @@ class Settings(BaseSettings):
             return v
         return str(v).strip().lower() in _TRUTHY
 
-    @property
-    def internal_keys(self) -> list[str]:
-        return [k for k in (self.datalake_internal_key, self.datalake_internal_key_next) if k]
-
-    @property
-    def partners_configured(self) -> bool:
-        return bool(self.partners_db_user and self.partners_db_password)
-
-    def conninfo(self, user: str | None = None, password: str | None = None) -> str:
+    def conninfo(self) -> str:
         # `default_transaction_read_only` : garde-fou en profondeur — même si le rôle
         # PG a des droits d'écriture, aucune requête de l'API ne peut muter la base.
         # `statement_timeout` : coupe les requêtes trop longues avant qu'elles ne
@@ -80,8 +66,8 @@ class Settings(BaseSettings):
         return make_conninfo(
             host=self.dbt_host,
             port=self.dbt_port,
-            user=self.dbt_user if user is None else user,
-            password=self.dbt_password if password is None else password,
+            user=self.dbt_user,
+            password=self.dbt_password,
             dbname=self.dbt_dbname,
             options=options,
         )
