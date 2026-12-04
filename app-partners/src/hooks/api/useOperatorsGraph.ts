@@ -1,5 +1,6 @@
+import { DATALAKE_PARTNERS_URL, datalakeFetch } from "@/helpers/datalake";
+import { useApi } from "@/hooks/useApi";
 import { Periods } from "@/interfaces/vizInterface";
-import { useRestQuery } from "./useRestQuery";
 
 interface UseOperatorsGraphParams {
   campaign_id: number;
@@ -15,16 +16,11 @@ interface OperatorDataPoint {
 }
 
 /**
- * Hook to fetch operators graph data for a campaign.
+ * Hook to fetch operators graph data for a campaign (api-datalake).
  */
 export function useOperatorsGraph(
   { campaign_id, period }: UseOperatorsGraphParams,
 ) {
-  return useRestQuery<OperatorDataPoint[]>(
-    "v3",
-    `dashboard/operators/${period}/`,
-    { campaign_id },
-    {},
-    [campaign_id, period],
-  );
+  const url = `${DATALAKE_PARTNERS_URL}/campaigns/${campaign_id}/operators/${period}`;
+  return useApi<OperatorDataPoint[]>(url, false, undefined, undefined, datalakeFetch);
 }
