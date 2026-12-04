@@ -13,6 +13,7 @@ import { authGuard } from "../../proxy/middlewares/authGuard.ts";
 import { authRateLimiter, loginRateLimiter } from "../../proxy/middlewares/rateLimiter.ts";
 import { sessionMiddleware } from "../../proxy/middlewares/sessionMiddleware.ts";
 import { contextRoute } from "./context.ts";
+import { jwksRoute, loadDatalakeSigner, tokenRoute } from "./datalakeToken.ts";
 import { meRoute } from "./me.ts";
 import { testCallbackRoute } from "./test/callback.ts";
 import { isTestAuthEnabled } from "./test/enabled.ts";
@@ -177,6 +178,22 @@ export class AuthRouter {
 
     // Session courante, compte relu en base (un utilisateur supprimé est déconnecté), cf. me.ts.
     this.app.get("/auth/me", sessionMiddleware(this.kernel), meRoute(this.userRepository, session.name));
+
+    // Jeton court pour api-datalake (statistiques des campagnes) et sa clé publique, lue par
+    // api-datalake via le Service interne. La clé est importée une fois, au démarrage.
+    const signer = loadDatalakeSigner(this.config.get("token.signing_key"), this.config.get("proxy.apiUrl"));
+    this.app.get(
+      "/auth/token",
+      authRateLimiter(),
+      sessionMiddleware(this.kernel),
+      asyncHandler(async (req: Request, res: Response, next: NextFunction) =>
+        tokenRoute(await signer, this.userRepository)(req, res, next)
+      ),
+    );
+    this.app.get(
+      "/.well-known/jwks.json",
+      asyncHandler(async (req: Request, res: Response, next: NextFunction) => jwksRoute(await signer)(req, res, next)),
+    );
 
     // Bascule du contexte actif (users territoire) — revalidée en DB, cf. spec §6.
     this.app.post("/auth/context", authRateLimiter(), contextRoute(this.userScopeRepository));

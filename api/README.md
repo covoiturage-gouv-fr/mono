@@ -319,6 +319,16 @@ L'e-mail de bienvenue (création d'un utilisateur) transmet au template Brevo le
 | `DEX_GRPC_HOST` | **Oui** | — | Hostname du serveur gRPC Dex |
 | `DEX_GRPC_PORT` | Non | `5557` | Port du serveur gRPC Dex |
 
+#### Jetons api-datalake
+
+`GET /auth/token` émet, pour l'utilisateur en session, un JWT RS256 de 10 min (`aud=api-datalake`,
+`iss=APP_API_URL`, `name=<role>:<operator_id>`, `territory_id` du contexte actif). api-datalake
+le vérifie avec la clé publique servie par `GET /.well-known/jwks.json`.
+
+| Variable | Requis | Défaut | Description |
+| --- | --- | --- | --- |
+| `APP_TOKEN_SIGNING_KEY` | Non | — | Clé privée RSA 2048 (PEM PKCS#8). Absente ou invalide : `/auth/token` répond 503 et le JWKS est vide |
+
 #### Contact
 
 | Variable | Requis | Défaut | Description |
