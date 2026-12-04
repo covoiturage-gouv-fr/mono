@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     # CORS (origines autorisées, séparées par des virgules)
     cors_origins: str = "*"
 
+    # Émetteurs des JWT acceptés par les routes /partners (voir auth.py). Un émetteur
+    # dont une valeur manque n'est pas approuvé : sans configuration, tout jeton est refusé.
+    auth_dex_issuer: str | None = None
+    auth_dex_jwks_url: str | None = None
+    auth_dex_audience: str | None = None
+    auth_api_issuer: str | None = None
+    auth_api_jwks_url: str | None = None
+    auth_api_audience: str | None = None
+
     @field_validator("maintenance_mode", mode="before")
     @classmethod
     def _parse_maintenance(cls, v):

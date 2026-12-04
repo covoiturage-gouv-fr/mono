@@ -1,7 +1,7 @@
 # api-datalake
 
-API de lecture de l'**observatoire public** du RPC, servie directement depuis le
-datalake. Remplace le service `observatory` de l'API Deno, qui lisait les modèles
+API de lecture de l'**observatoire public** du RPC et des **statistiques de campagnes du
+tableau de bord partenaires**, servie directement depuis le datalake. Remplace le service `observatory` de l'API Deno, qui lisait les modèles
 analytiques (`observatoire_stats.*`, `trusted_zone.*`, `raw_zone.*`) dans la base de
 l'API — modèles désormais déménagés dans la base `datalake_production`.
 
@@ -60,6 +60,33 @@ datalake_production  ·  zone_exposed.{od,incentive,distribution,occupation,loca
 | `helpers.py` | Allowlist des types de territoire |
 | `repositories/observatory.py` | Requêtes SQL sur `zone_exposed` |
 | `routers/observatory.py` | Endpoints publics |
+| `auth.py` | Vérification des JWT des routes `/partners` (Dex + API) |
+| `repositories/partners.py` | Requêtes SQL des statistiques de campagnes |
+| `routers/partners.py` | Endpoints authentifiés `/partners` |
+
+## Routes partenaires (authentifiées)
+
+Statistiques des campagnes d'incitation de l'espace partenaires. Remplacent les routes
+`/v3/dashboard/{incentive,operators}/{day,month}` de l'API Deno, qui lisaient
+`dashboard_stats` (dbt legacy).
+
+| Route | Paramètres | Table |
+| --- | --- | --- |
+| `GET /partners/campaigns/{id}/incentive/day` | `date` (défaut : aujourd'hui) : 2 mois jusqu'à cette date | `zone_exposed.campaigns_by_day` |
+| `GET /partners/campaigns/{id}/incentive/month` | `year` (optionnel) | `zone_exposed.campaigns_by_month` |
+| `GET /partners/campaigns/{id}/operators/day` | `date` | `zone_exposed.campaigns_by_day` |
+| `GET /partners/campaigns/{id}/operators/month` | `year` | `zone_exposed.campaigns_by_month` |
+
+- **Authentification** : `Authorization: Bearer <JWT RS256>`, émis soit par Dex
+  (applications opérateur, `aud` = client id), soit par l'API (`GET /auth/token`, 10 min,
+  `aud=api-datalake`). Variables `AUTH_{DEX,API}_{ISSUER,JWKS_URL,AUDIENCE}` ; JWKS en
+  cache 5 min, relu sur `kid` inconnu au plus une fois par minute (sinon 401, sans appel
+  sortant). JWKS injoignable : 503. Tolérance d'horloge : 30 s.
+- **Périmètre** (claim `name = "<role>:<operator_id>"`) : `operator.*` ne lit que ses lignes ;
+  `territory.*` (jeton API, claim `territory_id`) ne lit que les campagnes de son territoire
+  (`zone_exposed.campaign_territories`, 404 sinon) ; `registry.*` (jeton API) lit tout.
+  Dex n'ouvre que les rôles `operator.*`. Tout autre cas : 403.
+- **Pas de cache Redis** (réponses propres à l'appelant), `Cache-Control: no-store`.
 
 ## Journal d'accès
 
