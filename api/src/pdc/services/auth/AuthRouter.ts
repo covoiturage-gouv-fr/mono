@@ -187,7 +187,7 @@ export class AuthRouter {
       authRateLimiter(),
       sessionMiddleware(this.kernel),
       asyncHandler(async (req: Request, res: Response, next: NextFunction) =>
-        tokenRoute(await signer, this.userRepository)(req, res, next)
+        tokenRoute(await signer, this.userRepository, this.userScopeRepository)(req, res, next)
       ),
     );
     this.app.get(

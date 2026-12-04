@@ -1,6 +1,7 @@
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
+import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 import { Request, Response } from "dep:express";
 import { calculateJwkThumbprint, exportJWK, importPKCS8, type JWK, type KeyLike, SignJWT } from "dep:jose";
 
@@ -67,17 +68,32 @@ export async function loadDatalakeSigner(pem: string, issuer: string): Promise<D
   }
 }
 
-/** Jeton pour le contexte actif de la session ; le compte est relu en base comme dans /auth/me. */
-export function tokenRoute(signer: DatalakeTokenSigner | undefined, userRepository: UserRepository) {
+/**
+ * Jeton pour le contexte actif de la session. Le rôle est relu en base et le périmètre actif
+ * revalidé comme dans /auth/context : un droit retiré ne survit pas dans un nouveau jeton.
+ */
+export function tokenRoute(
+  signer: DatalakeTokenSigner | undefined,
+  userRepository: UserRepository,
+  userScopeRepository: UserScopeRepository,
+) {
   return asyncHandler(async (req: Request, res: Response) => {
     const user = req.session?.user as TokenUser | undefined;
-    if (!user || !(await userRepository.findById(user._id))) {
-      return res.status(401).json({ error: "unauthorized" });
-    }
+    const account = user ? await userRepository.findById(user._id) : null;
+    if (!user || !account) return res.status(401).json({ error: "unauthorized" });
     if (!signer) return res.status(503).json({ error: "token signing unavailable" });
 
+    const { operator_id = null, territory_id = null } = user;
+    const inScope = operator_id != null
+      ? await userScopeRepository.userHasOperator(account._id, operator_id)
+      : territory_id != null
+      ? await userScopeRepository.userHasTerritory(account._id, territory_id)
+      : true;
+    if (!inScope) return res.status(403).json({ error: "forbidden" });
+
     res.set("Cache-Control", "no-store");
-    return res.json({ token: await signer.sign(user), expires_in: DATALAKE_TOKEN_TTL_SECONDS });
+    const token = await signer.sign({ _id: account._id, role: account.role, operator_id, territory_id });
+    return res.json({ token, expires_in: DATALAKE_TOKEN_TTL_SECONDS });
   });
 }
 
