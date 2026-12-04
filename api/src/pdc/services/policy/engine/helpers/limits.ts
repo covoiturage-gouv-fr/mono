@@ -207,7 +207,8 @@ export const watchForPersonMaxDistinctTripByDay: LimitStatelessStageHelper = (()
     ctx.meta.register({
       uuid: tripMarkerUuid(uuid),
       name: "distinct_trip_marker",
-      scope: `${ctx.carpool.operator_id}.${tripId}`,
+      // driver in the scope: a trip id shared by two drivers is an operator error, counted per driver
+      scope: `${ctx.carpool.operator_id}.${ctx.carpool.driver_identity_key}.${tripId}`,
       lifetime: MetadataLifetime.Day,
     });
   }
