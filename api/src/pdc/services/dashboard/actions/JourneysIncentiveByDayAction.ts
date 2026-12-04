@@ -5,7 +5,7 @@ import { JourneysByDay } from "@/pdc/services/dashboard/dto/Journeys.ts";
 import { CallerScope } from "@/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
 import { JourneysRepositoryInterfaceResolver } from "../interfaces/JourneysRepositoryInterface.ts";
 export type ResultInterface = {
-  date: Date;
+  start_date: string;
   campaign_id: number;
   journeys: number;
   incented_journeys: number;
