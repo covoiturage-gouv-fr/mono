@@ -259,6 +259,15 @@ Sans clé API Brevo (local, CI), l'e-mail de bienvenue part par SMTP (`WelcomeUs
 
 L'e-mail de bienvenue (création d'un utilisateur) transmet au template Brevo les paramètres `email`, `siret` et `login_url` (URL du front, `APP_APP_URL`). Le template doit utiliser `{{ params.login_url }}` pour le lien de connexion, jamais une URL en dur : la même clé sert en démo et en production.
 
+#### Statistiques de campagne (datalake)
+
+| Variable | Requis | Défaut | Description |
+| --- | --- | --- | --- |
+| `DATALAKE_INTERNAL_URL` | Non | `""` | URL interne de `api-datalake` (ex. `http://api-datalake.ns.svc:8000`) |
+| `DATALAKE_INTERNAL_KEY` | Non | `""` | Clé envoyée en `Authorization: Bearer` (jamais loguée) |
+
+Les routes `/dashboard/{incentive,operators}/{day,month}` lisent le datalake si les deux variables sont renseignées (`DatalakeJourneysRepository`), sinon `dashboard_stats.campaigns_by_*` (local, CI, demo). Datalake injoignable, lent (5 s) ou en erreur : 503.
+
 #### Stockage S3
 
 | Variable | Requis | Défaut | Description |

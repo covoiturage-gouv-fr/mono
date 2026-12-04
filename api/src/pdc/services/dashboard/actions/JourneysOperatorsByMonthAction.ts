@@ -7,9 +7,9 @@ import { JourneysRepositoryInterfaceResolver } from "@/pdc/services/dashboard/in
 export type ResultInterface = {
   year: number;
   month: number;
-  campaign_id: string;
+  campaign_id: number;
   operator_id: number;
-  operator_name: string;
+  operator_name: string | null;
   journeys: number;
   incented_journeys: number;
   incentive_amount: number;
