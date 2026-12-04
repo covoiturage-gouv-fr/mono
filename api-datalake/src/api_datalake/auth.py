@@ -9,6 +9,9 @@ un opérateur ne voit que ses lignes, un territoire que ses campagnes, le regist
 """
 
 import logging
+import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -40,6 +43,57 @@ class Caller:
 
 class _SigningKeySource(Protocol):
     def get_signing_key_from_jwt(self, token: str): ...
+
+
+@dataclass(frozen=True)
+class SigningKey:
+    key: object
+
+
+class JwksCache:
+    """Clés d'un émetteur, gardées `ttl_seconds`, relues sur `kid` inconnu au plus toutes les
+    `min_refresh_seconds`.
+
+    PyJWKClient relit le JWKS à chaque `kid` inconnu : un jeton forgé (non signé, `kid`
+    aléatoire) suffirait à déclencher un appel sortant et à occuper un thread du pool.
+    """
+
+    def __init__(self, fetch: Callable[[], dict], min_refresh_seconds: float = 60,
+                 ttl_seconds: float = 300, clock: Callable[[], float] = time.monotonic):
+        self._fetch = fetch
+        self._min_refresh = min_refresh_seconds
+        self._ttl = ttl_seconds
+        self._clock = clock
+        self._keys: dict = {}
+        self._fetched_at: float | None = None
+        self._lock = threading.Lock()
+
+    def _refresh_locked(self) -> None:
+        self._fetched_at = self._clock()
+        self._keys = self._fetch()
+
+    def get_signing_key_from_jwt(self, token: str) -> SigningKey:
+        kid = jwt.get_unverified_header(token).get("kid")
+        if not kid:
+            raise jwt.PyJWKClientError("token without kid")
+        with self._lock:
+            now = self._clock()
+            if self._fetched_at is None or now - self._fetched_at > self._ttl:
+                self._refresh_locked()
+            elif kid not in self._keys and now - self._fetched_at > self._min_refresh:
+                self._refresh_locked()
+            if kid not in self._keys:
+                raise jwt.PyJWKClientError("unknown kid")
+            return SigningKey(self._keys[kid])
+
+
+def fetch_jwks(url: str, timeout: float = 5) -> Callable[[], dict]:
+    client = jwt.PyJWKClient(url, cache_jwk_set=False, cache_keys=False, timeout=timeout)
+
+    def fetch() -> dict:
+        return {k.key_id: k.key for k in client.get_jwk_set().keys if k.key_id}
+
+    return fetch
 
 
 @dataclass(frozen=True)
@@ -79,6 +133,8 @@ def caller_from_claims(kind: IssuerKind, claims: dict) -> Caller:
 class TokenVerifier:
     def __init__(self, issuers: list[Issuer]):
         self._issuers = {i.issuer: i for i in issuers}
+        if len(self._issuers) != len(issuers):
+            raise ValueError("two JWT issuers share the same iss")
 
     def verify(self, token: str) -> Caller:
         try:
@@ -108,6 +164,7 @@ class TokenVerifier:
                 audience=issuer.audience,
                 issuer=issuer.issuer,
                 options={"require": ["exp", "iss", "aud"]},
+                leeway=30,
             )
         except jwt.PyJWTError as e:
             raise AuthError(401, type(e).__name__) from None
@@ -123,9 +180,7 @@ def build_verifier(settings: Settings) -> TokenVerifier:
         ("api", settings.auth_api_issuer, settings.auth_api_jwks_url, settings.auth_api_audience),
     ):
         if iss and jwks_url and aud:
-            # PyJWKClient garde le JWKS en cache et ne le relit que sur un `kid` inconnu.
-            jwks = jwt.PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=300, timeout=5)
-            issuers.append(Issuer(kind=kind, issuer=iss, audience=aud, jwks=jwks))
+            issuers.append(Issuer(kind=kind, issuer=iss, audience=aud, jwks=JwksCache(fetch_jwks(jwks_url))))
     return TokenVerifier(issuers)
 
 

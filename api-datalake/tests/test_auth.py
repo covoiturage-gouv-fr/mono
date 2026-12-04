@@ -162,3 +162,78 @@ def test_unreachable_jwks_is_unavailable():
     with pytest.raises(AuthError) as e:
         v.verify(t)
     assert e.value.status == 503
+
+
+# --- JwksCache : relecture bornée sur kid inconnu (pas d'appel sortant à volonté) ---
+
+
+class _Clock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def _jwks_cache(clock, keys_by_fetch):
+    from api_datalake.auth import JwksCache
+
+    calls = []
+
+    def fetch():
+        calls.append(clock.now)
+        return keys_by_fetch[min(len(calls), len(keys_by_fetch)) - 1]
+
+    return JwksCache(fetch, min_refresh_seconds=60, ttl_seconds=300, clock=clock), calls
+
+
+def _kid_token(kid):
+    return jwt.encode({"exp": int(time.time()) + 60}, API_KEY, algorithm="RS256", headers={"kid": kid})
+
+
+def test_jwks_cache_serves_known_kid_without_refetch():
+    clock = _Clock()
+    cache, calls = _jwks_cache(clock, [{"k1": API_PUB}])
+    assert cache.get_signing_key_from_jwt(_kid_token("k1")).key is API_PUB
+    assert cache.get_signing_key_from_jwt(_kid_token("k1")).key is API_PUB
+    assert len(calls) == 1
+
+
+def test_jwks_cache_refetches_unknown_kid_at_most_once_a_minute():
+    clock = _Clock()
+    cache, calls = _jwks_cache(clock, [{"k1": API_PUB}, {"k1": API_PUB}, {"k2": API_PUB}])
+    cache.get_signing_key_from_jwt(_kid_token("k1"))
+    clock.now += 61
+    for _ in range(5):
+        with pytest.raises(jwt.PyJWKClientError):
+            cache.get_signing_key_from_jwt(_kid_token("inconnu"))
+    assert len(calls) == 2  # une seule relecture malgré cinq kid inconnus
+    clock.now += 61
+    assert cache.get_signing_key_from_jwt(_kid_token("k2")).key is API_PUB  # rotation prise en compte
+    assert len(calls) == 3
+
+
+def test_jwks_cache_expires_after_ttl():
+    clock = _Clock()
+    cache, calls = _jwks_cache(clock, [{"k1": API_PUB}])
+    cache.get_signing_key_from_jwt(_kid_token("k1"))
+    clock.now += 301
+    cache.get_signing_key_from_jwt(_kid_token("k1"))
+    assert len(calls) == 2
+
+
+def test_jwks_cache_rejects_token_without_kid():
+    clock = _Clock()
+    cache, calls = _jwks_cache(clock, [{"k1": API_PUB}])
+    t = jwt.encode({"exp": int(time.time()) + 60}, API_KEY, algorithm="RS256")
+    with pytest.raises(jwt.PyJWKClientError):
+        cache.get_signing_key_from_jwt(t)
+    assert calls == []
+
+
+def test_duplicate_issuers_are_refused():
+    with pytest.raises(ValueError):
+        TokenVerifier([
+            Issuer(kind="dex", issuer=API, audience="pdc", jwks=_Jwks(DEX_PUB)),
+            Issuer(kind="api", issuer=API, audience="api-datalake", jwks=_Jwks(API_PUB)),
+        ])

@@ -80,7 +80,8 @@ Statistiques des campagnes d'incitation de l'espace partenaires. Remplacent les 
 - **Authentification** : `Authorization: Bearer <JWT RS256>`, émis soit par Dex
   (applications opérateur, `aud` = client id), soit par l'API (`GET /auth/token`, 10 min,
   `aud=api-datalake`). Variables `AUTH_{DEX,API}_{ISSUER,JWKS_URL,AUDIENCE}` ; JWKS en
-  cache 5 min, relu sur `kid` inconnu. JWKS injoignable : 503.
+  cache 5 min, relu sur `kid` inconnu au plus une fois par minute (sinon 401, sans appel
+  sortant). JWKS injoignable : 503. Tolérance d'horloge : 30 s.
 - **Périmètre** (claim `name = "<role>:<operator_id>"`) : `operator.*` ne lit que ses lignes ;
   `territory.*` (jeton API, claim `territory_id`) ne lit que les campagnes de son territoire
   (`zone_exposed.campaign_territories`, 404 sinon) ; `registry.*` (jeton API) lit tout.
