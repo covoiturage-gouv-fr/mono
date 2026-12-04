@@ -165,6 +165,8 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 
 Hors diagramme : `models/app_metabase/` (schéma `app_metabase`, 22 vues `mb_*`) expose des retraitements ad hoc au grain attendu par chaque dashboard Metabase — pas de convention de nommage générique comme les zones ci-dessus.
 
+`models/app_partners/` (schéma `app_partners`, tables `campaigns_by_day` / `campaigns_by_month`, tag `daily`) alimente les graphs de l'espace partenaire. Le schéma et le SELECT du rôle lecture seule `datalake_partners_ro` (créé par l'infra) sont posés par la migration `0009_app_partners.sql`.
+
 ---
 
 ## Notion de direction : from / to / both

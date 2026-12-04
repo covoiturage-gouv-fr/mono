@@ -13,9 +13,9 @@ from starlette.responses import JSONResponse
 from .access_log import AccessLogMiddleware
 from .cache import close_redis, open_redis
 from .config import settings
-from .db import close_pool, open_pool
+from .db import close_pool, open_partners_pool, open_pool
 from .errors import unavailable_response
-from .routers import observatory
+from .routers import internal_partners, observatory
 
 logger = logging.getLogger("api_datalake")
 
@@ -46,6 +46,9 @@ async def lifespan(app: FastAPI):
         pool = open_pool()
         await pool.open()
         open_redis()
+        partners = open_partners_pool()
+        if partners is not None:
+            await partners.open()
     yield
     await close_redis()
     await close_pool()
@@ -99,6 +102,8 @@ def create_app() -> FastAPI:
 
     # Routes publiques : /observatory/... (pas de préfixe de version d'URL).
     app.include_router(observatory.router)
+    # Routes internes (Deno -> datalake) : hors schéma, jamais routées par Envoy.
+    app.include_router(internal_partners.router)
     return app
 
 

@@ -1,0 +1,29 @@
+version: 2
+models:
+  - name: campaigns_by_day
+    description: >
+      Espace partenaire : trajets valides ayant une incitation validée, par campagne,
+      jour local de départ et opérateur. Montants dans l'unité de policy_incentives.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [campaign_id, start_date, operator_id]
+    columns:
+      - name: campaign_id
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: start_date
+        data_type: date
+        data_tests:
+          - not_null
+      - name: operator_id
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: journeys
+        data_type: bigint
+      - name: incented_journeys
+        data_type: bigint
+      - name: incentive_amount
+        data_type: bigint
