@@ -1,5 +1,6 @@
+import { DATALAKE_PARTNERS_URL, datalakeFetch } from "@/helpers/datalake";
+import { useApi } from "@/hooks/useApi";
 import { Periods } from "@/interfaces/vizInterface";
-import { useRestQuery } from "./useRestQuery";
 
 interface UseIncentiveGraphParams {
   campaign_id: number;
@@ -15,16 +16,11 @@ interface IncentiveDataPoint {
 }
 
 /**
- * Hook to fetch incentive graph data for a campaign.
+ * Hook to fetch incentive graph data for a campaign (api-datalake).
  */
 export function useIncentiveGraph(
   { campaign_id, period }: UseIncentiveGraphParams,
 ) {
-  return useRestQuery<IncentiveDataPoint[]>(
-    "v3",
-    `dashboard/incentive/${period}/`,
-    { campaign_id },
-    {},
-    [campaign_id, period],
-  );
+  const url = `${DATALAKE_PARTNERS_URL}/campaigns/${campaign_id}/incentive/${period}`;
+  return useApi<IncentiveDataPoint[]>(url, false, undefined, undefined, datalakeFetch);
 }

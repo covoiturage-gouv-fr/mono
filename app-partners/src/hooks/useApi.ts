@@ -58,7 +58,19 @@ export const parseBody = (text: string): unknown => {
   }
 };
 
-export const useApi = <T>(url: string | URL, paginate = false, init?: RequestInit, reloadDependency?: unknown) => {
+export type Fetcher = (url: string | URL, init?: RequestInit) => Promise<Response>;
+
+// Appels à l'API : cookie de session.
+const sessionFetch: Fetcher = (url, init) => fetch(url, { ...init, credentials: "include" });
+
+// `fetcher` doit être stable (défini hors composant) : il entre dans les dépendances du chargement.
+export const useApi = <T>(
+  url: string | URL,
+  paginate = false,
+  init?: RequestInit,
+  reloadDependency?: unknown,
+  fetcher: Fetcher = sessionFetch,
+) => {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -70,7 +82,7 @@ export const useApi = <T>(url: string | URL, paginate = false, init?: RequestIni
     try {
       setError(null);
       setLoading(true);
-      const response = await fetch(url, { ...init, credentials: "include" });
+      const response = await fetcher(url, init);
       const text = await response.text();
       if (isStale()) return;
       const parsed = parseBody(text);
@@ -97,7 +109,7 @@ export const useApi = <T>(url: string | URL, paginate = false, init?: RequestIni
     } finally {
       if (!isStale()) setLoading(false);
     }
-  }, [url, init, paginate]);
+  }, [url, init, paginate, fetcher]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement de données : loading/error remis à zéro avant la requête
     void fetchData();
