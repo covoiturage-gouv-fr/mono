@@ -1,5 +1,6 @@
 "use client";
 import { activeScopeLabel, getActiveScope, getUserSession, postAuthContext } from "@/helpers/auth";
+import { resetDatalakeToken } from "@/helpers/datalake";
 import { AUTH_UNAUTHORIZED_EVENT, toUserError } from "@/hooks/useApi";
 import { type AuthContextProps, type UserInterface } from "@/interfaces/auth";
 import { fr } from "@codegouvfr/react-dsfr";
@@ -201,6 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const { label } = await postAuthContext(territory_id);
+      resetDatalakeToken();
       sessionStorage.setItem(MIRROR_KEY, String(territory_id));
       if (label) sessionStorage.setItem(TOAST_KEY, `Périmètre actif : ${label}`);
       window.location.reload();
@@ -213,6 +215,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    resetDatalakeToken();
     setIsAuth(false);
     setUser(undefined);
     sessionStorage.removeItem(MIRROR_KEY);
