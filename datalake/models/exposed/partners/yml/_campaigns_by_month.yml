@@ -1,0 +1,26 @@
+version: 2
+models:
+  - name: campaigns_by_month
+    description: >
+      Somme mensuelle de campaigns_by_day, par campagne et opérateur. Lu par api-datalake
+      (/v3/partners/campaigns/{id}/incentive|operators/month). Remplace
+      dashboard_stats.campaigns_by_month (dbt legacy, base de l'API).
+    columns:
+      - name: campaign_id
+        data_type: integer
+      - name: year
+        data_type: integer
+      - name: month
+        data_type: integer
+      - name: operator_id
+        data_type: integer
+      - name: operator_name
+        data_type: character varying
+        description: Nom de l'opérateur (zone_aggregated.operators).
+      - name: journeys
+        data_type: bigint
+      - name: incented_journeys
+        data_type: bigint
+      - name: incentive_amount
+        data_type: bigint
+        description: Somme des incitations validées, en centimes.
