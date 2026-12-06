@@ -25,7 +25,7 @@ export default function CampaignDetails() {
   return (
     <>
       <title>{`${currentCampaign.name} | Espace partenaire Covoiturage.beta.gouv.fr`}</title>
-      <div className="flex justify-between items-center">
+      <div style={{ display: "flex", alignItems: "center", marginBottom: "1em" }}>
         <h2 className={fr.cx("fr-callout__title", "fr-mt-2w")}>Campagne {currentCampaign.name}</h2>
         <a
           href="#"
