@@ -165,6 +165,9 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 
 Hors diagramme : `models/app_metabase/` (schéma `app_metabase`, 22 vues `mb_*`) expose des retraitements ad hoc au grain attendu par chaque dashboard Metabase — pas de convention de nommage générique comme les zones ci-dessus.
 
+`models/app_partners/` (schéma `app_partners`, tables `campaigns_by_day` / `campaigns_by_month`, tag `daily`) alimente les graphs de l'espace partenaire. Le schéma et le SELECT du rôle lecture seule `datalake_partners_ro` (créé par l'infra) sont posés par la migration `0009_app_partners.sql`.
+`journeys` = trajets valides au départ ou à l'arrivée du territoire de la campagne (`policies.territory_id`), bornés à `[start_date, end_date]` de la campagne. Périmètre à la date du trajet = règle `territory.get_arr` de l'API : version de `custom_perimeters` si une version couvre la date (même base que l'observatoire `territory_*_custom_both`), sinon sélecteurs courants sur le dernier millésime de chaque arr (pas d'équivalent observatoire) ; `incented_journeys` / `incentive_amount` = trajets de cette base ayant une incitation RPC `validated` > 0. Contrôles : `analyses/app_partners_vs_observatory.sql` (mois couverts par une version seulement) et `analyses/app_partners_vs_export.sql` (`dbt compile`, puis exécuter le SQL compilé), le second s'appuyant sur `incentive_rpc_{i}_status` de `export_partners`.
+
 ---
 
 ## Notion de direction : from / to / both
