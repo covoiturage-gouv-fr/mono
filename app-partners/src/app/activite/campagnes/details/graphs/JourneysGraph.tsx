@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 import { Line } from "react-chartjs-2";
 import { graphPlaceholder } from "./GraphPlaceholder";
+import { PROVISIONAL_NOTE, isLastMonthCurrent, provisionalSegment } from "./provisional";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
@@ -68,6 +69,9 @@ export default function JourneysGraph(props: { title: string; campaignId: number
       ? ([...new Set(data?.map((d) => `${String(d.month).padStart(2, "0")}/${d.year}`))] as string[])
       : ([...new Set(data?.map((d) => d.start_date))] as string[]);
 
+  const provisional = period === "month" && isLastMonthCurrent(labels);
+  const segment = { borderDash: provisionalSegment(labels.length, provisional) };
+
   const datasets = [
     {
       data: labels.map((t) => {
@@ -79,6 +83,7 @@ export default function JourneysGraph(props: { title: string; campaignId: number
       borderColor: colors[0],
       backgroundColor: `${colors[0]}33`,
       tension: 0.1,
+      segment,
       label: name[0],
     },
     {
@@ -91,6 +96,7 @@ export default function JourneysGraph(props: { title: string; campaignId: number
       borderColor: colors[1],
       backgroundColor: `${colors[1]}33`,
       tension: 0.1,
+      segment,
       label: name[1],
     },
   ];
@@ -108,6 +114,7 @@ export default function JourneysGraph(props: { title: string; campaignId: number
     <div className={fr.cx("fr-my-4w")}>
       {header}
       <Line options={options} data={chartData} aria-hidden />
+      {provisional && <p className={fr.cx("fr-text--xs", "fr-mt-1w")}>{PROVISIONAL_NOTE}</p>}
     </div>
   );
 }

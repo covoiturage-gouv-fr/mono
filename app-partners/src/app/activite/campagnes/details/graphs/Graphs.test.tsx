@@ -85,4 +85,16 @@ describe.each(graphs)("%s", (_name, Graph) => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  test("mois en cours en dernier : mention provisoire", () => {
+    const now = new Date();
+    const row = { month: now.getMonth() + 1, year: now.getFullYear(), journeys: 3, incented_journeys: 2 };
+    renderGraph({ data: [{ ...row, operator_name: "Karos" }] });
+    expect(screen.getByText("Mois en cours : données provisoires")).toBeTruthy();
+  });
+
+  test("campagne terminée : pas de mention", () => {
+    renderGraph({ data: [{ month: 1, year: 2026, journeys: 3, incented_journeys: 2, operator_name: "Karos" }] });
+    expect(screen.queryByText("Mois en cours : données provisoires")).toBeNull();
+  });
 });
