@@ -10,7 +10,7 @@ import type { ResultInterface as JourneysOperatorsByDayResultInterface } from ".
 import type { ResultInterface as JourneysOperatorsByMonthResultInterface } from "../actions/JourneysOperatorsByMonthAction.ts";
 
 // Périmètre de l'appelant, recopié depuis la session par les middlewares (jamais depuis le corps).
-export type CallerScope = { territory_id?: number; operator_id?: number };
+export type CallerScope = { territory_id?: number; operator_id?: number; role?: string };
 
 export type {
   JourneysIncentiveByDayParamsInterface,
