@@ -86,9 +86,9 @@ export default function CampaignDetails() {
           initialValue={currentCampaign.descriptive_sheet_url}
         />
       </div>
-      <JourneysGraph title="Evolution des trajets" campaignId={currentCampaign._id} />
+      <JourneysGraph title="Évolution des trajets" campaignId={currentCampaign._id} />
       {["registry", "territory"].includes(user?.role.split(".")[0] ?? "") && simulatedRole !== "operator" && (
-        <OperatorsGraph title="Evolution des trajets par opérateurs" campaignId={currentCampaign._id} />
+        <OperatorsGraph title="Évolution des trajets par opérateur" campaignId={currentCampaign._id} />
       )}
       <APDFTable
         title="Appels de fonds calculés par le RPC"
