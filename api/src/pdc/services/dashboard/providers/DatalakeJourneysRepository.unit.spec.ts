@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { NotFoundException } from "@/ilos/common/index.ts";
+import { ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 import { DatalakeJourneysRepository } from "./DatalakeJourneysRepository.ts";
 
@@ -59,7 +59,7 @@ describe("DatalakeJourneysRepository", () => {
 
   it("construit URL, query et en-tête Authorization (fenêtre de 2 mois)", async () => {
     stub([]);
-    await repo().getIncentiveByDay({ campaign_id: 7, date: new Date("2026-11-30T12:00:00Z") });
+    await repo().getIncentiveByDay({ campaign_id: 7, date: new Date("2026-11-30T12:00:00Z"), role: "registry.admin" });
 
     const url = new URL(calls[0].url);
     assertEquals(url.origin + url.pathname, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-day");
@@ -87,9 +87,18 @@ describe("DatalakeJourneysRepository", () => {
     assertEquals(calls.length, 0);
   });
 
+  it("refuse un compte partenaire sans périmètre, sans appeler le datalake", async () => {
+    stub([]);
+    await assertRejects(
+      () => repo().getOperatorsByMonth({ campaign_id: 7, role: "territory.admin" }),
+      ForbiddenException,
+    );
+    assertEquals(calls.length, 0);
+  });
+
   it("agrège les opérateurs par jour pour incentive/day", async () => {
     stub(dayRows);
-    const res = await repo().getIncentiveByDay({ campaign_id: 7 });
+    const res = await repo().getIncentiveByDay({ campaign_id: 7, role: "registry.admin" });
     assertEquals(res, [
       { start_date: "2026-11-01", campaign_id: 7, journeys: 5, incented_journeys: 1, incentive_amount: 50 },
       { start_date: "2026-11-02", campaign_id: 7, journeys: 3, incented_journeys: 2, incentive_amount: 100 },
@@ -98,7 +107,7 @@ describe("DatalakeJourneysRepository", () => {
 
   it("agrège les opérateurs par mois pour incentive/month", async () => {
     stub(monthRows);
-    const res = await repo().getIncentiveByMonth({ campaign_id: 7 });
+    const res = await repo().getIncentiveByMonth({ campaign_id: 7, role: "registry.admin" });
     assertEquals(res, [
       { year: 2026, month: 9, campaign_id: 7, journeys: 1, incented_journeys: 1, incentive_amount: 5 },
       { year: 2026, month: 10, campaign_id: 7, journeys: 10, incented_journeys: 3, incentive_amount: 30 },
@@ -107,7 +116,7 @@ describe("DatalakeJourneysRepository", () => {
 
   it("joint operator_name en une requête et garde le tri (operators/day)", async () => {
     stub(dayRows);
-    const res = await repo().getOperatorsByDay({ campaign_id: 7 });
+    const res = await repo().getOperatorsByDay({ campaign_id: 7, role: "registry.admin" });
     assertEquals(
       res.map((r) => [r.start_date, r.operator_id, r.operator_name]),
       [
@@ -123,7 +132,7 @@ describe("DatalakeJourneysRepository", () => {
 
   it("operators/month : noms joints, tri année/mois/opérateur", async () => {
     stub(monthRows);
-    const res = await repo().getOperatorsByMonth({ campaign_id: 7 });
+    const res = await repo().getOperatorsByMonth({ campaign_id: 7, role: "registry.admin" });
     assertEquals(res.map((r) => [r.year, r.month, r.operator_id, r.operator_name]), [
       [2026, 9, 1, "Op A"],
       [2026, 10, 1, "Op A"],

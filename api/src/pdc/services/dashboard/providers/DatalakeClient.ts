@@ -49,6 +49,7 @@ export class DatalakeClient {
       res = await fetch(url, {
         headers: { Authorization: `Bearer ${this.key}` },
         signal: AbortSignal.timeout(TIMEOUT_MS),
+        redirect: "error",
       });
     } catch {
       throw new ServiceUnavailableException();
