@@ -264,10 +264,10 @@ L'e-mail de bienvenue (création d'un utilisateur) transmet au template Brevo le
 
 | Variable | Requis | Défaut | Description |
 | --- | --- | --- | --- |
-| `DATALAKE_INTERNAL_URL` | Non | `""` | URL interne de `api-datalake` (ex. `http://api-datalake.ns.svc:8000`) |
-| `DATALAKE_INTERNAL_KEY` | Non | `""` | Clé envoyée en `Authorization: Bearer` (jamais loguée) |
+| `DATALAKE_INTERNAL_URL` | Oui (graphs) | `""` | URL interne de `api-datalake` (ex. `http://pdc-datalake-api.<ns>.svc.cluster.local`) |
+| `DATALAKE_INTERNAL_KEY` | Oui (graphs) | `""` | Clé envoyée en `Authorization: Bearer` (jamais loguée) |
 
-Les routes `/dashboard/{incentive,operators}/{day,month}` lisent le datalake si les deux variables sont renseignées (`DatalakeJourneysRepository`), sinon `dashboard_stats.campaigns_by_*` (local, CI, demo). Datalake injoignable, lent (5 s) ou en erreur : 503.
+Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le datalake (`DatalakeJourneysRepository`). Variables absentes : 503 sans appel réseau (local, CI, démo). Datalake injoignable, lent (5 s) ou en erreur : 503.
 
 #### Stockage S3
 
