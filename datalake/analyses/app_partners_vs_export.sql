@@ -24,8 +24,6 @@ export_month AS (
     COUNT(DISTINCT r.operator_journey_id)        AS incented_journeys,
     SUM(r.amount)::bigint                        AS incentive_amount
   FROM export_rpc AS r
-  INNER JOIN {{ ref('policies') }} AS p ON r.campaign_id = p._id
-  WHERE p.status IN ('active', 'finished')
   GROUP BY 1, 2, 3, 4
 )
 

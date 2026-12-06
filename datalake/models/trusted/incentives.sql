@@ -14,10 +14,28 @@
     tags=['trusted', 'incentives', 'daily'],
 ) }}
 
+-- Sans date de mise à jour à la source : relit 6 mois (finalize à J+5,
+-- recalculs), ne réécrit que les lignes nouvelles ou modifiées.
 WITH incentives AS (
-  SELECT *
-  FROM {{ source('dlk_import', 'policy_incentives') }}
-  WHERE {{ time_filter('datetime', lookback_nb=3) }}
+  SELECT pi.*
+  FROM {{ source('dlk_import', 'policy_incentives') }} AS pi
+  WHERE
+    {{ time_filter(
+      'pi.datetime', 'datetime', lookback_nb=6, lookback_unit='month'
+    ) }}
+  {% if is_incremental() %}
+    AND NOT EXISTS (
+      SELECT 1
+      FROM {{ this }} AS t
+      WHERE
+        t._id = pi._id
+        AND t.datetime IS NOT DISTINCT FROM pi.datetime
+        AND t.amount IS NOT DISTINCT FROM pi.amount
+        AND t.result IS NOT DISTINCT FROM pi.result
+        AND t.status IS NOT DISTINCT FROM pi.status
+        AND t.state IS NOT DISTINCT FROM pi.state
+    )
+  {% endif %}
 ),
 
 ni AS (
