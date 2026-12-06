@@ -1,9 +1,10 @@
 import AdminTable from "@/components/common/AdminTable";
 import AlertMessage from "@/components/common/AlertMessage";
+import LoadError from "@/components/common/LoadError";
 import { Modal } from "@/components/common/Modal";
 import Pagination from "@/components/common/Pagination";
 import { useOperatorsList } from "@/hooks/api";
-import { FormValidationError, useActionsModal } from "@/hooks/useActionsModal";
+import { useActionsModal } from "@/hooks/useActionsModal";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
 import { type OperatorsInterface } from "@/interfaces/dataInterface";
 import { useAuth } from "@/providers/AuthProvider";
@@ -27,7 +28,7 @@ export default function OperatorsTable(props: { title: string; id: number | null
     setSearchValue(search);
     setCurrentPage(1);
   };
-  const { data, refetch: refetchOperators } = useOperatorsList({
+  const { data, error: operatorsError, refetch: refetchOperators } = useOperatorsList({
     id: props.id,
     page: currentPage,
     search: debouncedSearch || undefined, // undefined to avoid empty string
@@ -105,14 +106,6 @@ export default function OperatorsTable(props: { title: string; id: number | null
           onClose={() => setAlert(undefined)}
         />
       )}
-      {alert === "error" && (
-        <AlertMessage
-          title="Une erreur s'est produite"
-          message={modal.submitError?.message ?? Object.values(modal.errors ?? {}).join(" | ")}
-          typeAlert={alert}
-          onClose={() => setAlert(undefined)}
-        />
-      )}
       <h3 className={fr.cx("fr-callout__title")}>{props.title}</h3>
       {user?.role === "registry.admin" && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "1rem" }}>
@@ -143,19 +136,21 @@ export default function OperatorsTable(props: { title: string; id: number | null
         </div>
       )}
 
+      {operatorsError && <LoadError error={operatorsError} onRetry={() => void refetchOperators()} />}
       <AdminTable data={dataTable} headers={headers} />
       <Pagination count={totalPages} defaultPage={currentPage} onChange={onChangePage} />
       <Modal
         open={modal.openModal}
         title={modal.modalTitle(modal.typeModal)}
+        error={modal.submitError?.message}
         onClose={() => modal.setOpenModal(false)}
         onSubmit={async () => {
           try {
             await modal.submitModal("dashboard/operator", formSchema);
             setAlert(modal.typeModal);
-          } catch (e) {
-            if (e instanceof FormValidationError) return false;
-            setAlert("error");
+          } catch {
+            // Champ invalide ou erreur API : la modale reste ouverte avec la saisie et l'erreur.
+            return false;
           }
           await refetchOperators();
         }}

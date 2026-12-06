@@ -1,5 +1,6 @@
 "use client";
 import { ActiveScopeBadge } from "@/components/common/ActiveScopeBadge";
+import LoadError from "@/components/common/LoadError";
 import Loading from "@/components/layout/Loading";
 import { useCampaignList, useTerritoriesList } from "@/hooks/api";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
@@ -26,7 +27,7 @@ export default function TabCampaigns() {
     setSearchValue(search);
   };
 
-  const { data, loading } = useCampaignList({
+  const { data, loading, error, refetch } = useCampaignList({
     ...(user?.territory_id && { territory_id: user?.territory_id }),
     ...(user?.operator_id && { operator_id: user?.operator_id }),
     ...(debouncedSearch && { search: debouncedSearch }),
@@ -52,11 +53,12 @@ export default function TabCampaigns() {
       value
     );
   };
-  const active = data
+  const campaigns = Array.isArray(data) ? data : undefined;
+  const active = campaigns
     ?.filter((d) => d.status === "active")
     .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime());
 
-  const others = data
+  const others = campaigns
     ?.filter((d) => d.status !== "active")
     .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime());
   const dataTableFull = [...(active ?? []), ...(others ?? [])].map((d, i) => [
@@ -137,6 +139,8 @@ export default function TabCampaigns() {
       )}
       {loading ? (
         <Loading />
+      ) : error ? (
+        <LoadError error={error} label="Les campagnes n'ont pas pu être chargées." onRetry={() => void refetch()} />
       ) : !campaignId && (dataTable.length > 0 || search !== "") ? (
         <>
           <Table data={dataTable} headers={headers} colorVariant="blue-ecume" fixed />

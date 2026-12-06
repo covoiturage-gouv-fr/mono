@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/restrict-template-expressions */
 
 import { getApiUrl } from "@/helpers/api";
-import { apiErrorMessage, parseBody, toUserError } from "@/hooks/useApi";
+import { send } from "@/hooks/send";
+import { toUserError } from "@/hooks/useApi";
 import { useCallback, useState } from "react";
 import { ZodError, type ZodType } from "zod";
 
@@ -23,7 +24,7 @@ export class FormValidationError extends Error {
 }
 
 export const useActionsModal = <T extends Record<string, unknown>>() => {
-  const [openModal, setOpenModal] = useState(false);
+  const [openModal, setOpenModalState] = useState(false);
   const [typeModal, setTypeModal] = useState<"update" | "delete" | "create">("update");
   const [currentRow, setCurrentRow] = useState<T | Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string> | undefined>({});
@@ -31,7 +32,13 @@ export const useActionsModal = <T extends Record<string, unknown>>() => {
   const [submitError, setSubmitError] = useState<Error>();
   const [submitLoading, setSubmitLoading] = useState<boolean>(true);
 
-  const modalTitle = (type: "update" | "delete" | "create") => {
+  // Une nouvelle ouverture repart sans l'erreur de la précédente.
+  const setOpenModal = (open: boolean) => {
+    if (open) setSubmitError(undefined);
+    setOpenModalState(open);
+  };
+
+  const modalTitle =(type: "update" | "delete" | "create") => {
     switch (type) {
       case "update":
         return "Modifier";
@@ -81,48 +88,17 @@ export const useActionsModal = <T extends Record<string, unknown>>() => {
           setErrors({});
         }
         setSubmitLoading(true);
-        const request = {
-          url: "",
-          params: {
-            method: "",
-            credentials: "include",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload) as BodyInit,
-          } as RequestInit,
-        };
-        switch (typeModal) {
-          case "update":
-            request.url = getApiUrl("v3", url);
-            request.params.method = "PUT";
-            break;
-          case "delete":
-            request.url = getApiUrl("v3", `${url}/${currentRow.id}`);
-            request.params.method = "DELETE";
-            request.params.body = undefined;
-            break;
-          case "create":
-            request.url = getApiUrl("v3", url);
-            request.params.method = "POST";
-            break;
-          default:
-            break;
-        }
-        const response = await fetch(request.url, request.params);
-        const parsed = parseBody(await response.text());
-        if (!response.ok) {
-          // Message API dans errors : l'alerte des tables l'affiche à la place des erreurs de champ obsolètes.
-          const message = apiErrorMessage(response.status, parsed);
-          setErrors({ submit: message });
-          throw new Error(message);
-        }
+        setSubmitError(undefined);
+        const target = getApiUrl("v3", typeModal === "delete" ? `${url}/${currentRow.id}` : url);
+        const method = { update: "PUT", delete: "DELETE", create: "POST" }[typeModal] as "PUT" | "DELETE" | "POST";
+        const parsed = await send<unknown>(method, target, typeModal === "delete" ? undefined : payload);
         const res = (parsed ?? {}) as T & { message?: string; outcome?: string };
         setSubmitData(res);
         return res;
       } catch (e) {
         const error = toUserError(e);
-        setSubmitError(error);
+        // Une erreur de champ s'affiche sous le champ, pas dans l'encart d'erreur de la modale.
+        if (!(e instanceof FormValidationError)) setSubmitError(error);
         throw error;
       } finally {
         setSubmitLoading(false);

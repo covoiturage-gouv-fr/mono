@@ -1,8 +1,8 @@
 import { fr } from "@codegouvfr/react-dsfr";
 import Alert from "@codegouvfr/react-dsfr/Alert";
 
-// Un message multi-lignes (campaignErrorMessage) s'affiche en liste, une ligne reste en texte.
-export default function ActionErrorAlert({ message, onClose }: { message: string; onClose: () => void }) {
+// Un message multi-lignes (violations traduites) s'affiche en liste, une ligne reste en texte.
+export default function ActionErrorAlert({ message, onClose }: { message: string; onClose?: () => void }) {
   const lines = message.split("\n");
   return (
     <Alert
@@ -20,7 +20,7 @@ export default function ActionErrorAlert({ message, onClose }: { message: string
           message
         )
       }
-      closable
+      closable={onClose !== undefined}
       onClose={onClose}
     />
   );

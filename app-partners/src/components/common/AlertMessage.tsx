@@ -21,13 +21,15 @@ export default function AlertMessage(props: AlertProps) {
     error: "error",
   };
 
+  // Une erreur reste affichée jusqu'à fermeture : 5 secondes ne suffisent pas à la lire.
   useEffect(() => {
+    if (typeAlert === "error") return;
     const timer = setTimeout(() => {
       setVisible(false);
       onClose?.();
     }, duration);
     return () => clearTimeout(timer);
-  }, [duration, onClose]);
+  }, [duration, onClose, typeAlert]);
 
   if (!visible) return null;
 

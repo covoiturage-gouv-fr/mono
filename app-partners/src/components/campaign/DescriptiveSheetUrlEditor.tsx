@@ -1,6 +1,9 @@
 import AlertMessage from "@/components/common/AlertMessage";
 import { getApiUrl } from "@/helpers/api";
 import { isRegistry, isTerritory } from "@/helpers/auth";
+import { descriptiveSheetUrlError } from "@/helpers/descriptiveSheetUrl";
+import { send } from "@/hooks/send";
+import { toUserError } from "@/hooks/useApi";
 import { AuthContextProps } from "@/interfaces/auth";
 import { useAuth } from "@/providers/AuthProvider";
 import { fr } from "@codegouvfr/react-dsfr";
@@ -20,6 +23,7 @@ export default function DescriptiveSheetUrlEditor({ campaignId, initialValue }: 
   const [descriptiveSheetUrl, setDescriptiveSheetUrl] = useState<string>(initialValue ?? "");
   const [error, setError] = useState<string | null>(null);
   const [alert, setAlert] = useState<"success" | "error">();
+  const [failure, setFailure] = useState<string>();
   const { user, simulatedRole }: AuthContextProps = useAuth();
 
   const handleUpdateDescriptiveSheetUrl = async () => {
@@ -29,26 +33,16 @@ export default function DescriptiveSheetUrlEditor({ campaignId, initialValue }: 
       return;
     }
     try {
-      const response = await fetch(getApiUrl("v3", "policies/update/descriptive-sheet-url"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          _id: campaignId,
-          descriptive_sheet_url: descriptiveSheetUrl,
-        }),
-      });
-      if (!response.ok) {
-        setAlert("error");
-        return;
-      }
-
+      await send(
+        "POST",
+        getApiUrl("v3", "policies/update/descriptive-sheet-url"),
+        { _id: campaignId, descriptive_sheet_url: descriptiveSheetUrl },
+        descriptiveSheetUrlError,
+      );
       setError(null);
       setAlert("success");
     } catch (e) {
-      console.error(e);
+      setFailure(toUserError(e).message);
       setAlert("error");
     }
   };
@@ -66,7 +60,7 @@ export default function DescriptiveSheetUrlEditor({ campaignId, initialValue }: 
       {alert === "error" && (
         <AlertMessage
           title="Une erreur s'est produite"
-          message="Impossible d'enregistrer l'URL. Veuillez réessayer."
+          message={failure}
           typeAlert="error"
           onClose={() => setAlert(undefined)}
         />

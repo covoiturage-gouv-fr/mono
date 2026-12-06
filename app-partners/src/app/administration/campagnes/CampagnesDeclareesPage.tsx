@@ -20,7 +20,7 @@ import Button from "@codegouvfr/react-dsfr/Button";
 import ButtonsGroup from "@codegouvfr/react-dsfr/ButtonsGroup";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import ActionErrorAlert from "./ActionErrorAlert";
+import ActionErrorAlert from "@/components/common/ActionErrorAlert";
 import { useCampaignContext } from "./useCampaignContext";
 
 const DECLARER_URL = "/administration/campagnes/declarer/";
