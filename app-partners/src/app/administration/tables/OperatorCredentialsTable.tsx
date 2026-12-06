@@ -1,8 +1,10 @@
 import AlertMessage from "@/components/common/AlertMessage";
+import LoadError from "@/components/common/LoadError";
 import { Modal } from "@/components/common/Modal";
 import { getApiUrl } from "@/helpers/api";
 import { useActionsModal } from "@/hooks/useActionsModal";
-import { apiErrorMessage, parseBody, toUserError, useApi } from "@/hooks/useApi";
+import { send } from "@/hooks/send";
+import { toUserError, useApi } from "@/hooks/useApi";
 import {
   type CreateTokenResponseInterface as Credentials,
   type OperatorTokenInterface,
@@ -52,26 +54,14 @@ export default function OperatorCredentialsTable(props: { title: string; operato
     ]) ?? [];
 
   const handleCreateCredentials = async () => {
-    const url = new URL(getApiUrl("v3", "auth/credentials"));
-    const init: RequestInit = {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-    };
-
-    if (props.operatorId) {
-      init.body = JSON.stringify({ operator_id: props.operatorId });
-    }
-
-    const response = await fetch(url, init);
-    const body = parseBody(await response.text());
-    if (response.status !== 201) throw new Error(apiErrorMessage(response.status, body));
+    const created = await send<Credentials>(
+      "POST",
+      getApiUrl("v3", "auth/credentials"),
+      props.operatorId ? { operator_id: props.operatorId } : undefined,
+    );
     setSecretVisible(false);
     setCopied(false);
-    setCredentials(body as Credentials);
+    setCredentials(created);
   };
 
   const copySecret = async () => {
@@ -87,18 +77,8 @@ export default function OperatorCredentialsTable(props: { title: string; operato
   const handleDeleteCredentials = async (tokenId: string) => {
     const url = new URL(getApiUrl("v3", "auth/credentials"));
     url.searchParams.set("token_id", tokenId);
-    if (props.operatorId) url.searchParams.set("operator_id", props.operatorId?.toString());
-
-    const response = await fetch(url, {
-      credentials: "include",
-      method: "DELETE",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (response.status !== 204) throw new Error(apiErrorMessage(response.status, parseBody(await response.text())));
+    if (props.operatorId) url.searchParams.set("operator_id", props.operatorId.toString());
+    await send("DELETE", url.toString());
   };
 
   return (
@@ -112,14 +92,7 @@ export default function OperatorCredentialsTable(props: { title: string; operato
         />
       )}
       <h3 className={fr.cx("fr-callout__title")}>{props.title}</h3>
-      {listError && (
-        <Alert
-          severity="error"
-          title="Une erreur s'est produite"
-          description={listError.message}
-          className={fr.cx("fr-mb-2w")}
-        />
-      )}
+      {listError && <LoadError error={listError} onRetry={() => void refetch()} />}
       <div className={fr.cx("fr-text--md")}>
         <Link
           href="https://tech.covoiturage.beta.gouv.fr/#topic-connexion-a-l-api"

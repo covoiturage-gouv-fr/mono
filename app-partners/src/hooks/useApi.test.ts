@@ -1,12 +1,15 @@
 import {
   AUTH_UNAUTHORIZED_EVENT,
   ApiError,
+  apiErrorKind,
   apiErrorMessage,
+  errorKind,
   isServiceUnavailable,
   parseBody,
   signalUnauthorized,
   toUserError,
   UNREACHABLE_MESSAGE,
+  VALIDATION_FALLBACK,
 } from "@/hooks/useApi";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -53,23 +56,41 @@ describe("apiErrorMessage", () => {
     );
   });
 
-  it("relaie message, tableau de violations ou chaîne nue d'une 4xx", () => {
-    expect(apiErrorMessage(400, { message: "email déjà utilisé" })).toBe("email déjà utilisé");
-    expect(apiErrorMessage(400, ["firstname trop court", "email invalide"])).toBe(
-      "firstname trop court\nemail invalide",
+  it("traduit les violations d'une 400 ou 422 sans relayer l'anglais", () => {
+    expect(apiErrorMessage(400, ["email : Expected a string matching `/^a$/` but received \"x\""])).toBe(
+      "Adresse mail : format invalide",
     );
-    expect(apiErrorMessage(409, "Conflict")).toBe("Conflict");
-    expect(apiErrorMessage(400, { error: "Bad Request" })).toBe("Bad Request");
+    expect(apiErrorMessage(422, ["firstname : Expected a string, but received: null"])).toBe("Prénom : valeur requise");
   });
 
-  it("borne le relais à 500 caractères", () => {
-    expect(apiErrorMessage(400, "x".repeat(2000))).toHaveLength(500);
+  it("ne relaie jamais le corps d'une 4xx, repli français", () => {
+    expect(apiErrorMessage(400, "Invalid params")).toBe(VALIDATION_FALLBACK);
+    expect(apiErrorMessage(400, { message: "email already used" })).toBe(VALIDATION_FALLBACK);
+    expect(apiErrorMessage(400, undefined)).toBe(VALIDATION_FALLBACK);
+    expect(apiErrorMessage(422, [1, 2])).toBe(VALIDATION_FALLBACK);
   });
 
-  it("retombe sur un message générique quand le corps est vide ou inattendu", () => {
-    expect(apiErrorMessage(400, undefined)).toBe("La requête a été refusée (400).");
-    expect(apiErrorMessage(422, { message: { nested: true } })).toBe("La requête a été refusée (422).");
-    expect(apiErrorMessage(400, [1, 2])).toBe("La requête a été refusée (400).");
+  it("traduit le conflit", () => {
+    expect(apiErrorMessage(409, "Conflict")).toBe("Cet élément existe déjà ou est en conflit avec un autre.");
+  });
+});
+
+describe("apiErrorKind", () => {
+  it("classe les statuts", () => {
+    expect(apiErrorKind(401)).toBe("unauthorized");
+    expect(apiErrorKind(403)).toBe("forbidden");
+    expect(apiErrorKind(404)).toBe("notFound");
+    expect(apiErrorKind(400)).toBe("validation");
+    expect(apiErrorKind(422)).toBe("validation");
+    expect(apiErrorKind(429)).toBe("rateLimited");
+    expect(apiErrorKind(503)).toBe("unavailable");
+    expect(apiErrorKind(500)).toBe("server");
+  });
+
+  it("errorKind reconnaît ApiError et le réseau injoignable", () => {
+    expect(errorKind(new ApiError("x", 404))).toBe("notFound");
+    expect(errorKind(toUserError(new TypeError("Failed to fetch")))).toBe("network");
+    expect(errorKind(new Error("x"))).toBeUndefined();
   });
 });
 
@@ -101,6 +122,10 @@ describe("isServiceUnavailable", () => {
 describe("toUserError", () => {
   it("remplace le TypeError réseau de fetch par un message français", () => {
     expect(toUserError(new TypeError("Failed to fetch")).message).toBe(UNREACHABLE_MESSAGE);
+  });
+
+  it("traite le délai dépassé comme un service injoignable", () => {
+    expect(toUserError(new DOMException("timeout", "TimeoutError")).message).toBe(UNREACHABLE_MESSAGE);
   });
 
   it("garde une Error et enveloppe le reste", () => {

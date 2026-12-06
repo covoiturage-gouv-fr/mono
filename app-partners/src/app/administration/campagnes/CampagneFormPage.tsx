@@ -6,7 +6,7 @@ import { fr } from "@codegouvfr/react-dsfr";
 import Alert from "@codegouvfr/react-dsfr/Alert";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import ActionErrorAlert from "./ActionErrorAlert";
+import ActionErrorAlert from "@/components/common/ActionErrorAlert";
 import ExternalCampaignForm from "./ExternalCampaignForm";
 import { useCampaignContext } from "./useCampaignContext";
 

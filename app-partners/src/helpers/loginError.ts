@@ -33,6 +33,12 @@ export function loginErrorMessage(code: string | null): LoginErrorMessage | null
         description: "La connexion a échoué, réessayez. Si le problème persiste, contactez notre support : ",
         support,
       };
+    case "session_expired":
+      return {
+        severity: "warning",
+        title: "Session expirée",
+        description: "Votre session a expiré. Reconnectez-vous pour continuer.",
+      };
     default:
       return null;
   }

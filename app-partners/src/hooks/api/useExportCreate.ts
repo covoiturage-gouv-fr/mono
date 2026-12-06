@@ -1,5 +1,6 @@
 import { getApiUrl } from "@/helpers/api";
-import { apiErrorMessage, parseBody, toUserError } from "@/hooks/useApi";
+import { send } from "@/hooks/send";
+import { toUserError } from "@/hooks/useApi";
 import { TerritorySelectorsInterface } from "@/interfaces/dataInterface";
 import { useCallback, useState } from "react";
 
@@ -55,21 +56,7 @@ export function useExportCreate() {
       setError(null);
       setData(undefined);
 
-      const response = await fetch(getApiUrl("v3", "exports"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(params),
-        credentials: "include",
-      });
-
-      const parsed = parseBody(await response.text());
-      if (!response.ok) {
-        throw new Error(apiErrorMessage(response.status, parsed));
-      }
-
-      const json = parsed as ExportResponse;
+      const json = await send<ExportResponse>("POST", getApiUrl("v3", "exports"), params);
       setData(json);
       return json;
     } catch (e) {

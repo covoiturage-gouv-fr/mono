@@ -1,4 +1,4 @@
-import { type Violation, parseViolations, violationReason } from "@/helpers/apiViolations";
+import { parseViolations, violationLines } from "@/helpers/apiViolations";
 import { apiErrorMessage } from "@/hooks/useApi";
 
 // Libellés du formulaire (ExternalCampaignForm.tsx) par champ de l'API.
@@ -42,26 +42,14 @@ const CROSS_RULES: Record<string, string> = {
   "liste des zones exclues requise": "Renseignez les zones exclues.",
 };
 
-const MAX_LINES = 10;
 const MAX_LINE_LENGTH = 300;
-
-const violationLines = (violations: Violation[]): string[] => {
-  const lines = new Map<string, string>();
-  for (const { path, message } of violations) {
-    const [field] = path;
-    const label = field ? (FIELD_LABELS[field] ?? field) : undefined;
-    const line = label ? `${label} : ${violationReason(message)}` : (CROSS_RULES[message] ?? violationReason(message));
-    // Un seul message par champ : le premier, le plus général.
-    const key = label ?? line;
-    if (!lines.has(key)) lines.set(key, line.slice(0, MAX_LINE_LENGTH));
-  }
-  return [...lines.values()].slice(0, MAX_LINES);
-};
 
 // Une ligne par problème, séparées par « \n » ; le repli reste apiErrorMessage.
 export const campaignErrorMessage = (status: number, body: unknown): string => {
-  // Les 403 des campagnes portent un motif métier en français, contrairement aux autres pages.
-  if (status === 403 && typeof body === "string" && body.trim()) return body.slice(0, MAX_LINE_LENGTH);
+  // Les refus métier des campagnes (400 hors schéma, 403, 409) sont des chaînes en français, contrairement aux autres pages.
+  if ([400, 403, 409].includes(status) && typeof body === "string" && body.trim()) {
+    return body.slice(0, MAX_LINE_LENGTH);
+  }
   const violations = status === 400 ? parseViolations(body) : undefined;
-  return violations ? violationLines(violations).join("\n") : apiErrorMessage(status, body);
+  return violations ? violationLines(violations, FIELD_LABELS, CROSS_RULES).join("\n") : apiErrorMessage(status, body);
 };

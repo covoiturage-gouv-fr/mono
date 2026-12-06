@@ -1,4 +1,12 @@
 import { getApiUrl } from "@/helpers/api";
+import {
+  ApiError,
+  apiErrorMessage,
+  parseBody,
+  requestSignal,
+  signalUnauthorized,
+  toUserError,
+} from "@/hooks/useApi";
 import { useCallback, useState } from "react";
 
 interface DownloadLinkResponse {
@@ -21,20 +29,24 @@ export function useExportDownloadLink() {
       setLoading(true);
       setError(null);
 
-      const response = await fetch(
-        getApiUrl("v3", `exports/download-link/${uuid}`),
-        { credentials: "include" },
-      );
+      const response = await fetch(getApiUrl("v3", `exports/download-link/${uuid}`), {
+        credentials: "include",
+        signal: requestSignal(),
+      });
+      const parsed = parseBody(await response.text());
 
       if (!response.ok) {
-        throw new Error("Failed to generate download link");
+        if (response.status === 401) signalUnauthorized();
+        const message =
+          response.status === 404
+            ? "Ce fichier n'est plus disponible, relancez un export."
+            : apiErrorMessage(response.status, parsed);
+        throw new ApiError(message, response.status);
       }
 
-      const json = (await response.json()) as DownloadLinkResponse;
-
-      return json.url;
+      return (parsed as DownloadLinkResponse).url;
     } catch (e) {
-      const err = e as Error;
+      const err = toUserError(e);
       setError(err);
       throw err;
     } finally {

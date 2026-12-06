@@ -1,3 +1,4 @@
+import ActionErrorAlert from "@/components/common/ActionErrorAlert";
 import ButtonsGroup from "@codegouvfr/react-dsfr/ButtonsGroup";
 import { createModal } from "@codegouvfr/react-dsfr/Modal";
 import { useIsModalOpen } from "@codegouvfr/react-dsfr/Modal/useIsModalOpen";
@@ -11,6 +12,8 @@ export interface ModalProps {
   submitLabel?: string;
   // Boutons en fin de contenu plutôt qu'en pied fixe : il faut défiler tout le formulaire pour valider.
   inlineButtons?: boolean;
+  // Erreur de l'API : affichée dans la modale, qui reste ouverte avec la saisie.
+  error?: string;
   onClose: () => void;
   onOpen?: () => Promise<void>;
   // Renvoyer `false` garde la modale ouverte (erreurs de champ à corriger).
@@ -85,6 +88,7 @@ export function Modal(props: ModalProps) {
           }
         }}
       >
+        {props.error && <ActionErrorAlert message={props.error} />}
         {props.children}
         {props.inlineButtons && (
           <ButtonsGroup

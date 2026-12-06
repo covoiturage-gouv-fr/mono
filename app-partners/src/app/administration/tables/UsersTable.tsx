@@ -1,6 +1,7 @@
 import UserScopesEditor from "@/components/administration/UserScopesEditor";
 import AdminTable from "@/components/common/AdminTable";
 import AlertMessage from "@/components/common/AlertMessage";
+import LoadError from "@/components/common/LoadError";
 import { Modal } from "@/components/common/Modal";
 import Pagination from "@/components/common/Pagination";
 import TerritoryAutocomplete from "@/components/common/TerritoryAutocomplete";
@@ -10,7 +11,7 @@ import { getRolesList, isEditableRole, isOperator, isTerritory, labelRole } from
 import { operatorSiret, siretAfterRoleChange, siretAfterScopesChange, suggestSiret, userFormSchema } from "@/helpers/userForm";
 import { ROLE_LEGEND, roleDotClass, territoriesCell } from "@/helpers/usersTable";
 import { useOperatorsList, useTerritoriesList, useUsersList } from "@/hooks/api";
-import { FormValidationError, useActionsModal } from "@/hooks/useActionsModal";
+import { useActionsModal } from "@/hooks/useActionsModal";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
 import {
   UsersInterface,
@@ -20,7 +21,6 @@ import {
 } from "@/interfaces/dataInterface";
 import { useAuth } from "@/providers/AuthProvider";
 import { fr } from "@codegouvfr/react-dsfr";
-import Alert from "@codegouvfr/react-dsfr/Alert";
 import Button, { type ButtonProps } from "@codegouvfr/react-dsfr/Button";
 import ButtonsGroup from "@codegouvfr/react-dsfr/ButtonsGroup";
 import Input from "@codegouvfr/react-dsfr/Input";
@@ -290,11 +290,6 @@ export default function UsersTable(props: { title: string; territoryId: number |
     modal.validateInputsChange(userFormSchema, { operator_id: operatorId, ...(siret ? { login_siret: siret } : {}) });
   };
 
-  const errorAlertMessage = () => {
-    const fields = Object.values(modal.errors ?? {}).filter(Boolean);
-    return fields.length > 0 ? fields.join(" | ") : (modal.submitError?.message ?? "");
-  };
-
   return (
     <>
       {alert === "delete" && (
@@ -325,24 +320,9 @@ export default function UsersTable(props: { title: string; territoryId: number |
           onClose={() => setAlert(undefined)}
         />
       )}
-      {alert === "error" && (
-        <AlertMessage
-          title="Une erreur s'est produite"
-          message={errorAlertMessage()}
-          typeAlert={alert}
-          onClose={() => setAlert(undefined)}
-        />
-      )}
 
       <h3 className={fr.cx("fr-callout__title")}>{props.title}</h3>
-      {usersError && (
-        <Alert
-          severity="error"
-          title="Une erreur s'est produite"
-          description={usersError.message}
-          className={fr.cx("fr-mb-2w")}
-        />
-      )}
+      {usersError && <LoadError error={usersError} onRetry={() => void refetchUsers()} />}
       {user?.role.split(".")[1] === "admin" && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "1rem" }}>
           <Button
@@ -403,15 +383,16 @@ export default function UsersTable(props: { title: string; territoryId: number |
             await refetchOperators();
           }
         }}
+        error={modal.submitError?.message}
         onClose={() => modal.setOpenModal(false)}
         onSubmit={async () => {
           try {
             const result = await modal.submitModal("dashboard/user", userFormSchema);
             setDeleteOutcome(result?.outcome === "scope_released" ? "scope_released" : "user_deleted");
             setAlert(modal.typeModal);
-          } catch (e) {
-            if (e instanceof FormValidationError) return false;
-            setAlert("error");
+          } catch {
+            // Champ invalide ou erreur API : la modale reste ouverte avec la saisie et l'erreur.
+            return false;
           }
           await refetchUsers();
         }}
