@@ -59,6 +59,23 @@ describe("DatalakeClient", () => {
     assertEquals(await client.getByMonth(7, {}), rows);
   });
 
+  const missing = [["URL", { "datalake.url": "", "datalake.key": KEY }], ["clé", {
+    "datalake.url": "http://dl.local",
+    "datalake.key": "",
+  }]] as const;
+  for (const [name, values] of missing) {
+    it(`${name} absente : 503 sans appel réseau`, async () => {
+      stub([]);
+      const unset = new DatalakeClient(
+        { get: (k: string, d?: unknown) => (values as Record<string, string>)[k] ?? d } as never,
+      );
+      unset.init();
+      const err = await assertRejects(() => unset.getByMonth(7, {}), ServiceUnavailableException);
+      assertEquals(err.httpCode, 503);
+      assertEquals(calls.length, 0);
+    });
+  }
+
   for (const status of [401, 422, 500, 502]) {
     it(`${status} donne un 503 sans fuite de la clé`, async () => {
       stub({ detail: `Bearer ${KEY}` }, status);

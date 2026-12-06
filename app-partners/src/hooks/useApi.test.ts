@@ -1,6 +1,8 @@
 import {
   AUTH_UNAUTHORIZED_EVENT,
+  ApiError,
   apiErrorMessage,
+  isServiceUnavailable,
   parseBody,
   signalUnauthorized,
   toUserError,
@@ -73,6 +75,23 @@ describe("parseBody", () => {
     expect(parseBody('{"a":1}')).toEqual({ a: 1 });
     expect(parseBody("Bad Gateway")).toBe("Bad Gateway");
     expect(parseBody("")).toBeUndefined();
+  });
+});
+
+describe("isServiceUnavailable", () => {
+  it("vrai pour un ApiError 503 et pour le service injoignable", () => {
+    expect(isServiceUnavailable(new ApiError("x", 503))).toBe(true);
+    expect(isServiceUnavailable(toUserError(new TypeError("Failed to fetch")))).toBe(true);
+  });
+
+  it("faux pour les autres statuts et erreurs", () => {
+    expect(isServiceUnavailable(new ApiError("x", 500))).toBe(false);
+    expect(isServiceUnavailable(new Error("x"))).toBe(false);
+    expect(isServiceUnavailable(null)).toBe(false);
+  });
+
+  it("ApiError conserve le statut", () => {
+    expect(new ApiError("x", 503).status).toBe(503);
   });
 });
 

@@ -41,6 +41,7 @@ export class DatalakeClient {
   }
 
   private async get<T>(path: string, query: URLSearchParams): Promise<T[]> {
+    if (!this.url || !this.key) throw new ServiceUnavailableException();
     const qs = query.toString();
     const url = `${this.url.replace(/\/+$/, "")}/internal/v1/partners/${path}${qs ? `?${qs}` : ""}`;
     let res: Response;
