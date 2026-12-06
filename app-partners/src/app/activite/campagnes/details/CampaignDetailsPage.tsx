@@ -2,8 +2,11 @@
 import DescriptiveSheetUrlEditor from "@/components/campaign/DescriptiveSheetUrlEditor";
 import Loading from "@/components/layout/Loading";
 import { useCampaignFind } from "@/hooks/api";
+import { ApiError } from "@/hooks/useApi";
 import { useAuth } from "@/providers/AuthProvider";
 import { fr } from "@codegouvfr/react-dsfr";
+import Alert from "@codegouvfr/react-dsfr/Alert";
+import Button from "@codegouvfr/react-dsfr/Button";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
 import APDFTable from "./APDFTable";
 import JourneysGraph from "./graphs/JourneysGraph";
@@ -18,10 +21,34 @@ export default function CampaignDetails() {
     return isNaN(date.getTime()) ? "Date invalide" : date.toLocaleDateString("fr-FR");
   };
 
-  const { data: currentCampaign, loading, error } = useCampaignFind({ id: Number(params.get("id")) });
+  const id = Number(params.get("id"));
+  const { data: currentCampaign, loading, error, refetch } = useCampaignFind({ id });
 
+  if (!Number.isInteger(id) || id <= 0) notFound();
   if (loading) return <Loading />;
-  if (!currentCampaign || error) notFound();
+  if (error) {
+    const status = error instanceof ApiError ? error.status : undefined;
+    if (status === 404) notFound();
+    return (
+      <>
+        <Alert
+          severity="error"
+          title="Impossible d'afficher la campagne"
+          description={
+            status === 403
+              ? "Vous n'avez pas accès à cette campagne."
+              : "Le service est momentanément indisponible. Réessayez dans quelques instants."
+          }
+        />
+        {status !== 403 && (
+          <Button className={fr.cx("fr-mt-2w")} onClick={() => void refetch()}>
+            Réessayer
+          </Button>
+        )}
+      </>
+    );
+  }
+  if (!currentCampaign) notFound();
   return (
     <>
       <title>{`${currentCampaign.name} | Espace partenaire Covoiturage.beta.gouv.fr`}</title>

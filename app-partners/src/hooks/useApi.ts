@@ -58,7 +58,8 @@ export const apiErrorMessage = (status: number, body: unknown): string => {
     case 429:
       return "Trop de requêtes, réessayez dans quelques instants.";
     default:
-      if (status >= 500) return `Le service a rencontré une erreur interne (${status}). Réessayez plus tard.`;
+      if (status === 503) return "Le service est momentanément indisponible. Réessayez dans quelques instants.";
+      if (status >= 500) return "Une erreur technique est survenue. Réessayez plus tard.";
       return fromBody() ?? `La requête a été refusée (${status}).`;
   }
 };

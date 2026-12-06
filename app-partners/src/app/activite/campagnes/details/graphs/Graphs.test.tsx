@@ -35,13 +35,33 @@ describe.each(graphs)("%s", (_name, Graph) => {
     expect(screen.queryByTestId("chart")).toBeNull();
   });
 
+  test("403 : état informatif, pas une panne", () => {
+    renderGraph({ error: new ApiError("x", 403) });
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("Statistiques non accessibles");
+    expect(status.textContent).toContain("Votre compte n'est rattaché à aucun territoire ni opérateur");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("404 : campagne hors périmètre", () => {
+    renderGraph({ error: new ApiError("x", 404) });
+    expect(screen.getByRole("status").textContent).toContain("Cette campagne ne fait pas partie de votre périmètre.");
+  });
+
+  test("500 : même message que le 503, sans code HTTP", () => {
+    renderGraph({ error: new ApiError("Une erreur technique est survenue. Réessayez plus tard.", 500) });
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Statistiques momentanément indisponibles. Réessayez dans quelques instants.",
+    );
+  });
+
   test("service injoignable : même message que le 503", () => {
     renderGraph({ error: new Error(UNREACHABLE_MESSAGE) });
     expect(screen.getByRole("alert").textContent).toContain("momentanément indisponibles");
   });
 
   test("autre erreur : titre générique et message utilisateur", () => {
-    renderGraph({ error: new ApiError("Élément introuvable.", 404) });
+    renderGraph({ error: new ApiError("Élément introuvable.", 400) });
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Erreur de chargement du graphique");
     expect(alert.textContent).toContain("Élément introuvable.");

@@ -44,9 +44,12 @@ describe("apiErrorMessage", () => {
     expect(apiErrorMessage(429, { error: { code: 429, message: "Too many requests" } })).toBe(message);
   });
 
-  it("ne relaie jamais le corps d'une 5xx", () => {
+  it("ne relaie jamais le corps d'une 5xx et n'expose aucun code HTTP", () => {
     expect(apiErrorMessage(500, { message: "relation users does not exist" })).toBe(
-      "Le service a rencontré une erreur interne (500). Réessayez plus tard.",
+      "Une erreur technique est survenue. Réessayez plus tard.",
+    );
+    expect(apiErrorMessage(503, "overloaded")).toBe(
+      "Le service est momentanément indisponible. Réessayez dans quelques instants.",
     );
   });
 
