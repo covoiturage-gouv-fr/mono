@@ -1,10 +1,10 @@
-import { isServiceUnavailable } from "@/hooks/useApi";
+import { ApiError, isServiceUnavailable } from "@/hooks/useApi";
 import { fr } from "@codegouvfr/react-dsfr";
 import type { ReactNode } from "react";
 
 export const UNAVAILABLE_TEXT = "Statistiques momentanément indisponibles. Réessayez dans quelques instants.";
 
-type Kind = "loading" | "unavailable" | "error" | "empty";
+type Kind = "loading" | "unavailable" | "error" | "empty" | "forbidden";
 
 // Occupe la place du graphique (ratio 2:1 de chart.js) pour éviter tout saut de mise en page.
 export function GraphPlaceholder({ kind, title, children }: { kind: Kind; title?: string; children: ReactNode }) {
@@ -35,7 +35,17 @@ export function graphPlaceholder(
   emptyMessage: string,
 ) {
   if (error) {
-    return isServiceUnavailable(error) ? (
+    const status = error instanceof ApiError ? error.status : undefined;
+    if (status === 403 || status === 404) {
+      return (
+        <GraphPlaceholder kind="forbidden" title="Statistiques non accessibles">
+          {status === 403
+            ? "Votre compte n'est rattaché à aucun territoire ni opérateur : les statistiques de cette campagne ne peuvent pas être affichées. Contactez votre administrateur ou le support."
+            : "Cette campagne ne fait pas partie de votre périmètre."}
+        </GraphPlaceholder>
+      );
+    }
+    return isServiceUnavailable(error) || (status !== undefined && status >= 500) ? (
       <GraphPlaceholder kind="unavailable">{UNAVAILABLE_TEXT}</GraphPlaceholder>
     ) : (
       <GraphPlaceholder kind="error" title="Erreur de chargement du graphique">
