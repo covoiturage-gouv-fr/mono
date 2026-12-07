@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "dep:assert";
+import { assertEquals, assertRejects, assertStringIncludes } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
@@ -76,22 +76,19 @@ describe("ExternalCampaignsRepository", () => {
   });
 
   it("refuse un doublon territoire + date de début pour le même auteur", async () => {
-    await assertRejects(
+    const e = await assertRejects(
       () => repository.create(campaign(), { operator_id: op1, territory_id: null }),
       ConflictException,
-      "Vous avez déjà déclaré",
     );
+    assertStringIncludes(e.rpcError?.data, "Vous avez déjà déclaré");
   });
 
   it("accepte le même territoire et la même date pour deux auteurs différents, un seul validé", async () => {
     const other = await repository.create(campaign({ operator_ids: [op2] }), { operator_id: op2, territory_id: null });
     const [mine] = await repository.list({ operator_id: op1 });
     await repository.validate(mine.uuid, null);
-    await assertRejects(
-      () => repository.validate(other.uuid, null),
-      ConflictException,
-      "campagne validée existe déjà",
-    );
+    const e = await assertRejects(() => repository.validate(other.uuid, null), ConflictException);
+    assertStringIncludes(e.rpcError?.data, "campagne validée existe déjà");
     assertEquals((await repository.find(other.uuid))?.status, "draft");
     await repository.delete(other.uuid);
     await repository.update({ ...campaign(), uuid: mine.uuid });
