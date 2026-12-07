@@ -326,6 +326,10 @@ Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le d
 | `DEX_BASE_URL` | **Oui** | — | URL du serveur Dex pour la découverte OIDC |
 | `DEX_GRPC_HOST` | **Oui** | — | Hostname du serveur gRPC Dex |
 | `DEX_GRPC_PORT` | Non | `5557` | Port du serveur gRPC Dex |
+| `DEX_GRPC_TLS` | Non | `false` | `true` active TLS sur le gRPC Dex ; le nom de `DEX_GRPC_HOST` est vérifié contre le certificat (SAN). `false` : connexion en clair (dev local, e2e) |
+| `DEX_GRPC_CA` / `DEX_GRPC_CA_PATH` | Non | racines système | CA (PEM en ligne, ou chemin du fichier ; le fichier l'emporte) qui signe le certificat de Dex. Sans CA, TLS utilise les racines système |
+| `DEX_GRPC_CERT` / `DEX_GRPC_CERT_PATH` | Non | — | Certificat client (mTLS), PEM ou chemin. À fournir avec la clé |
+| `DEX_GRPC_KEY` / `DEX_GRPC_KEY_PATH` | Non | — | Clé privée client (mTLS), PEM ou chemin. Cert sans clé (ou l'inverse), fichier vide ou illisible : erreur au démarrage |
 
 #### Contact
 

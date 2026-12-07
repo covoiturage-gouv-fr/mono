@@ -1,0 +1,42 @@
+import { assertEquals, assertRejects } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { dexCredentials } from "./credentials.ts";
+import { getDexClient } from "./getDexClient.ts";
+
+describe("getDexClient (live Dex gRPC)", () => {
+  it("lists, creates and deletes a password", async () => {
+    const client = getDexClient({
+      hostname: Deno.env.get("DEX_GRPC_HOST") ?? "localhost",
+      port: parseInt(Deno.env.get("DEX_GRPC_PORT") ?? "5557", 10),
+      credentials: dexCredentials({}),
+    });
+    const email = crypto.randomUUID();
+    try {
+      const hash = new TextEncoder().encode("$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W");
+      const created = await client.CreatePassword({
+        password: { email, username: "operator.application:7", hash, userId: email },
+      });
+      assertEquals(created.alreadyExists, undefined);
+
+      const found = (await client.ListPasswords({})).passwords?.find((p) => p.email === email);
+      assertEquals(found?.username, "operator.application:7");
+      assertEquals(found?.userId, email);
+
+      // bytes survive the round trip: bcrypt hash of "password"
+      assertEquals((await client.VerifyPassword({ email, password: "password" })).verified, true);
+
+      await client.DeletePassword({ email });
+      const after = await client.ListPasswords({});
+      assertEquals(after.passwords?.some((p) => p.email === email) ?? false, false);
+    } finally {
+      await client.DeletePassword({ email }).catch(() => {});
+      client.close();
+    }
+  });
+
+  it("rejects when the server is unreachable", async () => {
+    const client = getDexClient({ hostname: "127.0.0.1", port: 1 });
+    await assertRejects(() => client.ListPasswords({}));
+    client.close();
+  });
+});

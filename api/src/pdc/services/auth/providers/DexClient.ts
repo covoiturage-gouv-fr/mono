@@ -2,9 +2,8 @@ import { ConfigInterfaceResolver, InitHookInterface, NotFoundException, provider
 import { bcrypt_hash } from "@/lib/crypto/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { randomString, v4 } from "@/lib/uuid/index.ts";
-import { Dex } from "@/pdc/services/auth/dex/generated/api.ts";
-import { getDexClient } from "@/pdc/services/auth/dex/getDexClient.ts";
-import { GrpcClient } from "dep:grpc";
+import { dexCredentials } from "@/pdc/services/auth/dex/credentials.ts";
+import { DexGrpcClient, getDexClient } from "@/pdc/services/auth/dex/getDexClient.ts";
 import {
   CredentialsRole,
   DexClientCreateResult,
@@ -17,7 +16,7 @@ const log = taggedLogger("[credentials]");
 
 @provider()
 export class DexClient implements InitHookInterface {
-  #client: (GrpcClient & Dex) | undefined;
+  #client: DexGrpcClient | undefined;
 
   constructor(
     protected config: ConfigInterfaceResolver,
@@ -35,7 +34,16 @@ export class DexClient implements InitHookInterface {
 
     const hostname = this.config.get("dex.grpc_host");
     const port = this.config.get("dex.grpc_port");
-    this.#client = await getDexClient({ hostname, port });
+    const credentials = dexCredentials({
+      tls: this.config.get("dex.grpc_tls"),
+      ca: this.config.get("dex.grpc_ca"),
+      ca_path: this.config.get("dex.grpc_ca_path"),
+      cert: this.config.get("dex.grpc_cert"),
+      cert_path: this.config.get("dex.grpc_cert_path"),
+      key: this.config.get("dex.grpc_key"),
+      key_path: this.config.get("dex.grpc_key_path"),
+    });
+    this.#client = getDexClient({ hostname, port, credentials });
 
     return this.#client;
   }
