@@ -5,6 +5,6 @@
 SELECT
   dataset,
   node_id,
-  h3_lat_lng_to_cell(point(lng::float8, lat::float8), 8) AS h3
+  h3_latlng_to_cell(point(lng::float8, lat::float8), 8) AS h3
 FROM {{ source('raw', 'osrm_node') }}
 WHERE dataset = '{{ var("osrm_dataset") }}'

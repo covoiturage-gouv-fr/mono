@@ -433,7 +433,7 @@ sur de vraies données.
 
 `edge_flows` a une ligne par période : `year` + `month` pour chaque mois, `year` + `month` vide pour chaque année complète. Un passage remplace les périodes de sa fenêtre et garde les autres. Mois et groupes sont découpés parce qu'une requête sur une année entière dépasse les ~3 h au bout desquelles la connexion à l'instance est coupée (un mois ≈ 20 min). Un `--full-refresh` d'`edge_flows` ne garde que la fenêtre courante : les autres périodes sont à recalculer (depuis le cache, sans nouveau routage). Seul le cache OSRM coûte cher à reconstruire : la première année route la plupart des paires, les suivantes seulement les nouvelles.
 
-La recette fixe `PGOPTIONS` : `client_min_messages=error` (`h3_lat_lng_to_cell` envoie un WARNING par nœud, que dbt accumule en mémoire jusqu'à faire expulser le pod) et un keepalive TCP de 5 min.
+La recette fixe `PGOPTIONS` à un keepalive TCP de 5 min. Les cellules H3 utilisent `h3_latlng_to_cell` : l'ancien nom `h3_lat_lng_to_cell` envoie un WARNING par appel, que dbt accumule en mémoire jusqu'à faire expulser le pod.
 
 Variables : `OSRM_URL` (dans le cluster `http://osrm.extension-osrm.svc.cluster.local`, en local `just forward osrm` depuis le dépôt infra) et `OSRM_DATASET` / var dbt `osrm_dataset` (date de l'import OSM servi, défaut `2023-12-21`). L'instance OSRM sert aussi l'API de prod : garder `--concurrency 2` (défaut) et lancer la nuit.
 
