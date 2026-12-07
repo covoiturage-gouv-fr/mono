@@ -483,6 +483,8 @@ ghcr.io/betagouv/preuve-covoiturage/datalake:YYYY-MM-DD.HHMM
 
 Déploiement FluxCD sur Kubernetes géré dans le dépôt ops (séparé).
 
+TLS Postgres : ni le profil dbt ni `pg_conninfo()` ne fixent `sslmode`, libpq lit donc `PGSSLMODE` et `PGSSLROOTCERT` (ex. `verify-full` + CA en prod, rien en local). Ne pas ajouter `sslmode` au profil : il écraserait `PGSSLMODE`.
+
 ---
 
 ## Commandes dbt utiles
