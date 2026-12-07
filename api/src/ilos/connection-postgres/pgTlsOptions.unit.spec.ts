@@ -50,6 +50,12 @@ describe("pgTlsOptions", () => {
     assertEquals(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
   });
 
+  it("insecure takes precedence over the CA (dev only)", () => {
+    setEnv("APP_POSTGRES_CA", CA);
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    assertEquals(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
+  });
+
   it("refuses insecure in production or demo", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
     for (const key of ["NODE_ENV", "APP_ENV"]) {

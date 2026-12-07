@@ -25,8 +25,8 @@ export function postgresCa(): string {
 }
 
 function tlsFor(ca: string, insecure: boolean, sslmode: string | null): ClientOptions["tls"] {
-  if (ca.length) return { enabled: true, enforce: true, caCertificates: [ca] };
   if (insecure) return { enabled: true, enforce: false, caCertificates: [] };
+  if (ca.length) return { enabled: true, enforce: true, caCertificates: [ca] };
   // Migrateur : sslmode sans CA, vérifié via les racines système et DENO_CERT.
   if (sslmode !== null && sslmode !== "disable") return { enabled: true, enforce: true, caCertificates: [] };
   throw new Error("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set");

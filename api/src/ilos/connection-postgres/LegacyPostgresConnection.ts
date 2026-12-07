@@ -161,10 +161,10 @@ export function legacyPgConnectionConfig(dsn: string): PoolConfig {
   if (!ca.length && !insecure && !sslRequested(url)) {
     throw new Error("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set");
   }
-  const ssl = ca.length
+  const ssl = insecure
+    ? (sslRequested(url) ? { rejectUnauthorized: false } : false)
+    : ca.length
     ? { ca, rejectUnauthorized: true }
-    : insecure && sslRequested(url)
-    ? { rejectUnauthorized: false }
     : sslRequested(url);
 
   return {
