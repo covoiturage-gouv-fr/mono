@@ -82,7 +82,6 @@ just migrate
 # (deux territoires : Ile-De-France-Mobilité et Metropole de Lyon ;
 #  multi-territory@example.com porte les deux, pour tester le multi-périmètre)
 just seed
-just seed-local-users
 
 # Lancer le serveur API
 just serve              # Production

@@ -130,6 +130,6 @@ Run `just add-hosts` to add domain aliases to /etc/hosts.
 ## Development Notes
 
 - NixOS users: Add `DOCKER_SOCK=/run/user/1000/docker.sock` to `api/.env`
-- Use `just seed-local-users` for test accounts (requires `APP_ENV=local`)
+- `just seed` creates the test accounts (`src/pdc/providers/migration/seeds/users.ts`); e2e logins come from `APIE2E_AUTH_*`
 - Keep test databases with `APP_POSTGRES_KEEP_TEST_DATABASES=true`, then clean with `just drop_test_databases`
 - Pre-commit: Talisman for secret detection configured in `.talismanrc`. Run `pre-commit install` when hook not found.

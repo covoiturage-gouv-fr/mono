@@ -156,7 +156,7 @@ describe("SyntheticSeeder", () => {
 
   it("creates users with their scope and login_siret", async () => {
     const rows = await db.connection.query(sql`
-      SELECT u.email, u.role, u.status::varchar, u.login_siret, s.operator_id, s.territory_id, s.is_default
+      SELECT u.email, u.role, u.login_siret, s.operator_id, s.territory_id, s.is_default
       FROM auth.users u
       LEFT JOIN auth.user_scopes s ON s.user_id = u._id
       WHERE u.email LIKE 'synth.%'
@@ -166,7 +166,6 @@ describe("SyntheticSeeder", () => {
       {
         email: "synth.admin@example.com",
         role: "registry.admin",
-        status: "active",
         login_siret: null,
         operator_id: null,
         territory_id: null,
@@ -175,7 +174,6 @@ describe("SyntheticSeeder", () => {
       {
         email: "synth.one@example.com",
         role: "operator.admin",
-        status: "active",
         login_siret: profile.operators[0].siret,
         operator_id: report.operators.one,
         territory_id: null,
@@ -184,7 +182,6 @@ describe("SyntheticSeeder", () => {
       {
         email: "synth.saclay@example.com",
         role: "territory.user",
-        status: "active",
         login_siret: profile.territories[0].siret,
         operator_id: null,
         territory_id: report.territories.saclay,

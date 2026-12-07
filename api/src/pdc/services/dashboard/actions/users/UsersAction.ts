@@ -12,7 +12,6 @@ export type UserResult = {
   email: string;
   operator_id?: number;
   territory_id?: number;
-  phone?: string;
   role: string;
   login_siret?: string | null;
   // Nombre total de périmètres du compte, indépendant du filtre du caller.

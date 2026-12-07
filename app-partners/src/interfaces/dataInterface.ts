@@ -11,7 +11,6 @@ export interface UsersInterface {
     email: string;
     operator_id?: number;
     territory_id?: number;
-    phone?: string;
     role: string;
     login_siret?: string | null;
     scopes?: UserScopeInput[];
