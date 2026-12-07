@@ -397,6 +397,8 @@ paths:
 
         [Schema de la requête HTTP](/topic/topic-schemas-des-requetes-http#topic-verifier-le-statut-d-39-un-trajet)
       responses:
+        "400":
+          $ref: "#/components/responses/http_400_rpc"
         "200":
           description: |
             OK
@@ -468,6 +470,14 @@ paths:
         Permet de mettre à jour un trajet qui est en erreur suite à un problème
         de validation sur le payload.
 
+        Le corps est contrôlé comme celui de `POST /journeys` :
+
+        - l'`operator_journey_id` est celui du chemin et ne doit pas être envoyé dans le corps ;
+        - `operator_id` n'est pas accepté : l'opérateur est celui de la clé d'API ;
+        - la date de fin ne doit pas être dans le futur et la date de départ doit précéder la date de fin (`400`) ;
+        - un départ de plus de 24h est refusé (`422`, label `expired`) ;
+        - un trajet annulé (`canceled`) ne peut plus être modifié (`409`).
+
         [Schema de la requête HTTP](/topic/topic-schemas-des-requetes-http#topic-modification-d-39-un-trajet)
       requestBody:
         required: true
@@ -498,10 +508,26 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/http_200"
+        "400":
+          $ref: "#/components/responses/http_400_rpc"
         "401":
           $ref: "#/components/responses/http_401_rpc"
         "403":
           $ref: "#/components/responses/http_403_rpc"
+        "404":
+          description: Le trajet n'a pas été trouvé
+          content:
+            application/json:
+              example:
+                code: 404
+                error: Not found
+        "409":
+          description: |
+            Le trajet est annulé (`canceled`) et ne peut plus être modifié.
+        "422":
+          description: |
+            Le départ date de plus de 24h : `terms_violation_labels` contient `expired`.
+            Le trajet n'a pas été modifié.
       tags:
         - Trajets courte distance
   "/journeys/{operator_journey_id}/cancel":
@@ -558,6 +584,8 @@ paths:
           description: |
             OK
             La demande d'invalidation a été prise en compte
+        "400":
+          $ref: "#/components/responses/http_400_rpc"
         "401":
           $ref: "#/components/responses/http_401_rpc"
         "403":
@@ -796,8 +824,14 @@ components:
     operator_trip_id:
       description: |
         Identifiant généré par l'opérateur pour regrouper des trajets (plusieurs
-        passagers avec un même conducteur)
+        passagers avec un même conducteur).
+
+        De 1 à 256 caractères, sans caractère de contrôle (dont NUL) ni
+        substitut UTF-16 isolé.
       type: string
+      minLength: 1
+      maxLength: 256
+      pattern: '^[^\u0000-\u001F\u007F]+$'
     operator_class:
       description: |
         Classe de preuve correspondant aux spécifications définies dans
@@ -854,7 +888,11 @@ components:
         - contribution
     operator_journey_id:
       description: |
-        Identifiant unique du trajet envoyé par l'opérateur.
+        Identifiant unique du trajet envoyé par l'opérateur : minuscules non
+        accentuées et chiffres uniquement. Il est utilisé tel quel, sans
+        réécriture ; une valeur hors de ce motif est refusée (`400`), y compris
+        dans le chemin de `GET /journeys/{operator_journey_id}`, du `PATCH` et de
+        `POST /journeys/{operator_journey_id}/cancel`.
       type: string
       maxLength: 256
       minLength: 1
@@ -901,6 +939,8 @@ components:
         Tableau reprenant la liste complète des incitations appliquées (ordre
         d'application, montant, identifiant de l'incitateur). Si aucune
         incitation, envoyer un tableau vide.
+
+        Chaque `index` doit être unique dans le tableau.
 
         ## Ordre par défaut
 
@@ -1012,7 +1052,13 @@ components:
       type: object
       properties:
         datetime:
-          $ref: "#/components/schemas/datetime"
+          description: |
+            Dans le corps d'un trajet, le format est strictement RFC 3339 :
+            séparateur `T` (pas d'espace), décalage `Z` ou `±hh:mm`, fractions
+            de seconde facultatives.
+          allOf:
+            - $ref: "#/components/schemas/datetime"
+            - pattern: '^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$'
         lat:
           $ref: "#/components/schemas/lat"
         lon:
@@ -1056,12 +1102,15 @@ components:
       type: string
       maxLength: 64
       minLength: 64
+      pattern: "^[a-f0-9]{64}$"
     phone:
       description: Numéro au format ITU E.164
       type: string
       example: "+33601020304, +590690101010"
     phone_trunc:
-      description: Numéro de téléphone au format ITU-T E.164 tronqué des 2 derniers chiffres
+      description: |
+        Numéro de téléphone au format ITU-T E.164 tronqué des 2 derniers chiffres.
+        Seuls le `+` et les chiffres ASCII sont acceptés (pas de caractères pleine chasse).
       type: string
       example: "+336010203"
       maxLength: 14
@@ -1110,8 +1159,15 @@ components:
           minLength: 4
           maxLength: 64
     operator_user_id:
-      description: Identifiant de l'utilisateur chez l'opérateur. Obligatoire.
+      description: |
+        Identifiant de l'utilisateur chez l'opérateur. Obligatoire.
+
+        De 1 à 256 caractères, sans caractère de contrôle (dont NUL) ni
+        substitut UTF-16 isolé.
       type: string
+      minLength: 1
+      maxLength: 256
+      pattern: '^[^\u0000-\u001F\u007F]+$'
       example: d2e8a6c4-9e3a-4b6f-8e8d-9f7a6b5c4d3e
     journey_type:
       type: string
@@ -1315,7 +1371,9 @@ components:
     http_200:
       description: OK
     http_400_rpc:
-      description: Requête invalide
+      description: |
+        Requête invalide : corps JSON illisible, champ hors contrat, date de
+        fin dans le futur ou départ postérieur à l'arrivée (`data` précise la cause).
       content:
         application/json:
           example:

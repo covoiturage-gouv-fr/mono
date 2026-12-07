@@ -3,6 +3,8 @@ import {
   distanceSchema,
   identityPropsSchema,
   incentivesSchema,
+  macroWithPattern,
+  noNulOrSurrogate,
   paymentsSchema,
   seatSchema,
 } from "./createJourneyCommon.ts";
@@ -41,7 +43,8 @@ export const identitySchema = {
   required: ["operator_user_id", "identity_key"],
   additionalProperties: false,
   properties: {
-    identity_key: { pattern: "^[a-f0-9]{64}$", maxLength: 64 },
+    // Pas de type : null, 0, true et {} sont acceptés depuis la v3.
+    identity_key: { pattern: "^[a-f0-9]{64}$", maxLength: 64, not: { type: "array" } },
     ...identityPropsSchema,
   },
 };
@@ -88,8 +91,8 @@ export const createJourneySchemaV3 = {
   additionalProperties: false,
   properties: {
     operator_id: { macro: "serial" },
-    operator_journey_id: { macro: "varchar" },
-    operator_trip_id: { macro: "varchar" },
+    operator_journey_id: macroWithPattern("varchar", noNulOrSurrogate),
+    operator_trip_id: macroWithPattern("varchar", noNulOrSurrogate),
     operator_class: { enum: ["A", "B", "C"] },
     start: timeGeoPointSchema,
     end: timeGeoPointSchema,

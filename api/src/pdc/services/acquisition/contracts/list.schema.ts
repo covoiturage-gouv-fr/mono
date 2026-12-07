@@ -21,12 +21,13 @@ export const list = {
     },
     limit: {
       type: 'integer',
-      min: 0,
+      minimum: 0,
+      // « max » n'est pas un mot-clé AJV : le plafond n'a jamais été appliqué, on ne le durcit pas.
       max: 100,
     },
     offset: {
       type: 'integer',
-      min: 0,
+      minimum: 0,
     },
     start: {
       macro: 'timestamp',

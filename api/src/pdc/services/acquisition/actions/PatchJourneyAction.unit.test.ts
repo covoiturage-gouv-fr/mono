@@ -2,9 +2,9 @@ import { ContextType } from "@/ilos/common/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { PatchRequest } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
 import { OperatorClass, Position } from "@/pdc/providers/carpool/interfaces/common.ts";
-import { PatchJourneyAction } from "@/pdc/services/acquisition/actions/PatchJourneyAction.ts";
+import { PatchJourneyAction, patchParams } from "@/pdc/services/acquisition/actions/PatchJourneyAction.ts";
 import { ParamsInterface } from "@/pdc/services/acquisition/contracts/patch.contract.ts";
-import { assertEquals } from "dep:assert";
+import { assertEquals, assertThrows } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
 
 describe("PatchJourneyAction", () => {
@@ -137,5 +137,64 @@ describe("PatchJourneyAction", () => {
   it("should wrap operator trip id", () => {
     const operatorTripId = action.testWrapOperatorTripId(params);
     assertEquals(operatorTripId, { operator_trip_id: params.operator_trip_id });
+  });
+});
+
+describe("PatchJourneyAction versions", () => {
+  class Action extends PatchJourneyAction {
+    check(range: string, params: ParamsInterface) {
+      return this.validateDates(params, { call: { api_version_range: range } } as ContextType);
+    }
+  }
+  const action = new Action({} as CarpoolAcquisitionService);
+  const params = (start: string, end: string) =>
+    ({
+      start: { datetime: new Date(start), lat: 0, lon: 0 },
+      end: { datetime: new Date(end), lat: 0, lon: 0 },
+    }) as ParamsInterface;
+  const v3_5 = ">=3.5.0 <3.6.0";
+  const v3_4 = ">=3.4.0 <3.5.0";
+
+  it("v3.5 refuse un départ en l'an 0", () => {
+    assertThrows(() => action.check(v3_5, params("0000-01-01T00:00:00Z", "0000-01-01T01:00:00Z")));
+  });
+  it("v3.5 refuse une fin dans le futur", () => {
+    const e = assertThrows(() => action.check(v3_5, params(new Date().toISOString(), "2099-01-01T00:00:00Z"))) as {
+      rpcError: { data: string };
+    };
+    assertEquals(e.rpcError.data, "Journey end cannot be in the future");
+  });
+  it("v3.5 refuse une fin avant le départ", () => {
+    const start = new Date(Date.now() - 1_800_000).toISOString();
+    const end = new Date(Date.now() - 3_600_000).toISOString();
+    assertThrows(() => action.check(v3_5, params(start, end)));
+  });
+  it("v3.5 accepte des dates récentes et cohérentes", () => {
+    const start = new Date(Date.now() - 3_600_000).toISOString();
+    const end = new Date(Date.now() - 1_800_000).toISOString();
+    action.check(v3_5, params(start, end));
+  });
+  it("v3.4 ne contrôle toujours pas les dates", () => {
+    action.check(v3_4, params("0000-01-01T00:00:00Z", "2099-01-01T00:00:00Z"));
+  });
+
+  describe("patchParams", () => {
+    const req = (api_version: string, body: Record<string, unknown>) => ({
+      params: { api_version, operator_journey_id: "abc" },
+      query: {},
+      body,
+    });
+    it("v3.5 refuse operator_journey_id dans le corps", () => {
+      assertThrows(() => patchParams(req("v3.5", { operator_journey_id: "x" })));
+    });
+    it("v3.4 ignore operator_journey_id du corps : le chemin l'emporte", () => {
+      assertEquals(patchParams(req("v3.4", { operator_journey_id: "x", distance: 1 })), {
+        operator_journey_id: "abc",
+        distance: 1,
+      });
+    });
+    it("v3.5 sans operator_journey_id dans le corps", () => {
+      assertEquals(patchParams(req("v3.5", { distance: 1 })), { operator_journey_id: "abc", distance: 1 });
+    });
   });
 });

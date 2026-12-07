@@ -3,12 +3,12 @@ import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/status.contract.ts";
-import { alias } from "../contracts/status.schema.ts";
+import { alias, v3_5alias } from "../contracts/status.schema.ts";
 
 @handler({
   ...handlerConfig,
   middlewares: [
-    ["validate", alias],
+    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
     ...copyGroupIdAndApplyGroupPermissionMiddlewares({
       operator: "operator.acquisition.status",
     }),

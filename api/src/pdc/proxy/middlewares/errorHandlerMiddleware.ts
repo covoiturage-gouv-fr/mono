@@ -1,6 +1,7 @@
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { requestPath, routePattern } from "./requestRoute.ts";
 import { NextFunction, Request, Response } from "dep:express";
+import { STATUS_CODES } from "node:http";
 
 const httpLog = taggedLogger("[http]", { maxLength: 512 });
 
@@ -20,6 +21,13 @@ export function errorHandlerMiddleware(
 
   if (code) {
     return respond(err, res, _req, code);
+  }
+
+  // Erreurs d'Express et de body-parser (corps illisible, chemin mal encodé, corps trop gros).
+  const { status, statusCode } = err as { status?: unknown; statusCode?: unknown };
+  const clientStatus = Number(status ?? statusCode);
+  if (clientStatus >= 400 && clientStatus < 500) {
+    return respond(err, res, _req, clientStatus, STATUS_CODES[clientStatus]);
   }
 
   switch (err.message) {
@@ -66,7 +74,7 @@ export function errorHandlerMiddleware(
   return respond(err, res, _req, code);
 }
 
-function respond(err: Error, res: Response, _req: Request, code: number): void {
+function respond(err: Error, res: Response, _req: Request, code: number, message?: string): void {
   try {
     // Jamais err.message : il peut contenir des données personnelles.
     const body = Array.isArray(_req.body) ? _req.body.at(-1) : _req.body;
@@ -92,7 +100,7 @@ function respond(err: Error, res: Response, _req: Request, code: number): void {
     error: {
       code,
       data: isInternal ? "Error" : err.name,
-      message: isInternal ? "Internal Server Error" : err.message,
+      message: isInternal ? "Internal Server Error" : message ?? err.message,
     },
   });
 }

@@ -5,8 +5,8 @@ import { UnauthorizedException } from "@/ilos/common/index.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { errorHandlerMiddleware } from "./errorHandlerMiddleware.ts";
 
-function callHandler(errMessage: string, errName = "Error") {
-  const err = new Error(errMessage);
+function callHandler(errMessage: string, errName = "Error", extra: object = {}) {
+  const err = Object.assign(new Error(errMessage), extra);
   err.name = errName;
   const req = { body: { id: 1, method: "test" } };
   let capturedStatus = 0;
@@ -67,6 +67,30 @@ describe("errorHandlerMiddleware", () => {
   it("returns 500 for Internal Server Error", () => {
     const res = callHandler("Internal Server Error");
     assertEquals(res.status, 500);
+  });
+
+  it("returns 400 for a malformed JSON body (body-parser)", () => {
+    const res = callHandler("Unexpected token } in JSON", "SyntaxError", {
+      status: 400,
+      statusCode: 400,
+      type: "entity.parse.failed",
+    });
+    const body = res.body as { error: { code: number; message: string } };
+    assertEquals(res.status, 400);
+    assertEquals(body.error.message, "Bad Request");
+  });
+
+  it("returns 400 for a path that cannot be decoded (Express)", () => {
+    const res = callHandler("Failed to decode param '%ff'", "URIError", { status: 400, statusCode: 400 });
+    assertEquals(res.status, 400);
+  });
+
+  it("keeps the client status of an oversized body", () => {
+    assertEquals(callHandler("too large", "PayloadTooLargeError", { statusCode: 413 }).status, 413);
+  });
+
+  it("ignores a 5xx status carried by the error", () => {
+    assertEquals(callHandler("boom", "Error", { status: 503 }).status, 500);
   });
 
   it("returns 500 for unknown errors", () => {

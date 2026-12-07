@@ -2,7 +2,6 @@ import {
   ContextType,
   handler,
   InvalidRequestException,
-  ParseErrorException,
   UnprocessableRequestException,
   ValidatorInterfaceResolver,
 } from "@/ilos/common/index.ts";
@@ -14,7 +13,8 @@ import { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/inter
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, PayloadV3, ResultInterface } from "../contracts/create.contract.ts";
 import { v3_5alias, v3alias } from "../contracts/create.schema.ts";
-import { parse, satisfies, tryParseRange } from "dep:semver";
+import { isV3_5Only } from "../contracts/apiVersion.ts";
+import { assertJourneyDates, assertJourneyDatesLegacy } from "../helpers/journeyDates.ts";
 
 const log = taggedLogger("[acquisition]");
 
@@ -69,10 +69,7 @@ export class CreateJourneyAction extends AbstractAction {
   }
 
   protected schemaAlias(context: ContextType): string {
-    const range = tryParseRange(context.call?.api_version_range ?? "");
-    // Une plage large (/v3) reste sur le schéma historique : seul /v3.5 cible le nouveau.
-    const isV3_5Only = range && satisfies(parse("3.5.0"), range) && !satisfies(parse("3.4.0"), range);
-    return isV3_5Only ? v3_5alias : v3alias;
+    return isV3_5Only(context.call?.api_version_range) ? v3_5alias : v3alias;
   }
 
   protected async validateParams(journey: ParamsInterface, context: ContextType): Promise<void> {
@@ -82,9 +79,8 @@ export class CreateJourneyAction extends AbstractAction {
     const start = get(journey, "start.datetime") as Date;
     const end = get(journey, "end.datetime") as Date;
 
-    if (end > now || start > end) {
-      throw new ParseErrorException("Journeys cannot happen in the future");
-    }
+    const check = isV3_5Only(context.call?.api_version_range) ? assertJourneyDates : assertJourneyDatesLegacy;
+    check({ start, end, now });
 
     if (
       !journey.driver?.identity?.phone &&

@@ -32,7 +32,7 @@ export const incentiveSchema = {
     },
     siret: { macro: "siret" },
     amount: {
-      type: "number",
+      type: "integer",
       minimum: 0,
       maximum: 100000,
     },
@@ -43,6 +43,7 @@ export const incentivesSchema = {
   type: "array",
   minItems: 0,
   maxItems: 20,
+  uniqueItemProperties: ["index"],
   items: incentiveSchema,
 };
 
@@ -63,13 +64,22 @@ export const travelPassSchema = {
   },
 };
 
+// NUL et substituts isolés : refusés par PostgreSQL.
+export const noNulOrSurrogate = "^[^\\u0000\\p{Cs}]*$";
+export const noControlChars = "^[^\\u0000-\\u001F\\u007F\\p{Cs}]+$";
+
+// Le motif est testé avant la macro : celle-ci peut réécrire la valeur (cast, nettoyage).
+export const macroWithPattern = (macro: string, pattern: string) => ({
+  allOf: [{ type: "string", pattern }, { macro }],
+});
+
 export const identityPropsSchema = {
   firstname: { macro: "varchar" },
   lastname: { macro: "varchar" },
   email: { macro: "email" },
   phone: { macro: "phone" },
   phone_trunc: { macro: "phonetrunc" },
-  operator_user_id: { macro: "varchar" },
+  operator_user_id: macroWithPattern("varchar", noNulOrSurrogate),
   company: { macro: "varchar" },
   over_18: { enum: [true, false, null], default: null },
   travel_pass: travelPassSchema,
