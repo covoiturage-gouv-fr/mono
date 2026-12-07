@@ -5,6 +5,7 @@ import { assertRedisCa } from "./assertRedisCa.ts";
 describe("assertRedisCa", () => {
   it("refuses rediss:// without CA", () => {
     assertThrows(() => assertRedisCa("rediss://172.16.0.20:6379/1", undefined), Error, "APP_REDIS_CA");
+    assertThrows(() => assertRedisCa("REDISS://172.16.0.20:6379/1", undefined), Error, "APP_REDIS_CA");
   });
 
   it("accepts rediss:// with CA", () => {

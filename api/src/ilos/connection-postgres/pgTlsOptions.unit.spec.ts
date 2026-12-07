@@ -66,4 +66,11 @@ describe("pgTlsOptions", () => {
     assertEquals(pgTlsOptions(DSN).tls?.caCertificates, [CA]);
     Deno.removeSync(path);
   });
+
+  it("fails when APP_POSTGRES_CA_PATH points to an empty file", () => {
+    const path = Deno.makeTempFileSync();
+    setEnv("APP_POSTGRES_CA_PATH", path);
+    assertThrows(() => pgTlsOptions(DSN), Error, "empty file");
+    Deno.removeSync(path);
+  });
 });

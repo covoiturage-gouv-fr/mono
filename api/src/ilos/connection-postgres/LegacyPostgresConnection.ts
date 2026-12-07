@@ -157,9 +157,13 @@ function sslRequested(url: URL): boolean {
 export function legacyPgConnectionConfig(dsn: string): PoolConfig {
   const url = new URL(dsn);
   const ca = postgresCa();
+  const insecure = isPostgresInsecure();
+  if (!ca.length && !insecure && !sslRequested(url)) {
+    throw new Error("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set");
+  }
   const ssl = ca.length
     ? { ca, rejectUnauthorized: true }
-    : isPostgresInsecure() && sslRequested(url)
+    : insecure && sslRequested(url)
     ? { rejectUnauthorized: false }
     : sslRequested(url);
 

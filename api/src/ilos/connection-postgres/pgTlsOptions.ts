@@ -13,9 +13,12 @@ function isProduction(): boolean {
     .some((e) => HARDENED_ENVS.includes(e));
 }
 
+let insecureWarned = false;
+
 export function isPostgresInsecure(): boolean {
   if (!env_or_false("APP_POSTGRES_INSECURE")) return false;
-  if (isProduction()) {
+  if (isProduction() && !insecureWarned) {
+    insecureWarned = true;
     log.warn("APP_POSTGRES_INSECURE forbidden in production, will be refused after the TLS switch");
   }
   return true;
@@ -24,7 +27,9 @@ export function isPostgresInsecure(): boolean {
 export function postgresCa(): string {
   const pem = env_or_default("APP_POSTGRES_CA", "");
   const path = env_or_default("APP_POSTGRES_CA_PATH", "");
-  return (pem || (path && Deno.readTextFileSync(path)) || "").replace(/\\n/g, "\n");
+  const ca = (pem || (path && Deno.readTextFileSync(path).trim()) || "").replace(/\\n/g, "\n");
+  if (!pem && path && !ca) throw new Error("APP_POSTGRES_CA_PATH points to an empty file");
+  return ca;
 }
 
 function tlsFor(ca: string, insecure: boolean, sslmode: string | null): ClientOptions["tls"] {

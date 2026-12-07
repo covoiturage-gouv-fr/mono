@@ -1,4 +1,4 @@
-import { assertEquals, assertFalse, assertObjectMatch } from "dep:assert";
+import { assertEquals, assertFalse, assertObjectMatch, assertThrows } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
 import { setEnv } from "@/lib/env/index.ts";
 import { legacyPgConnectionConfig } from "./LegacyPostgresConnection.ts";
@@ -23,9 +23,9 @@ describe("legacyPgConnectionConfig", () => {
     assertEquals(legacyPgConnectionConfig(`${DSN}?sslmode=verify-full`).ssl, expected);
   });
 
-  it("plain connection without CA nor sslmode", () => {
-    assertEquals(legacyPgConnectionConfig(DSN).ssl, false);
-    assertEquals(legacyPgConnectionConfig(`${DSN}?sslmode=disable`).ssl, false);
+  it("fails closed without CA, insecure flag nor sslmode", () => {
+    assertThrows(() => legacyPgConnectionConfig(DSN), Error, "APP_POSTGRES_CA or APP_POSTGRES_INSECURE");
+    assertThrows(() => legacyPgConnectionConfig(`${DSN}?sslmode=disable`), Error, "APP_POSTGRES_CA");
   });
 
   it("sslmode without CA uses system roots, still verified", () => {
