@@ -101,9 +101,11 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 │  └────────────────────────────────────────────────────────────────┘     │
 │                                                                         │
 │  ┌────────────────────────────────────────────────────────────────┐     │
-│  │  Users · 11 modèles                                            │     │
+│  │  Users · 12 modèles                                            │     │
 │  │  users              user_id · 1re/dernière date conducteur     │     │
 │  │                     et passager · geo_code de 1re activité     │     │
+│  │  user_od_month      trajets par user/rôle/paire d'arr. et mois │     │
+│  │                     + masque des jours actifs (user_presence)  │     │
 │  │  user_od_day        activité journalière par rôle              │     │
 │  │                     avec métriques OD (distance, revenus, CI…) │     │
 │  │  user_<aom|aomreg>_<day|month>  carpools par user/rôle/        │     │
@@ -271,6 +273,8 @@ Injectées dans les SELECT via `{{ macro_name() }}`.
 **`timezoned_ts(geo_code_col, datetime_col)`** — convertit UTC en heure locale selon le code géo. Gère les DOM-TOM : Guadeloupe/Martinique (971–972), Guyane (973), Réunion (974), Mayotte (976). Défaut : Europe/Paris.
 
 **`delete_window(path_prefix, start, end)`** — supprime les données d'une fenêtre temporelle dans tous les modèles incrémentiaux d'un répertoire. Invoqué par `just dbt-recompute` avant de relancer les modèles.
+
+**`user_presence(perim, direction, where)`** — projette `user_od_month` sur un périmètre avec les règles de `filtered_carpools(strict=true)` (aom sans les AOM régionales, aomreg sans les trajets internes à une AOM, millésime et versions custom à la date) : une ligne par code × usager × rôle × mois, `sum(carpools)` et `bit_or(active_days)`. `both` = union des codes départ et arrivée, une paire interne n'est comptée qu'une fois. `active_days` : bit n = jour n+1 du mois, jours actifs `bit_count(active_days::bit(32))`.
 
 **`carpools_perim_join()`** — fragment SQL de double LEFT JOIN sur `perimeters` (start et end) avec filtre `valid_from`/`valid_until`, réutilisé dans `filtered_carpools`.
 
