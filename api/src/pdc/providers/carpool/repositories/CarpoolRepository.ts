@@ -1,6 +1,7 @@
 import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
 import sql, { bulk, join, raw } from "@/lib/pg/sql.ts";
+import { serializePayments } from "../helpers/serializePayments.ts";
 import { DatabaseException } from "../exceptions/DatabaseException.ts";
 import {
   CarpoolIncentive,
@@ -83,7 +84,7 @@ export class CarpoolRepository {
         ${data.passenger_over_18},
         ${data.passenger_seats},
         ${data.passenger_contribution},
-        ${JSON.stringify(data.passenger_payments)}
+        ${serializePayments(data.passenger_payments)}
       )
       ON CONFLICT (operator_id, operator_journey_id) DO NOTHING
       RETURNING _id, uuid, created_at, updated_at, false::boolean as conflict
@@ -136,7 +137,7 @@ export class CarpoolRepository {
           return sql`${raw(key)} = ST_SetSRID(ST_Point(${(data as any)[key].lon}, ${(data as any)[key].lat}), 4326)`;
         }
         if (key === "passenger_payments") {
-          return sql`${raw(key)} = ${JSON.stringify(data[key])}`;
+          return sql`${raw(key)} = ${serializePayments(data[key])}`;
         }
         return sql`${raw(key)} = ${(data as any)[key]}`;
       });

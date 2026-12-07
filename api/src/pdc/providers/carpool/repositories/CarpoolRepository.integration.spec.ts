@@ -1,4 +1,4 @@
-import { assertObjectMatch } from "dep:assert";
+import { assertEquals, assertObjectMatch } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { Id } from "../interfaces/index.ts";
@@ -88,5 +88,18 @@ describe("Carpool Repository", () => {
 
     const result = await getCarpool(carpool._id);
     assertObjectMatch({ ...result, conflict: false }, { ...carpool, ...insertData, ...updateData });
+  });
+
+  it("Should store SQL NULL when payments are absent", async () => {
+    const carpool = await repository.register({
+      ...insertableCarpool,
+      operator_journey_id: "journey_null_payments",
+      passenger_payments: null,
+    });
+    const result = await db.connection.getClient().query({
+      text: `SELECT passenger_payments IS NULL AS is_sql_null FROM ${repository.table} WHERE _id = $1`,
+      values: [carpool._id],
+    });
+    assertEquals(result.rows[0].is_sql_null, true);
   });
 });
