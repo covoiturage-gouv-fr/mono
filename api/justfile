@@ -2,7 +2,6 @@ set dotenv-load
 set shell := ["bash", "-uc"]
 cert_dir:=join(parent_directory(justfile_directory()),"docker","traefik","certs")
 key_dir:=join(parent_directory(justfile_directory()),"docker","api","certs")
-users_file:=join(parent_directory(justfile_directory()),"docker","api", "seed-local-users.sql")
 docker_compose_dev_file:=join(parent_directory(justfile_directory()),"docker-compose.dev.yml")
 docker_compose_e2e_file:=join(parent_directory(justfile_directory()),"docker-compose.e2e.yml")
 docker_compose_base_file:=join(parent_directory(justfile_directory()),"docker-compose.base.yml")
@@ -99,28 +98,6 @@ pgurl := `echo $APP_POSTGRES_URL | sed 's/@postgres:/@127.0.0.1:/g'`
 [working-directory('.')]
 @db:
   LESS="-SRXF" pgcli {{ pgurl }} --pgclirc .pgclirc
-
-# Seed local users (legacy auth system)
-[confirm('''
-This will seed local users:
- - admin@example.com
- - operator@example.com,
- - territory@example.com
-password is: admin1234
-Do you want to continue? (y/n)
-''')]
-[group('database')]
-seed-local-users:
-  #!/usr/bin/env bash
-  if [[ "$APP_ENV" != "local" ]]; then
-    echo "Error: APP_ENV must be set to 'local' to seed local users."
-    exit 1
-  fi
-  psql {{ pgurl }} \
-    -q \
-    -f {{ users_file }} \
-    -v ON_ERROR_STOP=1 \
-    > /dev/null
 
 # Migrate the schemas
 [group('database')]

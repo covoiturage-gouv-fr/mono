@@ -26,8 +26,8 @@ describe("UserScopeRepository", () => {
   async function createUser(role = "territory.admin"): Promise<number> {
     const email = `user-scope-${++seq}@example.com`;
     const rows = await db.connection.query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, password, status, role)
-      VALUES (${email}::varchar, 'U'::varchar, 'Scope'::varchar, 'x'::varchar, 'active'::auth.user_status_enum, ${role}::varchar)
+      INSERT INTO auth.users (email, firstname, lastname, role)
+      VALUES (${email}::varchar, 'U'::varchar, 'Scope'::varchar, ${role}::varchar)
       RETURNING _id
     `);
     return rows[0]._id;

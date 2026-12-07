@@ -410,14 +410,12 @@ export class LegacyMigrator {
     const inserted = await this.testConn.getClient().query({
       text: `
         INSERT INTO auth.users
-          (email, firstname, lastname, password, status, role)
+          (email, firstname, lastname, role)
         VALUES (
           $1::varchar,
           $2::varchar,
           $3::varchar,
-          $4::varchar,
-          $5::auth.user_status_enum,
-          $6::varchar
+          $4::varchar
         )
         ON CONFLICT (email) DO UPDATE SET email = excluded.email
         RETURNING _id
@@ -426,8 +424,6 @@ export class LegacyMigrator {
         user.email,
         user.firstname,
         user.lastname,
-        user.password, // TODO: use cryptoprovider tcrypt password
-        user.status,
         user.role,
       ],
     });
