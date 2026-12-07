@@ -1,7 +1,17 @@
 {{ config(
     materialized='view',
-    tags=['exposed', 'export', 'partenaires']
+    tags=['exposed', 'export', 'partenaires'],
+    post_hook="""
+      DO $$ BEGIN
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'datalake_api_ro') THEN
+          REVOKE ALL ON {{ this }} FROM datalake_api_ro;
+        END IF;
+      END $$
+    """
 ) }}
+
+-- Données par opérateur : retirées au rôle de l'API publique (les droits
+-- par défaut de zone_exposed les rétablissent à chaque recréation).
 
 WITH latest_perimeters AS (
   SELECT DISTINCT ON (arr)
