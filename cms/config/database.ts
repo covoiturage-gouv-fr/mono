@@ -13,6 +13,8 @@ export default ({ env }) => {
         user: env('DATABASE_USERNAME', 'strapi'),
         password: env('DATABASE_PASSWORD', 'strapi'),
         ssl: env.bool('DATABASE_SSL', false) && {
+          // pg < 8.23.1 vérifie une IP contre « localhost » sans ce host (node-postgres#2263)
+          host: env('DATABASE_HOST', 'localhost'),
           key: env('DATABASE_SSL_KEY', undefined),
           cert: env('DATABASE_SSL_CERT', undefined),
           ca: env('DATABASE_SSL_CA', undefined),
