@@ -1,4 +1,4 @@
-import { assertEquals } from "dep:assert";
+import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { lastApiVersion, parseVersions, stableVersions } from "./API_VERSION.ts";
 
@@ -7,8 +7,8 @@ describe("API_VERSION", () => {
     assertEquals(parseVersions(" 3.3.0, 3.4.0,,3.5.0 "), ["3.3.0", "3.4.0", "3.5.0"]);
   });
 
-  it("returns an empty list for an empty string", () => {
-    assertEquals(parseVersions(""), []);
+  it("throws on an empty list", () => {
+    assertThrows(() => parseVersions(" , "));
   });
 
   it("keeps lastApiVersion on the stable list", () => {
