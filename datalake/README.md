@@ -101,13 +101,11 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 │  └────────────────────────────────────────────────────────────────┘     │
 │                                                                         │
 │  ┌────────────────────────────────────────────────────────────────┐     │
-│  │  Users · 12 modèles                                            │     │
+│  │  Users · 11 modèles                                            │     │
 │  │  users              user_id · 1re/dernière date conducteur     │     │
 │  │                     et passager · geo_code de 1re activité     │     │
 │  │  user_od_month      trajets par user/rôle/paire d'arr. et mois │     │
 │  │                     + masque des jours actifs (user_presence)  │     │
-│  │  user_od_day        activité journalière par rôle              │     │
-│  │                     avec métriques OD (distance, revenus, CI…) │     │
 │  │  user_<aom|aomreg>_<day|month>  carpools par user/rôle/        │     │
 │  │                     territoire (grain day ou month)            │     │
 │  │  user_arr_month     présence mensuelle par arrondissement      │     │
@@ -258,7 +256,6 @@ Injectées dans les SELECT via `{{ macro_name() }}`.
 | `od_agg_columns()`        | carpools, trips, unique/new drivers & passengers, revenue, contribution, distance, duration, OI×3, CI, hours_distribution[24], oc_distribution[A/B/C] |
 | `territory_agg_columns()` | idem OD + intra_carpools, passenger_over_18, passenger_seats, dist_distribution[17 tranches 0-5km…80+]                                                |
 | `fraud_agg_columns()`     | carpools, carpools_valid, carpools_invalid, carpools_fraud, carpools_anomaly, carpools_terms_violation                                                |
-| `user_agg_columns()`      | carpools, trips, distance, duration, revenue, contribution, OI×3, CI, hours_distribution[24], oc_distribution[A/B/C]                                  |
 
 ### Macros filtres et helpers
 
