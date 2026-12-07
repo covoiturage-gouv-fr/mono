@@ -36,7 +36,7 @@ export const incentiveCounterpartSchema = {
   },
 };
 
-const identitySchema = {
+export const identitySchema = {
   type: "object",
   required: ["operator_user_id", "identity_key"],
   additionalProperties: false,

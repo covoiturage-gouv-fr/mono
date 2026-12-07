@@ -14,7 +14,7 @@ import { JourneyStatusCommand } from "./commands/JourneyStatusCommand.ts";
 import { ProcessGeoCommand } from "./commands/ProcessGeoCommand.ts";
 import { config } from "./config/index.ts";
 import { binding as cancelBinding } from "./contracts/cancel.schema.ts";
-import { v3binding } from "./contracts/create.schema.ts";
+import { v3_5binding, v3binding } from "./contracts/create.schema.ts";
 import { binding as listBinding } from "./contracts/list.schema.ts";
 import { binding as patchBinding } from "./contracts/patch.schema.ts";
 import { binding as statusBinding } from "./contracts/status.schema.ts";
@@ -32,6 +32,7 @@ import { binding as statusBinding } from "./contracts/status.schema.ts";
   ],
   validator: [
     v3binding,
+    v3_5binding,
     listBinding,
     cancelBinding,
     statusBinding,

@@ -13,7 +13,8 @@ import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, PayloadV3, ResultInterface } from "../contracts/create.contract.ts";
-import { v3alias } from "../contracts/create.schema.ts";
+import { v3_5alias, v3alias } from "../contracts/create.schema.ts";
+import { parse, satisfies, tryParseRange } from "dep:semver";
 
 const log = taggedLogger("[acquisition]");
 
@@ -47,7 +48,7 @@ export class CreateJourneyAction extends AbstractAction {
 
   protected override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {
     try {
-      await this.validateParams(params);
+      await this.validateParams(params, context);
       const request = this.convertPayloadToRequest(context, params);
       const results = await this.acquisitionService.registerRequest(request);
       this.validateResults(context, results);
@@ -67,8 +68,15 @@ export class CreateJourneyAction extends AbstractAction {
     }
   }
 
-  protected async validateParams(journey: ParamsInterface): Promise<void> {
-    await this.validator.validate(journey, v3alias);
+  protected schemaAlias(context: ContextType): string {
+    const range = tryParseRange(context.call?.api_version_range ?? "");
+    // Une plage large (/v3) reste sur le schéma historique : seul /v3.5 cible le nouveau.
+    const isV3_5Only = range && satisfies(parse("3.5.0"), range) && !satisfies(parse("3.4.0"), range);
+    return isV3_5Only ? v3_5alias : v3alias;
+  }
+
+  protected async validateParams(journey: ParamsInterface, context: ContextType): Promise<void> {
+    await this.validator.validate(journey, this.schemaAlias(context));
 
     const now = new Date();
     const start = get(journey, "start.datetime") as Date;
