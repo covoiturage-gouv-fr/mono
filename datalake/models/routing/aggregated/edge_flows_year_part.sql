@@ -3,7 +3,7 @@
    groupes : supprimés, sinon edge_flows les recombinerait. #}
 {% set bucket_filter = '' if bucket is none else
   'AND (f.bucket = ' ~ (bucket | int)
-  ~ ' OR f.bucket >= ' ~ var('routing_buckets') ~ ')' %}
+  ~ ' OR f.bucket >= ' ~ (var('routing_buckets') | int) ~ ')' %}
 
 {{ config(
   materialized='incremental',

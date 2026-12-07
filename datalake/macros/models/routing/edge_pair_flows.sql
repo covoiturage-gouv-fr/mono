@@ -49,5 +49,5 @@
    disjoints, l'année se calcule groupe par groupe (edge_flows_year_part).
    Masque de signe plutôt que abs : abs(-2^31) déborde. #}
 {% macro routing_bucket(h3_1, h3_2) %}
-  (hashtext(least({{ h3_1 }}, {{ h3_2 }})::text || greatest({{ h3_1 }}, {{ h3_2 }})::text) & 2147483647) % {{ var('routing_buckets') }}
+  (hashtext(least({{ h3_1 }}, {{ h3_2 }})::text || greatest({{ h3_1 }}, {{ h3_2 }})::text) & 2147483647) % {{ var('routing_buckets') | int }}
 {% endmacro %}
