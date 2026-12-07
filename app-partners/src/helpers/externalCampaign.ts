@@ -40,7 +40,8 @@ const trim = (v: string) => v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
 const nfc = (v: string) =>
   v.normalize("NFC").replaceAll("’", "'").replace(/[\u2013\u2014]/g, "-").replace(/[\u00a0\u202f]/g, " ");
 export const normalizeLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
-export const normalizeMultiline = (v: string) => trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n");
+export const normalizeMultiline = (v: string) =>
+  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^[-+] /gm, "* ");
 const charsMessage = "Caractères non autorisés : lettres, chiffres et ponctuation courante seulement";
 
 const texte = (max: number, multiline = true) =>
@@ -52,6 +53,7 @@ const texte = (max: number, multiline = true) =>
         .string()
         .max(max, { message: `${max} caractères maximum` })
         .regex(multiline ? DESCRIPTION_RE : INPUT_RE, { message: charsMessage })
+        .refine((v) => !multiline || !/^[-+=]/.test(v), { message: "Ne peut pas commencer par - + ou =" })
         .transform((v) => v || null),
     );
 

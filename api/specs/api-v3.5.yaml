@@ -951,11 +951,13 @@ components:
         Un autre caractère est refusé (400), jamais supprimé. Normalisation : apostrophe et tirets typographiques
         ramenés à `'` et `-`, espaces de bordure supprimés, plus de deux retours à la ligne consécutifs ramenés à deux.
         Un texte vide vaut `null`. Aucune donnée personnelle.
+        Compatible open data (CSV) : les puces Markdown `- ` et `+ ` en début de ligne sont réécrites en `* `,
+        et un texte qui commence encore par `-`, `+` ou `=` est refusé (400).
       type: string
       minLength: 1
       maxLength: 2000
       pattern: |-
-        ^[A-Za-z0-9àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ \n'\-.,()/&«»*_#\[\]`!:;?%+="€>]+$
+        ^(?![-+=])[A-Za-z0-9àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ \n'\-.,()/&«»*_#\[\]`!:;?%+="€>]+$
       nullable: true
     external_campaign_payload:
       description: |

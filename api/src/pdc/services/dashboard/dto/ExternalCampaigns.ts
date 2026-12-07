@@ -54,7 +54,9 @@ const trim = (v: string) => v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
 const nfc = (v: string) =>
   v.normalize("NFC").replaceAll("’", "'").replace(/[\u2013\u2014]/g, "-").replace(/[\u00a0\u202f]/g, " ");
 const oneLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
-const multiLine = (v: string) => trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n");
+// Puces Markdown « - » / « + » en début de ligne réécrites en « * » : une cellule CSV ne commence jamais par une formule.
+const multiLine = (v: string) =>
+  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^[-+] /gm, "* ");
 
 const forbiddenChar = (v: string, allowed: RegExp) => {
   const c = [...v].find((ch) => !allowed.test(ch));
@@ -72,9 +74,12 @@ const InputText = coerce(
   string(),
   oneLine,
 );
-// Plusieurs lignes, Markdown courant. Un « - » ou « + » initial est légitime : l'export open data doit l'échapper.
+// Plusieurs lignes, Markdown courant, compatible open data (aucun premier caractère de formule).
 const DescriptionText = nullable(coerce(
-  refine(size(string(), 1, 2000), "description_text", (v) => forbiddenChar(v, DESCRIPTION_CHARS)),
+  refine(size(string(), 1, 2000), "description_text", (v) => {
+    if (/^[-+=]/.test(v)) return "Ne peut pas commencer par - + ou = (liste Markdown : « - » suivi d'un espace)";
+    return forbiddenChar(v, DESCRIPTION_CHARS);
+  }),
   string(),
   (v) => multiLine(v) || null as unknown as string,
 ));

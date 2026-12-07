@@ -329,11 +329,20 @@ describe("dto/ExternalCampaigns", () => {
       }
       assertEquals(parsed({ ...base, autres_informations: "   " })?.autres_informations, null);
     });
-    it("accepte le Markdown courant, y compris un « - » ou « + » initial", () => {
+    it("accepte le Markdown courant et réécrit les puces « - » / « + » en « * » (open data)", () => {
       for (const f of fieldsText) {
-        accepts({
-          [f]: '- Jeunes (18-25 ans)\n+ **Étudiants** : 50 % > 3 € ?\n# Titre !\n[lien](x) `code` _a_ ; "b"=c',
-        });
+        assertEquals(
+          parsed({
+            ...base,
+            [f]: '- Jeunes (18-25 ans)\n+ **Étudiants** : 50 % > 3 € ?\n# Titre !\n[lien](x) `code` _a_ ; "b"=c',
+          })?.[f],
+          '* Jeunes (18-25 ans)\n* **Étudiants** : 50 % > 3 € ?\n# Titre !\n[lien](x) `code` _a_ ; "b"=c',
+        );
+      }
+    });
+    it("refuse un premier caractère de formule (open data)", () => {
+      for (const f of fieldsText) {
+        for (const v of ["=1+1", "-1+2", "+33", "=HYPERLINK(x)", "  -2"]) assertEquals(rejects({ [f]: v }), true, v);
       }
     });
     it("refuse < et les caractères hors liste", () => {

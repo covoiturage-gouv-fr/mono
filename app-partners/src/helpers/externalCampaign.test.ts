@@ -1,4 +1,5 @@
 import {
+  normalizeMultiline,
   campaignListScope,
   crossRuleIssues,
   canCreateCampaign,
@@ -308,6 +309,13 @@ describe("durcissement des saisies (mêmes règles que l'API)", () => {
       expect(errs({ autres_informations: v }).autres_informations).toBeDefined();
     }
     expect(errs({ autres_informations: "- Jeunes (18-25 ans)\n+ **Étudiants** : 50 % > 3 € ?" })).toEqual({});
+    for (const v of ["=1+1", "-1+2", "+33", "  -2"]) {
+      expect(errs({ autres_informations: v }).autres_informations).toBeDefined();
+    }
+  });
+
+  it("réécrit les puces « - » / « + » en « * » (open data)", () => {
+    expect(normalizeMultiline("- a\n+ b\nc - d")).toBe("* a\n* b\nc - d");
   });
 
   it("normalise avant envoi : apostrophe, espaces, sauts de ligne", () => {
