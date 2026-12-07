@@ -2,8 +2,8 @@ import {
   distanceSchema,
   incentivesSchema,
   macroWithPattern,
-  noControlChars,
   noNulOrSurrogate,
+  operatorIdPattern,
 } from "./common/schemas/createJourneyCommon.ts";
 import { operatorJourneyIdSchemaV3_5, timeGeoPointSchemaV3_5 } from "./common/schemas/createJourneySchemaV3_5.ts";
 import { timeGeoPointSchema } from "./common/schemas/createJourneySchemaV3.ts";
@@ -33,7 +33,7 @@ export const schemaV3_5 = {
   properties: {
     ...v3_5properties,
     operator_journey_id: operatorJourneyIdSchemaV3_5,
-    operator_trip_id: macroWithPattern("varchar", noControlChars),
+    operator_trip_id: macroWithPattern("varchar", operatorIdPattern),
     start: timeGeoPointSchemaV3_5,
     end: timeGeoPointSchemaV3_5,
   },

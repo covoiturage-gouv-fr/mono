@@ -52,7 +52,7 @@ describe("acquisition schemas", () => {
       assertEquals(await validator.validate({ ...patchBody(), operator_id: 2 }, patchAlias), true);
       await assertRejects(() => validator.validate({ ...patchBody(), operator_id: 2 }, patchV3_5));
     });
-    for (const id of ["ABC", "a/b", "é", "<script>"]) {
+    for (const id of ["-ab", "a/b", "é", "<script>"]) {
       it(`v3.5 refuses operator_journey_id ${id}, v3.4 accepts it`, async () => {
         assertEquals(await validator.validate({ ...patchBody(), operator_journey_id: id }, patchAlias), true);
         await assertRejects(() => validator.validate({ ...patchBody(), operator_journey_id: id }, patchV3_5));
@@ -80,8 +80,8 @@ describe("acquisition schemas", () => {
   });
 
   describe("cancel and status", () => {
-    it("v3.5 refuses an operator_journey_id outside ^[a-z0-9]{1,256}$, v3.4 accepts it", async () => {
-      for (const id of ["ABC", "a/b", "a\\b"]) {
+    it("v3.5 refuses an operator_journey_id outside the identifier pattern, v3.4 accepts it", async () => {
+      for (const id of ["a/b", "a\\b", "-ab", "a b", "é1"]) {
         assertEquals(await validator.validate({ operator_journey_id: id, code: "x" }, cancelAlias), true);
         await assertRejects(() => validator.validate({ operator_journey_id: id, code: "x" }, cancelV3_5));
         assertEquals(await validator.validate({ operator_journey_id: id }, statusAlias), true);
@@ -91,6 +91,9 @@ describe("acquisition schemas", () => {
     it("v3.5 accepts a valid operator_journey_id", async () => {
       assertEquals(await validator.validate({ operator_journey_id: "abc123", code: "x" }, cancelV3_5), true);
       assertEquals(await validator.validate({ operator_journey_id: "abc123" }, statusV3_5), true);
+      for (const id of ["cb82956e-3a43-4925-9891-47d9b2ba0186", "ABC_def-12", "a".repeat(256)]) {
+        assertEquals(await validator.validate({ operator_journey_id: id }, statusV3_5), true, id);
+      }
     });
   });
 

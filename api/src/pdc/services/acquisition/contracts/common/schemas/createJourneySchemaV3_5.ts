@@ -1,4 +1,4 @@
-import { macroWithPattern, noControlChars } from "./createJourneyCommon.ts";
+import { macroWithPattern, operatorIdPattern } from "./createJourneyCommon.ts";
 import {
   createJourneySchemaV3,
   driverSchema,
@@ -14,7 +14,7 @@ export const operatorJourneyIdSchemaV3_5 = {
   type: "string",
   minLength: 1,
   maxLength: 256,
-  pattern: "^[a-z0-9]{1,256}$",
+  pattern: operatorIdPattern,
 };
 
 // RFC 3339 : séparateur T et décalage avec deux-points.
@@ -33,7 +33,7 @@ const identitySchema = {
   required: ["operator_user_id", "identity_key", "phone_trunc"],
   properties: {
     identity_key: { type: "string", pattern: "^[a-f0-9]{64}$", minLength: 64, maxLength: 64 },
-    operator_user_id: macroWithPattern("varchar", noControlChars),
+    operator_user_id: macroWithPattern("varchar", operatorIdPattern),
     phone_trunc: macroWithPattern("phonetrunc", "^\\+[0-9]{8,12}$"),
   },
 };
@@ -44,7 +44,7 @@ export const createJourneySchemaV3_5 = {
     // operator_id reste : le middleware de groupe l'injecte depuis l'opérateur authentifié.
     ...omit(createJourneySchemaV3.properties, ["licence_plate", "incentive_counterparts"]),
     operator_journey_id: operatorJourneyIdSchemaV3_5,
-    operator_trip_id: macroWithPattern("varchar", noControlChars),
+    operator_trip_id: macroWithPattern("varchar", operatorIdPattern),
     start: timeGeoPointSchemaV3_5,
     end: timeGeoPointSchemaV3_5,
     driver: { ...driverSchema, properties: { ...driverSchema.properties, identity: identitySchema } },

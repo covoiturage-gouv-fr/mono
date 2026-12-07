@@ -66,7 +66,8 @@ export const travelPassSchema = {
 
 // NUL et substituts isolés : refusés par PostgreSQL.
 export const noNulOrSurrogate = "^[^\\u0000\\p{Cs}]*$";
-export const noControlChars = "^[^\\u0000-\\u001F\\u007F\\p{Cs}]+$";
+// Identifiants opérateur en v3.5 : UUID et base64url, sans « - » en tête (formule CSV).
+export const operatorIdPattern = "^[A-Za-z0-9_][A-Za-z0-9_-]{0,255}$";
 
 // Le motif est testé avant la macro : celle-ci peut réécrire la valeur (cast, nettoyage).
 export const macroWithPattern = (macro: string, pattern: string) => ({

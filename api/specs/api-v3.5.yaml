@@ -826,12 +826,12 @@ components:
         Identifiant généré par l'opérateur pour regrouper des trajets (plusieurs
         passagers avec un même conducteur).
 
-        De 1 à 256 caractères, sans caractère de contrôle (dont NUL) ni
-        substitut UTF-16 isolé.
+        De 1 à 256 caractères parmi lettres non accentuées, chiffres, `_` et `-`,
+        sans `-` en premier caractère (UUID accepté).
       type: string
       minLength: 1
       maxLength: 256
-      pattern: '^[^\u0000-\u001F\u007F]+$'
+      pattern: "^[A-Za-z0-9_][A-Za-z0-9_-]{0,255}$"
     operator_class:
       description: |
         Classe de preuve correspondant aux spécifications définies dans
@@ -888,15 +888,17 @@ components:
         - contribution
     operator_journey_id:
       description: |
-        Identifiant unique du trajet envoyé par l'opérateur : minuscules non
-        accentuées et chiffres uniquement. Il est utilisé tel quel, sans
+        Identifiant unique du trajet envoyé par l'opérateur : de 1 à 256
+        caractères parmi lettres non accentuées, chiffres, `_` et `-`, sans `-`
+        en premier caractère (UUID accepté). Il est utilisé tel quel, sans
         réécriture ; une valeur hors de ce motif est refusée (`400`), y compris
         dans le chemin de `GET /journeys/{operator_journey_id}`, du `PATCH` et de
         `POST /journeys/{operator_journey_id}/cancel`.
       type: string
       maxLength: 256
       minLength: 1
-      pattern: "^[a-z0-9]{1,256}$"
+      pattern: "^[A-Za-z0-9_][A-Za-z0-9_-]{0,255}$"
+      example: cb82956e-3a43-4925-9891-47d9b2ba0186
     status:
       description: |
         Statut du trajet tel que :
@@ -1162,12 +1164,12 @@ components:
       description: |
         Identifiant de l'utilisateur chez l'opérateur. Obligatoire.
 
-        De 1 à 256 caractères, sans caractère de contrôle (dont NUL) ni
-        substitut UTF-16 isolé.
+        De 1 à 256 caractères parmi lettres non accentuées, chiffres, `_` et `-`,
+        sans `-` en premier caractère (UUID accepté).
       type: string
       minLength: 1
       maxLength: 256
-      pattern: '^[^\u0000-\u001F\u007F]+$'
+      pattern: "^[A-Za-z0-9_][A-Za-z0-9_-]{0,255}$"
       example: d2e8a6c4-9e3a-4b6f-8e8d-9f7a6b5c4d3e
     journey_type:
       type: string

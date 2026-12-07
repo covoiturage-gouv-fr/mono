@@ -112,7 +112,7 @@ describe("CreateJourneyAction schemas", () => {
       return p;
     };
 
-    const badJourneyIds = ["ABC", "é", "a/b", "a\\b", "=1+1", "<script>x</script>", "a b", "😀", "", "a".repeat(257)];
+    const badJourneyIds = ["-ab", "é", "a/b", "a\\b", "=1+1", "<script>x</script>", "a b", "😀", "", "a".repeat(257)];
     for (const id of badJourneyIds) {
       it(`v3.5 rejects operator_journey_id ${JSON.stringify(id.slice(0, 20))}`, async () => {
         await assertRejects(() => validator.validate(withId("operator_journey_id", id), v3_5alias));
@@ -121,6 +121,14 @@ describe("CreateJourneyAction schemas", () => {
     it("v3.4 keeps accepting free-form operator_journey_id, without rewriting in v3.5", async () => {
       assertEquals(await validator.validate(withId("operator_journey_id", "ABC/é"), v3alias), true);
     });
+    for (const field of ["operator_journey_id", "operator_trip_id", "operator_user_id"]) {
+      it(`v3.5 accepts a UUID or a base64url ${field}`, async () => {
+        for (const id of ["cb82956e-3a43-4925-9891-47d9b2ba0186", "Ab_9-xY", "0"]) {
+          assertEquals(await validator.validate(withId(field, id), v3_5alias), true, id);
+        }
+        await assertRejects(() => validator.validate(withId(field, "-1+2"), v3_5alias));
+      });
+    }
     it("v3.5 accepts a 256 character operator_journey_id", async () => {
       assertEquals(await validator.validate(withId("operator_journey_id", "a".repeat(256)), v3_5alias), true);
     });
@@ -141,8 +149,9 @@ describe("CreateJourneyAction schemas", () => {
       it(`v3.4 still accepts a newline in ${field}`, async () => {
         assertEquals(await validator.validate(withId(field, "a\nb"), v3alias), true);
       });
-      it(`v3.5 still accepts a free-form ${field}`, async () => {
-        assertEquals(await validator.validate(withId(field, "Jean Dupont é@x.fr"), v3_5alias), true);
+      it(`v3.5 refuses a free-form ${field}, v3.4 keeps it`, async () => {
+        await assertRejects(() => validator.validate(withId(field, "Jean Dupont é@x.fr"), v3_5alias));
+        assertEquals(await validator.validate(withId(field, "Jean Dupont é@x.fr"), v3alias), true);
       });
     }
 
