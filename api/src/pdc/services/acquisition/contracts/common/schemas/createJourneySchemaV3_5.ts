@@ -19,7 +19,8 @@ const identitySchema = {
 export const createJourneySchemaV3_5 = {
   ...createJourneySchemaV3,
   properties: {
-    ...omit(createJourneySchemaV3.properties, ["operator_id", "licence_plate", "incentive_counterparts"]),
+    // operator_id reste : le middleware de groupe l'injecte depuis l'opérateur authentifié.
+    ...omit(createJourneySchemaV3.properties, ["licence_plate", "incentive_counterparts"]),
     driver: { ...driverSchema, properties: { ...driverSchema.properties, identity: identitySchema } },
     passenger: {
       ...passengerSchema,

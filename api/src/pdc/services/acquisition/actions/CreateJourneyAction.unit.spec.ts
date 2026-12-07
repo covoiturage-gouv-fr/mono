@@ -59,9 +59,13 @@ describe("CreateJourneyAction schemas", () => {
     assertEquals(await validator.validate(structuredClone(base), v3_5alias), true);
   });
 
+  // operator_id est injecté par le middleware de groupe avant la validation.
+  it("v3.5 accepts the operator_id injected from the context", async () => {
+    assertEquals(await validator.validate({ ...structuredClone(base), operator_id: 1 }, v3_5alias), true);
+  });
+
   const removed: [string, object][] = [
     ["licence_plate", { ...base, licence_plate: "AB-123-CD" }],
-    ["operator_id", { ...base, operator_id: 1 }],
     ["incentive_counterparts", { ...base, incentive_counterparts: [] }],
     ["passenger.payments", { ...base, passenger: { ...base.passenger, payments: [] } }],
   ];

@@ -70,7 +70,7 @@ info:
 
     ## Nouveautés de la v3.5
 
-    `POST /journeys` n'accepte plus les champs facultatifs inutilisés : `licence_plate`, `operator_id`,
+    `POST /journeys` n'accepte plus les champs facultatifs inutilisés : `licence_plate`,
     `incentive_counterparts`, `passenger.payments` et, dans `identity`, `firstname`, `lastname`, `email`,
     `company`, `travel_pass`, `phone`, `over_18`. Seul `phone_trunc` identifie le numéro de téléphone.
 
