@@ -50,12 +50,14 @@ describe("pgTlsOptions", () => {
     assertEquals(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
   });
 
-  it("insecure in production only warns (refusal comes after the TLS switch)", () => {
+  it("refuses insecure in production or demo", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
     for (const key of ["NODE_ENV", "APP_ENV"]) {
-      setEnv(key, "production");
-      assertEquals(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
-      setEnv(key);
+      for (const env of ["production", "demo"]) {
+        setEnv(key, env);
+        assertThrows(() => pgTlsOptions(DSN), Error, "forbidden in production");
+        setEnv(key);
+      }
     }
   });
 

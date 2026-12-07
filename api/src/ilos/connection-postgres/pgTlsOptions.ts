@@ -1,9 +1,6 @@
 import type { ClientOptions } from "dep:postgres";
 import { env_or_default, env_or_false } from "../../lib/env/index.ts";
-import { taggedLogger } from "../../lib/logger/tagged.ts";
 import { stripIpv6Brackets } from "../../lib/net/index.ts";
-
-const log = taggedLogger("[pg]");
 
 // NODE_ENV et APP_ENV sont tous deux contrôlés : un désaccord ne doit pas ouvrir la voie.
 const HARDENED_ENVS = ["production", "demo"];
@@ -13,14 +10,9 @@ function isProduction(): boolean {
     .some((e) => HARDENED_ENVS.includes(e));
 }
 
-let insecureWarned = false;
-
 export function isPostgresInsecure(): boolean {
   if (!env_or_false("APP_POSTGRES_INSECURE")) return false;
-  if (isProduction() && !insecureWarned) {
-    insecureWarned = true;
-    log.warn("APP_POSTGRES_INSECURE forbidden in production, will be refused after the TLS switch");
-  }
+  if (isProduction()) throw new Error("APP_POSTGRES_INSECURE is forbidden in production");
   return true;
 }
 
