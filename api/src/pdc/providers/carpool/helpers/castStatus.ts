@@ -1,6 +1,10 @@
 import { CarpoolAnomalyStatusEnum } from "@/pdc/providers/carpool/interfaces/common.ts";
 import { CarpoolStatus } from "../interfaces/database/label.ts";
-import { CarpoolAcquisitionStatusEnum, CarpoolFraudStatusEnum, CarpoolStatusEnum } from "../interfaces/index.ts";
+import {
+  CarpoolAcquisitionStatusEnum,
+  CarpoolFraudStatusEnum,
+  CarpoolStatusEnum,
+} from "../interfaces/index.ts";
 
 export function castToStatusEnum(
   data: Partial<CarpoolStatus>,

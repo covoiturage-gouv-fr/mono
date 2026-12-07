@@ -27,7 +27,6 @@
     "jsr:@std/path@^1.1.6": "1.1.6",
     "jsr:@std/semver@1": "1.0.8",
     "jsr:@std/testing@^1.0.9": "1.0.21",
-    "jsr:@std/yaml@1": "1.1.2",
     "jsr:@superstruct/core@2": "2.0.2",
     "npm:@faker-js/faker@^10.6.0": "10.6.0",
     "npm:@grpc/grpc-js@^1.14.0": "1.14.7",
@@ -154,9 +153,6 @@
         "jsr:@std/assert@^1.0.19",
         "jsr:@std/internal@^1.0.14"
       ]
-    },
-    "@std/yaml@1.1.2": {
-      "integrity": "de612653c036749ba2044165e316f52412b0f0698afffb7ee80b5331d6d2abae"
     },
     "@superstruct/core@2.0.2": {
       "integrity": "b018ea1e2c89d03280a53c1b3344e98b7cad4625522dc754b4ef2d246154ea8f"
