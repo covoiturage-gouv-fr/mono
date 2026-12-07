@@ -2,10 +2,12 @@ import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "@/
 import "./noDelay.ts";
 import { env_or_fail, env_or_int } from "@/lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { stripIpv6Brackets } from "@/lib/net/index.ts";
 import { v4 } from "@/lib/uuid/index.ts";
 import type { PoolConfig } from "dep:pg";
 import pg from "dep:pg";
 import { Client } from "dep:postgres";
+import { isPostgresInsecure, pgTlsOptions, postgresCa } from "./pgTlsOptions.ts";
 
 export type NativeCursor<T> = {
   read: (rowCount?: number) => Promise<T[]>;
@@ -80,12 +82,14 @@ export class LegacyPostgresConnection implements ConnectionInterface<PgPool>, In
     this.pgUrl = config.connectionString || env_or_fail("APP_POSTGRES_URL");
     this.database = new URL(this.pgUrl)?.pathname || "";
 
+    // Champ par champ : pg ré-analyse connectionString et son sslmode écraserait `ssl`.
+    const { connectionString: _dsn, ...rest } = config;
     this.pool = new PgPool({
-      ssl: this.hasSSL(this.pgUrl) ? { rejectUnauthorized: false } : false,
+      ...legacyPgConnectionConfig(this.pgUrl),
       statement_timeout: timeout,
       query_timeout: timeout,
       idle_in_transaction_session_timeout: timeout,
-      ...config,
+      ...rest,
     });
   }
 
@@ -121,7 +125,7 @@ export class LegacyPostgresConnection implements ConnectionInterface<PgPool>, In
   async getNativeCursor<T>(text: string, values: unknown[]): Promise<NativeCursor<T>> {
     const cursor = `cursor-${v4()}`.replace(/[-]/g, "_");
 
-    const client = new Client(this.pgUrl);
+    const client = new Client(pgTlsOptions(this.pgUrl));
     await client.connect();
     await client.queryArray("BEGIN");
     await client.queryArray(`DECLARE ${cursor} CURSOR FOR ${text}`, values);
@@ -138,11 +142,37 @@ export class LegacyPostgresConnection implements ConnectionInterface<PgPool>, In
       },
     };
   }
+}
 
-  // https://www.postgresql.org/docs/current/libpq-ssl.html
-  private hasSSL(strUrl: string): boolean {
-    const url = new URL(strUrl);
-    if (!url.searchParams.has("sslmode")) return false;
-    return url.searchParams.get("sslmode") !== "disable";
+// https://www.postgresql.org/docs/current/libpq-ssl.html
+function sslRequested(url: URL): boolean {
+  const mode = url.searchParams.get("sslmode");
+  return mode !== null && mode !== "disable";
+}
+
+/**
+ * Host, credentials and `ssl` from the DSN, without the DSN itself.
+ * With APP_POSTGRES_CA the server certificate (and its IP/hostname) is always verified.
+ */
+export function legacyPgConnectionConfig(dsn: string): PoolConfig {
+  const url = new URL(dsn);
+  const ca = postgresCa();
+  const insecure = isPostgresInsecure();
+  if (!ca.length && !insecure && !sslRequested(url)) {
+    throw new Error("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set");
   }
+  const ssl = insecure
+    ? (sslRequested(url) ? { rejectUnauthorized: false } : false)
+    : ca.length
+    ? { ca, rejectUnauthorized: true }
+    : sslRequested(url);
+
+  return {
+    host: stripIpv6Brackets(url.hostname),
+    port: Number(url.port) || 5432,
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: url.pathname.slice(1),
+    ssl,
+  };
 }
