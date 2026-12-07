@@ -32,8 +32,7 @@ function tlsFor(ca: string, insecure: boolean, sslmode: string | null): ClientOp
   if (insecure) return { enabled: true, enforce: false, caCertificates: [] };
   // Migrateur : sslmode sans CA, vérifié via les racines système et DENO_CERT.
   if (sslmode !== null && sslmode !== "disable") return { enabled: true, enforce: true, caCertificates: [] };
-  if (isProduction()) throw new Error("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set");
-  return { enabled: false, enforce: false, caCertificates: [] };
+  throw new Error("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set");
 }
 
 /**

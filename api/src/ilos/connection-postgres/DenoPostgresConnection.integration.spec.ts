@@ -46,8 +46,6 @@ describe("DenoPostgresConnection - connection", () => {
     // Remove the insecure connection
     Deno.env.delete("APP_POSTGRES_CA");
     Deno.env.delete("APP_POSTGRES_INSECURE");
-    // Hors production, l'absence de CA reste permise (dev local en clair)
-    Deno.env.set("APP_ENV", "production");
 
     let connection: DenoPostgresConnection | null = null;
     try {
@@ -58,7 +56,6 @@ describe("DenoPostgresConnection - connection", () => {
       assert(e instanceof Error);
       assert(e.message.includes("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set"));
     } finally {
-      Deno.env.delete("APP_ENV");
       connection && await connection.down();
     }
   });

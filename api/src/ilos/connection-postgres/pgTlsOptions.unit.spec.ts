@@ -33,9 +33,9 @@ describe("pgTlsOptions", () => {
     assertEquals(pgTlsOptions(DSN).tls?.caCertificates, [CA]);
   });
 
-  it("local dev: no CA, no sslmode, no flag -> plain connection, no error", () => {
-    assertEquals(pgTlsOptions(DSN).tls, { enabled: false, enforce: false, caCertificates: [] });
-    assertEquals(pgTlsOptions(`${DSN}?sslmode=disable`).tls?.enabled, false);
+  it("fails closed without CA, insecure flag nor sslmode, whatever the environment", () => {
+    assertThrows(() => pgTlsOptions(DSN), Error, "APP_POSTGRES_CA or APP_POSTGRES_INSECURE");
+    assertThrows(() => pgTlsOptions(`${DSN}?sslmode=disable`), Error, "APP_POSTGRES_CA or APP_POSTGRES_INSECURE");
   });
 
   it("sslmode without CA verifies against system roots (DENO_CERT), even in production", () => {
@@ -43,11 +43,6 @@ describe("pgTlsOptions", () => {
     assertEquals(pgTlsOptions(`${DSN}?sslmode=require`).tls, expected);
     setEnv("APP_ENV", "production");
     assertEquals(pgTlsOptions(`${DSN}?sslmode=require`).tls, expected);
-  });
-
-  it("fails in production without CA", () => {
-    setEnv("APP_ENV", "production");
-    assertThrows(() => pgTlsOptions(DSN), Error, "APP_POSTGRES_CA or APP_POSTGRES_INSECURE");
   });
 
   it("does not enforce TLS when insecure", () => {
