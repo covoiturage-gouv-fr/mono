@@ -26,5 +26,11 @@ models:
       - name: active_days
         data_type: integer
         description: >
-          Un bit par jour du mois (bit 0 = le 1er) : au moins un trajet ce jour-là sur la paire.
-          Jours actifs : bit_count(active_days::bit(32)).
+          Un bit par jour du mois (bit 0 = le 1er, bit 30 = le 31) : au moins un trajet ce
+          jour-là sur la paire. Jours actifs : bit_count(active_days::bit(32)).
+          Premier jour : incremental_date + position('1' IN reverse(active_days::bit(32)::text)) - 1.
+          Dernier jour : incremental_date + 32 - position('1' IN active_days::bit(32)::text).
+          Actif le jour d : active_days & (1 << (d - 1)) <> 0.
+          Plusieurs paires d'un même usager : bit_or(active_days), jamais la somme des bit_count.
+          Recettes détaillées (périodes, semaines à cheval sur deux mois) : Notion « Datalake —
+          masque des jours actifs (active_days) ».
