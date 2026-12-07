@@ -59,7 +59,8 @@
     "dep:bcrypt": "https://deno.land/x/bcrypt@v0.4.1/mod.ts", // replace with @felix/bcrypt
     // worker.ts must be listed to be listed in deno.lock and cached
     "dep:bcrypt-worker": "https://deno.land/x/bcrypt@v0.4.1/src/worker.ts",
-    "dep:grpc": "https://deno.land/x/grpc_basic@0.4.7/client.ts",
+    "dep:grpc": "npm:@grpc/grpc-js@^1.14",
+    "dep:grpc-proto-loader": "npm:@grpc/proto-loader@^0.8",
     "dep:sinon": "npm:sinon@^22"
   },
   "compilerOptions": {
