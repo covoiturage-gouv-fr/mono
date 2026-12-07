@@ -1,3 +1,4 @@
+import { pgTlsOptions } from "@/ilos/connection-postgres/pgTlsOptions.ts";
 import { env_or_false } from "@/lib/env/index.ts";
 import { readTextFile } from "@/lib/file/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
@@ -13,7 +14,8 @@ export async function migrateSQL(connectionString: string, path: string, verbose
     return;
   }
 
-  const pool = new PgPool(connectionString, 20);
+  const options = pgTlsOptions(connectionString);
+  const pool = new PgPool(options, 20);
   const conn = await pool.connect();
 
   try {
@@ -33,7 +35,7 @@ export async function migrateSQL(connectionString: string, path: string, verbose
       // Connexion dédiée par migration : une migration en échec avortée laisse la
       // connexion dans un état corrompu (deno-postgres) qui casse les migrations
       // suivantes sur la connexion partagée. On isole donc chaque migration.
-      const migClient = new PgClient(connectionString);
+      const migClient = new PgClient(options);
       await migClient.connect();
       const transaction = migClient.createTransaction(`migration-${td.substring(1)}`);
       await transaction.begin();

@@ -232,8 +232,8 @@ Sondes (`src/pdc/proxy/helpers/healthServer.ts`) : serveur HTTP nu sur `HEALTH_P
 | `APP_POSTGRES_URL` | **Oui** | `postgresql://postgres:postgres@postgres:5432/local` | Connection string PostgreSQL |
 | `APP_REDIS_URL` | **Oui** | `redis://redis:6379` | Connection string Redis (sessions, rate limiting, cache) |
 
-> TLS optionnel via `APP_POSTGRES_CA`, `APP_POSTGRES_CERT`, `APP_POSTGRES_KEY` (et équivalents `_PATH`).
-> Idem pour Redis avec `APP_REDIS_CA`, `APP_REDIS_CERT`, `APP_REDIS_KEY`.
+> PostgreSQL : TLS via `APP_POSTGRES_CA` (ou `APP_POSTGRES_CA_PATH`), vérification complète (CA + IP/nom de l'hôte, `sslmode` du DSN ignoré). Sans CA, un `sslmode` dans le DSN vérifie contre les racines système et `DENO_CERT` (migrateur) ; sans CA ni `sslmode`, hors production, la connexion est en clair (dev local). `APP_POSTGRES_INSECURE=true` est réservé au dev : un avertissement est journalisé en production/demo, il sera refusé après la bascule TLS.
+> Redis : `APP_REDIS_CA`, `APP_REDIS_CERT`, `APP_REDIS_KEY` (et équivalents `_PATH`). Une URL `rediss://` sans CA empêche le démarrage.
 
 #### Email (SMTP / Nodemailer)
 

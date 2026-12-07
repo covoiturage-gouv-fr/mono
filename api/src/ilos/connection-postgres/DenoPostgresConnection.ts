@@ -1,8 +1,9 @@
 import { ClientOptions, Pool } from "dep:postgres";
 import "./noDelay.ts";
 import { array, assert, boolean, number, object, pattern, refine, string, union } from "dep:superstruct";
-import { env_or_default, env_or_false } from "../../lib/env/index.ts";
+import { env_or_default } from "../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "../../lib/logger/tagged.ts";
+import { pgTlsOptions } from "./pgTlsOptions.ts";
 import sql, { Sql } from "../../lib/pg/sql.ts";
 import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "../common/index.ts";
 
@@ -33,18 +34,8 @@ export class DenoPostgresConnection
   constructor(params?: string | ClientOptions | undefined) {
     // Get and parse the config and the connection string
     const { connectionString, config } = this.#configure(params);
-    const { hostname, username, password, pathname, port } = new URL(connectionString);
-
-    /**
-     * Check or override the TLS certificate
-     */
-    const certificate: string = env_or_default("APP_POSTGRES_CA", "");
-    const forceInsecure: boolean = env_or_false("APP_POSTGRES_INSECURE");
-    if (!certificate.length && !forceInsecure) {
-      throw new Error("APP_POSTGRES_CA or APP_POSTGRES_INSECURE must be set");
-    }
-
-    if (forceInsecure) {
+    const tlsOptions = pgTlsOptions(connectionString);
+    if (tlsOptions.tls?.enabled && !tlsOptions.tls.enforce) {
       log.warn("insecure connection", { env: "APP_POSTGRES_INSECURE" });
     }
 
@@ -72,16 +63,7 @@ export class DenoPostgresConnection
       connection: {
         attempts: 1,
       },
-      hostname,
-      port: Number(port),
-      database: pathname.slice(1),
-      user: username,
-      password: decodeURIComponent(password),
-      tls: {
-        enabled: true,
-        enforce: forceInsecure ? false : true,
-        caCertificates: forceInsecure ? [] : [certificate!],
-      },
+      ...tlsOptions,
       controls: {
         debug: debugString === "all" ? true : {
           queries: debugString.includes("queries"),
