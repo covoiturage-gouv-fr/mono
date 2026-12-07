@@ -415,20 +415,25 @@ just pipeline-daily
 | Générer les YAMLs d'un layer           | `just osmosis-refactor trusted`                                    |
 | Export data.gouv (debug, sans publier) | `just datagouv --debug --start 2026-07-01 --end 2026-08-01`        |
 | Export des millésimes vers la prod     | `just export-perimeters`                                           |
-| Carte des flux par tronçon (OSRM)     | `just pipeline-routing`                                            |
+| Carte des flux par tronçon (OSRM)     | `just pipeline-routing 2025-01-01 2026-01-01`                      |
 
 `just datagouv --debug [--start … --end …]` exécute l'export **sans publier** sur data.gouv :
 dépose CSV/description/rapport horodatés sous `datagouv/logs/` et imprime un verdict d'invariants
 de cohérence (exit 1 si un invariant dur est cassé). À lancer dans le pod datalake pour debugguer
 sur de vraies données.
 
-`just pipeline-routing` construit la carte des flux par tronçon de route (`models/routing/`, tag `routing`, hors pipeline quotidien) pour les trajets de la fenêtre `routing_from` / `routing_to` (vars de `dbt_project.yml`) :
+`just pipeline-routing <from> <to>` construit la carte des flux par tronçon de route (`models/routing/`, tag `routing`, hors pipeline quotidien) pour les trajets de `[from, to)`, deux débuts de mois :
 
 1. `h3_od_month` : flux orientés départ → arrivée entre cellules H3 z8 des trajets entre deux communes de 80 km au plus (périmètre de `/flux`), avec le centre des cellules ;
 2. `just route-od [--limit N] [--dry-run]` route avec OSRM les paires absentes du cache `zone_raw.osrm_route` (suite des nœuds OSM) / `zone_raw.osrm_node` (coordonnées), tables créées par la commande elle-même (pas par dbt : un `--full-refresh` viderait le cache). Interruptible et relançable sans perte ;
-3. `route_trim` (route sans sa partie dans la cellule de départ et d'arrivée, incrémental : seules les nouvelles paires sont coupées, la cellule des nœuds étant calculée à la volée par `osrm_node_h3`, éphémère), `edge_flows` (trajets, nombre de paires de cellules et trajets de la paire dominante par tronçon `(node_a, node_b)` et par période, sens cumulés) et `edge_geom` (géométrie de chaque tronçon, une ligne toutes périodes confondues).
+3. `route_trim` : route sans sa partie dans la cellule de départ et d'arrivée, incrémental (seules les nouvelles paires sont coupées, la cellule des nœuds étant calculée à la volée par `osrm_node_h3`, éphémère) ;
+4. `edge_flows` (trajets, nombre de paires de cellules et trajets de la paire dominante par tronçon `(node_a, node_b)` et par période, sens cumulés), un mois à la fois (`routing_grain: month`) ;
+5. pour chaque année **entièrement** couverte : `edge_flows_year_part` groupe de paires par groupe (`routing_bucket` de 0 à `routing_buckets` − 1, 12 par défaut, variable d'environnement `ROUTING_BUCKETS`), puis `edge_flows` en `routing_grain: year` recombine l'année (trajets et paires sommés, paire dominante = maximum : les groupes de paires sont disjoints) ;
+6. `edge_geom` : géométrie de chaque tronçon, une ligne toutes périodes confondues.
 
-`edge_flows` a une ligne par période : `year` + `month` pour chaque mois de la fenêtre, `year` + `month` vide pour chaque année **entièrement** couverte (une fenêtre partielle n'écrit pas d'année). Un passage remplace les périodes de sa fenêtre et garde les autres : on calcule une année avec `just pipeline-routing --vars '{routing_from: "2025-01-01", routing_to: "2026-01-01"}'`, qui écrit ses 12 mois et l'année. La fenêtre doit commencer et finir un premier du mois. Un `--full-refresh` d'`edge_flows` ne garde que la fenêtre courante : les autres périodes sont à recalculer (depuis le cache, sans nouveau routage). Seul le cache OSRM coûte cher à reconstruire : la première année route la plupart des paires, les suivantes seulement les nouvelles.
+`edge_flows` a une ligne par période : `year` + `month` pour chaque mois, `year` + `month` vide pour chaque année complète. Un passage remplace les périodes de sa fenêtre et garde les autres. Mois et groupes sont découpés parce qu'une requête sur une année entière dépasse les ~3 h au bout desquelles la connexion à l'instance est coupée (un mois ≈ 20 min). Un `--full-refresh` d'`edge_flows` ne garde que la fenêtre courante : les autres périodes sont à recalculer (depuis le cache, sans nouveau routage). Seul le cache OSRM coûte cher à reconstruire : la première année route la plupart des paires, les suivantes seulement les nouvelles.
+
+La recette fixe `PGOPTIONS` : `client_min_messages=error` (`h3_lat_lng_to_cell` envoie un WARNING par nœud, que dbt accumule en mémoire jusqu'à faire expulser le pod) et un keepalive TCP de 5 min.
 
 Variables : `OSRM_URL` (dans le cluster `http://osrm.extension-osrm.svc.cluster.local`, en local `just forward osrm` depuis le dépôt infra) et `OSRM_DATASET` / var dbt `osrm_dataset` (date de l'import OSM servi, défaut `2023-12-21`). L'instance OSRM sert aussi l'API de prod : garder `--concurrency 2` (défaut) et lancer la nuit.
 
