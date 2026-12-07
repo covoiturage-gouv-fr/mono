@@ -2,7 +2,7 @@ import { expect } from "dep:expect";
 import { beforeEach, describe, it } from "dep:testing-bdd";
 import { OPERATOR_EMAIL, OPERATOR_PASSWORD, SUPPORTED_VERSIONS, UNSUPPORTED_VERSIONS } from "../../config.ts";
 import { API } from "../../lib/API.ts";
-import { createOperatorJourney } from "../../lib/journey.ts";
+import { createOperatorJourney, toV3_5 } from "../../lib/journey.ts";
 import { regex_datetime, regex_uuidV4 } from "../../lib/regex.ts";
 import { CreateJourneyResponse } from "../../lib/types.ts";
 
@@ -30,7 +30,8 @@ describe("DEX Authentication", () => {
   for (const version of SUPPORTED_VERSIONS) {
     it(`should be authenticated with ${version} API`, async () => {
       const journey = await createOperatorJourney();
-      const response = await http.post<CreateJourneyResponse>(`/${version}/journeys`, journey);
+      const payload = version === "v3.5" ? toV3_5(journey) : journey;
+      const response = await http.post<CreateJourneyResponse>(`/${version}/journeys`, payload);
       expect(response.body).toBeDefined();
 
       if ("result" in response.body) {
