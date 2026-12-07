@@ -88,7 +88,6 @@
             nodejs_24
             postgresql_17
             deno
-            typescript
             typescript-language-server # plugin LSP TypeScript de Claude Code
 
             # data stack (python envs are managed per-folder via direnv + uv)
