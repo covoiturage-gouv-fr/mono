@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { DexClient } from "./DexClient.ts";
+import { ConfigStore } from "@/ilos/core/extensions/Config.ts";
 
 function setup(passwords: { email: string; username: string }[], failDelete = false, failExpire = false) {
   const calls: string[] = [];
@@ -59,5 +60,19 @@ describe("DexClient", () => {
     const { calls, client } = setup(passwords, false, true);
     await client.deleteAllByOperator(7);
     assertEquals(calls, ["revoke:k1,k2", "delete:k1", "delete:k2"]);
+  });
+});
+
+describe("DexClient config", () => {
+  it("builds the gRPC client when the optional TLS keys are absent", async () => {
+    class ExposedDexClient extends DexClient {
+      client() {
+        return this.getClient();
+      }
+    }
+    const config = new ConfigStore({ dex: { grpc_host: "localhost", grpc_port: 5557 } });
+    // deno-lint-ignore no-explicit-any
+    const client = await new ExposedDexClient(config, {} as any).client();
+    client.close();
   });
 });

@@ -34,14 +34,16 @@ export class DexClient implements InitHookInterface {
 
     const hostname = this.config.get("dex.grpc_host");
     const port = this.config.get("dex.grpc_port");
+    // optional keys need a fallback: config.get() throws on undefined
+    const opt = (key: string) => this.config.get(`dex.grpc_${key}`, "") || undefined;
     const credentials = dexCredentials({
-      tls: this.config.get("dex.grpc_tls"),
-      ca: this.config.get("dex.grpc_ca"),
-      ca_path: this.config.get("dex.grpc_ca_path"),
-      cert: this.config.get("dex.grpc_cert"),
-      cert_path: this.config.get("dex.grpc_cert_path"),
-      key: this.config.get("dex.grpc_key"),
-      key_path: this.config.get("dex.grpc_key_path"),
+      tls: this.config.get("dex.grpc_tls", false),
+      ca: opt("ca"),
+      ca_path: opt("ca_path"),
+      cert: opt("cert"),
+      cert_path: opt("cert_path"),
+      key: opt("key"),
+      key_path: opt("key_path"),
     });
     this.#client = getDexClient({ hostname, port, credentials });
 
