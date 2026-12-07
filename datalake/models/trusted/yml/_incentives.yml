@@ -28,3 +28,59 @@ models:
         data_type: character varying
       - name: state
         data_type: character varying
+
+unit_tests:
+  - name: incentives_rewrites_only_new_or_changed_rows
+    model: incentives
+    description: >
+      Relecture sur 6 mois avant le dernier datetime connu : une incitation inchangée n'est
+      pas réécrite, une incitation recalculée ou nouvelle l'est, une incitation plus ancienne
+      que la fenêtre est ignorée.
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        format: sql
+        rows: |
+          SELECT 1 AS _id, 101 AS carpool_v2_id, '2026-10-01 08:00:00+00'::timestamptz AS datetime, 7 AS operator_id, 'j1'::varchar AS operator_journey_id, 10 AS campaign_id, 'C'::varchar AS campaign_name, 's'::varchar AS territory_siret, 'T'::varchar AS territory_name, 100 AS amount, 100 AS result, 'validated'::varchar AS status, 'regular'::varchar AS state
+          UNION ALL SELECT 2, 102, '2026-10-02 08:00:00+00', 7, 'j2', 10, 'C', 's', 'T', 50, 50, 'pending', 'regular'
+          UNION ALL SELECT 4, 104, '2026-01-01 08:00:00+00', 7, 'j4', 10, 'C', 's', 'T', 10, 10, 'pending', 'regular'
+      - input: source('dlk_import', 'policy_incentives')
+        format: sql
+        rows: |
+          -- inchangée
+          SELECT 1 AS _id, 10 AS policy_id, 'validated'::text AS status, NULL::json AS meta, NULL::int AS carpool_id, 100 AS amount, '2026-10-01 08:00:00+00'::timestamptz AS datetime, 100 AS result, 'regular'::text AS state, 7 AS operator_id, 'j1'::varchar AS operator_journey_id
+          -- validée par le finalize avec un autre montant
+          UNION ALL SELECT 2, 10, 'validated', NULL, NULL, 60, '2026-10-02 08:00:00+00', 50, 'regular', 7, 'j2'
+          -- nouvelle
+          UNION ALL SELECT 3, 10, 'pending', NULL, NULL, 30, '2026-10-02 09:00:00+00', 30, 'regular', 7, 'j3'
+          -- modifiée mais hors fenêtre
+          UNION ALL SELECT 4, 10, 'validated', NULL, NULL, 10, '2026-01-01 08:00:00+00', 10, 'regular', 7, 'j4'
+      - input: source('dlk_import', 'carpool_v2_carpools')
+        format: sql
+        rows: |
+          SELECT 101 AS _id, 7 AS operator_id, 'j1'::varchar AS operator_journey_id, NULL::int AS legacy_id
+          UNION ALL SELECT 102, 7, 'j2', NULL
+          UNION ALL SELECT 103, 7, 'j3', NULL
+          UNION ALL SELECT 104, 7, 'j4', NULL
+      - input: source('dlk_import', 'carpool_carpools')
+        format: sql
+        rows: |
+          SELECT NULL::int AS _id, NULL::int AS acquisition_id WHERE FALSE
+      - input: source('dlk_import', 'policy_policies')
+        format: sql
+        rows: |
+          SELECT 10 AS _id, 'C'::varchar AS name, 20 AS territory_id
+      - input: source('dlk_import', 'territory_territory_group')
+        format: sql
+        rows: |
+          SELECT 20 AS _id, 'T'::varchar AS name, 30 AS company_id
+      - input: source('dlk_import', 'company_companies')
+        format: sql
+        rows: |
+          SELECT 30 AS _id, 's'::varchar AS siret
+    expect:
+      rows:
+        - {_id: 2, carpool_v2_id: 102, amount: 60, status: validated, campaign_name: C}
+        - {_id: 3, carpool_v2_id: 103, amount: 30, status: pending, campaign_name: C}

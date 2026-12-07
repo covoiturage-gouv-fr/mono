@@ -2,13 +2,11 @@ version: 2
 models:
   - name: campaigns_by_day
     description: >
-      Espace partenaire, par campagne, jour local de départ et opérateur. journeys = trajets
-      valides au départ ou à l'arrivée du territoire de la campagne, pendant la campagne. Le
-      périmètre à la date du trajet suit territory.get_arr : version de custom_perimeters si
-      une version couvre la date (même base que territory_*_custom_both), sinon sélecteurs
-      courants sur le dernier millésime de chaque arr. incented_journeys / incentive_amount =
-      ceux ayant une incitation RPC validated > 0 de la campagne. Montants dans l'unité de
-      policy_incentives.
+      Espace partenaire, par campagne, jour local de départ et opérateur. Seule source = les
+      incitations validated du moteur de campagne (zone_trusted.incentives), sans
+      reconstruction de périmètre : mêmes trajets que l'APDF et l'export. journeys = trajets
+      valides ayant une incitation validated de la campagne (montant nul compris) ;
+      incented_journeys = dont montant > 0 ; incentive_amount en centimes.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -20,6 +18,7 @@ models:
           - not_null
       - name: start_date
         data_type: date
+        description: Jour du départ, à l'heure locale du point de départ (DOM compris).
         data_tests:
           - not_null
       - name: operator_id
@@ -32,3 +31,59 @@ models:
         data_type: bigint
       - name: incentive_amount
         data_type: bigint
+
+unit_tests:
+  - name: campaigns_by_day_counts_validated_incentives_of_valid_carpools
+    model: campaigns_by_day
+    given:
+      - input: ref('incentives')
+        format: sql
+        rows: |
+          -- trajet 1 : deux lignes héritées v1 (conducteur, passager) => 1 trajet, montants additionnés
+          SELECT 10 AS campaign_id, 1 AS carpool_v2_id, 100 AS amount, 'validated'::varchar AS status
+          UNION ALL SELECT 10, 1, 50, 'validated'
+          -- trajet 2 : incitation validée à 0 => compté, pas incité
+          UNION ALL SELECT 10, 2, 0, 'validated'
+          -- trajet 3 : brouillon => exclu
+          UNION ALL SELECT 10, 3, 80, 'draft'
+          -- trajet 4 : trajet invalide (fraude) => exclu
+          UNION ALL SELECT 10, 4, 80, 'validated'
+          -- trajet 5 : Guadeloupe, 23h locale le 1er = 2 octobre UTC => jour local du 1er
+          UNION ALL SELECT 10, 5, 30, 'validated'
+          -- trajet 1 aussi incité par une autre campagne => compté pour chacune
+          UNION ALL SELECT 11, 1, 20, 'validated'
+          -- incitation sans trajet v2 rattaché => exclue
+          UNION ALL SELECT 10, NULL, 70, 'validated'
+      # carpools porte des colonnes h3index : dbt ne sait pas les typer en dict.
+      - input: ref('carpools')
+        format: sql
+        rows: |
+          SELECT 1 AS _id, 1 AS operator_id, '2026-10-01 10:00:00'::timestamp AS start_datetime_tz, true AS valid_acquisition_status
+          UNION ALL SELECT 2, 1, '2026-10-01 11:00:00', true
+          UNION ALL SELECT 3, 1, '2026-10-01 12:00:00', true
+          UNION ALL SELECT 4, 1, '2026-10-01 13:00:00', false
+          UNION ALL SELECT 5, 2, '2026-10-01 23:00:00', true
+    expect:
+      rows:
+        - {campaign_id: 10, start_date: '2026-10-01', operator_id: 1, journeys: 2, incented_journeys: 1, incentive_amount: 150}
+        - {campaign_id: 10, start_date: '2026-10-01', operator_id: 2, journeys: 1, incented_journeys: 1, incentive_amount: 30}
+        - {campaign_id: 11, start_date: '2026-10-01', operator_id: 1, journeys: 1, incented_journeys: 1, incentive_amount: 20}
+
+  - name: campaigns_by_day_only_zero_amounts
+    model: campaigns_by_day
+    description: Un jour sans montant positif reste visible (trajets comptés, montant nul).
+    given:
+      - input: ref('incentives')
+        format: sql
+        rows: |
+          SELECT 10 AS campaign_id, 1 AS carpool_v2_id, 0 AS amount, 'validated'::varchar AS status
+          UNION ALL SELECT 10, 2, 0, 'validated'
+      - input: ref('carpools')
+        format: sql
+        rows: |
+          SELECT 1 AS _id, 1 AS operator_id, '2026-10-02 08:00:00'::timestamp AS start_datetime_tz, true AS valid_acquisition_status
+          UNION ALL SELECT 2, 1, '2026-10-03 08:00:00', true
+    expect:
+      rows:
+        - {campaign_id: 10, start_date: '2026-10-02', operator_id: 1, journeys: 1, incented_journeys: 0, incentive_amount: 0}
+        - {campaign_id: 10, start_date: '2026-10-03', operator_id: 1, journeys: 1, incented_journeys: 0, incentive_amount: 0}
