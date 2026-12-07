@@ -152,14 +152,14 @@ base_carpools AS (
 
         c.start_datetime,
         {{ timezoned_ts('COALESCE(gc.start_geo_code, g.start_geo_code)', 'c.start_datetime') }} AS start_datetime_tz,
-        h3_lat_lng_to_cell(c.start_position::geometry::point, 9) AS start_h3index_z9,
-        h3_lat_lng_to_cell(c.start_position::geometry::point, 8) AS start_h3index_z8,
+        h3_latlng_to_cell(c.start_position::geometry::point, 9) AS start_h3index_z9,
+        h3_latlng_to_cell(c.start_position::geometry::point, 8) AS start_h3index_z8,
         COALESCE(gc.start_geo_code, g.start_geo_code) AS start_geo_code,
 
         c.end_datetime,
         {{ timezoned_ts('COALESCE(gc.end_geo_code, g.end_geo_code)', 'c.end_datetime') }} AS end_datetime_tz,
-        h3_lat_lng_to_cell(c.end_position::geometry::point, 9) AS end_h3index_z9,
-        h3_lat_lng_to_cell(c.end_position::geometry::point, 8) AS end_h3index_z8,
+        h3_latlng_to_cell(c.end_position::geometry::point, 9) AS end_h3index_z9,
+        h3_latlng_to_cell(c.end_position::geometry::point, 8) AS end_h3index_z8,
         COALESCE(gc.end_geo_code, g.end_geo_code) AS end_geo_code,
 
         to_jsonb(g.errors) AS geo_errors,
