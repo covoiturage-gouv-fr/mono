@@ -71,8 +71,14 @@ describe("campaignErrorMessage", () => {
   });
 
   it("relaie tel quel un message métier français (corps = chaîne)", () => {
-    const msg = "Une campagne existe déjà pour ce territoire à cette date de début";
-    expect(campaignErrorMessage(409, msg)).toBe(msg);
+    for (
+      const msg of [
+        "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début",
+        "Une campagne validée existe déjà pour ce territoire à cette date de début",
+      ]
+    ) {
+      expect(campaignErrorMessage(409, msg)).toBe(msg);
+    }
     const territoire =
       "Votre territoire n'a pas d'équivalent dans le datalake : contactez l'équipe RPC pour déclarer la campagne";
     expect(campaignErrorMessage(400, territoire)).toBe(territoire);

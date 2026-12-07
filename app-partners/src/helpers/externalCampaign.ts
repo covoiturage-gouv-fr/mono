@@ -18,14 +18,63 @@ export const sensTrajetsLabels: Record<(typeof sensTrajets)[number], string> = {
 export const classesPreuve = ["A", "B", "C"] as const;
 export const campaignStatuses = ["draft", "validated"] as const;
 
-const montant = z.number().min(0, { message: "Le montant doit être positif" }).nullable();
-const entier = z.number().int({ message: "Nombre entier attendu" }).min(0, { message: "Doit être positif" }).nullable();
-const texte = (max: number) =>
+// Bornes métier, mêmes valeurs que l'API (dto/ExternalCampaigns.ts) ; montants en euros ici, en centimes côté API.
+export const LIMITS = {
+  distance: 300,
+  montantParPassager: 20,
+  montantParMois: 1000,
+  trajetsParMois: 200,
+  montantTicket: 50,
+  budget: 50_000_000,
+  dureeMaxAnnees: 5,
+} as const;
+const montant = (max: number) =>
+  z.number().min(0, { message: "Le montant doit être positif" }).max(max, { message: `${max} € au maximum` }).nullable();
+const entier = (max: number) =>
+  z.number().int({ message: "Nombre entier attendu" }).min(0, { message: "Doit être positif" }).max(max, { message: `${max} au maximum` }).nullable();
+// Mêmes listes blanches et mêmes normalisations que l'API (dto/ExternalCampaigns.ts) : refus explicite, jamais d'effacement.
+const ACCENTS = "àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ";
+const INPUT_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} '\\-.,()/&«»]*$`);
+const DESCRIPTION_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} \\n'\\-.,()/&«»*_#\\[\\]\`!:;?%+="€>]*$`);
+const trim = (v: string) => v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
+const nfc = (v: string) =>
+  v.normalize("NFC").replaceAll("’", "'").replace(/[\u2013\u2014]/g, "-").replace(/[\u00a0\u202f]/g, " ");
+export const normalizeLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
+export const normalizeMultiline = (v: string) => trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n");
+const charsMessage = "Caractères non autorisés : lettres, chiffres et ponctuation courante seulement";
+
+const texte = (max: number, multiline = true) =>
   z
     .string()
-    .trim()
-    .max(max, { message: `${max} caractères maximum` })
-    .regex(/^[^<>]*$/, { message: "Les caractères < et > ne sont pas autorisés" });
+    .transform(multiline ? normalizeMultiline : normalizeLine)
+    .pipe(
+      z
+        .string()
+        .max(max, { message: `${max} caractères maximum` })
+        .regex(multiline ? DESCRIPTION_RE : INPUT_RE, { message: charsMessage })
+        .transform((v) => v || null),
+    );
+
+// Années plausibles : 2010 à l'année courante + 2.
+const MIN_YEAR = 2010;
+const yearInRange = (v: string) => {
+  const year = Number(v.slice(0, 4));
+  return year >= MIN_YEAR && year <= new Date().getUTCFullYear() + 2;
+};
+const yearMessage = () => `Année comprise entre ${MIN_YEAR} et ${new Date().getUTCFullYear() + 2}`;
+
+// ASCII RFC 3986, nom de domaine à point, sans identifiants ni IP.
+const RFC3986 = /^https:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]+$/;
+const urlOk = (v: string) => {
+  if (!RFC3986.test(v) || /%(?![0-9A-Fa-f]{2})|%00/.test(v)) return false;
+  try {
+    const u = new URL(v);
+    return !u.username && !u.password && !v.split("/")[2].includes("@") &&
+      /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
 
 type CrossRuleDraft = Partial<Record<string, unknown>>;
 
@@ -51,15 +100,36 @@ export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: s
   ) {
     issue("trajet_distance_min", "La distance minimale dépasse la maximale");
   }
+  const maxMois = row.conducteur_montant_max_par_mois;
+  if (isNum(max) && isNum(maxMois) && max > maxMois) {
+    issue("conducteur_montant_max_par_passager", "Le maximum par passager dépasse le plafond mensuel");
+  } else if (isNum(min) && isNum(maxMois) && min > maxMois) {
+    issue("conducteur_montant_min_par_passager", "Le minimum par passager dépasse le plafond mensuel");
+  }
+  if (
+    typeof date_fin === "string" && date_fin && typeof date_debut === "string" && date_debut &&
+    date_fin > `${Number(date_debut.slice(0, 4)) + LIMITS.dureeMaxAnnees}${date_debut.slice(4)}`
+  ) {
+    issue("date_fin", `La campagne dure ${LIMITS.dureeMaxAnnees} ans au maximum`);
+  }
+  if (isNum(row.passager_montant_ticket) && !row.passager_reduction_ticket) {
+    issue("passager_montant_ticket", "Sans réduction, aucun prix payé par le passager");
+  }
   if (row.passager_gratuite && !row.passager_eligible_gratuite) {
     issue("passager_eligible_gratuite", "Précisez qui bénéficie de la gratuité");
+  }
+  if (!row.passager_gratuite && row.passager_eligible_gratuite) {
+    issue("passager_eligible_gratuite", "Sans gratuité, aucune éligibilité");
   }
   if (row.passager_reduction_ticket && !row.passager_eligibilite_reduction) {
     issue("passager_eligibilite_reduction", "Précisez qui bénéficie de la réduction");
   }
-  if (row.zone_exclusion && !(typeof row.zone_exclusion_liste === "string" && row.zone_exclusion_liste.trim())) {
-    issue("zone_exclusion_liste", "Listez les zones exclues");
+  if (!row.passager_reduction_ticket && row.passager_eligibilite_reduction) {
+    issue("passager_eligibilite_reduction", "Sans réduction, aucune éligibilité");
   }
+  const zones = typeof row.zone_exclusion_liste === "string" ? normalizeMultiline(row.zone_exclusion_liste) : "";
+  if (row.zone_exclusion && !zones) issue("zone_exclusion_liste", "Listez les zones exclues");
+  if (!row.zone_exclusion && zones) issue("zone_exclusion_liste", "Sans exclusion, aucune zone");
   return issues;
 };
 
@@ -67,36 +137,37 @@ export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: s
 export const externalCampaignSchema = z
   .object({
     territory: z.object(
-      { type: z.enum(perimeterTypes), code: z.string().min(1), label: z.string() },
+      { type: z.enum(perimeterTypes), code: z.string().min(1), label: texte(256, false).refine((v) => v !== null, { message: "Libellé requis" }) },
       { message: "Sélectionnez un territoire" },
     ),
-    operator_ids: z.array(z.number()).min(1, { message: "Sélectionnez au moins un opérateur" }),
+    operator_ids: z.array(z.number().int().min(1)).refine((ids) => new Set(ids).size === ids.length, { message: "Opérateurs en double" }).min(1, { message: "Sélectionnez au moins un opérateur" }),
     premiere_campagne: z.boolean(),
-    date_debut: z.string().date("Date de début requise"),
-    date_fin: z.string().date("Date invalide").nullable(),
-    budget_incitations: montant,
-    conducteur_montant_min_par_passager: montant,
-    conducteur_montant_max_par_passager: montant,
-    conducteur_montant_max_par_mois: montant,
-    conducteur_trajets_max_par_mois: entier,
+    date_debut: z.string().date("Date de début requise").refine(yearInRange, { error: yearMessage }),
+    date_fin: z.string().date("Date invalide").refine(yearInRange, { error: yearMessage }).nullable(),
+    budget_incitations: montant(LIMITS.budget),
+    conducteur_montant_min_par_passager: montant(LIMITS.montantParPassager),
+    conducteur_montant_max_par_passager: montant(LIMITS.montantParPassager),
+    conducteur_montant_max_par_mois: montant(LIMITS.montantParMois),
+    conducteur_trajets_max_par_mois: entier(LIMITS.trajetsParMois),
     passager_gratuite: z.boolean(),
     passager_eligible_gratuite: z.enum(eligibilites).nullable(),
     passager_reduction_ticket: z.boolean(),
     passager_eligibilite_reduction: z.enum(eligibilites).nullable(),
-    passager_montant_ticket: montant,
-    passager_trajets_max_par_mois: entier,
+    passager_montant_ticket: montant(LIMITS.montantTicket),
+    passager_trajets_max_par_mois: entier(LIMITS.trajetsParMois),
     zone_sens_des_trajets: z.enum(sensTrajets).nullable(),
     zone_exclusion: z.boolean(),
     zone_exclusion_liste: texte(2000).nullable(),
     autre_exclusion: texte(2000).nullable(),
-    trajet_distance_min: entier,
-    trajet_distance_max: entier,
+    trajet_distance_min: entier(LIMITS.distance),
+    trajet_distance_max: entier(LIMITS.distance),
     trajet_classe_preuve: z.array(z.enum(classesPreuve)).min(1, { message: "Cochez au moins une classe de preuve" }),
     lien_page_collectivite: z
       .string()
       .trim()
       .url({ message: "Lien invalide" })
-      .regex(/^https?:\/\//, { message: "Le lien doit commencer par http:// ou https://" })
+      .regex(/^https:\/\//, { message: "Le lien doit commencer par https://" })
+      .refine(urlOk, { message: "Lien invalide : adresse ASCII avec nom de domaine, sans identifiants" })
       .nullable(),
     autres_informations: texte(2000).nullable(),
   })
@@ -234,18 +305,32 @@ const SERVER_FIELDS = [
   "deleted_at",
 ];
 
+// Un champ dépendant d'une case décochée repasse à null : l'API refuse une valeur orpheline.
+export const withoutStale = <T extends CrossRuleDraft>(row: T): T => ({
+  ...row,
+  ...(row.passager_gratuite ? {} : { passager_eligible_gratuite: null }),
+  ...(row.passager_reduction_ticket ? {} : { passager_eligibilite_reduction: null, passager_montant_ticket: null }),
+  ...(row.zone_exclusion ? {} : { zone_exclusion_liste: null }),
+});
+
+const emptyToNull = (v: string | null | undefined) => (v === "" ? null : (v ?? null));
+const SHORT_TEXTS = ["lien_page_collectivite"] as const;
+const LONG_TEXTS = ["zone_exclusion_liste", "autre_exclusion", "autres_informations"] as const;
+
 export const toApiPayload = ({ territory, ...row }: ExternalCampaignForm): ExternalCampaignPayload => {
   const rest = Object.fromEntries(Object.entries(row).filter(([k]) => !SERVER_FIELDS.includes(k))) as typeof row;
   const payload: ExternalCampaignPayload = {
-    ...rest,
+    ...withoutStale(rest),
     territory_type: territory.type,
-    territory_code: territory.code,
-    territory_label: territory.label,
+    territory_code: territory.code.trim().toUpperCase(),
+    territory_label: normalizeLine(territory.label),
   };
   for (const k of MONTANTS) {
     const v = payload[k];
     payload[k] = v === null || v === undefined ? null : Math.round(v * 100);
   }
+  for (const k of SHORT_TEXTS) payload[k] = emptyToNull(payload[k]?.trim());
+  for (const k of LONG_TEXTS) payload[k] = emptyToNull(payload[k] && normalizeMultiline(payload[k]));
   return payload;
 };
 

@@ -75,11 +75,35 @@ describe("ExternalCampaignsRepository", () => {
     assertEquals(row?.trajet_classe_preuve, ["B", "C"]);
   });
 
-  it("refuse un doublon territoire + date de début", async () => {
+  it("refuse un doublon territoire + date de début pour le même auteur", async () => {
     await assertRejects(
-      () => repository.create(campaign({ operator_ids: [op2] }), { operator_id: op2, territory_id: null }),
+      () => repository.create(campaign(), { operator_id: op1, territory_id: null }),
       ConflictException,
+      "Vous avez déjà déclaré",
     );
+  });
+
+  it("accepte le même territoire et la même date pour deux auteurs différents, un seul validé", async () => {
+    const other = await repository.create(campaign({ operator_ids: [op2] }), { operator_id: op2, territory_id: null });
+    const [mine] = await repository.list({ operator_id: op1 });
+    await repository.validate(mine.uuid, null);
+    await assertRejects(
+      () => repository.validate(other.uuid, null),
+      ConflictException,
+      "campagne validée existe déjà",
+    );
+    assertEquals((await repository.find(other.uuid))?.status, "draft");
+    await repository.delete(other.uuid);
+    await repository.update({ ...campaign(), uuid: mine.uuid });
+  });
+
+  it("stocke un budget au-delà d'un int sous forme de nombre", async () => {
+    const { uuid } = await repository.create(
+      campaign({ territory_code: "36710", budget_incitations: 5_000_000_000 }),
+      { operator_id: op1, territory_id: null },
+    );
+    assertEquals((await repository.find(uuid))?.budget_incitations, 5_000_000_000);
+    await repository.delete(uuid);
   });
 
   it("filtre par opérateur listé", async () => {

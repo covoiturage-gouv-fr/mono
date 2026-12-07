@@ -47,6 +47,9 @@ const COLUMNS = [
 ] as const satisfies readonly (keyof CreateExternalCampaign)[];
 
 const UNIQUE_VIOLATION = "23505";
+const VALIDATED_KEY = "external_validated_territory_start_key";
+const DUPLICATE_AUTHOR = "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début";
+const DUPLICATE_VALIDATED = "Une campagne validée existe déjà pour ce territoire à cette date de début";
 
 @provider({
   identifier: ExternalCampaignsRepositoryInterfaceResolver,
@@ -124,12 +127,14 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
   }
 
   async validate(uuid: string, userId: number | null): Promise<void> {
-    const rows = await this.pgConnection.query(sql`
+    const rows = await this.unique(() =>
+      this.pgConnection.query(sql`
       UPDATE ${this.table}
       SET status = 'validated', validated_at = now(), validated_by = ${userId}, updated_at = now()
       WHERE uuid = ${uuid} AND deleted_at IS NULL
       RETURNING _id
-    `);
+    `)
+    );
     if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${uuid})`);
   }
 
@@ -155,7 +160,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
       return await run();
     } catch (e) {
       if (e instanceof PostgresError && e.fields.code === UNIQUE_VIOLATION) {
-        throw new ConflictException("Une campagne existe déjà pour ce territoire à cette date de début");
+        throw new ConflictException(e.fields.constraint === VALIDATED_KEY ? DUPLICATE_VALIDATED : DUPLICATE_AUTHOR);
       }
       throw e;
     }

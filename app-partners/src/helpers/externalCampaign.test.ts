@@ -9,6 +9,7 @@ import {
   fromApiRow,
   toApiPayload,
   visibleErrors,
+  withoutStale,
 } from "@/helpers/externalCampaign";
 import { describe, expect, it } from "vitest";
 
@@ -284,5 +285,105 @@ describe("crossRuleIssues", () => {
         zone_exclusion: false,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("durcissement des saisies (mêmes règles que l'API)", () => {
+  const errs = (patch: Record<string, unknown>) => fieldErrors({ ...valid, ...patch });
+  const year = new Date().getUTCFullYear();
+
+  it("borne les années de 2010 à l'année courante + 2", () => {
+    expect(errs({ date_debut: `${year + 2}-01-01`, date_fin: `${year + 2}-12-31` })).toEqual({});
+    expect(errs({ date_debut: "2010-01-01", date_fin: "2012-12-31" })).toEqual({});
+    for (const date_debut of ["0000-01-01", "1900-01-01", "2009-12-31", `${year + 3}-01-01`]) {
+      expect(errs({ date_debut, date_fin: null }).date_debut).toBeDefined();
+    }
+  });
+
+  it("refuse les caractères hors liste blanche sans les effacer", () => {
+    for (const v of ["a\u200bb", "a\u202eb", "a\u{1F600}", "<b>", "a\tb", "a|b", "@a", "=1+1", "a\nb"]) {
+      expect(errs({ territory: { ...valid.territory, label: v } }).territory).toBeDefined();
+    }
+    for (const v of ["a\u200bb", "a\u202eb", "a\u{1F600}", "<b>", "a\tb", "a|b", "a{b}"]) {
+      expect(errs({ autres_informations: v }).autres_informations).toBeDefined();
+    }
+    expect(errs({ autres_informations: "- Jeunes (18-25 ans)\n+ **Étudiants** : 50 % > 3 € ?" })).toEqual({});
+  });
+
+  it("normalise avant envoi : apostrophe, espaces, sauts de ligne", () => {
+    const payload = toApiPayload({
+      ...valid,
+      territory: { type: "com", code: "2a004", label: "  Côte  d’Or " },
+      autres_informations: " a\r\n\r\n\r\n\r\nb ",
+    } as ExternalCampaignForm);
+    expect(payload.territory_label).toBe("Côte d'Or");
+    expect(payload.territory_code).toBe("2A004");
+    expect(payload.autres_informations).toBe("a\n\nb");
+  });
+
+  it("refuse un lien non ASCII, avec identifiants, sans domaine, ou une IP", () => {
+    for (const v of ["https://user:pass@example.org", "https://example.org/é", "https://localhost/", "https://127.0.0.1/", "https://a"]) {
+      expect(errs({ lien_page_collectivite: v }).lien_page_collectivite).toBeDefined();
+    }
+    expect(errs({ lien_page_collectivite: "https://www.exemple.fr/covoiturage?a=1" })).toEqual({});
+  });
+
+  it("refuse un lien en http", () => {
+    expect(errs({ lien_page_collectivite: "http://www.exemple.fr/" }).lien_page_collectivite).toBeDefined();
+  });
+
+  it("borne les montants (€), distances et nombres de trajets", () => {
+    const bounds: [keyof ReturnType<typeof errs>, number][] = [
+      ["budget_incitations", 50_000_000],
+      ["conducteur_montant_min_par_passager", 20],
+      ["conducteur_montant_max_par_passager", 20],
+      ["conducteur_montant_max_par_mois", 1000],
+      ["conducteur_trajets_max_par_mois", 200],
+      ["passager_trajets_max_par_mois", 200],
+      ["trajet_distance_min", 300],
+      ["trajet_distance_max", 300],
+    ];
+    for (const [field, max] of bounds) {
+      expect(errs({ [field]: max })[field], field).toBeUndefined();
+      expect(errs({ [field]: max + 1 })[field], field).toBeDefined();
+    }
+  });
+
+  it("limite la durée à 5 ans", () => {
+    expect(crossRuleIssues({ date_debut: "2020-01-01", date_fin: "2025-01-01" })).toEqual([]);
+    expect(crossRuleIssues({ date_debut: "2020-01-01", date_fin: "2025-01-02" }).map((i) => i.path)).toEqual(["date_fin"]);
+  });
+
+  it("n'accepte un prix payé par le passager que si la réduction est cochée", () => {
+    expect(crossRuleIssues({ passager_montant_ticket: 3 }).map((i) => i.path)).toEqual(["passager_montant_ticket"]);
+    const reduction = { passager_reduction_ticket: true, passager_eligibilite_reduction: "tous" };
+    expect(crossRuleIssues({ passager_montant_ticket: 3, ...reduction })).toEqual([]);
+    expect(withoutStale({ passager_reduction_ticket: false, passager_montant_ticket: 3 }).passager_montant_ticket).toBeNull();
+  });
+
+  it("refuse les opérateurs en double", () => {
+    expect(errs({ operator_ids: [3, 3] }).operator_ids).toBeDefined();
+    expect(errs({ operator_ids: [0] }).operator_ids).toBeDefined();
+  });
+
+  it("refuse un montant par passager au-dessus du plafond mensuel", () => {
+    const row = { ...valid, conducteur_montant_max_par_passager: 3, conducteur_montant_max_par_mois: 1 };
+    expect(crossRuleIssues(row).map((i) => i.path)).toContain("conducteur_montant_max_par_passager");
+  });
+
+  it("refuse une éligibilité ou une liste de zones orpheline, et withoutStale les remet à null", () => {
+    const stale = {
+      ...valid,
+      passager_eligible_gratuite: "tous",
+      passager_eligibilite_reduction: "tous",
+      zone_exclusion_liste: "Strasbourg",
+    };
+    expect(crossRuleIssues(stale).map((i) => i.path).sort()).toEqual([
+      "passager_eligibilite_reduction",
+      "passager_eligible_gratuite",
+      "zone_exclusion_liste",
+    ]);
+    expect(crossRuleIssues(withoutStale(stale))).toEqual([]);
+    expect(withoutStale({ ...stale, passager_gratuite: true }).passager_eligible_gratuite).toBe("tous");
   });
 });

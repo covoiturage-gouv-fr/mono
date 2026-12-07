@@ -918,12 +918,10 @@ components:
       description: Montant en centimes d'euro (150 = 1,50 €)
       type: integer
       minimum: 0
-      maximum: 2147483647
       nullable: true
     external_campaign_count:
       type: integer
       minimum: 0
-      maximum: 2147483647
       nullable: true
     external_campaign_eligibility:
       type: string
@@ -935,11 +933,29 @@ components:
         - mineurs
         - autre
         - null
-    external_campaign_text:
-      description: Texte libre, 2 000 caractères au maximum, sans `<` ni `>`. Aucune donnée personnelle.
+    external_campaign_label:
+      description: |
+        Texte sur une seule ligne, 256 caractères au maximum. Caractères autorisés : lettres (accents français compris),
+        chiffres, espace et `' - . , ( ) / & « »`. Ne peut pas commencer par `-`, `=`, `+` ou `@`.
+        Un autre caractère est refusé (400), jamais supprimé. Normalisation : apostrophe et tirets typographiques
+        ramenés à `'` et `-`, espaces de bordure et espaces multiples supprimés.
       type: string
+      minLength: 1
+      maxLength: 256
+      pattern: |-
+        ^(?![-=+@])[A-Za-z0-9àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ '\-.,()/&«»]+$
+    external_campaign_text:
+      description: |
+        Texte libre sur plusieurs lignes, 2 000 caractères au maximum, Markdown courant. Caractères autorisés : lettres
+        (accents français compris), chiffres, espace, retour à la ligne et `' - . , ( ) / & « » * _ # [ ] ` ! : ; ? % + = " € >`.
+        Un autre caractère est refusé (400), jamais supprimé. Normalisation : apostrophe et tirets typographiques
+        ramenés à `'` et `-`, espaces de bordure supprimés, plus de deux retours à la ligne consécutifs ramenés à deux.
+        Un texte vide vaut `null`. Aucune donnée personnelle.
+      type: string
+      minLength: 1
       maxLength: 2000
-      pattern: "^[^<>]*$"
+      pattern: |-
+        ^[A-Za-z0-9àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ \n'\-.,()/&«»*_#\[\]`!:;?%+="€>]+$
       nullable: true
     external_campaign_payload:
       description: |
@@ -949,13 +965,19 @@ components:
         - Les nombres (montants, distances, nombres de trajets) sont des entiers, sans décimale.
         - Les données sont publiques (observatoire, data.gouv.fr) : aucun champ ne doit contenir de donnée personnelle.
 
+        Bornes : distances de 0 à 300 km ; montants par passager ≤ 2 000 (20 €) ; plafond mensuel ≤ 100 000 (1 000 €) ;
+        nombres de trajets par mois ≤ 200 ; `passager_montant_ticket` ≤ 5 000 (50 €) ; `budget_incitations` ≤ 5 000 000 000 (50 M€).
+
         Règles croisées, refusées en 400 avec le message entre parenthèses :
 
         - `date_fin` ≥ `date_debut` (`date_fin doit suivre date_debut`) ;
+        - `date_fin` au plus 5 ans après `date_debut` (`durée supérieure à 5 ans`) ;
         - `conducteur_montant_min_par_passager` ≤ `conducteur_montant_max_par_passager` (`montant min par passager supérieur au max`) ;
         - `trajet_distance_min` ≤ `trajet_distance_max` (`distance min supérieure à la max`) ;
         - `passager_gratuite = true` impose `passager_eligible_gratuite` (`éligibilité à la gratuité requise`) ;
         - `passager_reduction_ticket = true` impose `passager_eligibilite_reduction` (`éligibilité à la réduction requise`) ;
+        - `passager_montant_ticket` n'est renseigné que si `passager_reduction_ticket = true` (`montant du ticket sans réduction`) ;
+        - le format de `territory_code` dépend de `territory_type` (`code territoire invalide pour le type …`) ;
         - `zone_exclusion = true` impose une `zone_exclusion_liste` non vide (`liste des zones exclues requise`).
       type: object
       properties:
@@ -973,21 +995,28 @@ components:
           example: epci
         territory_code:
           description: |
-            Code du territoire : code INSEE de commune, SIREN d'EPCI ou d'AOM, code de
-            département ou de région, identifiant RPC pour un territoire `custom`
+            Code du territoire, mis en majuscules (`2a004` devient `2A004`). Format selon `territory_type` :
+
+            - `com` : code INSEE, 5 chiffres (`2A`/`2B` + 3 chiffres en Corse) ;
+            - `epci`, `aom` : SIREN, 9 chiffres ;
+            - `dep` : 2 chiffres, `2A`, `2B` ou `971` à `976` ;
+            - `reg` : 2 chiffres ;
+            - `country` : `XXXXX` pour la France, `99` + 3 chiffres pour un pays étranger ;
+            - `custom` : identifiant RPC du territoire, sans zéro initial.
           type: string
           pattern: "^[0-9A-Za-z]{1,20}$"
           example: "200000000"
         territory_label:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_label"
           description: Nom du territoire
-          type: string
-          maxLength: 256
           example: CC Exemple
         operator_ids:
-          description: Opérateurs qui participent à la campagne. Un opérateur n'envoie que son propre identifiant.
+          description: Opérateurs qui participent à la campagne, sans doublon. Un opérateur n'envoie que son propre identifiant.
           type: array
           minItems: 1
           maxItems: 50
+          uniqueItems: true
           items:
             type: integer
             minimum: 1
@@ -997,12 +1026,16 @@ components:
           type: boolean
           example: false
         date_debut:
-          description: Date de début, au format `AAAA-MM-JJ`. Les dates impossibles (`2026-02-31`) sont refusées.
+          description: |
+            Date de début, au format `AAAA-MM-JJ`. Les dates impossibles (`2026-02-31`) sont refusées,
+            ainsi que les années avant 2010 ou après l'année courante + 2.
           type: string
           format: date
           example: "2027-01-01"
         date_fin:
-          description: Date de fin `AAAA-MM-JJ`, ≥ `date_debut`. `null` pour une campagne sans date de fin.
+          description: |
+            Date de fin `AAAA-MM-JJ`, ≥ `date_debut` et au plus 5 ans après. Même plage d'années que `date_debut`.
+            `null` pour une campagne sans date de fin.
           type: string
           format: date
           nullable: true
@@ -1010,27 +1043,33 @@ components:
         budget_incitations:
           allOf:
             - $ref: "#/components/schemas/external_campaign_amount"
-          description: Budget total consacré aux incitations, en centimes d'euro
+          description: Budget total consacré aux incitations, en centimes d'euro (50 M€ au maximum)
+          format: int64
+          maximum: 5000000000
           example: 5000000
         conducteur_montant_min_par_passager:
           allOf:
             - $ref: "#/components/schemas/external_campaign_amount"
-          description: Incitation minimale versée au conducteur par passager transporté, en centimes d'euro
+          description: Incitation minimale versée au conducteur par passager transporté, en centimes d'euro (20 € au maximum)
+          maximum: 2000
           example: 150
         conducteur_montant_max_par_passager:
           allOf:
             - $ref: "#/components/schemas/external_campaign_amount"
-          description: Incitation maximale versée au conducteur par passager transporté, en centimes d'euro
+          description: Incitation maximale versée au conducteur par passager transporté, en centimes d'euro (20 € au maximum)
+          maximum: 2000
           example: 300
         conducteur_montant_max_par_mois:
           allOf:
             - $ref: "#/components/schemas/external_campaign_amount"
-          description: Plafond mensuel des incitations par conducteur, en centimes d'euro
+          description: Plafond mensuel des incitations par conducteur, en centimes d'euro (1 000 € au maximum)
+          maximum: 100000
           example: 15000
         conducteur_trajets_max_par_mois:
           allOf:
             - $ref: "#/components/schemas/external_campaign_count"
-          description: Nombre maximum de trajets incités par conducteur et par mois
+          description: Nombre maximum de trajets incités par conducteur et par mois (200 au maximum)
+          maximum: 200
         passager_gratuite:
           description: Le trajet est gratuit pour le passager
           type: boolean
@@ -1051,11 +1090,15 @@ components:
         passager_montant_ticket:
           allOf:
             - $ref: "#/components/schemas/external_campaign_amount"
-          description: Prix payé par le passager, en centimes d'euro
+          description: |
+            Prix payé par le passager, en centimes d'euro (50 € au maximum). Renseigné seulement si
+            `passager_reduction_ticket` vaut `true`, sinon `null`.
+          maximum: 5000
         passager_trajets_max_par_mois:
           allOf:
             - $ref: "#/components/schemas/external_campaign_count"
-          description: Nombre maximum de trajets incités par passager et par mois
+          description: Nombre maximum de trajets incités par passager et par mois (200 au maximum)
+          maximum: 200
         zone_sens_des_trajets:
           description: |
             Le trajet doit partir ET arriver dans le territoire (`ET`), partir OU
@@ -1083,18 +1126,21 @@ components:
         trajet_distance_min:
           allOf:
             - $ref: "#/components/schemas/external_campaign_count"
-          description: Distance minimale du trajet, en **kilomètres**
+          description: Distance minimale du trajet, en **kilomètres** (0 à 300)
+          maximum: 300
           example: 5
         trajet_distance_max:
           allOf:
             - $ref: "#/components/schemas/external_campaign_count"
-          description: Distance maximale du trajet, en **kilomètres**
+          description: Distance maximale du trajet, en **kilomètres** (0 à 300)
+          maximum: 300
           example: 80
         trajet_classe_preuve:
-          description: Classes de preuve acceptées
+          description: Classes de preuve acceptées, sans doublon
           type: array
           minItems: 1
           maxItems: 3
+          uniqueItems: true
           items:
             type: string
             enum:
@@ -1103,10 +1149,13 @@ components:
               - C
           example: [B, C]
         lien_page_collectivite:
-          description: Page de la collectivité qui présente la campagne (`http://` ou `https://`)
+          description: |
+            Page de la collectivité qui présente la campagne, en `https://` uniquement. Adresse ASCII (RFC 3986,
+            domaine IDN en punycode), nom de domaine à point, sans identifiant ni adresse IP.
           type: string
           format: uri
           maxLength: 500
+          pattern: "^https://"
           nullable: true
           example: https://www.exemple.fr/covoiturage
         autres_informations:
@@ -1807,12 +1856,16 @@ components:
             type: string
           example: "external campaign not found: (8a9d2da9-39e3-4db7-be8e-12b4d2179fda)"
     http_409_external_campaign:
-      description: Une campagne existe déjà pour ce territoire (`territory_type`, `territory_code`) à cette `date_debut`
+      description: |
+        Conflit sur le territoire (`territory_type`, `territory_code`) et la `date_debut`, dans l'un de ces cas :
+
+        - l'auteur a déjà déclaré une campagne pour ce territoire à cette date ;
+        - à la validation, une autre campagne validée existe déjà pour ce territoire à cette date.
       content:
         application/json:
           schema:
             type: string
-          example: "Une campagne existe déjà pour ce territoire à cette date de début"
+          example: "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début"
   securitySchemes:
     token:
       type: http
@@ -1945,7 +1998,8 @@ tags:
       - il ne modifie et ne supprime que les campagnes qu'il a créées ;
       - il voit en lecture seule les campagnes multi-opérateurs où il figure,
         saisies par l'équipe RPC ou par le territoire ;
-      - une seule campagne par territoire et par date de début, sinon 409.
+      - une seule campagne par auteur, territoire et date de début, et une seule campagne validée
+        par territoire et date de début, sinon 409.
 
       ### Unités et formats
 

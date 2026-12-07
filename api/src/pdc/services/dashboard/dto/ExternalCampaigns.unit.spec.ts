@@ -1,4 +1,4 @@
-import { assertEquals } from "dep:assert";
+import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { Struct, validate } from "@/lib/superstruct/index.ts";
 import {
@@ -70,10 +70,70 @@ describe("dto/ExternalCampaigns", () => {
     assertEquals(failures({ ...base, operator_ids: [] }).length > 0, true);
   });
 
-  it("refuse une date impossible et un montant au-delà d'un int Postgres", () => {
+  it("refuse une date impossible", () => {
     assertEquals(failures({ ...base, date_debut: "2026-02-31" }).length > 0, true);
-    assertEquals(failures({ ...base, budget_incitations: 2147483648 }).length > 0, true);
-    assertEquals(failures({ ...base, budget_incitations: 2147483647 }), []);
+  });
+
+  it("borne les montants, distances et nombres de trajets", () => {
+    const bounds: [string, number][] = [
+      ["budget_incitations", 5_000_000_000],
+      ["conducteur_montant_min_par_passager", 2_000],
+      ["conducteur_montant_max_par_passager", 2_000],
+      ["conducteur_montant_max_par_mois", 100_000],
+      ["conducteur_trajets_max_par_mois", 200],
+      ["passager_trajets_max_par_mois", 200],
+      ["trajet_distance_min", 300],
+      ["trajet_distance_max", 300],
+    ];
+    // Champs liés mis à null pour n'évaluer que la borne testée.
+    const nulls = {
+      conducteur_montant_min_par_passager: null,
+      conducteur_montant_max_par_passager: null,
+      conducteur_montant_max_par_mois: null,
+      trajet_distance_min: null,
+      trajet_distance_max: null,
+    };
+    for (const [field, max] of bounds) {
+      assertEquals(failures({ ...base, ...nulls, [field]: max }), [], field);
+      assertEquals(failures({ ...base, ...nulls, [field]: max + 1 }).length > 0, true, field);
+    }
+    assertEquals(
+      failures({
+        ...base,
+        passager_reduction_ticket: true,
+        passager_eligibilite_reduction: "tous",
+        passager_montant_ticket: 5_000,
+      }),
+      [],
+    );
+    assertEquals(
+      failures({
+        ...base,
+        passager_reduction_ticket: true,
+        passager_eligibilite_reduction: "tous",
+        passager_montant_ticket: 5_001,
+      })
+        .length > 0,
+      true,
+    );
+  });
+
+  it("limite la durée à 5 ans", () => {
+    assertEquals(failures({ ...base, date_debut: "2010-01-01", date_fin: "2015-01-01" }), []);
+    assertEquals(failures({ ...base, date_debut: "2010-01-01", date_fin: "2015-01-02" }).length > 0, true);
+  });
+
+  it("n'accepte un montant de ticket que si la réduction est cochée", () => {
+    assertEquals(failures({ ...base, passager_montant_ticket: 300 }).length > 0, true);
+    assertEquals(
+      failures({
+        ...base,
+        passager_reduction_ticket: true,
+        passager_eligibilite_reduction: "tous",
+        passager_montant_ticket: 300,
+      }),
+      [],
+    );
   });
 
   it("refuse un montant négatif ou décimal (centimes entiers)", () => {
@@ -113,7 +173,7 @@ describe("dto/ExternalCampaigns", () => {
     assertEquals(failures({ ...base, trajet_classe_preuve: ["D"] }).length > 0, true);
   });
 
-  it("refuse un lien qui n'est pas en http(s)", () => {
+  it("refuse un lien qui n'est pas en https", () => {
     assertEquals(failures({ ...base, lien_page_collectivite: "javascript:alert(1)" }).length > 0, true);
   });
 
@@ -139,5 +199,274 @@ describe("dto/ExternalCampaigns", () => {
     assertEquals(failures({ uuid: "12" }, ExternalCampaignId).length > 0, true);
     assertEquals(failures({ ...base, id: 12 }, UpdateExternalCampaign).length > 0, true);
     assertEquals(failures({ uuid }, ExternalCampaigns), []);
+  });
+
+  // Valeur coercée (normalisation) ou undefined si refusée.
+  const parsed = (payload: unknown) => {
+    const [err, value] = validate(payload, CreateExternalCampaign, { coerce: true });
+    return err ? undefined : value;
+  };
+  const rejects = (patch: Record<string, unknown>) => failures({ ...base, ...patch }).length > 0;
+  const accepts = (patch: Record<string, unknown>) => assertEquals(failures({ ...base, ...patch }), []);
+  const year = new Date().getUTCFullYear();
+
+  describe("années", () => {
+    it("borne les dates de 2010 à l'année courante + 2", () => {
+      accepts({ date_debut: `${year + 2}-01-01`, date_fin: `${year + 2}-12-31` });
+      accepts({ date_debut: "2010-01-01", date_fin: "2012-12-31" });
+      for (
+        const date_debut of ["0000-01-01", "0001-01-01", "1900-01-01", "2009-12-31", `${year + 3}-01-01`, "9999-12-31"]
+      ) {
+        assertEquals(rejects({ date_debut, date_fin: null }), true, date_debut);
+      }
+      assertEquals(rejects({ date_fin: `${year + 3}-01-01` }), true);
+      assertEquals(rejects({ date_fin: "0000-01-01" }), true);
+    });
+  });
+
+  describe("territoire", () => {
+    it("passe le code en majuscules : 2a et 2A sont la même clé d'unicité", () => {
+      assertEquals(parsed({ ...base, territory_type: "com", territory_code: "2a004" })?.territory_code, "2A004");
+      assertEquals(parsed({ ...base, territory_type: "country", territory_code: "xxxxx" })?.territory_code, "XXXXX");
+    });
+    it("valide le code selon le type", () => {
+      accepts({ territory_type: "com", territory_code: "01053" });
+      accepts({ territory_type: "epci", territory_code: "200075372" });
+      accepts({ territory_type: "aom", territory_code: "200075372" });
+      accepts({ territory_type: "dep", territory_code: "2B" });
+      accepts({ territory_type: "dep", territory_code: "971" });
+      accepts({ territory_type: "reg", territory_code: "11" });
+      accepts({ territory_type: "country", territory_code: "XXXXX" });
+      accepts({ territory_type: "country", territory_code: "99135" });
+      for (
+        const [territory_type, territory_code] of [
+          ["com", "1053"],
+          ["com", "ZZZZ"],
+          ["com", "200075372"],
+          ["epci", "0200075372"],
+          ["epci", "ZZZZ"],
+          ["dep", "1"],
+          ["dep", "001"],
+          ["reg", "011"],
+          ["country", "36709"],
+          ["country", "xxxx1"],
+          ["custom", "036709"],
+          ["custom", "ABC"],
+          ["custom", "0"],
+          ["custom", "1234567890"],
+        ]
+      ) assertEquals(rejects({ territory_type, territory_code }), true, `${territory_type} ${territory_code}`);
+    });
+    it("refuse les chiffres pleine chasse, arabes et les caractères de casse spéciale", () => {
+      for (const territory_code of ["２Ａ", "٢٠٠", "ſ", "ı", "1053\n", "10 53"]) {
+        assertEquals(rejects({ territory_type: "com", territory_code }), true, territory_code);
+      }
+    });
+  });
+
+  describe("texte d'une ligne (territory_label)", () => {
+    it("normalise : NFC, apostrophe typographique, espaces", () => {
+      assertEquals(parsed({ ...base, territory_label: "  Cote  d’Or  " })?.territory_label, "Cote d'Or");
+      assertEquals(parsed({ ...base, territory_label: "Cafe\u0301" })?.territory_label, "Caf\u00e9");
+      assertEquals(parsed({ ...base, territory_label: "CC Terre\u00a0\u2013 Sud" })?.territory_label, "CC Terre - Sud");
+    });
+    it("accepte lettres françaises, chiffres et ponctuation minimale", () => {
+      accepts({
+        territory_label: "CC du Pays d'Œuvre (Haut-Rhin) - Saint-Étienne, n°1 / «Est» & Cie.".replace("n°1", "n1"),
+      });
+      accepts({ territory_label: "Île-de-France Mobilités" });
+    });
+    it("refuse le reste : contrôles, invisibles, bidi, emoji, formules, Markdown", () => {
+      for (
+        const territory_label of [
+          "a\nb",
+          "a\tb",
+          "a\u0000b",
+          "a\u0085b",
+          "a\u200bb",
+          "\ufeffa",
+          "a\u202eb",
+          "a\u2066b",
+          "a\u2028b",
+          "a\ufffeb",
+          "a\ud800b",
+          "a\ufff9b",
+          "a\u{e0001}b",
+          "a\u115fb",
+          "\u{1F600}",
+          "=1+1",
+          "+33",
+          "@a",
+          "-2+3",
+          "<b>",
+          "a>b",
+          "*a*",
+          "[a](b)",
+          "a`b",
+          'a"b',
+          "a;b",
+          "a\\b",
+          "a|b",
+          "Ａ",
+          "①",
+          "ß\u030a\u0338",
+          "",
+          "   ",
+          "x".repeat(257),
+        ]
+      ) assertEquals(rejects({ territory_label }), true, JSON.stringify(territory_label));
+    });
+    it("indique le caractère refusé", () => {
+      assertStringIncludes(failures({ ...base, territory_label: "a\u200bb" }).join(), "U+200B");
+    });
+  });
+
+  describe("texte multiligne (descriptions)", () => {
+    const fieldsText = ["autre_exclusion", "autres_informations"] as const;
+    it("normalise : \\r\\n en \\n, 2 sauts de ligne au plus, trim, NFC", () => {
+      for (const f of fieldsText) {
+        assertEquals(parsed({ ...base, [f]: " a\r\nb\r\n\r\n\r\n\rc \n" })?.[f], "a\nb\n\nc");
+      }
+      assertEquals(parsed({ ...base, autres_informations: "   " })?.autres_informations, null);
+    });
+    it("accepte le Markdown courant, y compris un « - » ou « + » initial", () => {
+      for (const f of fieldsText) {
+        accepts({
+          [f]: '- Jeunes (18-25 ans)\n+ **Étudiants** : 50 % > 3 € ?\n# Titre !\n[lien](x) `code` _a_ ; "b"=c',
+        });
+      }
+    });
+    it("refuse < et les caractères hors liste", () => {
+      for (const f of ["zone_exclusion_liste", ...fieldsText]) {
+        for (
+          const v of [
+            "<b>",
+            "a\tb",
+            "a\u0000b",
+            "a\u0085b",
+            "a\u200bb",
+            "a\u202eb",
+            "a\u2028b",
+            "a\ufffeb",
+            "a\ud800b",
+            "\u{1F600}",
+            "@moi",
+            "a|b",
+            "a{b}",
+            "a\\b",
+            "a~b",
+            "a$b",
+            "\u2044",
+            "\u3164",
+          ]
+        ) {
+          assertEquals(
+            rejects({ zone_exclusion: f === "zone_exclusion_liste", [f]: v }),
+            true,
+            `${f} ${JSON.stringify(v)}`,
+          );
+        }
+      }
+    });
+    it("borne la longueur à 2000 caractères après normalisation", () => {
+      accepts({ autres_informations: "x".repeat(2000) });
+      assertEquals(rejects({ autres_informations: "x".repeat(2001) }), true);
+    });
+  });
+
+  describe("lien", () => {
+    it("accepte une URL ASCII RFC 3986 avec nom de domaine", () => {
+      accepts({ lien_page_collectivite: "https://www.exemple.fr/covoiturage?a=1&b=%C3%A9#haut" });
+      accepts({ lien_page_collectivite: "https://xn--e1afmkfd.xn--p1ai/" });
+      accepts({ lien_page_collectivite: null });
+    });
+    it("refuse le reste", () => {
+      for (
+        const lien_page_collectivite of [
+          "",
+          "https://",
+          "http://a",
+          "https://a",
+          "https://localhost/",
+          "https://127.0.0.1/",
+          "https://[::1]/",
+          "https://user:pass@example.org",
+          "https://@example.org",
+          "https://example.org/\u0000",
+          "https://example.org/%00",
+          "https://example.org/%zz",
+          "https://example.org/é",
+          "https://пример.рф",
+          "https://example.org/\u200b",
+          "https://example.org/\u2028",
+          "https://example.org/ a",
+          "https://example.org/'",
+          "https://example.org/`",
+          "https://example.org/\\",
+          "https://\\\\example.org",
+          "https://example.org/<",
+          "javascript:alert(1)",
+          "ftp://example.org",
+          '=HYPERLINK("https://x")',
+          "https://example.org/" + "a".repeat(500),
+        ]
+      ) assertEquals(rejects({ lien_page_collectivite }), true, JSON.stringify(lien_page_collectivite));
+    });
+  });
+
+  describe("tableaux", () => {
+    it("refuse les opérateurs en double, l'opérateur 0 et plus de 50 opérateurs", () => {
+      assertEquals(rejects({ operator_ids: [3, 3] }), true);
+      assertEquals(rejects({ operator_ids: [0] }), true);
+      assertEquals(rejects({ operator_ids: Array.from({ length: 51 }, (_, i) => i + 1) }), true);
+      accepts({ operator_ids: [1, 2, 3] });
+    });
+    it("refuse une classe de preuve en double", () => {
+      assertEquals(rejects({ trajet_classe_preuve: ["A", "A", "A"] }), true);
+      assertEquals(rejects({ trajet_classe_preuve: ["B", "B"] }), true);
+      accepts({ trajet_classe_preuve: ["C", "B", "A"] });
+    });
+  });
+
+  describe("règles croisées", () => {
+    it("refuse un montant par passager au-dessus du plafond mensuel", () => {
+      assertEquals(rejects({ conducteur_montant_max_par_passager: 300, conducteur_montant_max_par_mois: 100 }), true);
+      assertEquals(
+        rejects({
+          conducteur_montant_min_par_passager: 150,
+          conducteur_montant_max_par_passager: null,
+          conducteur_montant_max_par_mois: 100,
+        }),
+        true,
+      );
+      accepts({ conducteur_montant_max_par_passager: 300, conducteur_montant_max_par_mois: 300 });
+      accepts({ conducteur_montant_max_par_passager: 300, conducteur_montant_max_par_mois: null });
+    });
+    it("exige des éligibilités et une liste de zones nulles quand le booléen associé est faux", () => {
+      assertEquals(rejects({ passager_gratuite: false, passager_eligible_gratuite: "tous" }), true);
+      assertEquals(rejects({ passager_reduction_ticket: false, passager_eligibilite_reduction: "tous" }), true);
+      assertEquals(rejects({ zone_exclusion: false, zone_exclusion_liste: "Strasbourg" }), true);
+      accepts({ passager_gratuite: true, passager_eligible_gratuite: "tous" });
+    });
+    it("refuse une liste de zones qui se réduit à rien après normalisation", () => {
+      assertEquals(rejects({ zone_exclusion: true, zone_exclusion_liste: " \n " }), true);
+      assertEquals(rejects({ zone_exclusion: true, zone_exclusion_liste: "\u200b" }), true);
+      assertEquals(rejects({ zone_exclusion: true, zone_exclusion_liste: "\u00a0" }), true);
+    });
+    it("garde les mêmes règles à la mise à jour", () => {
+      const uuid = "8a9d2da9-39e3-4db7-be8e-12b4d2179fda";
+      assertEquals(failures({ ...base, uuid, territory_label: "a\u200bb" }, UpdateExternalCampaign).length > 0, true);
+      assertEquals(failures({ ...base, uuid, date_debut: "0000-01-01" }, UpdateExternalCampaign).length > 0, true);
+    });
+  });
+
+  describe("identifiants reçus en texte", () => {
+    it("refuse en 400 un territory_id ou operator_id non numérique, négatif ou nul", () => {
+      for (const territory_id of ["abc", "7abc", "-1", "", "0", "1e3", "٧", "7.9", " 7", "2147483648"]) {
+        assertEquals(rejects({ territory_id }), true, territory_id);
+      }
+      assertEquals(failures({ operator_id: "abc" }, ExternalCampaigns).length > 0, true);
+      accepts({ territory_id: "7" });
+    });
   });
 });
