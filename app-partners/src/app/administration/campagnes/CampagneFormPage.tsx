@@ -65,6 +65,15 @@ function CampagneForm({
         <div className={fr.cx("fr-col-12", "fr-col-lg-8")}>
           <h3 className={fr.cx("fr-callout__title")}>{current ? "Modifier la campagne" : "Déclarer une campagne"}</h3>
           {!current && <DeclarationIntro />}
+          {current?.status === "rejected" && current.rejection_reason && (
+            <Alert
+              className={fr.cx("fr-mb-3w")}
+              severity="warning"
+              small
+              title="Campagne refusée"
+              description={`Motif : ${current.rejection_reason}. Corrigez-la puis enregistrez : elle repasse en brouillon et l'équipe RPC l'examine de nouveau.`}
+            />
+          )}
           {current?.status === "validated" && (
             <p className={fr.cx("fr-text--sm")}>
               Cette campagne est validée : toute modification la repasse en brouillon jusqu&apos;à sa revalidation.

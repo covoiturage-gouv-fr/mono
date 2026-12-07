@@ -198,7 +198,7 @@ Copier `.env.example` vers `.env` et configurer les valeurs.
 | `APP_MAINTENANCE` | Non | `false` | Active le mode maintenance (HTTP 503 sur toutes les requêtes du port public ; les sondes de `HEALTH_PORT` restent à 200) |
 | `PORT` | Non | `8080` | Port du serveur HTTP |
 | `HEALTH_PORT` | Non | `8081` | Port interne des sondes Kubernetes, à ne jamais exposer (Service, HTTPRoute). Seul accès à la santé : `PORT` ne sert plus `/health` |
-| `APP_FEATURE_EXTERNAL_CAMPAIGNS` | Non | `false` | Active les campagnes déclarées (`/dashboard/external-campaign(s)`, 5 routes). Éteint : 404 « Fonctionnalité indisponible » avant tout accès base |
+| `APP_FEATURE_EXTERNAL_CAMPAIGNS` | Non | `false` | Active les campagnes déclarées (`/dashboard/external-campaign(s)`, 7 routes : liste, création, modification, suppression, validation, refus, publication). Éteint : 404 « Fonctionnalité indisponible » avant tout accès base |
 | `APP_VERSION` | Non | ISO timestamp | Version de l'application, utilisée dans les tags Sentry et les logs de démarrage |
 | `APP_LOG_LEVEL` | Non | `INFO` | Niveau de log (`DEBUG`, `INFO`, `WARN`, `ERROR`). Les écritures passant par le Kernel sont tracées en `INFO` avec le préfixe `[audit]` (identifiants pseudonymes de l'acteur et des ressources uniquement, ni e-mail, ni nom, ni téléphone) |
 

@@ -27,7 +27,18 @@ describe("permissions", () => {
     for (const action of ["list", "create", "update", "delete"]) {
       assertEquals(perms.includes(`operator.external_campaign.${action}`), true);
     }
-    assertEquals(perms.some((p) => p.endsWith("external_campaign.validate")), false);
+    for (const action of ["validate", "reject", "publish"]) {
+      assertEquals(perms.some((p) => p.endsWith(`external_campaign.${action}`)), false);
+    }
+  });
+
+  it("reserves external campaign validation, refusal and publication to registry.admin", () => {
+    for (const action of ["validate", "reject", "publish"]) {
+      assertEquals(getPermissions("registry.admin").includes(`registry.external_campaign.${action}`), true);
+      for (const role of ["registry.user", "operator.admin", "territory.admin"]) {
+        assertEquals(getPermissions(role).some((p) => p.endsWith(`external_campaign.${action}`)), false);
+      }
+    }
   });
 
   it("denies manageScopes to territory.admin and operator.admin", () => {

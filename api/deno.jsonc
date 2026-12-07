@@ -9,6 +9,7 @@
     "dep:inversify": "npm:inversify@6.2.2",
     "dep:http": "node:http",
     "dep:superstruct": "jsr:@superstruct/core@^2",
+    "dep:yaml": "jsr:@std/yaml@^1",
     "dep:buffer": "node:buffer",
     "dep:url": "node:url", // native -> remove dep
     "dep:zlib": "node:zlib",

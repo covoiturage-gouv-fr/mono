@@ -16,7 +16,13 @@ export const sensTrajetsLabels: Record<(typeof sensTrajets)[number], string> = {
   "ET/OU": "Les deux sont acceptés",
 };
 export const classesPreuve = ["A", "B", "C"] as const;
-export const campaignStatuses = ["draft", "validated"] as const;
+export const campaignStatuses = ["draft", "validated", "published", "rejected"] as const;
+export const campaignStatusLabels: Record<(typeof campaignStatuses)[number], string> = {
+  draft: "Brouillon",
+  validated: "Validée",
+  published: "Publiée",
+  rejected: "Refusée",
+};
 
 // Bornes métier, mêmes valeurs que l'API (dto/ExternalCampaigns.ts) ; montants en euros ici, en centimes côté API.
 export const LIMITS = {
@@ -28,15 +34,21 @@ export const LIMITS = {
   budget: 50_000_000,
   dureeMaxAnnees: 5,
   liste: 200,
+  motifRefus: 500,
 } as const;
-const montant = (max: number) =>
-  z.number().min(0, { message: "Le montant doit être positif" }).max(max, { message: `${max} € au maximum` }).nullable();
-const entier = (max: number) =>
-  z.number().int({ message: "Nombre entier attendu" }).min(0, { message: "Doit être positif" }).max(max, { message: `${max} au maximum` }).nullable();
+// `strict` : un « max » renseigné vaut au moins 1 (1 centime pour un montant) ; 0 n'a pas de sens métier.
+const montant = (max: number, strict = false) =>
+  z
+    .number()
+    .min(strict ? 0.01 : 0, { message: strict ? "Le montant doit être supérieur à 0" : "Le montant doit être positif" })
+    .max(max, { message: `${max} € au maximum` })
+    .nullable();
+const entier = (max: number, strict = false) =>
+  z.number().int({ message: "Nombre entier attendu" }).min(strict ? 1 : 0, { message: strict ? "Doit valoir au moins 1" : "Doit être positif" }).max(max, { message: `${max} au maximum` }).nullable();
 // Mêmes listes blanches et mêmes normalisations que l'API (dto/ExternalCampaigns.ts) : refus explicite, jamais d'effacement.
 const ACCENTS = "àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ";
-const INPUT_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} '\\-.,()/&«»]*$`);
-const DESCRIPTION_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} \\n'\\-.,()/&«»*_#\\[\\]\`!:;?%+="€>]*$`);
+const INPUT_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} '\\-.,()/&«»":;°%]*$`);
+const DESCRIPTION_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} \\n'\\-.,()/&«»*_#\\[\\]\`!:;?%+="€>°]*$`);
 const isBlank = (c: string) => c === " " || c === "\t" || c === "\r" || c === "\n";
 const trim = (v: string) => {
   let start = 0;
@@ -49,7 +61,13 @@ const trim = (v: string) => {
 const bounded = (max: number, normalize: (v: string) => string) => (v: string) =>
   v.length > 4 * max ? v : normalize(v);
 const nfc = (v: string) =>
-  v.normalize("NFC").replaceAll("’", "'").replace(/[\u2013\u2014]/g, "-").replace(/[\u00a0\u202f]/g, " ");
+  v
+    .normalize("NFC")
+    .replaceAll("’", "'")
+    .replace(/[\u201c\u201d\u201e\u2033]/g, '"')
+    .replaceAll("…", "...")
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[\u00a0\u202f]/g, " ");
 export const normalizeLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
 export const normalizeMultiline = (v: string) =>
   trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^\+ (?=de\b|d')/gm, "plus ").replace(/^[-+] /gm, "* ");
@@ -64,7 +82,9 @@ const texte = (max: number, multiline = true) =>
         .string()
         .max(max, { message: `${max} caractères maximum` })
         .regex(multiline ? DESCRIPTION_RE : INPUT_RE, { message: charsMessage })
-        .refine((v) => !multiline || !/^[-+=]/.test(v), { message: "Ne peut pas commencer par - + ou =" })
+        .refine((v) => (multiline ? !/^[-+=]/.test(v) : !/^[-=+@]/.test(v)), {
+          message: multiline ? "Ne peut pas commencer par - + ou =" : "Ne peut pas commencer par - = + ou @",
+        })
         .transform((v) => v || null),
     );
 
@@ -144,6 +164,15 @@ export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: s
     issue("passager_eligibilite_reduction", "Sans réduction, aucune éligibilité");
   }
   const zones = typeof row.zone_exclusion_liste === "string" ? normalizeMultiline(row.zone_exclusion_liste) : "";
+  if (
+    row.conducteur_montant_min_par_passager === null && row.conducteur_montant_max_par_passager === null &&
+    row.passager_gratuite === false && row.passager_reduction_ticket === false
+  ) {
+    issue(
+      "conducteur_montant_max_par_passager",
+      "Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
+    );
+  }
   if (row.zone_exclusion && !zones) issue("zone_exclusion_liste", "Listez les zones exclues");
   if (!row.zone_exclusion && zones) issue("zone_exclusion_liste", "Sans exclusion, aucune zone");
   return issues;
@@ -152,31 +181,32 @@ export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: s
 // Montants en euros côté formulaire ; l'API les stockera en centimes.
 export const externalCampaignSchema = z
   .object({
+    // Le libellé n'est qu'affiché : le serveur le déduit du référentiel.
     territory: z.object(
-      { type: z.enum(perimeterTypes), code: z.string().min(1), label: texte(256, false).refine((v) => v !== null, { message: "Libellé requis" }) },
+      { type: z.enum(perimeterTypes), code: z.string().min(1), label: z.string() },
       { message: "Sélectionnez un territoire" },
     ),
     operator_ids: z.array(z.number().int().min(1)).refine((ids) => new Set(ids).size === ids.length, { message: "Opérateurs en double" }).min(1, { message: "Sélectionnez au moins un opérateur" }),
     premiere_campagne: z.boolean(),
     date_debut: z.string().date("Date de début requise").refine(yearInRange(START_OFFSET), { error: yearMessage(START_OFFSET) }),
     date_fin: z.string().date("Date invalide").refine(yearInRange(END_OFFSET), { error: yearMessage(END_OFFSET) }).nullable(),
-    budget_incitations: montant(LIMITS.budget),
+    budget_incitations: montant(LIMITS.budget, true),
     conducteur_montant_min_par_passager: montant(LIMITS.montantParPassager),
     conducteur_montant_max_par_passager: montant(LIMITS.montantParPassager),
-    conducteur_montant_max_par_mois: montant(LIMITS.montantParMois),
-    conducteur_trajets_max_par_mois: entier(LIMITS.trajetsParMois),
+    conducteur_montant_max_par_mois: montant(LIMITS.montantParMois, true),
+    conducteur_trajets_max_par_mois: entier(LIMITS.trajetsParMois, true),
     passager_gratuite: z.boolean(),
     passager_eligible_gratuite: z.enum(eligibilites).nullable(),
     passager_reduction_ticket: z.boolean(),
     passager_eligibilite_reduction: z.enum(eligibilites).nullable(),
     passager_montant_ticket: montant(LIMITS.montantTicket),
-    passager_trajets_max_par_mois: entier(LIMITS.trajetsParMois),
+    passager_trajets_max_par_mois: entier(LIMITS.trajetsParMois, true),
     zone_sens_des_trajets: z.enum(sensTrajets).nullable(),
     zone_exclusion: z.boolean(),
     zone_exclusion_liste: texte(2000).nullable(),
     autre_exclusion: texte(2000).nullable(),
     trajet_distance_min: entier(LIMITS.distance),
-    trajet_distance_max: entier(LIMITS.distance),
+    trajet_distance_max: entier(LIMITS.distance, true),
     trajet_classe_preuve: z.array(z.enum(classesPreuve)).min(1, { message: "Cochez au moins une classe de preuve" }),
     lien_page_collectivite: z
       .string()
@@ -197,6 +227,7 @@ export const externalCampaignSchema = z
 export const linkedFields: Record<string, string[]> = {
   date_fin: ["date_debut"],
   conducteur_montant_min_par_passager: ["conducteur_montant_max_par_passager"],
+  conducteur_montant_max_par_passager: ["conducteur_montant_min_par_passager", "passager_gratuite", "passager_reduction_ticket"],
   trajet_distance_min: ["trajet_distance_max"],
   passager_eligible_gratuite: ["passager_gratuite"],
   passager_eligibilite_reduction: ["passager_reduction_ticket"],
@@ -222,13 +253,20 @@ export const visibleErrors = (
 
 export type ExternalCampaignForm = z.input<typeof externalCampaignSchema>;
 
+export type CampaignStatus = (typeof campaignStatuses)[number];
+
 export interface ExternalCampaign extends ExternalCampaignForm {
   uuid: string;
-  status: (typeof campaignStatuses)[number];
+  status: CampaignStatus;
+  // Motif du refus : renseigné seulement quand `status` vaut `rejected`.
+  rejection_reason: string | null;
   updated_at: string;
   created_by_operator_id: number | null;
   created_by_territory_id: number | null;
 }
+
+// Motif de refus d'une campagne : une ligne, mêmes règles et mêmes normalisations que les libellés de l'API.
+export const rejectionReasonSchema = texte(LIMITS.motifRefus, false).refine((v) => v !== null, { message: "Motif requis" });
 
 export const emptyExternalCampaign = (): Omit<ExternalCampaignForm, "territory"> & {
   territory: ExternalCampaignForm["territory"] | null;
@@ -266,10 +304,12 @@ export const canCreateCampaign = (role: string) =>
   role === "registry.admin" || role === "operator.admin" || role === "territory.admin";
 
 export const canEditCampaign = (
-  campaign: Pick<ExternalCampaign, "operator_ids" | "created_by_operator_id" | "created_by_territory_id">,
+  campaign: Pick<ExternalCampaign, "operator_ids" | "created_by_operator_id" | "created_by_territory_id" | "status">,
   user: { role: string; operator_id: number | null; territory_id?: number | null },
 ) => {
   if (user.role === "registry.admin") return true;
+  // Une campagne publiée n'est plus modifiable ni supprimable que par l'équipe RPC.
+  if (campaign.status === "published") return false;
   // L'API ne liste à un territoire que les campagnes qu'il a saisies ou qui portent sur lui : il a la main dessus.
   if (user.role === "territory.admin") return user.territory_id != null;
   return (
@@ -305,21 +345,31 @@ const MONTANTS = [
 interface ApiTerritory {
   territory_type: PerimeterType;
   territory_code: string;
-  territory_label: string;
 }
+// Le libellé n'est pas envoyé : le serveur le déduit du référentiel et le renvoie en lecture.
 export type ExternalCampaignPayload = Omit<ExternalCampaignForm, "territory"> & ApiTerritory;
-export type ExternalCampaignApiRow = ExternalCampaignPayload & Omit<ExternalCampaign, keyof ExternalCampaignForm>;
+export type ExternalCampaignApiRow = ExternalCampaignPayload & { territory_label: string } & Omit<ExternalCampaign, keyof ExternalCampaignForm>;
 
 // Champs posés par le serveur : le schéma d'entrée de l'API les refuse (`never`) si une ligne éditée les renvoie.
 const SERVER_FIELDS = [
   "created_by_operator_id",
   "created_by_territory_id",
+  "created_by_user_id",
+  "updated_by_user_id",
+  "updated_by_operator_id",
+  "updated_by_territory_id",
   "status",
+  "rejection_reason",
   "validated_at",
   "validated_by",
+  "rejected_at",
+  "rejected_by",
+  "published_at",
+  "published_by",
   "created_at",
   "updated_at",
   "deleted_at",
+  "territory_label",
 ];
 
 // Un champ dépendant d'une case décochée repasse à null : l'API refuse une valeur orpheline.
@@ -340,7 +390,6 @@ export const toApiPayload = ({ territory, ...row }: ExternalCampaignForm): Exter
     ...withoutStale(rest),
     territory_type: territory.type,
     territory_code: territory.code.trim().toUpperCase(),
-    territory_label: normalizeLine(territory.label),
   };
   for (const k of MONTANTS) {
     const v = payload[k];

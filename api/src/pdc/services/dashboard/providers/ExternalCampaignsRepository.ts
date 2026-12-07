@@ -1,22 +1,20 @@
 import { PostgresError } from "dep:postgres";
 import { ConflictException, NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw } from "@/lib/pg/sql.ts";
-import {
-  type CreateExternalCampaign,
-  LIMITS,
-  type UpdateExternalCampaign,
-} from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import sql, { join, raw, type Sql } from "@/lib/pg/sql.ts";
+import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   TerritoryGroupShape,
   toCampaignTerritory,
 } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
-  ExternalCampaignAuthor,
+  ExternalCampaignActor,
+  ExternalCampaignInput,
   ExternalCampaignRow,
   ExternalCampaignsFilter,
   ExternalCampaignsRepositoryInterface,
   ExternalCampaignsRepositoryInterfaceResolver,
+  ExternalCampaignStatus,
   ResolvedTerritory,
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
@@ -48,16 +46,39 @@ const COLUMNS = [
   "trajet_classe_preuve",
   "lien_page_collectivite",
   "autres_informations",
-] as const satisfies readonly (keyof CreateExternalCampaign)[];
+] as const satisfies readonly (keyof ExternalCampaignInput)[];
 
 const UNIQUE_VIOLATION = "23505";
 const VALIDATED_KEY = "external_validated_territory_start_key";
+const NOT_FOUND = "Campagne introuvable";
 const DUPLICATE_AUTHOR = "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début";
 const QUOTA_REACHED =
   `Vous avez atteint la limite de ${LIMITS.campagnesParAuteur} campagnes déclarées : supprimez-en une avant d'en créer une nouvelle`;
 const STALE_CAMPAIGN = "La campagne a été modifiée depuis votre lecture, rechargez-la";
-const ALREADY_VALIDATED = "La campagne est déjà validée";
 const DUPLICATE_VALIDATED = "Une campagne validée existe déjà pour ce territoire à cette date de début";
+const PUBLISHED = "Campagne publiée : contactez l'équipe RPC pour la modifier";
+const NOT_VALIDATED = "La campagne doit être validée avant d'être publiée";
+// Message du 409 quand la transition échoue : statut courant -> message, sinon la campagne a changé depuis la lecture.
+const TRANSITION_CONFLICT: Record<"validate" | "reject" | "publish", Partial<Record<ExternalCampaignStatus, string>>> =
+  {
+    validate: {
+      validated: "La campagne est déjà validée",
+      published: "La campagne est déjà validée",
+      rejected: "La campagne est refusée : l'auteur doit la corriger avant validation",
+    },
+    reject: {
+      rejected: "La campagne est déjà refusée",
+      validated: "La campagne est déjà validée : elle ne peut plus être refusée",
+      published: "La campagne est déjà validée : elle ne peut plus être refusée",
+    },
+    publish: {
+      published: "La campagne est déjà publiée",
+      draft: NOT_VALIDATED,
+      rejected: NOT_VALIDATED,
+    },
+  };
+// Colonne du référentiel géographique par type (libellé dans `l_<colonne>`).
+const PERIMETER_COLUMN = { com: "com", epci: "epci", aom: "aom", dep: "dep", reg: "reg", country: "country" } as const;
 
 @provider({
   identifier: ExternalCampaignsRepositoryInterfaceResolver,
@@ -87,8 +108,18 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
         date_fin::text AS date_fin,
         created_by_operator_id,
         created_by_territory_id,
+        created_by_user_id,
+        updated_by_user_id,
+        updated_by_operator_id,
+        updated_by_territory_id,
         status,
         validated_at,
+        validated_by,
+        rejected_at,
+        rejected_by,
+        rejection_reason,
+        published_at,
+        published_by,
         created_at,
         updated_at
       FROM ${this.table}
@@ -104,7 +135,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
   }
 
   // Quota par auteur compté dans l'INSERT lui-même ; l'équipe RPC (aucun auteur) n'en a pas.
-  async create(data: CreateExternalCampaign, author: ExternalCampaignAuthor): Promise<{ uuid: string }> {
+  async create(data: ExternalCampaignInput, author: ExternalCampaignActor): Promise<{ uuid: string }> {
     const hasQuota = author.operator_id !== null || author.territory_id !== null;
     const underQuota = hasQuota
       ? sql`(
@@ -116,8 +147,12 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
       : sql`true`;
     const rows = await this.unique(() =>
       this.pgConnection.query<{ uuid: string }>(sql`
-        INSERT INTO ${this.table} (${raw(COLUMNS.join(", "))}, created_by_operator_id, created_by_territory_id)
-        SELECT ${join(COLUMNS.map((c) => sql`${data[c]}`))}, ${author.operator_id}, ${author.territory_id}
+        INSERT INTO ${this.table} (
+          ${raw(COLUMNS.join(", "))}, created_by_operator_id, created_by_territory_id, created_by_user_id
+        )
+        SELECT
+          ${join(COLUMNS.map((c) => sql`${data[c]}`))},
+          ${author.operator_id}::int, ${author.territory_id}::int, ${author.user_id}::int
         WHERE ${underQuota}
         RETURNING uuid
       `)
@@ -126,47 +161,145 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
     return rows[0];
   }
 
-  // Repasse en brouillon seulement si le contenu change ; un PUT identique laisse la validation intacte.
-  async update(data: UpdateExternalCampaign): Promise<void> {
+  // Repasse en brouillon si le contenu change ; un PUT identique laisse la validation intacte.
+  // Une campagne refusée repasse toujours en brouillon (resoumission) et perd son motif ; une publiée garde son statut.
+  async update(
+    data: ExternalCampaignInput & { uuid: string },
+    actor: ExternalCampaignActor,
+    allowPublished: boolean,
+  ): Promise<{ status: ExternalCampaignStatus }> {
     const assignments = COLUMNS.map((c) => sql`${raw(c)} = ${data[c]}`);
     const changed = sql`(${raw(COLUMNS.join(", "))}) IS DISTINCT FROM (${join(COLUMNS.map((c) => sql`${data[c]}`))})`;
+    const touched = sql`(${changed} OR status = 'rejected')`;
+    const resetsValidation = sql`(status = 'validated' AND ${changed})`;
     const rows = await this.unique(() =>
-      this.pgConnection.query(sql`
+      this.pgConnection.query<{ status: ExternalCampaignStatus }>(sql`
         UPDATE ${this.table}
         SET ${join(assignments)},
-          status = CASE WHEN ${changed} THEN 'draft' ELSE status END,
-          validated_at = CASE WHEN ${changed} THEN NULL ELSE validated_at END,
-          validated_by = CASE WHEN ${changed} THEN NULL ELSE validated_by END,
-          updated_at = CASE WHEN ${changed} THEN now() ELSE updated_at END
-        WHERE uuid = ${data.uuid} AND deleted_at IS NULL
-        RETURNING _id
+          status = CASE
+            WHEN status = 'rejected' THEN 'draft'
+            WHEN status = 'published' THEN status
+            WHEN ${changed} THEN 'draft'
+            ELSE status
+          END,
+          rejection_reason = NULL,
+          validated_at = CASE WHEN ${resetsValidation} THEN NULL ELSE validated_at END,
+          validated_by = CASE WHEN ${resetsValidation} THEN NULL ELSE validated_by END,
+          updated_at = CASE WHEN ${touched} THEN now() ELSE updated_at END,
+          updated_by_user_id = CASE WHEN ${touched} THEN ${actor.user_id}::int ELSE updated_by_user_id END,
+          updated_by_operator_id = CASE WHEN ${touched} THEN ${actor.operator_id}::int ELSE updated_by_operator_id END,
+          updated_by_territory_id = CASE WHEN ${touched} THEN ${actor.territory_id}::int ELSE updated_by_territory_id END
+        WHERE uuid = ${data.uuid} AND deleted_at IS NULL AND (status <> 'published' OR ${allowPublished}::boolean)
+        RETURNING status
       `)
     );
-    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${data.uuid})`);
+    if (rows.length !== 1) throw await this.writeRefused(data.uuid);
+    return rows[0];
   }
 
-  async delete(uuid: string): Promise<void> {
+  // Suppression logique : la ligne reste, avec qui l'a supprimée.
+  async delete(uuid: string, actor: ExternalCampaignActor, allowPublished: boolean): Promise<void> {
     const rows = await this.pgConnection.query(sql`
-      UPDATE ${this.table} SET deleted_at = now() WHERE uuid = ${uuid} AND deleted_at IS NULL RETURNING _id
+      UPDATE ${this.table}
+      SET deleted_at = now(),
+        deleted_by_user_id = ${actor.user_id}::int,
+        deleted_by_operator_id = ${actor.operator_id}::int,
+        deleted_by_territory_id = ${actor.territory_id}::int
+      WHERE uuid = ${uuid} AND deleted_at IS NULL AND (status <> 'published' OR ${allowPublished}::boolean)
+      RETURNING _id
     `);
-    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${uuid})`);
+    if (rows.length !== 1) throw await this.writeRefused(uuid);
+  }
+
+  async validate(uuid: string, updatedAt: string, userId: number | null): Promise<void> {
+    await this.transition(
+      "validate",
+      uuid,
+      updatedAt,
+      "draft",
+      sql`
+      status = 'validated', validated_at = now(), validated_by = ${userId}::int
+    `,
+    );
+  }
+
+  async reject(uuid: string, updatedAt: string, reason: string, userId: number | null): Promise<void> {
+    await this.transition(
+      "reject",
+      uuid,
+      updatedAt,
+      "draft",
+      sql`
+      status = 'rejected', rejection_reason = ${reason}, rejected_at = now(), rejected_by = ${userId}::int
+    `,
+    );
+  }
+
+  async publish(uuid: string, updatedAt: string, userId: number | null): Promise<void> {
+    await this.transition(
+      "publish",
+      uuid,
+      updatedAt,
+      "validated",
+      sql`
+      status = 'published', published_at = now(), published_by = ${userId}::int
+    `,
+    );
   }
 
   // Verrou optimiste : updated_at est celui lu par l'admin (ms, Postgres garde les µs).
-  async validate(uuid: string, updatedAt: string, userId: number | null): Promise<void> {
+  private async transition(
+    kind: keyof typeof TRANSITION_CONFLICT,
+    uuid: string,
+    updatedAt: string,
+    from: ExternalCampaignStatus,
+    assignments: Sql,
+  ): Promise<void> {
     const rows = await this.unique(() =>
       this.pgConnection.query(sql`
         UPDATE ${this.table}
-        SET status = 'validated', validated_at = now(), validated_by = ${userId}, updated_at = now()
-        WHERE uuid = ${uuid} AND deleted_at IS NULL AND status = 'draft'
+        SET ${assignments}, updated_at = now()
+        WHERE uuid = ${uuid} AND deleted_at IS NULL AND status = ${from}
           AND date_trunc('milliseconds', updated_at) = ${updatedAt}::timestamptz
         RETURNING _id
       `)
     );
     if (rows.length === 1) return;
     const current = await this.find(uuid);
-    if (!current) throw new NotFoundException(`external campaign not found: (${uuid})`);
-    throw new ConflictException(current.status === "validated" ? ALREADY_VALIDATED : STALE_CAMPAIGN);
+    if (!current) throw new NotFoundException(NOT_FOUND);
+    throw new ConflictException(TRANSITION_CONFLICT[kind][current.status] ?? STALE_CAMPAIGN);
+  }
+
+  // Aucune ligne écrite : introuvable, ou publiée et réservée à l'équipe RPC.
+  private async writeRefused(uuid: string): Promise<Error> {
+    const current = await this.find(uuid);
+    return current?.status === "published" ? new ConflictException(PUBLISHED) : new NotFoundException(NOT_FOUND);
+  }
+
+  async territoryLabel(type: ExternalCampaignInput["territory_type"], code: string): Promise<string | null> {
+    if (type === "custom") {
+      const [row] = await this.pgConnection.query<{ label: string }>(sql`
+        SELECT name AS label FROM territory.territory_group WHERE _id = ${Number(code)}::int AND deleted_at IS NULL
+      `);
+      return row?.label ?? null;
+    }
+    const column = raw(PERIMETER_COLUMN[type]);
+    const label = raw(`l_${PERIMETER_COLUMN[type]}`);
+    const [row] = await this.pgConnection.query<{ label: string }>(sql`
+      SELECT ${label} AS label FROM geo.perimeters
+      WHERE year = geo.get_latest_millesime() AND ${column} = ${code} AND ${label} IS NOT NULL
+      LIMIT 1
+    `);
+    return row?.label ?? null;
+  }
+
+  async unknownOperatorIds(ids: number[]): Promise<number[]> {
+    const rows = await this.pgConnection.query<{ id: number }>(sql`
+      SELECT id FROM unnest(${ids}::int[]) AS id
+      WHERE NOT EXISTS (SELECT 1 FROM operator.operators o WHERE o._id = id AND o.deleted_at IS NULL)
+      ORDER BY id
+    `);
+    return rows.map((r) => r.id);
   }
 
   async resolveTerritory(territoryId: number): Promise<ResolvedTerritory | null> {

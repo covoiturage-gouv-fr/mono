@@ -5,7 +5,6 @@ import { apiErrorMessage } from "@/hooks/useApi";
 const FIELD_LABELS: Record<string, string> = {
   territory_type: "Territoire",
   territory_code: "Territoire",
-  territory_label: "Territoire",
   operator_ids: "Opérateurs participants",
   premiere_campagne: "Première campagne sur ce territoire",
   date_debut: "Date de début",
@@ -32,26 +31,15 @@ const FIELD_LABELS: Record<string, string> = {
   autres_informations: "Autres informations",
 };
 
-// Règles croisées de crossRuleError (api/src/pdc/services/dashboard/dto/ExternalCampaigns.ts), sans chemin.
-const CROSS_RULES: Record<string, string> = {
-  "date_fin doit suivre date_debut": "La date de fin doit être postérieure à la date de début.",
-  "montant min par passager supérieur au max": "Le montant minimum par passager dépasse le montant maximum.",
-  "distance min supérieure à la max": "La distance minimale dépasse la distance maximale.",
-  "durée supérieure à 5 ans": "La campagne dure 5 ans au maximum.",
-  "montant du ticket sans réduction": "Le prix payé par le passager n'est renseigné que si une réduction est cochée.",
-  "éligibilité à la gratuité requise": "Indiquez qui bénéficie de la gratuité.",
-  "éligibilité à la réduction requise": "Indiquez qui bénéficie de la réduction.",
-  "liste des zones exclues requise": "Renseignez les zones exclues.",
-};
-
 const MAX_LINE_LENGTH = 300;
 
 // Une ligne par problème, séparées par « \n » ; le repli reste apiErrorMessage.
 export const campaignErrorMessage = (status: number, body: unknown): string => {
-  // Les refus métier des campagnes (400 hors schéma, 403, 409) sont des chaînes en français, contrairement aux autres pages.
-  if ([400, 403, 409].includes(status) && typeof body === "string" && body.trim()) {
+  // Les refus métier des campagnes (400 hors schéma, 403, 404, 409) sont des chaînes en français, contrairement aux autres pages.
+  if ([400, 403, 404, 409].includes(status) && typeof body === "string" && body.trim()) {
     return body.slice(0, MAX_LINE_LENGTH);
   }
   const violations = status === 400 ? parseViolations(body) : undefined;
-  return violations ? violationLines(violations, FIELD_LABELS, CROSS_RULES).join("\n") : apiErrorMessage(status, body);
+  // Les règles croisées arrivent rattachées à leur champ : « Date de fin : la date de fin doit suivre… ».
+  return violations ? violationLines(violations, FIELD_LABELS).join("\n") : apiErrorMessage(status, body);
 };

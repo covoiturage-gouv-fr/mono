@@ -1,0 +1,35 @@
+import { ContextType, handler } from "@/ilos/common/index.ts";
+import { Action as AbstractAction } from "@/ilos/core/index.ts";
+import { hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
+import { RejectExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { registryActorOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
+import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+
+@handler({
+  service: "dashboard",
+  method: "rejectExternalCampaign",
+  middlewares: [
+    externalCampaignsFeatureMiddleware(),
+    ["validate", RejectExternalCampaign],
+    hasPermissionMiddleware("registry.external_campaign.reject"),
+  ],
+  apiRoute: {
+    path: "/dashboard/external-campaign/reject",
+    action: "dashboard:rejectExternalCampaign",
+    method: "POST",
+  },
+})
+export class RejectExternalCampaignAction extends AbstractAction {
+  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+    super();
+  }
+
+  public override async handle(params: RejectExternalCampaign, context: ContextType): Promise<{ success: boolean }> {
+    const actor = registryActorOf(context);
+    await this.repository.reject(params.uuid, params.updated_at, params.rejection_reason, actor.user_id);
+    logExternalCampaignEvent("reject", context, actor, params.uuid, { before: "draft", after: "rejected" });
+    return { success: true };
+  }
+}

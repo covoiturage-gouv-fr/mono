@@ -56,6 +56,8 @@ const permissions = {
   "external_campaign.update": ["operator.admin", "operator.application", "territory.admin", "registry.admin"],
   "external_campaign.delete": ["operator.admin", "operator.application", "territory.admin", "registry.admin"],
   "external_campaign.validate": ["registry.admin"],
+  "external_campaign.reject": ["registry.admin"],
+  "external_campaign.publish": ["registry.admin"],
 
   // Campaigns
   "policy.create": ["territory.admin", "registry.admin"],

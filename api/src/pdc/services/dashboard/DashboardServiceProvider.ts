@@ -18,6 +18,8 @@ import { CreateExternalCampaignAction } from "./actions/external-campaigns/Creat
 import { DeleteExternalCampaignAction } from "./actions/external-campaigns/DeleteExternalCampaignAction.ts";
 import { ExternalCampaignsAction } from "./actions/external-campaigns/ExternalCampaignsAction.ts";
 import { UpdateExternalCampaignAction } from "./actions/external-campaigns/UpdateExternalCampaignAction.ts";
+import { PublishExternalCampaignAction } from "./actions/external-campaigns/PublishExternalCampaignAction.ts";
+import { RejectExternalCampaignAction } from "./actions/external-campaigns/RejectExternalCampaignAction.ts";
 import { ValidateExternalCampaignAction } from "./actions/external-campaigns/ValidateExternalCampaignAction.ts";
 import { CreateOperatorAction } from "./actions/operators/CreateOperatorAction.ts";
 import { DeleteOperatorAction } from "./actions/operators/DeleteOperatorAction.ts";
@@ -79,6 +81,8 @@ import { UsersRepository } from "./providers/UsersRepository.ts";
     UpdateExternalCampaignAction,
     DeleteExternalCampaignAction,
     ValidateExternalCampaignAction,
+    RejectExternalCampaignAction,
+    PublishExternalCampaignAction,
   ],
   middlewares: [
     ...defaultMiddlewareBindings,

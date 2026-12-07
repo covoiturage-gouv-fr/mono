@@ -34,4 +34,11 @@ export const saveExternalCampaign = (form: ExternalCampaignForm, uuid: string | 
 export const validateExternalCampaign = (uuid: string, updated_at: string) =>
   sendCampaign("POST", "dashboard/external-campaign/validate", { uuid, updated_at });
 
+// Mêmes règles que la validation : updated_at lu avec la campagne, motif d'une ligne pour le refus.
+export const rejectExternalCampaign = (uuid: string, updated_at: string, rejection_reason: string) =>
+  sendCampaign("POST", "dashboard/external-campaign/reject", { uuid, updated_at, rejection_reason });
+
+export const publishExternalCampaign = (uuid: string, updated_at: string) =>
+  sendCampaign("POST", "dashboard/external-campaign/publish", { uuid, updated_at });
+
 export const deleteExternalCampaign = (uuid: string) => sendCampaign("DELETE", `dashboard/external-campaign/${uuid}`);

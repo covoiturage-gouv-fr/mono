@@ -5,6 +5,8 @@ import {
   canCreateCampaign,
   canEditCampaign,
   emptyExternalCampaign,
+  normalizeLine,
+  rejectionReasonSchema,
   type ExternalCampaignForm,
   externalCampaignSchema,
   fromApiRow,
@@ -18,6 +20,8 @@ const valid = {
   ...emptyExternalCampaign(),
   territory: { type: "custom", code: "36709", label: "PETR Alsace du Nord" },
   operator_ids: [3],
+  // Au moins une incitation : montant conducteur, gratuité ou réduction.
+  conducteur_montant_min_par_passager: 1,
   date_debut: "2026-01-01",
   date_fin: "2026-12-31",
   trajet_classe_preuve: ["C"],
@@ -102,9 +106,10 @@ describe("externalCampaignSchema", () => {
 });
 
 describe("canEditCampaign", () => {
-  const mono = { operator_ids: [3], created_by_operator_id: 3, created_by_territory_id: null };
-  const multi = { operator_ids: [3, 5], created_by_operator_id: null, created_by_territory_id: null };
-  const byTerritory = { operator_ids: [3, 5], created_by_operator_id: null, created_by_territory_id: 7 };
+  const draft = "draft" as const;
+  const mono = { operator_ids: [3], created_by_operator_id: 3, created_by_territory_id: null, status: draft };
+  const multi = { operator_ids: [3, 5], created_by_operator_id: null, created_by_territory_id: null, status: draft };
+  const byTerritory = { operator_ids: [3, 5], created_by_operator_id: null, created_by_territory_id: 7, status: draft };
   const territory = (role: string, territory_id: number) => ({ role, operator_id: null, territory_id });
 
   it("laisse les admins RPC tout modifier, pas les registry.user", () => {
@@ -131,6 +136,14 @@ describe("canEditCampaign", () => {
     expect(canEditCampaign(byTerritory, territory("territory.admin", 7))).toBe(true);
     expect(canEditCampaign(mono, territory("territory.admin", 7))).toBe(true);
     expect(canEditCampaign(byTerritory, territory("territory.user", 7))).toBe(false);
+  });
+
+  it("réserve une campagne publiée à l'équipe RPC", () => {
+    const published = { ...mono, status: "published" as const };
+    expect(canEditCampaign(published, { role: "registry.admin", operator_id: null })).toBe(true);
+    expect(canEditCampaign(published, { role: "operator.admin", operator_id: 3 })).toBe(false);
+    expect(canEditCampaign({ ...byTerritory, status: "published" }, territory("territory.admin", 7))).toBe(false);
+    expect(canEditCampaign({ ...mono, status: "rejected" }, { role: "operator.admin", operator_id: 3 })).toBe(true);
   });
 
   it("met les comptes operator.user en lecture seule", () => {
@@ -161,26 +174,58 @@ describe("conversion API", () => {
     expect(payload).toMatchObject({
       territory_type: "custom",
       territory_code: "36709",
-      territory_label: "PETR Alsace du Nord",
       budget_incitations: 5000000,
       conducteur_montant_min_par_passager: 115,
       passager_montant_ticket: null,
       trajet_distance_max: null,
     });
     expect(payload).not.toHaveProperty("territory");
+    // Le serveur déduit le libellé du référentiel : il n'est jamais envoyé.
+    expect(payload).not.toHaveProperty("territory_label");
   });
 
   it("ne renvoie pas les champs posés par le serveur", () => {
-    const row = { ...form, status: "draft", created_by_operator_id: 3, created_at: "2026-01-01", validated_at: null };
+    const row = {
+      ...form,
+      status: "rejected",
+      rejection_reason: "Doublon",
+      created_by_operator_id: 3,
+      created_by_user_id: 9,
+      updated_by_user_id: 9,
+      published_by: 1,
+      created_at: "2026-01-01",
+      validated_at: null,
+    };
     const payload = toApiPayload(row);
-    for (const k of ["status", "created_by_operator_id", "created_at", "validated_at"]) {
+    for (
+      const k of [
+        "status",
+        "rejection_reason",
+        "created_by_operator_id",
+        "created_by_user_id",
+        "updated_by_user_id",
+        "published_by",
+        "created_at",
+        "validated_at",
+      ]
+    ) {
       expect(payload).not.toHaveProperty(k);
     }
   });
 
   it("relit une ligne de l'API dans le format du formulaire", () => {
-    const meta = { uuid: "8a9d2da9-39e3-4db7-be8e-12b4d2179fda", status: "draft" as const, updated_at: "2026-12-07T10:00:00.123Z", created_by_operator_id: 3, created_by_territory_id: null };
-    expect(fromApiRow({ ...toApiPayload(form), ...meta })).toEqual({ ...form, ...meta });
+    const meta = {
+      uuid: "8a9d2da9-39e3-4db7-be8e-12b4d2179fda",
+      status: "rejected" as const,
+      rejection_reason: "Doublon de la campagne 12",
+      updated_at: "2026-12-07T10:00:00.123Z",
+      created_by_operator_id: 3,
+      created_by_territory_id: null,
+    };
+    expect(fromApiRow({ ...toApiPayload(form), territory_label: "PETR Alsace du Nord", ...meta })).toEqual({
+      ...form,
+      ...meta,
+    });
   });
 });
 
@@ -312,7 +357,7 @@ describe("durcissement des saisies (mêmes règles que l'API)", () => {
     const hostile = ["x" + " ".repeat(2_000_000) + "x", "\n".repeat(2_000_000), "- ".repeat(1_000_000)];
     for (const v of hostile) {
       const start = performance.now();
-      expect(errs({ territory: { ...valid.territory, label: v } }).territory).toBeDefined();
+      expect(rejectionReasonSchema.safeParse(v).success).toBe(false);
       for (const k of ["zone_exclusion_liste", "autre_exclusion", "autres_informations"]) {
         expect((errs({ [k]: v }) as Record<string, unknown>)[k]).toBeDefined();
       }
@@ -331,7 +376,7 @@ describe("durcissement des saisies (mêmes règles que l'API)", () => {
 
   it("refuse les caractères hors liste blanche sans les effacer", () => {
     for (const v of ["a\u200bb", "a\u202eb", "a\u{1F600}", "<b>", "a\tb", "a|b", "@a", "=1+1", "a\nb"]) {
-      expect(errs({ territory: { ...valid.territory, label: v } }).territory).toBeDefined();
+      expect(rejectionReasonSchema.safeParse(v).success, JSON.stringify(v)).toBe(false);
     }
     for (const v of ["a\u200bb", "a\u202eb", "a\u{1F600}", "<b>", "a\tb", "a|b", "a{b}"]) {
       expect(errs({ autres_informations: v }).autres_informations).toBeDefined();
@@ -346,15 +391,64 @@ describe("durcissement des saisies (mêmes règles que l'API)", () => {
     expect(normalizeMultiline("- a\n+ b\nc - d")).toBe("* a\n* b\nc - d");
   });
 
-  it("normalise avant envoi : apostrophe, espaces, sauts de ligne", () => {
+  it("normalise avant envoi : code en majuscules, guillemets, ellipse, sauts de ligne", () => {
     const payload = toApiPayload({
       ...valid,
-      territory: { type: "com", code: "2a004", label: "  Côte  d’Or " },
-      autres_informations: " a\r\n\r\n\r\n\r\nb ",
+      territory: { type: "com", code: "2a004", label: "Côte d'Or" },
+      autres_informations: " « a »\r\n\r\n\r\n\r\n“b”… ",
     } as ExternalCampaignForm);
-    expect(payload.territory_label).toBe("Côte d'Or");
     expect(payload.territory_code).toBe("2A004");
-    expect(payload.autres_informations).toBe("a\n\nb");
+    expect(payload.autres_informations).toBe('« a »\n\n"b"...');
+  });
+
+  it("normalise les libellés comme l'API : apostrophe, guillemets, tirets, ellipse, espaces", () => {
+    expect(normalizeLine("  Côte  d’Or  ")).toBe("Côte d'Or");
+    expect(normalizeLine("“Bonjour” „monde″ …")).toBe('"Bonjour" "monde" ...');
+    expect(normalizeLine("CC Terre\u00a0\u2013 Sud")).toBe("CC Terre - Sud");
+  });
+
+  it("autorise : ; ° % et \" dans un libellé d'une ligne, ° dans une description", () => {
+    expect(rejectionReasonSchema.safeParse('Doublon : 50 % ; 12° "x"').success).toBe(true);
+    expect(errs({ autres_informations: "Pente de 12°" })).toEqual({});
+    for (const v of ["=1+1", "-1", "+33", "@a"]) expect(rejectionReasonSchema.safeParse(v).success).toBe(false);
+  });
+
+  it("borne le motif de refus à 500 caractères, une ligne", () => {
+    expect(rejectionReasonSchema.safeParse("x".repeat(500)).success).toBe(true);
+    expect(rejectionReasonSchema.safeParse("x".repeat(501)).success).toBe(false);
+    expect(rejectionReasonSchema.safeParse("   ").success).toBe(false);
+    expect(rejectionReasonSchema.safeParse("a\nb").success).toBe(false);
+  });
+
+  it("n'exige plus le libellé du territoire, que le serveur déduit", () => {
+    expect(errs({ territory: { ...valid.territory, label: "" } }).territory).toBeUndefined();
+  });
+
+  it("exige au moins une incitation", () => {
+    const none = { conducteur_montant_min_par_passager: null, conducteur_montant_max_par_passager: null };
+    expect(crossRuleIssues({ ...none, passager_gratuite: false, passager_reduction_ticket: false })).toEqual([
+      {
+        path: "conducteur_montant_max_par_passager",
+        message: "Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
+      },
+    ]);
+    expect(errs(none).conducteur_montant_max_par_passager).toBeDefined();
+    expect(crossRuleIssues({ ...none, passager_gratuite: true, passager_eligible_gratuite: "tous", passager_reduction_ticket: false })).toEqual([]);
+    expect(crossRuleIssues({ ...none, passager_gratuite: false, passager_reduction_ticket: true, passager_eligibilite_reduction: "tous" })).toEqual([]);
+    expect(crossRuleIssues({ ...none, conducteur_montant_max_par_passager: 0, passager_gratuite: false, passager_reduction_ticket: false })).toEqual([]);
+  });
+
+  it("exige un maximum d'au moins 1 quand il est renseigné", () => {
+    const at = (field: string, v: unknown) => (errs({ [field]: v }) as Record<string, unknown>)[field];
+    for (const field of ["budget_incitations", "conducteur_montant_max_par_mois"]) {
+      expect(at(field, 0.01), field).toBeUndefined();
+      expect(at(field, 0), field).toBeDefined();
+    }
+    for (const field of ["conducteur_trajets_max_par_mois", "passager_trajets_max_par_mois", "trajet_distance_max"]) {
+      expect(at(field, 1), field).toBeUndefined();
+      expect(at(field, 0), field).toBeDefined();
+      expect(at(field, null), field).toBeUndefined();
+    }
   });
 
   it("refuse un lien non ASCII, avec identifiants, sans domaine, ou une IP", () => {

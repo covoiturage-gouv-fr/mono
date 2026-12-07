@@ -3,7 +3,7 @@ export interface Violation {
   message: string;
 }
 
-// L'API sérialise chaque violation superstruct en « chemin : message » (ValidatorMiddleware) ; le chemin est vide pour une règle croisée.
+// L'API sérialise chaque violation superstruct en « chemin : message » (ValidatorMiddleware) ; le chemin est vide pour une violation de l'objet entier.
 const VIOLATION = /^([^:]*) : ([\s\S]+)$/;
 
 export const parseViolations = (body: unknown): Violation[] | undefined => {
@@ -15,9 +15,11 @@ export const parseViolations = (body: unknown): Violation[] | undefined => {
 
 const MAX_INT_BOUND = 2147483647;
 
-// Phrase lisible pour un message superstruct ; un message déjà en français est relayé.
+// Phrase lisible pour un message superstruct ; un message déjà en français (DTO des campagnes) est relayé, sa borne brute (centimes) mise à part.
 export const violationReason = (message: string): string => {
   if (/received: (null|undefined)$/.test(message)) return "valeur requise";
+  const frRange = /^Doit être compris entre (\d+) et (\d+)$/.exec(message);
+  if (frRange && Number(frRange[2]) >= MAX_INT_BOUND) return "nombre positif attendu";
   if (message.startsWith("Expected an integer")) return "nombre entier attendu";
   const range = /^Expected an? integer between `(\d+)` and `(\d+)`/.exec(message);
   if (range) {

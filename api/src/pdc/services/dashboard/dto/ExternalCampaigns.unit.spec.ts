@@ -3,8 +3,11 @@ import { describe, it } from "dep:testing-bdd";
 import { Struct, validate } from "@/lib/superstruct/index.ts";
 import {
   CreateExternalCampaign,
+  crossRuleIssues,
   ExternalCampaignId,
   ExternalCampaigns,
+  OneLineText,
+  RejectExternalCampaign,
   UpdateExternalCampaign,
   ValidateExternalCampaign,
 } from "./ExternalCampaigns.ts";
@@ -86,13 +89,15 @@ describe("dto/ExternalCampaigns", () => {
       ["trajet_distance_min", 300],
       ["trajet_distance_max", 300],
     ];
-    // Champs liés mis à null pour n'évaluer que la borne testée.
+    // Champs liés mis à null (et une gratuité pour l'incitation requise) pour n'évaluer que la borne testée.
     const nulls = {
       conducteur_montant_min_par_passager: null,
       conducteur_montant_max_par_passager: null,
       conducteur_montant_max_par_mois: null,
       trajet_distance_min: null,
       trajet_distance_max: null,
+      passager_gratuite: true,
+      passager_eligible_gratuite: "tous",
     };
     for (const [field, max] of bounds) {
       assertEquals(failures({ ...base, ...nulls, [field]: max }), [], field);
@@ -117,6 +122,40 @@ describe("dto/ExternalCampaigns", () => {
         .length > 0,
       true,
     );
+  });
+
+  it("exige un maximum d'au moins 1 quand il est renseigné", () => {
+    const nulls = {
+      conducteur_montant_min_par_passager: null,
+      conducteur_montant_max_par_passager: null,
+      conducteur_montant_max_par_mois: null,
+      trajet_distance_min: null,
+      trajet_distance_max: null,
+      passager_gratuite: true,
+      passager_eligible_gratuite: "tous",
+    };
+    for (
+      const field of [
+        "budget_incitations",
+        "conducteur_montant_max_par_mois",
+        "conducteur_trajets_max_par_mois",
+        "passager_trajets_max_par_mois",
+        "trajet_distance_max",
+      ]
+    ) {
+      assertEquals(failures({ ...base, ...nulls, [field]: 1 }), [], field);
+      assertEquals(failures({ ...base, ...nulls, [field]: 0 }), [
+        `${field} : Doit être compris entre 1 et ${
+          {
+            budget_incitations: 5000000000,
+            conducteur_montant_max_par_mois: 100000,
+            trajet_distance_max: 300,
+          }[field] ?? 200
+        }`,
+      ], field);
+      accepts({ ...nulls, [field]: null });
+    }
+    accepts({ ...nulls, conducteur_montant_max_par_passager: 0 });
   });
 
   it("limite la durée à 5 ans", () => {
@@ -234,11 +273,16 @@ describe("dto/ExternalCampaigns", () => {
 
   describe("temps de traitement des textes", () => {
     const hostile = ["x" + " ".repeat(2_000_000) + "x", "\n".repeat(2_000_000), "- ".repeat(1_000_000)];
-    for (const field of ["territory_label", "zone_exclusion_liste", "autre_exclusion", "autres_informations"]) {
+    for (const field of ["zone_exclusion_liste", "autre_exclusion", "autres_informations", "rejection_reason"]) {
       it(`refuse vite un ${field} pathologique de 2 Mo`, () => {
         for (const v of hostile) {
           const start = performance.now();
-          assertEquals(rejects({ [field]: v, zone_exclusion: field === "zone_exclusion_liste" }), true);
+          assertEquals(
+            field === "rejection_reason"
+              ? validate(v, OneLineText(500), { coerce: true })[0] !== undefined
+              : rejects({ [field]: v, zone_exclusion: field === "zone_exclusion_liste" }),
+            true,
+          );
           const elapsed = performance.now() - start;
           assertEquals(elapsed < 200, true, `${field} : ${Math.round(elapsed)} ms`);
         }
@@ -327,21 +371,27 @@ describe("dto/ExternalCampaigns", () => {
     });
   });
 
-  describe("texte d'une ligne (territory_label)", () => {
-    it("normalise : NFC, apostrophe typographique, espaces", () => {
-      assertEquals(parsed({ ...base, territory_label: "  Cote  d’Or  " })?.territory_label, "Cote d'Or");
-      assertEquals(parsed({ ...base, territory_label: "Cafe\u0301" })?.territory_label, "Caf\u00e9");
-      assertEquals(parsed({ ...base, territory_label: "CC Terre\u00a0\u2013 Sud" })?.territory_label, "CC Terre - Sud");
+  describe("texte d'une ligne (motif de refus)", () => {
+    const line = (v: unknown) => {
+      const [err, value] = validate(v, OneLineText(256), { coerce: true });
+      return err ? undefined : value;
+    };
+    const lineFails = (v: unknown) => line(v) === undefined;
+    it("normalise : NFC, apostrophe, guillemets, tirets, points de suspension, espaces", () => {
+      assertEquals(line("  Cote  d’Or  "), "Cote d'Or");
+      assertEquals(line("Cafe\u0301"), "Caf\u00e9");
+      assertEquals(line("CC Terre\u00a0\u2013 Sud"), "CC Terre - Sud");
+      assertEquals(line("“Bonjour” „monde″ …"), '"Bonjour" "monde" ...');
     });
-    it("accepte lettres françaises, chiffres et ponctuation minimale", () => {
-      accepts({
-        territory_label: "CC du Pays d'Œuvre (Haut-Rhin) - Saint-Étienne, n°1 / «Est» & Cie.".replace("n°1", "n1"),
-      });
-      accepts({ territory_label: "Île-de-France Mobilités" });
+    it("accepte lettres françaises, chiffres et ponctuation courante", () => {
+      assertEquals(
+        line('CC du Pays d\'Œuvre (Haut-Rhin) - Saint-Étienne, «Est» & Cie. : 50 % ; 12° "x"'),
+        'CC du Pays d\'Œuvre (Haut-Rhin) - Saint-Étienne, «Est» & Cie. : 50 % ; 12° "x"',
+      );
     });
     it("refuse le reste : contrôles, invisibles, bidi, emoji, formules, Markdown", () => {
       for (
-        const territory_label of [
+        const v of [
           "a\nb",
           "a\tb",
           "a\u0000b",
@@ -366,8 +416,6 @@ describe("dto/ExternalCampaigns", () => {
           "*a*",
           "[a](b)",
           "a`b",
-          'a"b',
-          "a;b",
           "a\\b",
           "a|b",
           "Ａ",
@@ -377,10 +425,30 @@ describe("dto/ExternalCampaigns", () => {
           "   ",
           "x".repeat(257),
         ]
-      ) assertEquals(rejects({ territory_label }), true, JSON.stringify(territory_label));
+      ) assertEquals(lineFails(v), true, JSON.stringify(v));
     });
     it("indique le caractère refusé", () => {
-      assertStringIncludes(failures({ ...base, territory_label: "a\u200bb" }).join(), "U+200B");
+      assertStringIncludes(failures("a\u200bb", OneLineText(256)).join(), "U+200B");
+    });
+    it("exige un motif pour refuser une campagne, 500 caractères au plus", () => {
+      const uuid = "8a9d2da9-39e3-4db7-be8e-12b4d2179fda";
+      const updated_at = "2026-12-07T10:00:00.123Z";
+      assertEquals(
+        failures({ uuid, updated_at, rejection_reason: "Doublon de la campagne 12" }, RejectExternalCampaign),
+        [],
+      );
+      assertEquals(failures({ uuid, updated_at }, RejectExternalCampaign), ["rejection_reason : Valeur requise"]);
+      assertEquals(failures({ uuid, updated_at, rejection_reason: "x".repeat(501) }, RejectExternalCampaign).length, 1);
+      assertEquals(failures({ uuid, updated_at, rejection_reason: "a\nb" }, RejectExternalCampaign).length, 1);
+    });
+  });
+
+  describe("territory_label", () => {
+    it("est facultatif et ignoré, sans validation stricte", () => {
+      const { territory_label: _, ...withoutLabel } = base;
+      assertEquals(failures(withoutLabel), []);
+      assertEquals(failures({ ...base, territory_label: "a\u200bb" }), []);
+      assertEquals(failures({ ...base, territory_label: 12 }), []);
     });
   });
 
@@ -527,8 +595,112 @@ describe("dto/ExternalCampaigns", () => {
     });
     it("garde les mêmes règles à la mise à jour", () => {
       const uuid = "8a9d2da9-39e3-4db7-be8e-12b4d2179fda";
-      assertEquals(failures({ ...base, uuid, territory_label: "a\u200bb" }, UpdateExternalCampaign).length > 0, true);
+      assertEquals(
+        failures({ ...base, uuid, autres_informations: "a\u200bb" }, UpdateExternalCampaign).length > 0,
+        true,
+      );
       assertEquals(failures({ ...base, uuid, date_debut: "0000-01-01" }, UpdateExternalCampaign).length > 0, true);
+    });
+  });
+
+  describe("règles croisées, remontées au champ porteur", () => {
+    it("renvoie toutes les règles en échec, pas la première", () => {
+      assertEquals(
+        failures({
+          ...base,
+          date_fin: "2025-01-01",
+          trajet_distance_min: 90,
+          passager_gratuite: true,
+          zone_exclusion: true,
+          territory_type: "epci",
+          territory_code: "123",
+        }).sort(),
+        [
+          "date_fin : La date de fin doit suivre la date de début",
+          "passager_eligible_gratuite : Précisez qui bénéficie de la gratuité",
+          "territory_code : Code invalide pour ce type de territoire",
+          "trajet_distance_min : La distance minimale dépasse la maximale",
+          "zone_exclusion_liste : Listez les zones exclues",
+        ],
+      );
+    });
+    it("renvoie les règles croisées même quand d'autres champs sont invalides", () => {
+      assertEquals(
+        failures({ ...base, budget_incitations: -1, date_fin: "2025-01-01" }).sort(),
+        [
+          "budget_incitations : Doit être compris entre 1 et 5000000000",
+          "date_fin : La date de fin doit suivre la date de début",
+        ],
+      );
+    });
+    it("ne plante pas sur des types inattendus", () => {
+      for (
+        const patch of [
+          { date_debut: 20260101 },
+          { date_debut: null, date_fin: "2026-01-01" },
+          { territory_code: 5 },
+          { territory_type: ["com"] },
+          { conducteur_montant_min_par_passager: "150" },
+          { zone_exclusion_liste: 3, zone_exclusion: true },
+          { passager_gratuite: "oui" },
+        ]
+      ) {
+        assertEquals(failures({ ...base, ...patch }).length > 0, true, JSON.stringify(patch));
+      }
+      assertEquals(crossRuleIssues({ date_debut: 1, date_fin: {}, zone_exclusion_liste: [] }), []);
+    });
+    it("exige au moins une incitation", () => {
+      const none = {
+        conducteur_montant_min_par_passager: null,
+        conducteur_montant_max_par_passager: null,
+        passager_gratuite: false,
+        passager_reduction_ticket: false,
+        passager_eligibilite_reduction: null,
+        passager_eligible_gratuite: null,
+        passager_montant_ticket: null,
+      };
+      assertEquals(
+        failures({ ...base, ...none }),
+        [
+          "conducteur_montant_max_par_passager : Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
+        ],
+      );
+      accepts({ ...none, conducteur_montant_min_par_passager: 100 });
+      accepts({ ...none, conducteur_montant_max_par_passager: 100 });
+      accepts({ ...none, passager_gratuite: true, passager_eligible_gratuite: "tous" });
+      accepts({ ...none, passager_reduction_ticket: true, passager_eligibilite_reduction: "tous" });
+    });
+  });
+
+  describe("messages en français", () => {
+    it("francise bornes, types, énumérations, listes et champs inconnus", () => {
+      assertEquals(failures({ ...base, budget_incitations: 1.5 }), ["budget_incitations : Nombre entier attendu"]);
+      assertEquals(failures({ ...base, budget_incitations: "12" }), ["budget_incitations : Nombre entier attendu"]);
+      assertEquals(failures({ ...base, trajet_distance_max: 301 }), [
+        "trajet_distance_max : Doit être compris entre 1 et 300",
+      ]);
+      assertEquals(failures({ ...base, territory_type: "arr" }), [
+        "territory_type : Valeur attendue parmi : com, epci, aom, dep, reg, country, custom",
+      ]);
+      assertEquals(failures({ ...base, zone_sens_des_trajets: "X" }), [
+        "zone_sens_des_trajets : Valeur attendue parmi : ET, OU, ET/OU",
+      ]);
+      assertEquals(failures({ ...base, premiere_campagne: "x" }), [
+        "premiere_campagne : Booléen attendu (true ou false)",
+      ]);
+      assertEquals(failures({ ...base, operator_ids: [] }), ["operator_ids : Entre 1 et 50 éléments attendus"]);
+      assertEquals(failures({ ...base, operator_ids: [1, 1] }), ["operator_ids : Doublons interdits"]);
+      assertEquals(failures({ ...base, trajet_classe_preuve: ["Z"] }), [
+        "trajet_classe_preuve.0 : Valeur attendue parmi : A, B, C",
+      ]);
+      assertEquals(failures({ ...base, date_debut: "demain" }), ["date_debut : Date attendue au format AAAA-MM-JJ"]);
+      assertEquals(failures({ ...base, date_debut: null }), ["date_debut : Valeur requise"]);
+      assertEquals(failures({ ...base, extra: 1 }), ["extra : Champ inconnu"]);
+      assertEquals(failures({ ...base, lien_page_collectivite: 3 }), ["lien_page_collectivite : Texte attendu"]);
+      assertEquals(failures("x"), [" : Objet attendu"]);
+      const { date_debut: _, ...missing } = base;
+      assertEquals(failures(missing), ["date_debut : Valeur requise"]);
+      assertEquals(failures({ uuid: "12" }, ExternalCampaignId), ["uuid : Identifiant invalide (UUID attendu)"]);
     });
   });
 

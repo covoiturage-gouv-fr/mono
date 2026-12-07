@@ -1,0 +1,35 @@
+import { ContextType, handler } from "@/ilos/common/index.ts";
+import { Action as AbstractAction } from "@/ilos/core/index.ts";
+import { hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
+import { PublishExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { registryActorOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
+import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+
+@handler({
+  service: "dashboard",
+  method: "publishExternalCampaign",
+  middlewares: [
+    externalCampaignsFeatureMiddleware(),
+    ["validate", PublishExternalCampaign],
+    hasPermissionMiddleware("registry.external_campaign.publish"),
+  ],
+  apiRoute: {
+    path: "/dashboard/external-campaign/publish",
+    action: "dashboard:publishExternalCampaign",
+    method: "POST",
+  },
+})
+export class PublishExternalCampaignAction extends AbstractAction {
+  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+    super();
+  }
+
+  public override async handle(params: PublishExternalCampaign, context: ContextType): Promise<{ success: boolean }> {
+    const actor = registryActorOf(context);
+    await this.repository.publish(params.uuid, params.updated_at, actor.user_id);
+    logExternalCampaignEvent("publish", context, actor, params.uuid, { before: "validated", after: "published" });
+    return { success: true };
+  }
+}
