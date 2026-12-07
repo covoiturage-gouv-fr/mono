@@ -25,7 +25,7 @@ export class ValidateExternalCampaignAction extends AbstractAction {
   }
 
   public override async handle(params: ExternalCampaignId, context: ContextType): Promise<{ success: boolean }> {
-    await this.repository.validate(params.id, context?.call?.user?._id ?? null);
+    await this.repository.validate(params.uuid, context?.call?.user?._id ?? null);
     return { success: true };
   }
 }

@@ -45,14 +45,14 @@ export class ExternalCampaignsAction extends AbstractAction {
   }
 
   private async rowsFor(params: ExternalCampaigns, caller: Caller): Promise<ExternalCampaignRow[]> {
-    if (caller.registry) return this.repository.list({ id: params.id });
+    if (caller.registry) return this.repository.list({ uuid: params.uuid });
     if (caller.territory_id !== null) {
       return this.repository.list({
-        id: params.id,
+        uuid: params.uuid,
         territory: { id: caller.territory_id, resolved: caller.territory },
       });
     }
     if (caller.operator_id === null) throw new ForbiddenException("Invalid permissions");
-    return this.repository.list({ id: params.id, operator_id: caller.operator_id });
+    return this.repository.list({ uuid: params.uuid, operator_id: caller.operator_id });
   }
 }

@@ -56,9 +56,9 @@ describe("externalCampaignSchema", () => {
     expect(fieldErrors(row)).toHaveProperty("conducteur_montant_min_par_passager");
   });
 
-  it("refuse une longueur min supérieure à la max", () => {
-    expect(fieldErrors({ ...valid, trajet_longueur_min: 80, trajet_longueur_max: 5 })).toHaveProperty(
-      "trajet_longueur_min",
+  it("refuse une distance min supérieure à la max", () => {
+    expect(fieldErrors({ ...valid, trajet_distance_min: 80, trajet_distance_max: 5 })).toHaveProperty(
+      "trajet_distance_min",
     );
   });
 
@@ -163,7 +163,7 @@ describe("conversion API", () => {
       budget_incitations: 5000000,
       conducteur_montant_min_par_passager: 115,
       passager_montant_ticket: null,
-      trajet_longueur_max: null,
+      trajet_distance_max: null,
     });
     expect(payload).not.toHaveProperty("territory");
   });
@@ -177,7 +177,7 @@ describe("conversion API", () => {
   });
 
   it("relit une ligne de l'API dans le format du formulaire", () => {
-    const meta = { id: 4, status: "draft" as const, created_by_operator_id: 3, created_by_territory_id: null };
+    const meta = { uuid: "8a9d2da9-39e3-4db7-be8e-12b4d2179fda", status: "draft" as const, created_by_operator_id: 3, created_by_territory_id: null };
     expect(fromApiRow({ ...toApiPayload(form), ...meta })).toEqual({ ...form, ...meta });
   });
 });
@@ -279,8 +279,8 @@ describe("crossRuleIssues", () => {
         date_fin: "",
         conducteur_montant_min_par_passager: NaN,
         conducteur_montant_max_par_passager: 1,
-        trajet_longueur_min: null,
-        trajet_longueur_max: 2,
+        trajet_distance_min: null,
+        trajet_distance_max: 2,
         zone_exclusion: false,
       }),
     ).toEqual([]);

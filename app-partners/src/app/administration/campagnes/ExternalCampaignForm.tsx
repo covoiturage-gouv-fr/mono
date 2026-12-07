@@ -232,8 +232,8 @@ export default function ExternalCampaignForm(props: {
         {draft.zone_exclusion && field("zone_exclusion_liste", "Zones exclues", "texte", "Séparées par des virgules")}
         {field("autre_exclusion", "Autres exclusions", "texte")}
         <Row>
-          {field("trajet_longueur_min", "Longueur minimale", "km")}
-          {field("trajet_longueur_max", "Longueur maximale", "km")}
+          {field("trajet_distance_min", "Distance minimale", "km")}
+          {field("trajet_distance_max", "Distance maximale", "km")}
         </Row>
         <Checkbox
           legend="Classes de preuve acceptées"

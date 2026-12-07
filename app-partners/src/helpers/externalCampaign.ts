@@ -45,11 +45,11 @@ export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: s
     issue("conducteur_montant_min_par_passager", "Le minimum dépasse le maximum");
   }
   if (
-    isNum(row.trajet_longueur_min) &&
-    isNum(row.trajet_longueur_max) &&
-    row.trajet_longueur_min > row.trajet_longueur_max
+    isNum(row.trajet_distance_min) &&
+    isNum(row.trajet_distance_max) &&
+    row.trajet_distance_min > row.trajet_distance_max
   ) {
-    issue("trajet_longueur_min", "La longueur minimale dépasse la maximale");
+    issue("trajet_distance_min", "La distance minimale dépasse la maximale");
   }
   if (row.passager_gratuite && !row.passager_eligible_gratuite) {
     issue("passager_eligible_gratuite", "Précisez qui bénéficie de la gratuité");
@@ -89,8 +89,8 @@ export const externalCampaignSchema = z
     zone_exclusion: z.boolean(),
     zone_exclusion_liste: texte(2000).nullable(),
     autre_exclusion: texte(2000).nullable(),
-    trajet_longueur_min: entier,
-    trajet_longueur_max: entier,
+    trajet_distance_min: entier,
+    trajet_distance_max: entier,
     trajet_classe_preuve: z.array(z.enum(classesPreuve)).min(1, { message: "Cochez au moins une classe de preuve" }),
     lien_page_collectivite: z
       .string()
@@ -110,7 +110,7 @@ export const externalCampaignSchema = z
 export const linkedFields: Record<string, string[]> = {
   date_fin: ["date_debut"],
   conducteur_montant_min_par_passager: ["conducteur_montant_max_par_passager"],
-  trajet_longueur_min: ["trajet_longueur_max"],
+  trajet_distance_min: ["trajet_distance_max"],
   passager_eligible_gratuite: ["passager_gratuite"],
   passager_eligibilite_reduction: ["passager_reduction_ticket"],
   zone_exclusion_liste: ["zone_exclusion"],
@@ -136,7 +136,7 @@ export const visibleErrors = (
 export type ExternalCampaignForm = z.input<typeof externalCampaignSchema>;
 
 export interface ExternalCampaign extends ExternalCampaignForm {
-  id: number;
+  uuid: string;
   status: (typeof campaignStatuses)[number];
   created_by_operator_id: number | null;
   created_by_territory_id: number | null;
@@ -165,8 +165,8 @@ export const emptyExternalCampaign = (): Omit<ExternalCampaignForm, "territory">
   zone_exclusion: false,
   zone_exclusion_liste: null,
   autre_exclusion: null,
-  trajet_longueur_min: null,
-  trajet_longueur_max: null,
+  trajet_distance_min: null,
+  trajet_distance_max: null,
   trajet_classe_preuve: [],
   lien_page_collectivite: null,
   autres_informations: null,

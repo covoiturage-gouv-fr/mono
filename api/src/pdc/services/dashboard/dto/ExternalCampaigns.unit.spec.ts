@@ -1,7 +1,12 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { Struct, validate } from "@/lib/superstruct/index.ts";
-import { CreateExternalCampaign, ExternalCampaigns, UpdateExternalCampaign } from "./ExternalCampaigns.ts";
+import {
+  CreateExternalCampaign,
+  ExternalCampaignId,
+  ExternalCampaigns,
+  UpdateExternalCampaign,
+} from "./ExternalCampaigns.ts";
 
 describe("dto/ExternalCampaigns", () => {
   // deno-lint-ignore no-explicit-any
@@ -34,8 +39,8 @@ describe("dto/ExternalCampaigns", () => {
     zone_exclusion: false,
     zone_exclusion_liste: null,
     autre_exclusion: null,
-    trajet_longueur_min: 5,
-    trajet_longueur_max: 80,
+    trajet_distance_min: 5,
+    trajet_distance_max: 80,
     trajet_classe_preuve: ["B", "C"],
     lien_page_collectivite: "https://example.org/covoiturage",
     autres_informations: null,
@@ -43,7 +48,7 @@ describe("dto/ExternalCampaigns", () => {
 
   it("accepte une campagne complète", () => {
     assertEquals(failures(base), []);
-    assertEquals(failures({ ...base, id: 12 }, UpdateExternalCampaign), []);
+    assertEquals(failures({ ...base, uuid: "8a9d2da9-39e3-4db7-be8e-12b4d2179fda" }, UpdateExternalCampaign), []);
   });
 
   it("accepte une campagne sans date de fin ni montants", () => {
@@ -88,8 +93,8 @@ describe("dto/ExternalCampaigns", () => {
     );
   });
 
-  it("refuse une longueur min supérieure à la max", () => {
-    assertEquals(failures({ ...base, trajet_longueur_min: 90 }).length > 0, true);
+  it("refuse une distance min supérieure à la max", () => {
+    assertEquals(failures({ ...base, trajet_distance_min: 90 }).length > 0, true);
   });
 
   it("exige l'éligibilité quand la gratuité ou la réduction est cochée", () => {
@@ -125,5 +130,14 @@ describe("dto/ExternalCampaigns", () => {
   it("accepte un territory_id optionnel à la création, coercé en nombre", () => {
     assertEquals(failures({ ...base, territory_id: "7" }), []);
     assertEquals(failures(base), []);
+  });
+
+  it("identifie une campagne par son uuid public, pas par l'id interne", () => {
+    const uuid = "8a9d2da9-39e3-4db7-be8e-12b4d2179fda";
+    assertEquals(failures({ uuid }, ExternalCampaignId), []);
+    assertEquals(failures({ id: 12 }, ExternalCampaignId).length > 0, true);
+    assertEquals(failures({ uuid: "12" }, ExternalCampaignId).length > 0, true);
+    assertEquals(failures({ ...base, id: 12 }, UpdateExternalCampaign).length > 0, true);
+    assertEquals(failures({ uuid }, ExternalCampaigns), []);
   });
 });

@@ -20,7 +20,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     }),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign/:id",
+    path: "/dashboard/external-campaign/:uuid",
     action: "dashboard:deleteExternalCampaign",
     method: "DELETE",
   },
@@ -31,11 +31,11 @@ export class DeleteExternalCampaignAction extends AbstractAction {
   }
 
   public override async handle(params: ExternalCampaignId, context: ContextType): Promise<{ success: boolean }> {
-    const existing = await this.repository.find(params.id);
-    if (!existing) throw new NotFoundException(`external campaign not found: (${params.id})`);
+    const existing = await this.repository.find(params.uuid);
+    if (!existing) throw new NotFoundException(`external campaign not found: (${params.uuid})`);
     const caller = await withCallerTerritory(this.repository, callerOf(context, "registry.external_campaign.delete"));
     assertCanWrite(existing, null, caller);
-    await this.repository.delete(params.id);
+    await this.repository.delete(params.uuid);
     return { success: true };
   }
 }

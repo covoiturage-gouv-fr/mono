@@ -110,14 +110,14 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
               children: "modifier",
               iconId: "fr-icon-edit-line",
               priority: "secondary",
-              linkProps: { href: `${MODIFIER_URL}?id=${r.id}` },
+              linkProps: { href: `${MODIFIER_URL}?uuid=${r.uuid}` },
             },
             ...(registry && r.status === "draft"
               ? [
                   {
                     children: "valider",
                     iconId: "fr-icon-check-line" as const,
-                    onClick: () => void run(() => validateExternalCampaign(r.id), "La campagne est validée."),
+                    onClick: () => void run(() => validateExternalCampaign(r.uuid), "La campagne est validée."),
                   },
                 ]
               : []),
@@ -127,7 +127,7 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
               priority: "tertiary",
               onClick: () => {
                 if (window.confirm("Supprimer cette campagne ?")) {
-                  void run(() => deleteExternalCampaign(r.id), "La campagne est supprimée.");
+                  void run(() => deleteExternalCampaign(r.uuid), "La campagne est supprimée.");
                 }
               },
             },

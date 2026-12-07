@@ -36,8 +36,8 @@ describe("ExternalCampaignsRepository", () => {
     zone_exclusion: false,
     zone_exclusion_liste: null,
     autre_exclusion: null,
-    trajet_longueur_min: 5,
-    trajet_longueur_max: 80,
+    trajet_distance_min: 5,
+    trajet_distance_max: 80,
     trajet_classe_preuve: ["B", "C"],
     lien_page_collectivite: null,
     autres_informations: null,
@@ -64,8 +64,9 @@ describe("ExternalCampaignsRepository", () => {
   });
 
   it("crée une campagne en brouillon et la relit avec ses dates ISO", async () => {
-    const { id } = await repository.create(campaign(), { operator_id: op1, territory_id: null });
-    const row = await repository.find(id);
+    const { uuid } = await repository.create(campaign(), { operator_id: op1, territory_id: null });
+    const row = await repository.find(uuid);
+    assertEquals(row?.uuid, uuid);
     assertEquals(row?.status, "draft");
     assertEquals(row?.created_by_operator_id, op1);
     assertEquals(row?.date_debut, "2026-01-01");
@@ -93,11 +94,11 @@ describe("ExternalCampaignsRepository", () => {
 
   it("valide puis repasse en brouillon à la modification", async () => {
     const [row] = await repository.list({ operator_id: op2 });
-    await repository.validate(row.id, null);
-    assertEquals((await repository.find(row.id))?.status, "validated");
+    await repository.validate(row.uuid, null);
+    assertEquals((await repository.find(row.uuid))?.status, "validated");
 
-    await repository.update({ ...campaign({ territory_code: "200067999", territory_type: "aom" }), id: row.id });
-    const updated = await repository.find(row.id);
+    await repository.update({ ...campaign({ territory_code: "200067999", territory_type: "aom" }), uuid: row.uuid });
+    const updated = await repository.find(row.uuid);
     assertEquals(updated?.status, "draft");
     assertEquals(updated?.validated_at, null);
     assertEquals(updated?.operator_ids, [op1]);
@@ -105,9 +106,9 @@ describe("ExternalCampaignsRepository", () => {
 
   it("supprime logiquement et libère le couple territoire + date", async () => {
     const [row] = await repository.list({ operator_id: op1 });
-    await repository.delete(row.id);
-    assertEquals(await repository.find(row.id), null);
-    await assertRejects(() => repository.delete(row.id), NotFoundException);
+    await repository.delete(row.uuid);
+    assertEquals(await repository.find(row.uuid), null);
+    await assertRejects(() => repository.delete(row.uuid), NotFoundException);
     await repository.create(
       { ...campaign(), territory_code: row.territory_code, territory_type: row.territory_type },
       { operator_id: op1, territory_id: null },

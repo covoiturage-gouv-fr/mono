@@ -22,6 +22,14 @@ describe("permissions", () => {
     assertEquals(getPermissions("registry.admin").includes("registry.user.manageScopes"), true);
   });
 
+  it("opens external campaigns to the operator API key, except validation", () => {
+    const perms = getPermissions("operator.application");
+    for (const action of ["list", "create", "update", "delete"]) {
+      assertEquals(perms.includes(`operator.external_campaign.${action}`), true);
+    }
+    assertEquals(perms.some((p) => p.endsWith("external_campaign.validate")), false);
+  });
+
   it("denies manageScopes to territory.admin and operator.admin", () => {
     assertEquals(getPermissions("territory.admin").some((p) => p.endsWith("user.manageScopes")), false);
     assertEquals(getPermissions("operator.admin").some((p) => p.endsWith("user.manageScopes")), false);

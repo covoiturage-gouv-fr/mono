@@ -34,8 +34,8 @@ export class UpdateExternalCampaignAction extends AbstractAction {
   }
 
   public override async handle(data: UpdateExternalCampaign, context: ContextType): Promise<{ success: boolean }> {
-    const existing = await this.repository.find(data.id);
-    if (!existing) throw new NotFoundException(`external campaign not found: (${data.id})`);
+    const existing = await this.repository.find(data.uuid);
+    if (!existing) throw new NotFoundException(`external campaign not found: (${data.uuid})`);
     const caller = await withCallerTerritory(this.repository, callerOf(context, "registry.external_campaign.update"));
     assertCanWrite(existing, data.operator_ids, caller);
     // Un territoire ne peut pas déplacer une campagne : elle reste sur son territoire.

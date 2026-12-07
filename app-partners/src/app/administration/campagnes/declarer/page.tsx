@@ -4,5 +4,5 @@ import CampagneFormPage from "../CampagneFormPage";
 export const metadata: Metadata = { title: "Déclarer une campagne" };
 
 export default function Page() {
-  return <CampagneFormPage id={null} />;
+  return <CampagneFormPage uuid={null} />;
 }

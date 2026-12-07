@@ -10,9 +10,9 @@ import { send } from "@/hooks/send";
 import { useMemo } from "react";
 import { useRestQuery } from "./useRestQuery";
 
-export function useExternalCampaigns(params: { id?: number; operator_id?: number; territory_id?: number } = {}) {
+export function useExternalCampaigns(params: { uuid?: string; operator_id?: number; territory_id?: number } = {}) {
   const query = useRestQuery<ExternalCampaignApiRow[]>("v3", "dashboard/external-campaigns", params, {}, [
-    params.id,
+    params.uuid,
     params.operator_id,
     params.territory_id,
   ]);
@@ -25,12 +25,12 @@ const sendCampaign = async (method: "POST" | "PUT" | "DELETE", path: string, bod
 };
 
 // territoryId : territoire simulé par l'équipe RPC, à la création seulement.
-export const saveExternalCampaign = (form: ExternalCampaignForm, id: number | null, territoryId?: number) =>
-  id === null
+export const saveExternalCampaign = (form: ExternalCampaignForm, uuid: string | null, territoryId?: number) =>
+  uuid === null
     ? sendCampaign("POST", "dashboard/external-campaign", { ...toApiPayload(form), territory_id: territoryId })
-    : sendCampaign("PUT", "dashboard/external-campaign", { ...toApiPayload(form), id });
+    : sendCampaign("PUT", "dashboard/external-campaign", { ...toApiPayload(form), uuid });
 
-export const validateExternalCampaign = (id: number) =>
-  sendCampaign("POST", "dashboard/external-campaign/validate", { id });
+export const validateExternalCampaign = (uuid: string) =>
+  sendCampaign("POST", "dashboard/external-campaign/validate", { uuid });
 
-export const deleteExternalCampaign = (id: number) => sendCampaign("DELETE", `dashboard/external-campaign/${id}`);
+export const deleteExternalCampaign = (uuid: string) => sendCampaign("DELETE", `dashboard/external-campaign/${uuid}`);

@@ -39,8 +39,8 @@ const COLUMNS = [
   "zone_exclusion",
   "zone_exclusion_liste",
   "autre_exclusion",
-  "trajet_longueur_min",
-  "trajet_longueur_max",
+  "trajet_distance_min",
+  "trajet_distance_max",
   "trajet_classe_preuve",
   "lien_page_collectivite",
   "autres_informations",
@@ -59,7 +59,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
   async list(params: ExternalCampaignsFilter): Promise<ExternalCampaignRow[]> {
     const filters = [sql`deleted_at IS NULL`];
     if (params.operator_id !== undefined) filters.push(sql`operator_ids @> ARRAY[${params.operator_id}]::int[]`);
-    if (params.id !== undefined) filters.push(sql`_id = ${params.id}`);
+    if (params.uuid !== undefined) filters.push(sql`uuid = ${params.uuid}`);
     if (params.territory) {
       const { id, resolved } = params.territory;
       filters.push(
@@ -70,7 +70,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
     }
     return this.pgConnection.query<ExternalCampaignRow>(sql`
       SELECT
-        _id AS id,
+        uuid,
         ${raw(COLUMNS.filter((c) => !c.startsWith("date_")).join(", "))},
         date_debut::text AS date_debut,
         date_fin::text AS date_fin,
@@ -86,17 +86,17 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
     `);
   }
 
-  async find(id: number): Promise<ExternalCampaignRow | null> {
-    const [row] = await this.list({ id });
+  async find(uuid: string): Promise<ExternalCampaignRow | null> {
+    const [row] = await this.list({ uuid });
     return row ?? null;
   }
 
-  async create(data: CreateExternalCampaign, author: ExternalCampaignAuthor): Promise<{ id: number }> {
+  async create(data: CreateExternalCampaign, author: ExternalCampaignAuthor): Promise<{ uuid: string }> {
     const rows = await this.unique(() =>
-      this.pgConnection.query<{ id: number }>(sql`
+      this.pgConnection.query<{ uuid: string }>(sql`
         INSERT INTO ${this.table} (${raw(COLUMNS.join(", "))}, created_by_operator_id, created_by_territory_id)
         VALUES (${join(COLUMNS.map((c) => sql`${data[c]}`))}, ${author.operator_id}, ${author.territory_id})
-        RETURNING _id AS id
+        RETURNING uuid
       `)
     );
     return rows[0];
@@ -109,28 +109,28 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
       this.pgConnection.query(sql`
         UPDATE ${this.table}
         SET ${join(assignments)}, status = 'draft', validated_at = NULL, validated_by = NULL, updated_at = now()
-        WHERE _id = ${data.id} AND deleted_at IS NULL
+        WHERE uuid = ${data.uuid} AND deleted_at IS NULL
         RETURNING _id
       `)
     );
-    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${data.id})`);
+    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${data.uuid})`);
   }
 
-  async delete(id: number): Promise<void> {
+  async delete(uuid: string): Promise<void> {
     const rows = await this.pgConnection.query(sql`
-      UPDATE ${this.table} SET deleted_at = now() WHERE _id = ${id} AND deleted_at IS NULL RETURNING _id
+      UPDATE ${this.table} SET deleted_at = now() WHERE uuid = ${uuid} AND deleted_at IS NULL RETURNING _id
     `);
-    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${id})`);
+    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${uuid})`);
   }
 
-  async validate(id: number, userId: number | null): Promise<void> {
+  async validate(uuid: string, userId: number | null): Promise<void> {
     const rows = await this.pgConnection.query(sql`
       UPDATE ${this.table}
       SET status = 'validated', validated_at = now(), validated_by = ${userId}, updated_at = now()
-      WHERE _id = ${id} AND deleted_at IS NULL
+      WHERE uuid = ${uuid} AND deleted_at IS NULL
       RETURNING _id
     `);
-    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${id})`);
+    if (rows.length !== 1) throw new NotFoundException(`external campaign not found: (${uuid})`);
   }
 
   async resolveTerritory(territoryId: number): Promise<ResolvedTerritory | null> {

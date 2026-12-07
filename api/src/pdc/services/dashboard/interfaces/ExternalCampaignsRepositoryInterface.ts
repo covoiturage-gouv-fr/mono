@@ -3,7 +3,7 @@ import type { CreateExternalCampaign, UpdateExternalCampaign } from "@/pdc/servi
 export type ExternalCampaignStatus = "draft" | "validated";
 
 export type ExternalCampaignRow = CreateExternalCampaign & {
-  id: number;
+  uuid: string;
   created_by_operator_id: number | null;
   created_by_territory_id: number | null;
   status: ExternalCampaignStatus;
@@ -17,7 +17,7 @@ export type ExternalCampaignAuthor = { operator_id: number | null; territory_id:
 export type ResolvedTerritory = Pick<CreateExternalCampaign, "territory_type" | "territory_code" | "territory_label">;
 
 export type ExternalCampaignsFilter = {
-  id?: number;
+  uuid?: string;
   // campagnes où cet opérateur est listé
   operator_id?: number;
   // campagnes saisies par ce territoire ou portant sur lui
@@ -26,11 +26,11 @@ export type ExternalCampaignsFilter = {
 
 export interface ExternalCampaignsRepositoryInterface {
   list(params: ExternalCampaignsFilter): Promise<ExternalCampaignRow[]>;
-  find(id: number): Promise<ExternalCampaignRow | null>;
-  create(data: CreateExternalCampaign, author: ExternalCampaignAuthor): Promise<{ id: number }>;
+  find(uuid: string): Promise<ExternalCampaignRow | null>;
+  create(data: CreateExternalCampaign, author: ExternalCampaignAuthor): Promise<{ uuid: string }>;
   update(data: UpdateExternalCampaign): Promise<void>;
-  delete(id: number): Promise<void>;
-  validate(id: number, userId: number | null): Promise<void>;
+  delete(uuid: string): Promise<void>;
+  validate(uuid: string, userId: number | null): Promise<void>;
   resolveTerritory(territoryId: number): Promise<ResolvedTerritory | null>;
 }
 
@@ -38,19 +38,19 @@ export abstract class ExternalCampaignsRepositoryInterfaceResolver implements Ex
   async list(_params: ExternalCampaignsFilter): Promise<ExternalCampaignRow[]> {
     throw new Error();
   }
-  async find(_id: number): Promise<ExternalCampaignRow | null> {
+  async find(_uuid: string): Promise<ExternalCampaignRow | null> {
     throw new Error();
   }
-  async create(_data: CreateExternalCampaign, _author: ExternalCampaignAuthor): Promise<{ id: number }> {
+  async create(_data: CreateExternalCampaign, _author: ExternalCampaignAuthor): Promise<{ uuid: string }> {
     throw new Error();
   }
   async update(_data: UpdateExternalCampaign): Promise<void> {
     throw new Error();
   }
-  async delete(_id: number): Promise<void> {
+  async delete(_uuid: string): Promise<void> {
     throw new Error();
   }
-  async validate(_id: number, _userId: number | null): Promise<void> {
+  async validate(_uuid: string, _userId: number | null): Promise<void> {
     throw new Error();
   }
   async resolveTerritory(_territoryId: number): Promise<ResolvedTerritory | null> {

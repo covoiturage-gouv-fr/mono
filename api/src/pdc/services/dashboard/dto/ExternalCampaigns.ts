@@ -13,7 +13,7 @@ import {
   size,
   string,
 } from "@/lib/superstruct/index.ts";
-import { Id, PlainText, Serial } from "@/pdc/providers/superstruct/shared/index.ts";
+import { Id, PlainText, Serial, Uuid } from "@/pdc/providers/superstruct/shared/index.ts";
 
 const TerritoryType = enums(["com", "epci", "aom", "dep", "reg", "country", "custom"]);
 const Eligibilite = enums(["tous", "jeunes_18_25", "demandeurs_emploi", "mineurs", "autre"]);
@@ -50,8 +50,8 @@ const fields = {
   zone_exclusion: boolean(),
   zone_exclusion_liste: nullable(LongText),
   autre_exclusion: nullable(LongText),
-  trajet_longueur_min: Count,
-  trajet_longueur_max: Count,
+  trajet_distance_min: Count,
+  trajet_distance_max: Count,
   trajet_classe_preuve: size(array(enums(["A", "B", "C"])), 1, 3),
   lien_page_collectivite: nullable(pattern(size(string(), 0, 500), /^https?:\/\/[^\s<>"]+$/)),
   autres_informations: nullable(LongText),
@@ -66,9 +66,9 @@ export function crossRuleError(c: Fields): string | true {
   const maxP = c.conducteur_montant_max_par_passager;
   if (minP !== null && maxP !== null && minP > maxP) return "montant min par passager supérieur au max";
   if (
-    c.trajet_longueur_min !== null && c.trajet_longueur_max !== null && c.trajet_longueur_min > c.trajet_longueur_max
+    c.trajet_distance_min !== null && c.trajet_distance_max !== null && c.trajet_distance_min > c.trajet_distance_max
   ) {
-    return "longueur min supérieure à la max";
+    return "distance min supérieure à la max";
   }
   if (c.passager_gratuite && !c.passager_eligible_gratuite) return "éligibilité à la gratuité requise";
   if (c.passager_reduction_ticket && !c.passager_eligibilite_reduction) return "éligibilité à la réduction requise";
@@ -83,14 +83,15 @@ export const CreateExternalCampaign = refine(
   crossRuleError,
 );
 export const UpdateExternalCampaign = refine(
-  assign(object(fields), object({ id: Id })),
+  assign(object(fields), object({ uuid: Uuid })),
   "external_campaign",
   crossRuleError,
 );
-export const ExternalCampaignId = object({ id: Id });
+// Identifiant public : l'_id interne n'est jamais exposé.
+export const ExternalCampaignId = object({ uuid: Uuid });
 // operator_id / territory_id : simulation de l'équipe RPC, ignorés pour les autres appelants.
 export const ExternalCampaigns = object({
-  id: optional(Id),
+  uuid: optional(Uuid),
   operator_id: optional(Id),
   territory_id: optional(Id),
 });

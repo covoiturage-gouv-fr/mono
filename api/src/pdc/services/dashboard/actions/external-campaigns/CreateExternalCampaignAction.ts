@@ -33,7 +33,7 @@ export class CreateExternalCampaignAction extends AbstractAction {
     super();
   }
 
-  public override async handle(data: CreateExternalCampaign, context: ContextType): Promise<{ id: number }> {
+  public override async handle(data: CreateExternalCampaign, context: ContextType): Promise<{ uuid: string }> {
     const caller = callerOf(context, "registry.external_campaign.create");
     assertCanCreate(data.operator_ids, caller);
     if (caller.registry) {
