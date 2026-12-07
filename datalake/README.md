@@ -271,7 +271,7 @@ Injectées dans les SELECT via `{{ macro_name() }}`.
 
 **`delete_window(path_prefix, start, end)`** — supprime les données d'une fenêtre temporelle dans tous les modèles incrémentiaux d'un répertoire. Invoqué par `just dbt-recompute` avant de relancer les modèles.
 
-**`user_presence(perim, direction, where)`** — projette `user_od_month` sur un périmètre avec les règles de `filtered_carpools(strict=true)` (aom sans les AOM régionales, aomreg sans les trajets internes à une AOM, millésime et versions custom à la date) : une ligne par code × usager × rôle × mois, `sum(carpools)` et `bit_or(active_days)`. `both` = union des codes départ et arrivée, une paire interne n'est comptée qu'une fois. `active_days` : bit n = jour n+1 du mois, jours actifs `bit_count(active_days::bit(32))`.
+**`user_presence(perim, direction, where)`** — projette `user_od_month` sur un périmètre avec les règles de `filtered_carpools(strict=true)` (aom sans les AOM régionales, aomreg sans les trajets internes à une AOM, millésime et versions custom à la date) : une ligne par code × usager × rôle × mois, `sum(carpools)` et `bit_or(active_days)`. `both` = union des codes départ et arrivée, une paire interne n'est comptée qu'une fois. `active_days` : bit n = jour n+1 du mois. Fonctions SQL (migration 0011) : `active_days_list(mask)` → jours actifs (`402653184` → `{28,29}`), `active_days_count(mask)` → nombre de jours ; sur plusieurs paires, `active_days_count(bit_or(active_days))`.
 
 **`carpools_perim_join()`** — fragment SQL de double LEFT JOIN sur `perimeters` (start et end) avec filtre `valid_from`/`valid_until`, réutilisé dans `filtered_carpools`.
 
@@ -452,7 +452,7 @@ Variables : `OSRM_URL` (dans le cluster `http://osrm.extension-osrm.svc.cluster.
 
 ```bash
 docker compose up -d postgres   # image docker/postgres : postgis + h3 + contrib (unaccent, pg_trgm) déjà présents
-just migrate                     # crée les objets DB non gérés par dbt : fonctions (ts_ceil, immutable_unaccent) + extensions (h3, unaccent, pg_trgm)
+just migrate                     # crée les objets DB non gérés par dbt : fonctions (ts_ceil, immutable_unaccent, active_days_list/count) + extensions (h3, unaccent, pg_trgm)
 ```
 
 `just migrate` est idempotent et rejouable ; à relancer après chaque nouvelle migration ajoutée sous `migrations/`. Voir [Étape 0 — Migrations](#étape-0--migrations-fonctions--extensions).
