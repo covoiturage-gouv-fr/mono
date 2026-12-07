@@ -3,6 +3,7 @@ import { pickAppUrl } from "@/config/urls.ts";
 import { env } from "@/lib/env/index.ts";
 import * as dex from "@/pdc/services/auth/config/dex.ts";
 import * as brevo from "./brevo.ts";
+import * as datalake from "./datalake.ts";
 import * as notification from "./notification.ts";
 
 export const config = {
@@ -13,5 +14,6 @@ export const config = {
   connections,
   // DeleteOperatorAction supprime les clés d'API de l'opérateur via DexClient.
   dex,
+  datalake,
   notification,
 };

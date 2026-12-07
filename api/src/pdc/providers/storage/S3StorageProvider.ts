@@ -5,7 +5,7 @@ import { URL } from "dep:url";
 import { ConfigInterfaceResolver, provider, ProviderInterface } from "../../../ilos/common/index.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { filenameFromPath, getBucketName } from "./helpers/buckets.ts";
+import { filenameFromPath, getBucketCredentials, getBucketName } from "./helpers/buckets.ts";
 import { S3ObjectList } from "./index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
 
@@ -29,14 +29,14 @@ export class S3StorageProvider implements ProviderInterface {
     // Create s3 instances for all buckets in the BucketName list
     this.s3Instances.set(BucketName.APDF, this.createInstance(BucketName.APDF));
     this.s3Instances.set(BucketName.Export, this.createInstance(BucketName.Export));
-    this.s3Instances.set(BucketName.Public, this.createInstance(BucketName.Public));
-    this.s3Instances.set(BucketName.GeoDatasetsMirror, this.createInstance(BucketName.GeoDatasetsMirror));
   }
 
   protected createInstance(bucket: BucketName): S3Client {
     if (!this.endpoint || !this.region) {
       throw new Error("Missing endpoint or region in bucket configuration");
     }
+    const { accessKey, secretKey, source } = getBucketCredentials(bucket);
+    log.info("credentials", { bucket, source, access_key: accessKey.slice(0, 8) });
     const endPointUrl = new URL(this.endpoint);
     const params = {
       pathStyle: true,
@@ -45,8 +45,8 @@ export class S3StorageProvider implements ProviderInterface {
       useSSL: endPointUrl.protocol === "https:",
       region: this.region,
       bucket,
-      accessKey: env_or_fail("AWS_ACCESS_KEY_ID"),
-      secretKey: env_or_fail("AWS_SECRET_ACCESS_KEY"),
+      accessKey,
+      secretKey,
       ...this.config.get("storage.bucket.options", {}),
     };
     return new S3Client(params);
@@ -105,17 +105,6 @@ export class S3StorageProvider implements ProviderInterface {
       log.error("upload failed", { bucket: bucketName, key, error: errorCode(e) });
       throw e;
     }
-  }
-
-  async getPublicUrl(
-    bucket: BucketName,
-    filekey: string,
-  ): Promise<string> {
-    if (bucket !== BucketName.Public) {
-      return this.getSignedUrl(bucket, filekey);
-    }
-
-    return `${this.endpoint}/${getBucketName(bucket)}/${filekey}`;
   }
 
   async getSignedUrl(

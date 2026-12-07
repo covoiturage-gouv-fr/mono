@@ -2,6 +2,13 @@ import { loginErrorMessage } from "@/helpers/loginError";
 import { describe, expect, it } from "vitest";
 
 describe("loginErrorMessage", () => {
+  it("invite à se reconnecter après l'expiration de la session", () => {
+    const message = loginErrorMessage("session_expired");
+    expect(message?.severity).toBe("warning");
+    expect(message?.description).toBe("Votre session a expiré. Reconnectez-vous pour continuer.");
+    expect(message?.support).toBeUndefined();
+  });
+
   it("explique la double authentification requise, sans adresse de support", () => {
     const message = loginErrorMessage("mfa_required");
     expect(message?.severity).toBe("error");

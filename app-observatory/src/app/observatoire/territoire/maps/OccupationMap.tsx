@@ -1,18 +1,19 @@
-import DownloadButton from "@/components/observatoire/DownloadButton";
+import MaplibreTooltip from "@/components/observatoire/maps/MaplibreTooltip";
+import { occupationTable } from '@/helpers/mapTables';
+import Frame from '@/components/observatoire/Frame';
 import AppMap from "@/components/observatoire/maps/Map";
 import { Config } from "@/config";
-import { getLegendClasses } from "@/helpers/analyse";
+import { getLegendClasses } from "@/helpers/analysis";
 import { GetApiUrl } from "@/helpers/api";
 import { useApi } from "@/hooks/useApi";
 import { ClasseInterface } from "@/interfaces/observatoire/componentsInterfaces";
 import type { OccupationDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { AnalyseInterface } from "@/interfaces/observatoire/helpersInterfaces";
-import { fr } from "@codegouvfr/react-dsfr";
+import { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
 import bbox from "@turf/bbox";
 import { feature, featureCollection } from "@turf/helpers";
 import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { LayerProps, Layer, Popup, Source } from "react-map-gl/maplibre";
+import { LayerProps, Layer, Source } from "react-map-gl/maplibre";
 import { useDashboardContext } from "../../../../context/DashboardProvider";
 
 export default function OccupationMap({ title }: { title: string }) {
@@ -27,6 +28,7 @@ export default function OccupationMap({ title }: { title: string }) {
   ];
   const url = GetApiUrl("occupation", params);
   const { data, error, loading } = useApi<OccupationDataInterface[]>(url);
+  const table = useCallback(() => occupationTable(data ?? []), [data]);
   const geojson = useMemo(() => {
     const occupationData = data ?? [];
     return featureCollection(
@@ -77,7 +79,7 @@ export default function OccupationMap({ title }: { title: string }) {
 
   const mapStyle = Config.get<string>("observatoire.mapStyle");
 
-  const analyse: AnalyseInterface[] = [
+  const analysis: AnalysisInterface[] = [
     { color: [229, 229, 244], val: 2, width: 10 },
     { color: [154, 154, 255], val: 2.25, width: 10 },
     { color: [127, 127, 200], val: 2.5, width: 10 },
@@ -125,25 +127,9 @@ export default function OccupationMap({ title }: { title: string }) {
 
   return (
     <>
-      {loading && (
-        <div className={fr.cx("fr-callout")}>
-          <h3 className={fr.cx("fr-callout__title")}>{title}</h3>
-          <div>Chargement en cours...</div>
-        </div>
+      {(loading || error !== null || !data?.length) && (
+        <Frame title={title} state={loading ? "loading" : error !== null ? "error" : "empty"} />
       )}
-      {error && (
-        <div className={fr.cx("fr-callout")}>
-          <h3 className={fr.cx("fr-callout__title")}>{title}</h3>
-          <div>{`Un problème est survenu au chargement des données: ${error}`}</div>
-        </div>
-      )}
-      {!data ||
-        (data.length == 0 && (
-          <div className={fr.cx("fr-callout")}>
-            <h3 className={fr.cx("fr-callout__title")}>{title}</h3>
-            <div>Pas de données disponibles pour cette carte...</div>
-          </div>
-        ))}
       {!loading && !error && data && data.length > 0 && (
         <AppMap
           title={mapTitle}
@@ -160,7 +146,7 @@ export default function OccupationMap({ title }: { title: string }) {
             {
               title: "Taux d'occupation",
               type: "interval",
-              classes: getLegendClasses(analyse, "interval"),
+              classes: getLegendClasses(analysis, "interval"),
               order: 1,
             },
           ]}
@@ -168,39 +154,22 @@ export default function OccupationMap({ title }: { title: string }) {
           cursor={cursor}
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
-          download={
-            <DownloadButton
-              title={"Télécharger les données de la carte"}
-              data={geojson}
-              type={"geojson"}
-              filename="occupation"
-            />
-          }
+          download={{ data: geojson, filename: "occupation", type: "geojson" }}
+          table={table}
         >
           <Source id="occupation" type="geojson" data={geojson}>
             <Layer {...layer} />
-            <Popup
-              longitude={hoverInfo ? hoverInfo.longitude : 0}
-              latitude={hoverInfo ? hoverInfo.latitude : 0}
-              closeButton={false}
-            >
-              {hoverInfo && (
-                <div>
-                  {hoverInfo.properties.occupation_rate && (
-                    <p>
-                      <b>taux d&rsquo;ocupation des véhicules : </b>
-                      {hoverInfo.properties.occupation_rate.toLocaleString()}
-                    </p>
-                  )}
-                  {hoverInfo.properties.journeys && (
-                    <p>
-                      <b>véhicules partagés : </b>
-                      {hoverInfo.properties.journeys.toLocaleString()}
-                    </p>
-                  )}
-                </div>
-              )}
-            </Popup>
+            {hoverInfo && (
+              <MaplibreTooltip
+                longitude={hoverInfo.longitude}
+                latitude={hoverInfo.latitude}
+                title={(hoverInfo.properties as unknown as { l_territory: string }).l_territory}
+                rows={[
+                  ["Taux d’occupation", Number(hoverInfo.properties.occupation_rate).toLocaleString("fr-FR", { maximumFractionDigits: 2 })],
+                  ["Véhicules partagés", hoverInfo.properties.journeys],
+                ]}
+              />
+            )}
           </Source>
         </AppMap>
       )}

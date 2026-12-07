@@ -16,7 +16,7 @@ import {
   watchForMaxPassengersPerDriverPerDay,
   watchForMaxPassengersPerTrip,
   watchForPersonMaxAmountByMonth,
-  watchForPersonMaxTripByDay,
+  watchForPersonMaxDistinctTripByDay,
 } from "../helpers/limits.ts";
 import { onDistanceRange, onDistanceRangeOrThrow } from "../helpers/onDistanceRange.ts";
 import { perKm, perSeat } from "../helpers/per.ts";
@@ -63,11 +63,11 @@ export const CovoitIDFM2026: PolicyHandlerStaticInterface = class extends Abstra
       ],
 
       // Le nombre de trajets maximum par jour, ils sont plafonnés à 4 trajets par utilisateur par jour
-      // (indépendamment du nombre de passagers par trajet).
+      // (indépendamment du nombre de passagers par trajet) : on compte les operator_trip_id distincts.
       [
         "13b6f5ac-2764-4865-9224-3f49989a3734",
         4,
-        watchForPersonMaxTripByDay,
+        watchForPersonMaxDistinctTripByDay,
         LimitTargetEnum.Driver,
       ],
 

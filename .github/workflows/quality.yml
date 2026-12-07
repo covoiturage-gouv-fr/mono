@@ -46,6 +46,24 @@ jobs:
         continue-on-error: true
         run: deno lint
 
+  api-audit:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.api == 'true' }}
+    name: (api) audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+      - name: Audit dependencies
+        working-directory: ./api
+        # sort en 1 sur vulnérabilité ou erreur registre ; ne pas ajouter --ignore-registry-errors
+        run: deno audit --level=high
+
   api-unit:
     needs: [changes, api-lint]
     if: ${{ needs.changes.outputs.api == 'true' }}
@@ -65,7 +83,7 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.9.8
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: just@1.44.1
       - name: Run unit test
@@ -153,7 +171,7 @@ jobs:
           node-version: "24.22.1"
 
       - name: "Audit public site dependencies"
-        run: npm audit --audit-level moderate && exit 0 || $([[ $? -ge 8 ]] && exit 1 || exit 0)
+        run: npm audit --audit-level=high
         working-directory: app-partners
 
   partners-lint:
@@ -255,7 +273,7 @@ jobs:
           node-version: "24.22.1"
 
       - name: "Audit public site dependencies"
-        run: npm audit --audit-level moderate && exit 0 || $([[ $? -ge 8 ]] && exit 1 || exit 0)
+        run: npm audit --audit-level=high
         working-directory: app-observatory
 
   observatory-lint:
@@ -387,7 +405,7 @@ jobs:
           persist-credentials: false
 
       - name: Run zizmor 🌈
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
 
   # ###########################################################################################
   #
@@ -466,6 +484,7 @@ jobs:
     needs:
       - changes
       - api-lint
+      - api-audit
       - api-unit
       - api-integration
       - api-e2e

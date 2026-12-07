@@ -91,10 +91,12 @@ export class Policy implements PolicyInterface {
 
   async processStateless(
     carpool: CarpoolInterface,
+    onReject?: (reason: string) => void,
   ): Promise<StatelessIncentiveInterface> {
     const context: StatelessContextInterface = StatelessContext.fromCarpool(
       this._id,
       carpool,
+      this.tz,
     );
     context.policy_territory_selector = this.territory_selector;
     if (this.guard(carpool)) {
@@ -106,11 +108,14 @@ export class Policy implements PolicyInterface {
         this.handler.processStateless(context);
       } catch (e) {
         if (e instanceof NotEligibleTargetException) {
+          onReject?.(e.message);
           context.incentive.set(0);
           return context.incentive;
         }
         throw e;
       }
+    } else {
+      onReject?.("out of policy dates or perimeter");
     }
     return context.incentive;
   }

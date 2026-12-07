@@ -35,3 +35,37 @@ export const violationReason = (message: string): string => {
   if (message.startsWith("Expected ")) return "valeur invalide";
   return message.charAt(0).toLowerCase() + message.slice(1);
 };
+
+// Champs des formulaires d'administration (utilisateurs, territoires, opérateurs).
+export const COMMON_FIELD_LABELS: Record<string, string> = {
+  email: "Adresse mail",
+  firstname: "Prénom",
+  lastname: "Nom",
+  name: "Nom",
+  siret: "SIRET",
+  login_siret: "SIRET de connexion",
+  role: "Rôle",
+  operator_id: "Opérateur",
+  territory_id: "Territoire",
+  scopes: "Périmètres",
+};
+
+const MAX_LINES = 10;
+const MAX_LINE_LENGTH = 300;
+
+// Une ligne par champ (la première violation, la plus générale) ; `rules` traduit les règles croisées sans chemin.
+export const violationLines = (
+  violations: Violation[],
+  labels: Record<string, string>,
+  rules: Record<string, string> = {},
+): string[] => {
+  const lines = new Map<string, string>();
+  for (const { path, message } of violations) {
+    const [field] = path;
+    const label = field ? (labels[field] ?? field) : undefined;
+    const line = label ? `${label} : ${violationReason(message)}` : (rules[message] ?? violationReason(message));
+    const key = label ?? line;
+    if (!lines.has(key)) lines.set(key, line.slice(0, MAX_LINE_LENGTH));
+  }
+  return [...lines.values()].slice(0, MAX_LINES);
+};

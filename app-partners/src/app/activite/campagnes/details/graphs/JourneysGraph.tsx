@@ -1,6 +1,5 @@
 import { useIncentiveGraph } from "@/hooks/api";
 import { fr } from "@codegouvfr/react-dsfr";
-import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import { Tag } from "@codegouvfr/react-dsfr/Tag";
 import {
   CategoryScale,
@@ -15,6 +14,8 @@ import {
 } from "chart.js";
 import { useState } from "react";
 import { Line } from "react-chartjs-2";
+import { graphPlaceholder } from "./GraphPlaceholder";
+import { PROVISIONAL_NOTE, isLastMonthCurrent, provisionalSegment } from "./provisional";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
@@ -46,51 +47,30 @@ export default function JourneysGraph(props: { title: string; campaignId: number
     </>
   );
 
-  if (error) {
+  const placeholder = graphPlaceholder(
+    { loading, error, empty: !data || data.length === 0 },
+    period === "day"
+      ? "Aucun trajet enregistré sur les jours récents pour cette campagne."
+      : "Aucun trajet enregistré sur les derniers mois pour cette campagne.",
+  );
+  if (placeholder) {
     return (
       <div className={fr.cx("fr-my-4w")}>
         {header}
-        <Alert
-          severity="error"
-          title="Erreur de chargement du graphique"
-          description={error.message}
-        />
+        {placeholder}
       </div>
     );
   }
 
-  if (loading) {
-    return (
-      <div className={fr.cx("fr-my-4w")}>
-        {header}
-        <p>Chargement...</p>
-      </div>
-    );
-  }
-
-  if (!data || data.length === 0) {
-    return (
-      <div className={fr.cx("fr-my-4w")}>
-        {header}
-        <Alert
-          severity="info"
-          title="Aucune donnée disponible"
-          description={
-            period === "day"
-              ? "Aucun trajet enregistré sur les jours récents pour cette campagne."
-              : "Aucun trajet enregistré sur les derniers mois pour cette campagne."
-          }
-          small
-        />
-      </div>
-    );
-  }
   const name = ["Trajets avec Origine OU destination sur le territoire", "Trajets incités et validés par le RPC"];
   const colors = ["#6a6af4", "#000091"];
   const labels =
     period === "month"
       ? ([...new Set(data?.map((d) => `${String(d.month).padStart(2, "0")}/${d.year}`))] as string[])
       : ([...new Set(data?.map((d) => d.start_date))] as string[]);
+
+  const provisional = period === "month" && isLastMonthCurrent(labels);
+  const segment = { borderDash: provisionalSegment(labels.length, provisional) };
 
   const datasets = [
     {
@@ -103,6 +83,7 @@ export default function JourneysGraph(props: { title: string; campaignId: number
       borderColor: colors[0],
       backgroundColor: `${colors[0]}33`,
       tension: 0.1,
+      segment,
       label: name[0],
     },
     {
@@ -115,6 +96,7 @@ export default function JourneysGraph(props: { title: string; campaignId: number
       borderColor: colors[1],
       backgroundColor: `${colors[1]}33`,
       tension: 0.1,
+      segment,
       label: name[1],
     },
   ];
@@ -132,6 +114,7 @@ export default function JourneysGraph(props: { title: string; campaignId: number
     <div className={fr.cx("fr-my-4w")}>
       {header}
       <Line options={options} data={chartData} aria-hidden />
+      {provisional && <p className={fr.cx("fr-text--xs", "fr-mt-1w")}>{PROVISIONAL_NOTE}</p>}
     </div>
   );
 }

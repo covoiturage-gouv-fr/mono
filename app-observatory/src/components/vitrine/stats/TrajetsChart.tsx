@@ -54,6 +54,7 @@ export default function TrajetsChart({
           ? 'Trajets « passager » validés par mois'
           : 'Trajets « passager » validés par an'
       }
+      axe={granularity === "month" ? "Mois" : "Année"}
       labels={points.map((p) =>
         granularity === "month" ? frMonthLabel(p.x) : p.x,
       )}

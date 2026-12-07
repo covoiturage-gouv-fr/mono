@@ -7,9 +7,9 @@ import { JourneysRepositoryInterfaceResolver } from "@/pdc/services/dashboard/in
 export type ResultInterface = {
   year: number;
   month: number;
-  campaign_id: string;
+  campaign_id: number;
   operator_id: number;
-  operator_name: string;
+  operator_name: string | null;
   journeys: number;
   incented_journeys: number;
   incentive_amount: number;
@@ -25,6 +25,7 @@ export type ResultInterface = {
     // et la statistique est cloisonnée en aval sur ces valeurs.
     copyFromContextMiddleware("call.user.territory_id", "territory_id", false),
     copyFromContextMiddleware("call.user.operator_id", "operator_id", false),
+    copyFromContextMiddleware("call.user.role", "role", false),
   ],
   apiRoute: {
     path: "/dashboard/operators/month",

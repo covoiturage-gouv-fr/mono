@@ -21,25 +21,26 @@ export default function AlertMessage(props: AlertProps) {
     error: "error",
   };
 
+  // Une erreur reste affichée jusqu'à fermeture : 5 secondes ne suffisent pas à la lire.
   useEffect(() => {
+    if (typeAlert === "error") return;
     const timer = setTimeout(() => {
       setVisible(false);
       onClose?.();
     }, duration);
     return () => clearTimeout(timer);
-  }, [duration, onClose]);
+  }, [duration, onClose, typeAlert]);
 
   if (!visible) return null;
 
   return (
     <div
-      className="fr-container"
       style={{
         position: "fixed",
         backgroundColor: "var(--background-default-grey)",
         top: "1rem",
-        left: 0,
-        right: 0,
+        right: "1rem",
+        width: "min(28rem, calc(100vw - 2rem))",
         zIndex: 1000,
       }}
     >

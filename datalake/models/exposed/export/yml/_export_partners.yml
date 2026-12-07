@@ -154,6 +154,8 @@ models:
         data_type: text
       - name: incentive_rpc_0_amount
         data_type: text
+      - name: incentive_rpc_0_status
+        data_type: text
       - name: incentive_rpc_1_campaign_id
         data_type: text
       - name: incentive_rpc_1_campaign_name
@@ -164,6 +166,8 @@ models:
         data_type: text
       - name: incentive_rpc_1_amount
         data_type: text
+      - name: incentive_rpc_1_status
+        data_type: text
       - name: incentive_rpc_2_campaign_id
         data_type: text
       - name: incentive_rpc_2_campaign_name
@@ -173,6 +177,8 @@ models:
       - name: incentive_rpc_2_name
         data_type: text
       - name: incentive_rpc_2_amount
+        data_type: text
+      - name: incentive_rpc_2_status
         data_type: text
       - name: offer_public
         data_type: boolean

@@ -88,9 +88,10 @@ describe("campaignErrorMessage", () => {
   });
 
   it("garde le repli générique", () => {
-    expect(campaignErrorMessage(400, { error: "Bad" })).toBe("Bad");
-    expect(campaignErrorMessage(400, undefined)).toBe("La requête a été refusée (400).");
-    expect(campaignErrorMessage(400, ["texte libre sans chemin"])).toBe("texte libre sans chemin");
+    const fallback = "La demande n'a pas pu être traitée. Vérifiez les informations saisies.";
+    expect(campaignErrorMessage(400, { error: "Bad" })).toBe(fallback);
+    expect(campaignErrorMessage(400, undefined)).toBe(fallback);
+    expect(campaignErrorMessage(400, ["texte libre sans chemin"])).toBe(fallback);
   });
 
   it("met en forme un vrai corps 400 de l'API (dédoublonné par champ)", () => {

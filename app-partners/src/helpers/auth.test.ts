@@ -1,4 +1,12 @@
-import { getRolesList, getUserSession, isEditableRole, proconnectAccountUrl, switchableScopes } from "@/helpers/auth";
+import {
+  SERVICE_UNAVAILABLE_MESSAGE,
+  getRolesList,
+  getUserSession,
+  isEditableRole,
+  postAuthContext,
+  proconnectAccountUrl,
+  switchableScopes,
+} from "@/helpers/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("getUserSession", () => {
@@ -16,6 +24,34 @@ describe("getUserSession", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 401 })));
 
     expect(await getUserSession()).toBeUndefined();
+  });
+
+  it.each([500, 503, 429])("lève une erreur lisible sur un %i au lieu de passer pour anonyme", async (status) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("oops", { status })));
+
+    await expect(getUserSession()).rejects.toThrow(SERVICE_UNAVAILABLE_MESSAGE);
+  });
+
+  it("lève la même erreur sur un JSON invalide", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>", { status: 200 })));
+
+    await expect(getUserSession()).rejects.toThrow(SERVICE_UNAVAILABLE_MESSAGE);
+  });
+});
+
+describe("postAuthContext", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("traduit un échec réseau", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    await expect(postAuthContext(3)).rejects.toThrow("Le service est momentanément injoignable");
+  });
+
+  it("traduit le refus de périmètre", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Forbidden", { status: 403 })));
+
+    await expect(postAuthContext(3)).rejects.toThrow("Périmètre non autorisé");
   });
 });
 

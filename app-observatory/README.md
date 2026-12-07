@@ -57,10 +57,14 @@ src/
 
 ### Tableau de bord territorial
 
-- Analyse des données par périmètre : national, régional, départemental, communal
-- Visualisation des flux de covoiturage sur carte interactive
-- Graphiques d'évolution temporelle (mensuel, trimestriel, semestriel)
-- Indicateurs clés : trajets, passagers, distances, taux d'occupation
+Page `/observatoire/territoire/` en cinq vues (menu latéral) : Photo du mois, Chiffres par période, Territoire & flux, Incitations, Données & méthode.
+
+- Périmètres : national, régional, départemental, EPCI, AOM, communal, territoires personnalisés
+- État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoryUrl.ts`
+- Chaque indicateur porte sa variation par rapport à la période précédente ou à la même période n ans avant (deux appels `keyfigures`, écart calculé côté navigateur)
+- Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
+- Cartes : flux, densité, taux d'occupation, aires de covoiturage
+- Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau
 
 ### Cartographie avancée
 
@@ -136,7 +140,10 @@ En environement de développement il est possible d'utiliser les endpoints de pr
 ```env
 NEXT_PUBLIC_CMS_URL=https://cms.covoiturage.beta.gouv.fr
 NEXT_PUBLIC_SEARCH_URL=https://search.covoiturage.beta.gouv.fr
+NEXT_PUBLIC_DATALAKE_BASE_URL=https://dlk.covoiturage.beta.gouv.fr
 ```
+
+L'API datalake de production n'autorise que l'origine de l'observatoire (CORS). Avec `npm run dev`, le navigateur appelle donc `/dlk/…`, que le serveur Next relaie vers `NEXT_PUBLIC_DATALAKE_BASE_URL` (voir `next.config.js`). Le build n'est pas concerné.
 
 Pour des raisons de sécurité les tokens devront être récuperés indépendamment
 

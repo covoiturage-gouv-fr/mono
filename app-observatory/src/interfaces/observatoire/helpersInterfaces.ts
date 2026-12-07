@@ -1,4 +1,4 @@
-export interface AnalyseInterface {
+export interface AnalysisInterface {
   val: number;
   // borne haute réelle de la classe (jenks) ; absente pour des seuils fixes
   max?: number;

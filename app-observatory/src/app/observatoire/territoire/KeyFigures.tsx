@@ -1,142 +1,157 @@
-import Rows from "@/components/observatoire/indicators/Rows";
+"use client";
 import { OBSERVATORY_API_URL } from "@/helpers/api";
+import {
+  formatIndicatorValue,
+  IndicatorId,
+  indicators,
+  IndicatorValues,
+  indicatorValues,
+  variation,
+} from "@/helpers/indicators";
+import {
+  Comparison,
+  apiPeriod,
+  periodLabel,
+  referencePeriod,
+} from "@/helpers/territoryUrl";
 import { useApi } from "@/hooks/useApi";
 import { KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { IndicatorRow } from "@/interfaces/cms/strapi";
+import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { fr } from "@codegouvfr/react-dsfr";
-import { useDashboardContext } from "../../../context/DashboardProvider";
+import Badge from "@codegouvfr/react-dsfr/Badge";
+import { useId } from "react";
+import styles from "./Dashboard.module.scss";
 
-export default function KeyFigures() {
-  const { dashboard } = useDashboardContext();
-  const url = () => {
-    const params = [
-      `code=${dashboard.params.code}`,
-      `type=${dashboard.params.type}`,
-      `year=${dashboard.params.year}`,
-      `direction=both`,
-    ];
-    switch (dashboard.params.period) {
-      case "month":
-        params.push(`month=${dashboard.params.month}`);
-        break;
-      case "trimester":
-        params.push(`trimester=${dashboard.params.trimester}`);
-        break;
-      case "semester":
-        params.push(`semester=${dashboard.params.semester}`);
-        break;
-    }
-    return `${OBSERVATORY_API_URL}/keyfigures?${params.join("&")}`;
-  };
-  const { data, error, loading } = useApi<KeyFiguresDataInterface[]>(url());
-  const row1: IndicatorRow[] =
-    data && data.length > 0
-      ? ([
-          {
-            __component: "row.indicator",
-            value: data[0].passengers.toLocaleString(),
-            unit: "",
-            text: "Passagers transportés",
-            link: "/observatoire/glossaire-des-indicateurs/#passagers-transportés",
-            icon: "ri-car-line",
-          },
-          {
-            __component: "row.indicator",
-            value: `${data[0].occupation_rate.toLocaleString()}`,
-            unit: "",
-            text: "Personnes par véhicule",
-            link: "/observatoire/glossaire-des-indicateurs/#taux-doccupation-des-véhicules-partagés",
-            icon: "ri-group-2-line",
-          },
-          {
-            __component: "row.indicator",
-            value: `${data[0].new_drivers.toLocaleString()}`,
-            unit: "",
-            text: "Primo conducteurs",
-            link: "/observatoire/glossaire-des-indicateurs/#primo-covoitureurs",
-            icon: "ri-steering-2-line",
-          },
-          {
-            __component: "row.indicator",
-            value: `${data[0].new_passengers.toLocaleString()}`,
-            unit: "",
-            text: "Primo passagers",
-            link: "/observatoire/glossaire-des-indicateurs/#primo-covoitureurs",
-            icon: "ri-user-add-line",
-          },
-        ])
-      : [];
+const keyfiguresUrl = (code: string, type: PerimeterType, periodKey: string | undefined) => {
+  if (!periodKey) return null;
+  const params = new URLSearchParams({ code, type, direction: "both" });
+  for (const [k, v] of Object.entries(apiPeriod(periodKey))) params.set(k, String(v));
+  return `${OBSERVATORY_API_URL}/keyfigures?${params}`;
+};
 
-  const row2: IndicatorRow[] =
-    data && data.length > 0
-      ? ([
-          {
-            __component: "row.indicator",
-            value: `${Math.round(
-              data[0].distance / data[0].passengers
-            ).toLocaleString()}`,
-            unit: "km",
-            text: "Distance moyenne",
-            link: "/observatoire/glossaire-des-indicateurs/#distance-moyenne",
-            icon: "ri-signpost-line",
-          },
-          {
-            __component: "row.indicator",
-            value: `${Math.round(
-              data[0].duration / data[0].passengers
-            ).toLocaleString()}`,
-            unit: "min",
-            text: "Temps moyen des trajets",
-            icon: "ri-time-line",
-          },
-          {
-            __component: "row.indicator",
-            value: `${(
-              (data[0].intra_journeys / data[0].journeys) *
-              100
-            ).toLocaleString("fr-FR", {
-              maximumFractionDigits: 1,
-            })}`,
-            unit: "%",
-            text: "Trajets réalisés à l'intérieur du territoire",
-            link: "/observatoire/glossaire-des-indicateurs/#trajets-réalisés",
-            icon: "ri-focus-line",
-          },
-          {
-            __component: "row.indicator",
-            value: Math.round(data[0].distance * 0.000195).toLocaleString(),
-            unit: "",
-            text: "Tonnes de CO₂ économisés",
-            link: "/observatoire/glossaire-des-indicateurs/#co-économisé",
-            icon: "ri-haze-line",
-          },
-        ])
-      : [];
+const useIndicatorValues = (url: string | null) => {
+  const { data, error, loading } = useApi<KeyFiguresDataInterface[]>(url);
+  const indicatorValuesById: IndicatorValues | undefined = data?.[0] ? indicatorValues(data[0]) : undefined;
+  return { valeurs: indicatorValuesById, error, loading };
+};
 
+// Balisage DSFR écrit à la main : le composant Tooltip impose le libellé « Information contextuelle »
+// à tous les boutons, indistinguables pour un lecteur d'écran (RGAA 11.9).
+// Bouton icône plutôt que fr-btn--tooltip : le JS DSFR n'ouvre ce dernier qu'au clic, jamais au survol.
+function Definition(props: { label: string; help: string }) {
+  // useId produit des « : », que le JS DSFR ne retrouve pas dans ses sélecteurs.
+  const id = `definition-${useId().replace(/:/g, "")}`;
   return (
     <>
-      {loading && (
-        <div className={fr.cx("fr-callout")}>
-          <div>Chargement en cours...</div>
-        </div>
+      <button
+        className={fr.cx("fr-btn", "fr-btn--tertiary-no-outline", "fr-btn--sm", "fr-icon-question-line")}
+        type="button"
+        aria-describedby={id}
+      >
+        Définition : {props.label}
+      </button>
+      <span className={fr.cx("fr-tooltip", "fr-placement")} id={id} role="tooltip" aria-hidden="true">
+        {props.help}
+      </span>
+    </>
+  );
+}
+
+function KeyFigureTile(props: { id: IndicatorId; indicatorValuesById: IndicatorValues; reference?: IndicatorValues }) {
+  const { id, indicatorValuesById, reference } = props;
+  const def = indicators[id];
+  const indicatorValue = indicatorValuesById[id];
+  const v = reference ? variation(id, indicatorValue, reference[id]) : undefined;
+  const referenceValue = reference?.[id];
+  const severity =
+    v?.significant && !def.unit ? (v.direction === "up" ? "success" : "error") : undefined;
+  return (
+    <div className={styles.kpi}>
+      <span className={styles.kpiHelp}>
+        <Definition label={def.label} help={def.help} />
+      </span>
+      <p className={styles.kpiValue}>
+        {indicatorValue === undefined ? "—" : formatIndicatorValue(indicatorValue, def.format)}
+        {def.unit && indicatorValue !== undefined && <span className={styles.kpiUnit}> {def.unit}</span>}
+      </p>
+      <p className={styles.kpiLabel}>
+        {def.label}
+      </p>
+      {v && (
+        <p className={fr.cx("fr-text--sm", "fr-mb-0")}>
+          <Badge as="span" small noIcon severity={severity}>
+            {v.direction === "stable" ? (
+              <>
+                <span aria-hidden="true">{v.text}</span>
+                <span className={fr.cx("fr-sr-only")}>stable</span>
+              </>
+            ) : (
+              v.text
+            )}
+          </Badge>
+          {referenceValue !== undefined && (
+            <span className={styles.kpiRef}>
+              {" "}
+              contre {formatIndicatorValue(referenceValue, def.format)}
+              {def.unit && ` ${def.unit}`}
+            </span>
+          )}
+        </p>
       )}
-      {error && (
-        <div className={fr.cx("fr-callout")}>
-          <div>{`Un problème est survenu au chargement des données: ${error}`}</div>
-        </div>
-      )}
-      {!data ||
-        (data.length == 0 && (
-          <div className={fr.cx("fr-callout")}>
-            <div>Pas de données disponibles...</div>
+    </div>
+  );
+}
+
+export interface IndicatorGroup {
+  title?: string;
+  ids: IndicatorId[];
+}
+
+export default function KeyFigures(props: {
+  code: string;
+  type: PerimeterType;
+  periodKey: string;
+  comparison: Comparison | undefined;
+  groups: IndicatorGroup[];
+}) {
+  const refPeriod = props.comparison && referencePeriod(props.periodKey, props.comparison);
+  const currentValue = useIndicatorValues(keyfiguresUrl(props.code, props.type, props.periodKey));
+  const reference = useIndicatorValues(keyfiguresUrl(props.code, props.type, refPeriod));
+
+  if (currentValue.loading) {
+    return <p className={fr.cx("fr-text--sm")}>Chargement des indicateurs…</p>;
+  }
+  if (currentValue.error) {
+    return (
+      <div className={fr.cx("fr-callout")}>
+        <p className={fr.cx("fr-callout__text")}>Indicateurs indisponibles : {currentValue.error}</p>
+      </div>
+    );
+  }
+  if (!currentValue.valeurs) {
+    return (
+      <div className={fr.cx("fr-callout")}>
+        <p className={fr.cx("fr-callout__text")}>Pas de données pour : {periodLabel(props.periodKey).toLowerCase()}.</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      {props.groups.map((g, i) => (
+        <section key={g.title ?? i} aria-label={g.title}>
+          {g.title && <h3 className={fr.cx("fr-text--bold", "fr-text--md", "fr-mb-1w", "fr-mt-3w")}>{g.title}</h3>}
+          <div className={styles.kpis}>
+            {g.ids.map((id) => (
+              <KeyFigureTile
+                key={id}
+                id={id}
+                indicatorValuesById={currentValue.valeurs!}
+                reference={reference.valeurs}
+              />
+            ))}
           </div>
-        ))}
-      {!loading && !error && data && data.length > 0 && (
-        <>
-          <Rows data={row1} />
-          <Rows data={row2} />
-        </>
-      )}
+        </section>
+      ))}
     </>
   );
 }

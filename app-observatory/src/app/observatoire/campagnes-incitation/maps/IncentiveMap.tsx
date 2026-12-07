@@ -1,3 +1,4 @@
+import MaplibreTooltip from "@/components/observatoire/maps/MaplibreTooltip";
 import AppMap from "@/components/observatoire/maps/Map";
 import { Config } from "@/config";
 import { fr } from "@codegouvfr/react-dsfr";
@@ -5,9 +6,8 @@ import bbox from "@turf/bbox";
 import { FeatureCollection, Geometry } from "geojson";
 import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
 import { ReactNode, useCallback, useMemo, useState } from "react";
-import { LayerProps, Layer, Popup, Source } from "react-map-gl/maplibre";
+import { LayerProps, Layer, Source } from "react-map-gl/maplibre";
 
-import DownloadButton from "@/components/observatoire/DownloadButton";
 import { getUrl } from "@/helpers/search";
 import type { CampaignPropertiesInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { INSEECode, PerimeterType } from "@/interfaces/observatoire/Perimeter";
@@ -160,14 +160,7 @@ export default function IncentiveMap({
           sidebar={sidebar}
           sidebarPosition="right"
           sidebarWidth={4}
-          download={
-            <DownloadButton
-              title={"Télécharger les données de la carte"}
-              data={data}
-              type={"geojson"}
-              filename="occupation"
-            />
-          }
+          download={{ data: data, filename: "occupation", type: "geojson" }}
         >
           <Source id="campaigns" type="geojson" data={data}>
             <Layer {...countryLayer} />
@@ -175,41 +168,22 @@ export default function IncentiveMap({
             <Layer {...depLayer} />
             <Layer {...aomLayer} />
             <Layer {...epciLayer} />
-            <Popup
-              longitude={hoverInfo ? hoverInfo.longitude : 0}
-              latitude={hoverInfo ? hoverInfo.latitude : 0}
-              closeButton={false}
-            >
-              {hoverInfo && (
-                <div>
-                  {hoverInfo.properties.name && (
-                    <p>
-                      <b>{hoverInfo.properties.name}</b>
-                    </p>
-                  )}
-                  {hoverInfo.properties.fin && hoverInfo.properties.debut && (
-                    <p>
-                      Campagne active du{" "}
-                      <b>
-                        {new Date(
-                          hoverInfo.properties.debut
-                        ).toLocaleDateString()}{" "}
-                        au{" "}
-                        {new Date(
-                          hoverInfo.properties.fin
-                        ).toLocaleDateString()}
-                      </b>
-                    </p>
-                  )}
-                  {hoverInfo.properties.budget && (
-                    <p>
-                      Budget de la campagne :{" "}
-                      <b>{hoverInfo.properties.budget} €</b>
-                    </p>
-                  )}
-                </div>
-              )}
-            </Popup>
+            {hoverInfo && (
+              <MaplibreTooltip
+                longitude={hoverInfo.longitude}
+                latitude={hoverInfo.latitude}
+                title={hoverInfo.properties.name ?? "Campagne"}
+                rows={[
+                  [
+                    "Campagne active",
+                    hoverInfo.properties.debut && hoverInfo.properties.fin
+                      ? `du ${new Date(hoverInfo.properties.debut).toLocaleDateString("fr-FR")} au ${new Date(hoverInfo.properties.fin).toLocaleDateString("fr-FR")}`
+                      : undefined,
+                  ],
+                  ["Budget", hoverInfo.properties.budget ? `${Number(hoverInfo.properties.budget).toLocaleString("fr-FR")} €` : undefined],
+                ]}
+              />
+            )}
           </Source>
         </AppMap>
       )}

@@ -1,6 +1,6 @@
 'use client'
 import { searchTerritories, TerritorySearchResult } from '@/helpers/api';
-import { targetMillesime } from '@/helpers/lists';
+import { targetVintage } from '@/helpers/lists';
 import { castPerimeterType, getUrl } from '@/helpers/search';
 import { fr } from '@codegouvfr/react-dsfr';
 import Tag from '@codegouvfr/react-dsfr/Tag';
@@ -11,7 +11,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDashboardContext } from '../../context/DashboardProvider';
 
-export default function SelectTerritory(props: { url:string }) {
+export default function SelectTerritory(props: {
+  url: string;
+  href?: (option: TerritorySearchResult | null) => string;
+  label?: string;
+}) {
   const { dashboard } = useDashboardContext();
   const router = useRouter();
   const defaultOption: TerritorySearchResult = {
@@ -32,7 +36,7 @@ export default function SelectTerritory(props: { url:string }) {
       debounce((v: string | null) => {
         pending.current?.abort();
         const { signal } = (pending.current = new AbortController());
-        void searchTerritories(v, 20, targetMillesime(year), signal).then((results) => {
+        void searchTerritories(v, 20, targetVintage(year), signal).then((results) => {
           if (!signal.aborted) setOptions(results);
         });
       }, 300),
@@ -65,7 +69,7 @@ export default function SelectTerritory(props: { url:string }) {
         )
       }}
       noOptionsText={'Pas de résultats'}
-      renderInput={(params) => <TextField {...params} label='Chercher mon territoire' />}
+      renderInput={(params) => <TextField {...params} label={props.label ?? 'Chercher mon territoire'} />}
       filterOptions={(options) => options}
       onInputChange={(e, v, reason) => {
         // `reset` = libellé réinjecté après sélection, pas une saisie : ne pas rechercher.
@@ -81,7 +85,7 @@ export default function SelectTerritory(props: { url:string }) {
       }}
       
       onChange={(e,v) =>{
-        router.push(getUrl(props.url, v!))
+        router.push(props.href ? props.href(v) : getUrl(props.url, v!))
         }
       }
     />

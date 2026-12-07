@@ -163,6 +163,81 @@ describe("Covoit IDFM 2026 - Driver daily limits", () => {
       ],
     }, { incentive: [200, 200, 200, 200, 0] }));
 
+  it("should count trips, not passengers, for the daily trip limit", async () => {
+    const [t1, t2, t3, t4] = [uuidV4(), uuidV4(), uuidV4(), uuidV4()];
+    await process({
+      policy: { handler: Handler.id },
+      carpool: [
+        { operator_trip_id: t1, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t1, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t2, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t2, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t3, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t4, passenger_identity_key: uuidV4() },
+      ],
+    }, { incentive: [200, 200, 200, 200, 200, 200] });
+  });
+
+  it("should refuse the 5th trip lines but keep all lines of the first 4", async () => {
+    const [t1, t2, t3, t4, t5] = [uuidV4(), uuidV4(), uuidV4(), uuidV4(), uuidV4()];
+    await process({
+      policy: { handler: Handler.id },
+      carpool: [
+        { operator_trip_id: t1, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t1, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t2 },
+        { operator_trip_id: t3 },
+        { operator_trip_id: t4 },
+        { operator_trip_id: t5 }, /* exceeds limit here */
+      ],
+    }, { incentive: [200, 200, 200, 200, 200, 0] });
+  });
+
+  it("should refuse a 5th trip even if it is the first of 2 passengers", async () => {
+    const t5 = uuidV4();
+    await process({
+      policy: { handler: Handler.id },
+      carpool: [
+        { operator_trip_id: uuidV4() },
+        { operator_trip_id: uuidV4() },
+        { operator_trip_id: uuidV4() },
+        { operator_trip_id: uuidV4() },
+        { operator_trip_id: t5, passenger_identity_key: uuidV4() },
+        { operator_trip_id: t5, passenger_identity_key: uuidV4() },
+      ],
+    }, { incentive: [200, 200, 200, 200, 0, 0] });
+  });
+
+  it("should not let a trip refused for one driver zero another driver's line", async () => {
+    const t5 = uuidV4();
+    await process({
+      policy: { handler: Handler.id },
+      carpool: [
+        { driver_identity_key: "driver_a", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_a", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_a", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_a", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_a", operator_trip_id: t5 }, /* exceeds limit here */
+        { driver_identity_key: "driver_b", operator_trip_id: t5 },
+      ],
+    }, { incentive: [200, 200, 200, 200, 0, 200] });
+  });
+
+  it("should count a trip id shared with another driver for each driver", async () => {
+    const t1 = uuidV4();
+    await process({
+      policy: { handler: Handler.id },
+      carpool: [
+        { driver_identity_key: "driver_a", operator_trip_id: t1 },
+        { driver_identity_key: "driver_b", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_b", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_b", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_b", operator_trip_id: uuidV4() },
+        { driver_identity_key: "driver_b", operator_trip_id: t1 }, /* exceeds limit here */
+      ],
+    }, { incentive: [200, 200, 200, 200, 200, 0] });
+  });
+
   it("should limit driver daily passengers to 6", async () =>
     await process({
       policy: { handler: Handler.id },

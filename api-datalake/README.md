@@ -30,6 +30,11 @@ datalake_production  ·  zone_exposed.{od,incentive,distribution,occupation,loca
   `Content-Encoding: gzip`. Clé = route + params + version de publication
   (cutoff `APP_OBSERVATORY_PUBLISHED_UNTIL` + compteur `obs:cache:version` que le
   pipeline dbt incrémente à chaque publication).
+  Chaque MISS écrit aussi une **copie de secours** indexée par le cutoff mais pas par
+  le compteur (`obs:stale:<cutoff>:*`, TTL `CACHE_STALE_TTL_SECONDS`, 7 j), hors
+  endpoint de recherche. Si la requête SQL dépasse `DB_STATEMENT_TIMEOUT_MS`, la copie
+  est servie (`X-Cache: STALE`, `Cache-Control: no-store`) ; sans copie, réponse 503 +
+  `Retry-After: 120`.
 - **Fenêtre de publication** : `APP_OBSERVATORY_PUBLISHED_UNTIL` (borne supérieure
   exclusive, `YYYY-MM-DD`), portée depuis `helpers/publishedDate.ts`.
 
@@ -55,6 +60,35 @@ datalake_production  ·  zone_exposed.{od,incentive,distribution,occupation,loca
 | `helpers.py` | Allowlist des types de territoire |
 | `repositories/observatory.py` | Requêtes SQL sur `zone_exposed` |
 | `routers/observatory.py` | Endpoints publics |
+| `routers/internal_partners.py` | Routes internes espace partenaire (clé Bearer) |
+| `repositories/partners.py` | Requêtes SQL sur `app_partners.*` |
+
+## Routes internes
+
+Chiffres des graphs de l'espace partenaire, appelés par l'API Deno (qui impose le périmètre
+operator/campagne). **Jamais routées par Envoy**, hors `/v3`, absentes de l'OpenAPI.
+
+- `GET /internal/v1/partners/campaigns/{campaign_id}/by-day?from=YYYY-MM-DD&to=YYYY-MM-DD[&operator_id=N]`
+  -> `[{start_date, operator_id, journeys, incented_journeys, incentive_amount}]`
+  trié `start_date, operator_id` (bornes incluses, `from`/`to` obligatoires).
+- `GET /internal/v1/partners/campaigns/{campaign_id}/by-month[?year=YYYY][&operator_id=N]`
+  -> `[{year, month, operator_id, journeys, incented_journeys, incentive_amount}]`
+  trié `year, month, operator_id`.
+- Mesures NULL -> 0 ; paramètres invalides -> 422. Source : `app_partners.campaigns_by_{day,month}`.
+
+Variables d'environnement :
+
+| Variable | Rôle |
+| --- | --- |
+| `DATALAKE_INTERNAL_KEY`, `DATALAKE_INTERNAL_KEY_NEXT` | Clés `Authorization: Bearer` ; l'une ou l'autre est acceptée (rotation) |
+| `PARTNERS_DB_USER`, `PARTNERS_DB_PASSWORD` | Rôle PG `datalake_partners_ro` (même host/port/base que `DBT_*`) |
+
+- **Échec fermé** : aucune clé configurée -> 503 sur toutes les routes internes ; mauvaise
+  clé ou absente -> 401. Pool partenaires non configuré -> 503. `/health`, `/health/ready` et
+  les routes publiques n'en dépendent pas.
+- **Cache** : Redis, préfixe `partners:`, clé = route + params + version de publication, TTL 1 h,
+  **pas de copie STALE**. Redis en panne -> lecture directe en base ; timeout SQL -> 503 + `Retry-After`.
+- Table `app_partners.*` absente (dbt pas passé) ou droits non posés (`UndefinedTable`, `InsufficientPrivilege`) -> 503 + `Retry-After` sur les routes internes uniquement.
 
 ## Journal d'accès
 
@@ -71,8 +105,9 @@ Une ligne JSON par requête sur stdout, dans tous les environnements (sondes `/h
   l'est ; valeurs réduites à `[A-Za-z0-9._-]`, 64 caractères au plus.
 - `sub`, `role` : présents si l'authentification les a posés sur `request.state`.
 - `ip` : uvicorn ne croit `X-Forwarded-For` que si le pair figure dans
-  **`FORWARDED_ALLOW_IPS`** (IP ou CIDR, séparés par des virgules ; à renseigner avec le CIDR
-  des pods nginx ingress). Défaut `127.0.0.1` : en-tête ignoré, `ip` = adresse du pair.
+  **`FORWARDED_ALLOW_IPS`** (IP ou CIDR, séparés par des virgules). En prod, l'infra le pose sur le
+  déploiement avec le CIDR des pods Envoy Gateway. Défaut `127.0.0.1` : en-tête ignoré,
+  `ip` = adresse du pair.
 
 ## Développement
 
