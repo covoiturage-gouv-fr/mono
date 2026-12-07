@@ -105,10 +105,6 @@ services:
       AWS_REGION: ${AWS_REGION:-fr-par}
       AWS_S3_PATH_STYLE: ${AWS_S3_PATH_STYLE:-true}
 
-      # ETL
-      ETL_ARCHIVES_URL: ${ETL_ARCHIVES_URL:-https://geo-datasets-archives.s3.fr-par.scw.cloud}
-      ETL_MIRROR_URL: ${ETL_MIRROR_URL:-https://geo-datasets-mirror.s3.fr-par.scw.cloud}
-
       # Authentication
       APP_SESSION_SECRET: ${APP_SESSION_SECRET:-secret}
 

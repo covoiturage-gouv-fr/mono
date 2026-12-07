@@ -13,6 +13,7 @@ SELECT
   pp.end_date,
   pp.max_amount,
   pp.status::VARCHAR AS status,
+  pp.territory_id,
   ttg.name           AS territory_name,
   ccp.siret          AS territory_siret
 FROM {{ source('dlk_import', 'policy_policies') }} AS pp

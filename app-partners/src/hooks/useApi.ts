@@ -9,6 +9,20 @@ type ApiResponse<T> = PaginateAPIResponse<T> | T;
 
 export const UNREACHABLE_MESSAGE = "Le service est momentanément injoignable. Réessayez dans quelques instants.";
 
+// Erreur HTTP : le statut permet aux composants de distinguer un 503 d'une autre panne sans lire le texte.
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export const isServiceUnavailable = (e: unknown): boolean =>
+  (e instanceof ApiError && e.status === 503) || (e instanceof Error && e.message === UNREACHABLE_MESSAGE);
+
 // Session perdue (401) : AuthProvider écoute cet événement et revérifie /auth/me.
 export const AUTH_UNAUTHORIZED_EVENT = "auth:unauthorized";
 
@@ -44,7 +58,8 @@ export const apiErrorMessage = (status: number, body: unknown): string => {
     case 429:
       return "Trop de requêtes, réessayez dans quelques instants.";
     default:
-      if (status >= 500) return `Le service a rencontré une erreur interne (${status}). Réessayez plus tard.`;
+      if (status === 503) return "Le service est momentanément indisponible. Réessayez dans quelques instants.";
+      if (status >= 500) return "Une erreur technique est survenue. Réessayez plus tard.";
       return fromBody() ?? `La requête a été refusée (${status}).`;
   }
 };
@@ -76,7 +91,7 @@ export const useApi = <T>(url: string | URL, paginate = false, init?: RequestIni
       const parsed = parseBody(text);
       if (!response.ok) {
         if (response.status === 401) signalUnauthorized();
-        throw new Error(apiErrorMessage(response.status, parsed));
+        throw new ApiError(apiErrorMessage(response.status, parsed), response.status);
       }
       const res = (typeof parsed === "object" ? parsed : null) as ApiResponse<T> | null;
 

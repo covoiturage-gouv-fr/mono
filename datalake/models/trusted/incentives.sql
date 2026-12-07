@@ -12,12 +12,48 @@
       { 'columns':['carpool_v2_id'] },
     ],
     tags=['trusted', 'incentives', 'daily'],
+    pre_hook="""
+      {% if is_incremental() %}
+      DELETE FROM {{ this }} AS t
+      USING (
+        SELECT cur._id
+        FROM {{ this }} AS cur
+        LEFT JOIN (
+          SELECT src._id
+          FROM {{ source('dlk_import', 'policy_incentives') }} AS src
+          WHERE src.datetime >= (SELECT {% if var('start', none) %}'{{ var('start') }}'::timestamptz{% else %}{{ window_start(this, 'datetime', lookback_nb=6, lookback_unit='month') }}{% endif %})
+        ) AS s ON cur._id = s._id
+        WHERE cur.datetime >= (SELECT {% if var('start', none) %}'{{ var('start') }}'::timestamptz{% else %}{{ window_start(this, 'datetime', lookback_nb=6, lookback_unit='month') }}{% endif %}) AND s._id IS NULL
+      ) AS gone
+      WHERE t._id = gone._id
+      {% endif %}
+    """,
 ) }}
 
+-- Sans date de mise à jour à la source : relit 6 mois (finalize à J+5,
+-- recalculs), ne réécrit que les lignes nouvelles ou modifiées. Le pre_hook
+-- purge les lignes de la fenêtre disparues de la source
+-- (un recalcul crée de nouveaux _id).
 WITH incentives AS (
-  SELECT *
-  FROM {{ source('dlk_import', 'policy_incentives') }}
-  WHERE {{ time_filter('datetime', lookback_nb=3) }}
+  SELECT pi.*
+  FROM {{ source('dlk_import', 'policy_incentives') }} AS pi
+  WHERE
+    {{ time_filter(
+      'pi.datetime', 'datetime', lookback_nb=6, lookback_unit='month'
+    ) }}
+  {% if is_incremental() %}
+    AND NOT EXISTS (
+      SELECT 1
+      FROM {{ this }} AS t
+      WHERE
+        t._id = pi._id
+        AND t.datetime IS NOT DISTINCT FROM pi.datetime
+        AND t.amount IS NOT DISTINCT FROM pi.amount
+        AND t.result IS NOT DISTINCT FROM pi.result
+        AND t.status IS NOT DISTINCT FROM pi.status
+        AND t.state IS NOT DISTINCT FROM pi.state
+    )
+  {% endif %}
 ),
 
 ni AS (

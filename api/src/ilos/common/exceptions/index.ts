@@ -7,6 +7,7 @@ export { MethodNotFoundException } from "./MethodNotFoundException.ts";
 export { NotFoundException } from "./NotFoundException.ts";
 export { ParseErrorException } from "./ParseErrorException.ts";
 export { ServiceDisabledException } from "./ServiceDisabledException.ts";
+export { ServiceUnavailableException } from "./ServiceUnavailableException.ts";
 export { TimeoutException } from "./TimeoutException.ts";
 export { TooManyRequestsException } from "./TooManyRequestsException.ts";
 export { UnauthorizedException } from "./UnauthorizedException.ts";

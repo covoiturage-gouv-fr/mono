@@ -44,6 +44,7 @@ FIELDS = [
     "incentive_rpc_1_siret", "incentive_rpc_1_name", "incentive_rpc_1_amount",
     "incentive_rpc_2_campaign_id", "incentive_rpc_2_campaign_name",
     "incentive_rpc_2_siret", "incentive_rpc_2_name", "incentive_rpc_2_amount",
+    "incentive_rpc_0_status", "incentive_rpc_1_status", "incentive_rpc_2_status",
 ]
 
 # Port of config/export.ts `filters` exclusions (live targets only; datagouv

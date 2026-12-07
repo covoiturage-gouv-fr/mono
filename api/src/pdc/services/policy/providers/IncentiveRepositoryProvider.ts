@@ -145,7 +145,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
       WHERE
         status = ${IncentiveStatusEnum.Draft}::policy.incentive_status_enum
         ${fromFilter}
-        AND datetime <= ${to}::timestamp
+        AND datetime < ${to}::timestamp
       ORDER BY datetime ASC
     `;
 
@@ -283,7 +283,11 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
     const rows = await this.pgConnection.query<{ datetime: Date }>(sql`
       SELECT min(datetime) AS datetime
       FROM ${raw(this.incentivesTable)}
-      WHERE status = ${IncentiveStatusEnum.Draft}::policy.incentive_status_enum
+      -- pending orphelins (finalize interrompu ou ancien bug de borne) : repartir d'eux pour les valider
+      WHERE status IN (
+          ${IncentiveStatusEnum.Draft}::policy.incentive_status_enum,
+          ${IncentiveStatusEnum.Pending}::policy.incentive_status_enum
+        )
         AND datetime > current_timestamp - interval '1 year'
     `);
     return rows[0]?.datetime;
