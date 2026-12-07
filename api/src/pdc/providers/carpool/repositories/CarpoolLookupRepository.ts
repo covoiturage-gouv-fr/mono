@@ -94,6 +94,7 @@ export class CarpoolLookupRepository {
     operator_id: Id,
     operator_journey_id: Uuid,
     client?: PoolClient,
+    forUpdate = false,
   ): Promise<SelectableCarpoolStatus | undefined> {
     const cl = client ?? this.connection.getClient();
     const sqlQuery = sql`
@@ -114,6 +115,7 @@ export class CarpoolLookupRepository {
         cc.operator_id = ${operator_id} AND
         cc.operator_journey_id = ${operator_journey_id}
       LIMIT 1
+      ${forUpdate ? sql`FOR UPDATE OF ca` : sql``}
     `;
     const result = await cl.query<SelectableCarpoolStatus>(sqlQuery);
     return result.rows.pop();

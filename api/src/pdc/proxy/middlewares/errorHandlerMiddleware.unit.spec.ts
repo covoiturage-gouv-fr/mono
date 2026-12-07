@@ -73,11 +73,13 @@ describe("errorHandlerMiddleware", () => {
     const res = callHandler("Unexpected token } in JSON", "SyntaxError", {
       status: 400,
       statusCode: 400,
+      expose: true,
       type: "entity.parse.failed",
     });
-    const body = res.body as { error: { code: number; message: string } };
+    const body = res.body as { error: { code: number; message: string; data: string } };
     assertEquals(res.status, 400);
     assertEquals(body.error.message, "Bad Request");
+    assertEquals(body.error.data, "Bad Request");
   });
 
   it("returns 400 for a path that cannot be decoded (Express)", () => {
@@ -86,7 +88,11 @@ describe("errorHandlerMiddleware", () => {
   });
 
   it("keeps the client status of an oversized body", () => {
-    assertEquals(callHandler("too large", "PayloadTooLargeError", { statusCode: 413 }).status, 413);
+    assertEquals(callHandler("too large", "PayloadTooLargeError", { statusCode: 413, expose: true }).status, 413);
+  });
+
+  it("ignores a 4xx status carried by an error that is not a client error of the server", () => {
+    assertEquals(callHandler("upstream", "AxiosError", { status: 404 }).status, 500);
   });
 
   it("ignores a 5xx status carried by the error", () => {

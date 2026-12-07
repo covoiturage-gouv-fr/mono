@@ -1,7 +1,4 @@
-import {
-  UpsertableErrorCarpoolGeo,
-  UpsertableSuccessCarpoolGeo,
-} from "../../interfaces/index.ts";
+import { UpsertableErrorCarpoolGeo, UpsertableSuccessCarpoolGeo } from "../../interfaces/index.ts";
 
 export const upsertableGeoSuccess: UpsertableSuccessCarpoolGeo = {
   carpool_id: 1,

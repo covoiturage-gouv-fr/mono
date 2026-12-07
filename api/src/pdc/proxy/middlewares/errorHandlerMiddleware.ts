@@ -23,11 +23,12 @@ export function errorHandlerMiddleware(
     return respond(err, res, _req, code);
   }
 
-  // Erreurs d'Express et de body-parser (corps illisible, chemin mal encodé, corps trop gros).
-  const { status, statusCode } = err as { status?: unknown; statusCode?: unknown };
+  // Seules les erreurs client d'Express et de body-parser (expose, ou chemin mal encodé) gardent leur 4xx.
+  const { status, statusCode, expose } = err as { status?: unknown; statusCode?: unknown; expose?: unknown };
   const clientStatus = Number(status ?? statusCode);
-  if (clientStatus >= 400 && clientStatus < 500) {
-    return respond(err, res, _req, clientStatus, STATUS_CODES[clientStatus]);
+  if ((expose === true || err.name === "URIError") && clientStatus >= 400 && clientStatus < 500) {
+    const generic = STATUS_CODES[clientStatus];
+    return respond(err, res, _req, clientStatus, generic, generic);
   }
 
   switch (err.message) {
@@ -74,7 +75,14 @@ export function errorHandlerMiddleware(
   return respond(err, res, _req, code);
 }
 
-function respond(err: Error, res: Response, _req: Request, code: number, message?: string): void {
+function respond(
+  err: Error,
+  res: Response,
+  _req: Request,
+  code: number,
+  message?: string,
+  data?: string,
+): void {
   try {
     // Jamais err.message : il peut contenir des données personnelles.
     const body = Array.isArray(_req.body) ? _req.body.at(-1) : _req.body;
@@ -99,7 +107,7 @@ function respond(err: Error, res: Response, _req: Request, code: number, message
     jsonrpc: "2.0",
     error: {
       code,
-      data: isInternal ? "Error" : err.name,
+      data: isInternal ? "Error" : data ?? err.name,
       message: isInternal ? "Internal Server Error" : message ?? err.message,
     },
   });

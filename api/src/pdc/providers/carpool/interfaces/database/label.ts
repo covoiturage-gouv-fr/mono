@@ -1,8 +1,4 @@
-import {
-  CarpoolAcquisitionStatusEnum,
-  CarpoolAnomalyStatusEnum,
-  CarpoolFraudStatusEnum,
-} from "../common.ts";
+import { CarpoolAcquisitionStatusEnum, CarpoolAnomalyStatusEnum, CarpoolFraudStatusEnum } from "../common.ts";
 
 export interface CarpoolLabel<P = unknown> {
   label: string;
