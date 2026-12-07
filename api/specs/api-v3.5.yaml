@@ -772,7 +772,10 @@ paths:
       summary: Lister ses campagnes d'incitation
       description: |
         Retourne les campagnes où l'opérateur figure dans `operator_ids`, de la
-        plus récente à la plus ancienne (`date_debut` décroissante).
+        plus récente à la plus ancienne (`date_debut` décroissante, puis `uuid`).
+
+        La réponse compte 200 campagnes au plus : `limit` (1 à 200, 200 par défaut)
+        et `offset` (0 par défaut) permettent de paginer.
 
         Les campagnes multi-opérateurs saisies par l'équipe RPC ou par un
         territoire sont visibles en lecture seule.
@@ -783,6 +786,23 @@ paths:
           description: Ne retourner que cette campagne
           schema:
             $ref: "#/components/schemas/external_campaign_id"
+        - name: limit
+          in: query
+          required: false
+          description: Nombre maximal de campagnes retournées
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 200
+        - name: offset
+          in: query
+          required: false
+          description: Nombre de campagnes à ignorer
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
       responses:
         "200":
           description: OK
@@ -815,6 +835,9 @@ paths:
         clés sont attendues : un champ facultatif s'envoie avec `null`.
 
         Conservez l'`uuid` retourné : il sert à modifier ou supprimer la campagne.
+
+        Un opérateur peut déclarer 200 campagnes non supprimées au plus : au-delà,
+        la requête est refusée (409) tant qu'il n'en supprime pas une.
       requestBody:
         required: true
         content:
@@ -851,8 +874,9 @@ paths:
         changent, avec l'`uuid` retourné à la création.
 
         L'opérateur ne modifie que les campagnes qu'il a créées. Toute
-        modification repasse la campagne en brouillon (`draft`) : elle doit être
-        de nouveau validée par l'équipe RPC avant publication.
+        modification du contenu repasse la campagne en brouillon (`draft`) : elle
+        doit être de nouveau validée par l'équipe RPC avant publication. Un envoi
+        identique à la campagne enregistrée ne change ni son statut ni sa validation.
       requestBody:
         required: true
         content:
@@ -951,8 +975,8 @@ components:
         Un autre caractère est refusé (400), jamais supprimé. Normalisation : apostrophe et tirets typographiques
         ramenés à `'` et `-`, espaces de bordure supprimés, plus de deux retours à la ligne consécutifs ramenés à deux.
         Un texte vide vaut `null`. Aucune donnée personnelle.
-        Compatible open data (CSV) : les puces Markdown `- ` et `+ ` en début de ligne sont réécrites en `* `,
-        et un texte qui commence encore par `-`, `+` ou `=` est refusé (400).
+        Compatible open data (CSV) : en début de ligne, `+ de` et `+ d'` deviennent `plus de` et `plus d'`, les autres puces Markdown
+        `- ` et `+ ` sont réécrites en `* `, et un texte qui commence encore par `-`, `+` ou `=` est refusé (400).
       type: string
       minLength: 1
       maxLength: 2000
@@ -1036,7 +1060,8 @@ components:
           example: "2027-01-01"
         date_fin:
           description: |
-            Date de fin `AAAA-MM-JJ`, ≥ `date_debut` et au plus 5 ans après. Même plage d'années que `date_debut`.
+            Date de fin `AAAA-MM-JJ`, ≥ `date_debut` et au plus 5 ans après. Les années avant 2010 ou après
+            l'année courante + 7 sont refusées (l'année courante + 2 pour `date_debut`, plus 5 ans de durée).
             `null` pour une campagne sans date de fin.
           type: string
           format: date
@@ -1862,7 +1887,8 @@ components:
         Conflit sur le territoire (`territory_type`, `territory_code`) et la `date_debut`, dans l'un de ces cas :
 
         - l'auteur a déjà déclaré une campagne pour ce territoire à cette date ;
-        - à la validation, une autre campagne validée existe déjà pour ce territoire à cette date.
+        - à la validation, une autre campagne validée existe déjà pour ce territoire à cette date ;
+        - à la création, l'auteur a déjà 200 campagnes non supprimées.
       content:
         application/json:
           schema:
@@ -1991,7 +2017,8 @@ tags:
         carte des campagnes de l'[observatoire](https://observatoire.covoiturage.gouv.fr/)
         et dans le jeu de données data.gouv.fr
         [Conditions des campagnes d'incitation financière au covoiturage](https://www.data.gouv.fr/fr/datasets/64a436118c609995b0386541/) ;
-      - toute modification d'une campagne validée la repasse en brouillon.
+      - toute modification du contenu d'une campagne validée la repasse en brouillon ; un envoi identique
+        à la campagne enregistrée la laisse validée.
 
       ### Droits d'un opérateur
 
@@ -2001,7 +2028,8 @@ tags:
       - il voit en lecture seule les campagnes multi-opérateurs où il figure,
         saisies par l'équipe RPC ou par le territoire ;
       - une seule campagne par auteur, territoire et date de début, et une seule campagne validée
-        par territoire et date de début, sinon 409.
+        par territoire et date de début, sinon 409 ;
+      - 200 campagnes non supprimées au plus par auteur, sinon 409 : supprimer une campagne libère une place.
 
       ### Unités et formats
 

@@ -5,6 +5,7 @@ import {
   canCreateCampaign,
   canEditCampaign,
   type ExternalCampaign,
+  LIMITS,
 } from "@/helpers/externalCampaign";
 import { castPerimeterType } from "@/helpers/search";
 import { useOperatorsList } from "@/hooks/api";
@@ -117,7 +118,7 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
                   {
                     children: "valider",
                     iconId: "fr-icon-check-line" as const,
-                    onClick: () => void run(() => validateExternalCampaign(r.uuid), "La campagne est validée."),
+                    onClick: () => void run(() => validateExternalCampaign(r.uuid, r.updated_at), "La campagne est validée."),
                   },
                 ]
               : []),
@@ -162,6 +163,14 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
           !registry &&
           " Les campagnes impliquant plusieurs opérateurs sont saisies par l'équipe RPC ou le territoire."}
       </p>
+      {rows.length >= LIMITS.liste && (
+        <Alert
+          className={fr.cx("fr-mb-3w")}
+          severity="warning"
+          small
+          description={`Seules les ${LIMITS.liste} premières campagnes sont affichées : d'autres existent.`}
+        />
+      )}
       {canCreateCampaign(user.role) && (
         <Button
           iconId="fr-icon-add-circle-line"

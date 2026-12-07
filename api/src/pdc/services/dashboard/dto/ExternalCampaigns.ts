@@ -21,15 +21,18 @@ const Eligibilite = enums(["tous", "jeunes_18_25", "demandeurs_emploi", "mineurs
 
 // Années plausibles pour une campagne : 2010 à l'année courante + 2 (calculée à chaque validation).
 const MIN_YEAR = 2010;
+const MAX_START_OFFSET = 2;
 // Chaîne AAAA-MM-JJ (comparable telle quelle) ; `DateOnly` partagé convertit en Date.
 // Aller-retour : refuse les dates impossibles (2026-02-31) et l'année 0000 que Postgres rejetterait en 500.
-const IsoDate = refine(pattern(string(), /^\d{4}-\d{2}-\d{2}$/), "iso_date", (v) => {
-  const d = new Date(`${v}T00:00:00Z`);
-  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) return "Date invalide";
-  const maxYear = new Date().getUTCFullYear() + 2;
-  return (d.getUTCFullYear() >= MIN_YEAR && d.getUTCFullYear() <= maxYear) ||
-    `Année comprise entre ${MIN_YEAR} et ${maxYear}`;
-});
+// La borne de date_fin ajoute la durée maximale : la règle croisée tranche ensuite.
+const IsoDate = (maxOffset: number) =>
+  refine(pattern(string(), /^\d{4}-\d{2}-\d{2}$/), "iso_date", (v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) return "Date invalide";
+    const maxYear = new Date().getUTCFullYear() + maxOffset;
+    return (d.getUTCFullYear() >= MIN_YEAR && d.getUTCFullYear() <= maxYear) ||
+      `Année comprise entre ${MIN_YEAR} et ${maxYear}`;
+  });
 // Bornes métier (montants en centimes, distances en km).
 export const LIMITS = {
   distance: 300,
@@ -39,7 +42,11 @@ export const LIMITS = {
   montantTicket: 5_000,
   budget: 5_000_000_000,
   dureeMaxAnnees: 5,
+  campagnesParAuteur: 200,
+  liste: 200,
 } as const;
+const StartDate = IsoDate(MAX_START_OFFSET);
+const EndDate = IsoDate(MAX_START_OFFSET + LIMITS.dureeMaxAnnees);
 const Bounded = (max: number) => nullable(size(integer(), 0, max));
 
 // Texte libre en liste blanche (open data) : refus explicite, jamais de suppression silencieuse.
@@ -49,14 +56,25 @@ const INPUT_CHARS = new RegExp(`^[A-Za-z0-9${ACCENTS} '\\-.,()/&«»]$`);
 const DESCRIPTION_CHARS = new RegExp(`^[A-Za-z0-9${ACCENTS} \n'\\-.,()/&«»*_#\\[\\]\`!:;?%+="€>]$`);
 
 // trim ASCII seulement : un invisible Unicode en bordure (U+FEFF, U+00A0…) est refusé, pas effacé.
-const trim = (v: string) => v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
+const isBlank = (c: string) => c === " " || c === "\t" || c === "\r" || c === "\n";
+const trim = (v: string) => {
+  let start = 0;
+  let end = v.length;
+  while (start < end && isBlank(v[start])) start++;
+  while (end > start && isBlank(v[end - 1])) end--;
+  return v.slice(start, end);
+};
+// Au-delà de 4 × la longueur max, on ne normalise pas : `size` refuse sans traitement coûteux.
+const bounded = (max: number, normalize: (v: string) => string) => (v: string) => v.length > 4 * max ? v : normalize(v);
 // NFC ; apostrophe et tirets typographiques, espaces insécables ramenés à la graphie ASCII (copier-coller Word).
 const nfc = (v: string) =>
   v.normalize("NFC").replaceAll("’", "'").replace(/[\u2013\u2014]/g, "-").replace(/[\u00a0\u202f]/g, " ");
 const oneLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
-// Puces Markdown « - » / « + » en début de ligne réécrites en « * » : une cellule CSV ne commence jamais par une formule.
+// « + de 18 ans » en début de ligne devient « plus de 18 ans » ; les autres puces « - » / « + » deviennent « * » :
+// une cellule CSV ne commence jamais par une formule.
 const multiLine = (v: string) =>
-  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^[-+] /gm, "* ");
+  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n")
+    .replace(/^\+ (?=de\b|d')/gm, "plus ").replace(/^[-+] /gm, "* ");
 
 const forbiddenChar = (v: string, allowed: RegExp) => {
   const c = [...v].find((ch) => !allowed.test(ch));
@@ -72,7 +90,7 @@ const InputText = coerce(
     return forbiddenChar(v, INPUT_CHARS);
   }),
   string(),
-  oneLine,
+  bounded(256, oneLine),
 );
 // Plusieurs lignes, Markdown courant, compatible open data (aucun premier caractère de formule).
 const DescriptionText = nullable(coerce(
@@ -81,7 +99,7 @@ const DescriptionText = nullable(coerce(
     return forbiddenChar(v, DESCRIPTION_CHARS);
   }),
   string(),
-  (v) => multiLine(v) || null as unknown as string,
+  bounded(2000, (v) => multiLine(v) || null as unknown as string),
 ));
 
 // URL : ASCII RFC 3986 (IDN en punycode), nom de domaine à point, sans identifiants ni IP.
@@ -128,8 +146,8 @@ const fields = {
   territory_label: InputText,
   operator_ids: refine(size(array(size(Serial, 1, 2147483647)), 1, 50), "unique_operators", Unique),
   premiere_campagne: boolean(),
-  date_debut: IsoDate,
-  date_fin: nullable(IsoDate),
+  date_debut: StartDate,
+  date_fin: nullable(EndDate),
   budget_incitations: Bounded(LIMITS.budget),
   conducteur_montant_min_par_passager: Bounded(LIMITS.montantParPassager),
   conducteur_montant_max_par_passager: Bounded(LIMITS.montantParPassager),
@@ -201,14 +219,27 @@ export const UpdateExternalCampaign = refine(
 );
 // Identifiant public : l'_id interne n'est jamais exposé.
 export const ExternalCampaignId = object({ uuid: Uuid });
+// Date lue par l'admin : la validation échoue si la campagne a changé depuis (verrou optimiste).
+const IsoTimestamp = refine(
+  size(string(), 20, 40),
+  "iso_timestamp",
+  (v) => /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) && !Number.isNaN(Date.parse(v)) || "Horodatage ISO 8601 UTC attendu",
+);
+export const ValidateExternalCampaign = object({ uuid: Uuid, updated_at: IsoTimestamp });
+// Entier reçu en query string.
+const QueryInt = (min: number, max: number) =>
+  coerce(size(integer(), min, max), string(), (v) => /^[0-9]{1,10}$/.test(v) ? Number(v) : v);
 // operator_id / territory_id : simulation de l'équipe RPC, ignorés pour les autres appelants.
 export const ExternalCampaigns = object({
   uuid: optional(Uuid),
   operator_id: optional(PositiveId),
   territory_id: optional(PositiveId),
+  limit: optional(QueryInt(1, LIMITS.liste)),
+  offset: optional(QueryInt(0, 2147483647)),
 });
 
 export type CreateExternalCampaign = Infer<typeof CreateExternalCampaign>;
 export type UpdateExternalCampaign = Infer<typeof UpdateExternalCampaign>;
+export type ValidateExternalCampaign = Infer<typeof ValidateExternalCampaign>;
 export type ExternalCampaignId = Infer<typeof ExternalCampaignId>;
 export type ExternalCampaigns = Infer<typeof ExternalCampaigns>;

@@ -27,6 +27,7 @@ export const LIMITS = {
   montantTicket: 50,
   budget: 50_000_000,
   dureeMaxAnnees: 5,
+  liste: 200,
 } as const;
 const montant = (max: number) =>
   z.number().min(0, { message: "Le montant doit être positif" }).max(max, { message: `${max} € au maximum` }).nullable();
@@ -36,18 +37,28 @@ const entier = (max: number) =>
 const ACCENTS = "àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ";
 const INPUT_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} '\\-.,()/&«»]*$`);
 const DESCRIPTION_RE = new RegExp(`^[A-Za-z0-9${ACCENTS} \\n'\\-.,()/&«»*_#\\[\\]\`!:;?%+="€>]*$`);
-const trim = (v: string) => v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
+const isBlank = (c: string) => c === " " || c === "\t" || c === "\r" || c === "\n";
+const trim = (v: string) => {
+  let start = 0;
+  let end = v.length;
+  while (start < end && isBlank(v[start])) start++;
+  while (end > start && isBlank(v[end - 1])) end--;
+  return v.slice(start, end);
+};
+// Au-delà de 4 × la longueur max, on ne normalise pas : la validation de longueur refuse sans traitement coûteux.
+const bounded = (max: number, normalize: (v: string) => string) => (v: string) =>
+  v.length > 4 * max ? v : normalize(v);
 const nfc = (v: string) =>
   v.normalize("NFC").replaceAll("’", "'").replace(/[\u2013\u2014]/g, "-").replace(/[\u00a0\u202f]/g, " ");
 export const normalizeLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
 export const normalizeMultiline = (v: string) =>
-  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^[-+] /gm, "* ");
+  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^\+ (?=de\b|d')/gm, "plus ").replace(/^[-+] /gm, "* ");
 const charsMessage = "Caractères non autorisés : lettres, chiffres et ponctuation courante seulement";
 
 const texte = (max: number, multiline = true) =>
   z
     .string()
-    .transform(multiline ? normalizeMultiline : normalizeLine)
+    .transform(bounded(max, multiline ? normalizeMultiline : normalizeLine))
     .pipe(
       z
         .string()
@@ -57,13 +68,16 @@ const texte = (max: number, multiline = true) =>
         .transform((v) => v || null),
     );
 
-// Années plausibles : 2010 à l'année courante + 2.
+// Années plausibles : 2010 à l'année courante + 2 ; date_fin y ajoute la durée maximale (la règle croisée tranche).
 const MIN_YEAR = 2010;
-const yearInRange = (v: string) => {
+const maxYear = (offset: number) => new Date().getUTCFullYear() + offset;
+const yearInRange = (offset: number) => (v: string) => {
   const year = Number(v.slice(0, 4));
-  return year >= MIN_YEAR && year <= new Date().getUTCFullYear() + 2;
+  return year >= MIN_YEAR && year <= maxYear(offset);
 };
-const yearMessage = () => `Année comprise entre ${MIN_YEAR} et ${new Date().getUTCFullYear() + 2}`;
+const yearMessage = (offset: number) => () => `Année comprise entre ${MIN_YEAR} et ${maxYear(offset)}`;
+const START_OFFSET = 2;
+const END_OFFSET = START_OFFSET + LIMITS.dureeMaxAnnees;
 
 // ASCII RFC 3986, nom de domaine à point, sans identifiants ni IP.
 const RFC3986 = /^https:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]+$/;
@@ -144,8 +158,8 @@ export const externalCampaignSchema = z
     ),
     operator_ids: z.array(z.number().int().min(1)).refine((ids) => new Set(ids).size === ids.length, { message: "Opérateurs en double" }).min(1, { message: "Sélectionnez au moins un opérateur" }),
     premiere_campagne: z.boolean(),
-    date_debut: z.string().date("Date de début requise").refine(yearInRange, { error: yearMessage }),
-    date_fin: z.string().date("Date invalide").refine(yearInRange, { error: yearMessage }).nullable(),
+    date_debut: z.string().date("Date de début requise").refine(yearInRange(START_OFFSET), { error: yearMessage(START_OFFSET) }),
+    date_fin: z.string().date("Date invalide").refine(yearInRange(END_OFFSET), { error: yearMessage(END_OFFSET) }).nullable(),
     budget_incitations: montant(LIMITS.budget),
     conducteur_montant_min_par_passager: montant(LIMITS.montantParPassager),
     conducteur_montant_max_par_passager: montant(LIMITS.montantParPassager),
@@ -211,6 +225,7 @@ export type ExternalCampaignForm = z.input<typeof externalCampaignSchema>;
 export interface ExternalCampaign extends ExternalCampaignForm {
   uuid: string;
   status: (typeof campaignStatuses)[number];
+  updated_at: string;
   created_by_operator_id: number | null;
   created_by_territory_id: number | null;
 }

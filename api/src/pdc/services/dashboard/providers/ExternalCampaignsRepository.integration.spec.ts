@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import type { CreateExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { type CreateExternalCampaign, LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import { ExternalCampaignsRepository } from "./ExternalCampaignsRepository.ts";
 
 describe("ExternalCampaignsRepository", () => {
@@ -43,6 +43,11 @@ describe("ExternalCampaignsRepository", () => {
     autres_informations: null,
     ...overrides,
   });
+
+  const validateFresh = async (uuid: string) => {
+    const row = await repository.find(uuid);
+    await repository.validate(uuid, row!.updated_at.toISOString(), null);
+  };
 
   beforeAll(async () => {
     db = await before();
@@ -86,8 +91,8 @@ describe("ExternalCampaignsRepository", () => {
   it("accepte le même territoire et la même date pour deux auteurs différents, un seul validé", async () => {
     const other = await repository.create(campaign({ operator_ids: [op2] }), { operator_id: op2, territory_id: null });
     const [mine] = await repository.list({ operator_id: op1 });
-    await repository.validate(mine.uuid, null);
-    const e = await assertRejects(() => repository.validate(other.uuid, null), ConflictException);
+    await validateFresh(mine.uuid);
+    const e = await assertRejects(() => validateFresh(other.uuid), ConflictException);
     assertStringIncludes(e.rpcError?.data, "campagne validée existe déjà");
     assertEquals((await repository.find(other.uuid))?.status, "draft");
     await repository.delete(other.uuid);
@@ -115,7 +120,7 @@ describe("ExternalCampaignsRepository", () => {
 
   it("valide puis repasse en brouillon à la modification", async () => {
     const [row] = await repository.list({ operator_id: op2 });
-    await repository.validate(row.uuid, null);
+    await validateFresh(row.uuid);
     assertEquals((await repository.find(row.uuid))?.status, "validated");
 
     await repository.update({ ...campaign({ territory_code: "200067999", territory_type: "aom" }), uuid: row.uuid });
@@ -123,6 +128,57 @@ describe("ExternalCampaignsRepository", () => {
     assertEquals(updated?.status, "draft");
     assertEquals(updated?.validated_at, null);
     assertEquals(updated?.operator_ids, [op1]);
+  });
+
+  it("un PUT identique garde la campagne validée, un PUT modifié la repasse en brouillon", async () => {
+    const { uuid } = await repository.create(
+      campaign({ territory_code: "200067888", territory_type: "aom", operator_ids: [op1, op2] }),
+      { operator_id: null, territory_id: null },
+    );
+    await validateFresh(uuid);
+    const before = await repository.find(uuid);
+
+    await repository.update({
+      ...campaign({ territory_code: "200067888", territory_type: "aom", operator_ids: [op1, op2] }),
+      uuid,
+    });
+    const same = await repository.find(uuid);
+    assertEquals(same?.status, "validated");
+    assertEquals(same?.validated_at, before?.validated_at);
+
+    await repository.update({
+      ...campaign({
+        territory_code: "200067888",
+        territory_type: "aom",
+        operator_ids: [op1, op2],
+        budget_incitations: 1,
+      }),
+      uuid,
+    });
+    const changed = await repository.find(uuid);
+    assertEquals(changed?.status, "draft");
+    assertEquals(changed?.validated_at, null);
+    await repository.delete(uuid);
+  });
+
+  it("refuse de valider une campagne modifiée depuis la lecture, ou absente", async () => {
+    const { uuid } = await repository.create(
+      campaign({ territory_code: "200067777", territory_type: "aom" }),
+      { operator_id: op1, territory_id: null },
+    );
+    const stale = (await repository.find(uuid))!.updated_at.toISOString();
+    await repository.update({
+      ...campaign({ territory_code: "200067777", territory_type: "aom", budget_incitations: 2 }),
+      uuid,
+    });
+    const e = await assertRejects(() => repository.validate(uuid, stale, null), ConflictException);
+    assertStringIncludes(e.rpcError?.data, "modifiée depuis votre lecture");
+    assertEquals((await repository.find(uuid))?.status, "draft");
+    await assertRejects(
+      () => repository.validate("8a9d2da9-39e3-4db7-be8e-12b4d2179fda", stale, null),
+      NotFoundException,
+    );
+    await repository.delete(uuid);
   });
 
   it("supprime logiquement et libère le couple territoire + date", async () => {
@@ -183,6 +239,43 @@ describe("ExternalCampaignsRepository", () => {
       assertEquals(rows.length, 2);
       assertEquals(rows.filter((r) => r.created_by_territory_id === aomGroup).length, 1);
       assertEquals((await repository.list({ territory: { id: customGroup, resolved: null } })).length, 0);
+    });
+  });
+
+  describe("limites par auteur", () => {
+    const max = LIMITS.campagnesParAuteur;
+    let op3: number;
+    const author = () => ({ operator_id: op3, territory_id: null });
+    const nth = (i: number) => campaign({ territory_code: String(100000 + i), operator_ids: [op3] });
+
+    beforeAll(async () => {
+      [{ _id: op3 }] = await db.connection.query<{ _id: number }>(sql`
+        INSERT INTO operator.operators (name, siret) VALUES ('Opérateur 3', '33333333300033') RETURNING _id
+      `);
+      for (let i = 0; i < max; i++) await repository.create(nth(i), author());
+    });
+
+    it("refuse la campagne au-delà du quota, une suppression libère une place", async () => {
+      const e = await assertRejects(() => repository.create(nth(max), author()), ConflictException);
+      assertStringIncludes(e.rpcError?.data, `${max} campagnes`);
+      const [row] = await repository.list({ operator_id: op3, limit: 1 });
+      await repository.delete(row.uuid);
+      await repository.create(nth(max), author());
+    });
+
+    it("n'applique aucun quota à l'équipe RPC", async () => {
+      await repository.create(
+        campaign({ territory_code: "999999", operator_ids: [op3] }),
+        { operator_id: null, territory_id: null },
+      );
+    });
+
+    it("pagine la liste : ordre stable, limite et décalage", async () => {
+      const all = await repository.list({ operator_id: op3, limit: max });
+      assertEquals(all.length, max);
+      const page = await repository.list({ operator_id: op3, limit: 5, offset: 3 });
+      assertEquals(page.map((r) => r.uuid), all.slice(3, 8).map((r) => r.uuid));
+      assertEquals((await repository.list({ operator_id: op3, limit: max, offset: max })).length, 1);
     });
   });
 });

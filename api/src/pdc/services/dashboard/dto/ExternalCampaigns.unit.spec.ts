@@ -6,6 +6,7 @@ import {
   ExternalCampaignId,
   ExternalCampaigns,
   UpdateExternalCampaign,
+  ValidateExternalCampaign,
 } from "./ExternalCampaigns.ts";
 
 describe("dto/ExternalCampaigns", () => {
@@ -219,8 +220,70 @@ describe("dto/ExternalCampaigns", () => {
       ) {
         assertEquals(rejects({ date_debut, date_fin: null }), true, date_debut);
       }
-      assertEquals(rejects({ date_fin: `${year + 3}-01-01` }), true);
       assertEquals(rejects({ date_fin: "0000-01-01" }), true);
+    });
+
+    it("borne date_fin à l'année courante + 2 + 5, la durée fait le reste", () => {
+      accepts({ date_debut: `${year}-09-01`, date_fin: `${year + 3}-08-31` });
+      accepts({ date_debut: `${year + 2}-01-01`, date_fin: `${year + 7}-01-01` });
+      assertEquals(rejects({ date_debut: `${year + 2}-01-01`, date_fin: `${year + 7}-01-02` }), true);
+      assertEquals(rejects({ date_debut: `${year}-01-01`, date_fin: `${year + 8}-01-01` }), true);
+      assertEquals(rejects({ date_debut: `${year + 2}-12-31`, date_fin: `${year + 8}-01-01` }), true);
+    });
+  });
+
+  describe("temps de traitement des textes", () => {
+    const hostile = ["x" + " ".repeat(2_000_000) + "x", "\n".repeat(2_000_000), "- ".repeat(1_000_000)];
+    for (const field of ["territory_label", "zone_exclusion_liste", "autre_exclusion", "autres_informations"]) {
+      it(`refuse vite un ${field} pathologique de 2 Mo`, () => {
+        for (const v of hostile) {
+          const start = performance.now();
+          assertEquals(rejects({ [field]: v, zone_exclusion: field === "zone_exclusion_liste" }), true);
+          const elapsed = performance.now() - start;
+          assertEquals(elapsed < 200, true, `${field} : ${Math.round(elapsed)} ms`);
+        }
+      });
+    }
+  });
+
+  describe("liste paginée", () => {
+    const list = (payload: unknown) => failures(payload, ExternalCampaigns);
+    it("accepte limit de 1 à 200 et offset positif ou nul, reçus en texte", () => {
+      const [, value] = validate({ limit: "200", offset: "0" }, ExternalCampaigns, { coerce: true });
+      assertEquals(value?.limit, 200);
+      assertEquals(value?.offset, 0);
+      assertEquals(list({}), []);
+    });
+    it("refuse limit hors bornes et offset négatif ou non numérique", () => {
+      for (const limit of ["0", "201", "-1", "abc", "1.5"]) assertEquals(list({ limit }).length > 0, true, limit);
+      for (const offset of ["-1", "abc", "1.5"]) assertEquals(list({ offset }).length > 0, true, offset);
+    });
+  });
+
+  describe("validation par l'équipe RPC", () => {
+    const uuid = "8a9d2da9-39e3-4db7-be8e-12b4d2179fda";
+    it("exige l'uuid et la date de dernière modification lue", () => {
+      assertEquals(failures({ uuid, updated_at: "2026-12-07T10:00:00.123Z" }, ValidateExternalCampaign), []);
+      assertEquals(failures({ uuid }, ValidateExternalCampaign).length > 0, true);
+      assertEquals(failures({ uuid, updated_at: "hier" }, ValidateExternalCampaign).length > 0, true);
+    });
+  });
+
+  describe("puces et « + de »", () => {
+    const multi = (autres_informations: string) => parsed({ ...base, autres_informations })?.autres_informations;
+    it("réécrit « + de » et « + d' » en début de ligne en « plus de » et « plus d' »", () => {
+      assertEquals(multi("+ de 18 ans"), "plus de 18 ans");
+      assertEquals(multi("+ d'infos"), "plus d'infos");
+      assertEquals(multi("+ d’infos"), "plus d'infos");
+      assertEquals(multi("Cibles\n+ de 18 ans"), "Cibles\nplus de 18 ans");
+    });
+    it("laisse inchangé un « + de » en milieu de ligne", () => {
+      assertEquals(multi("pour les + de 18 ans"), "pour les + de 18 ans");
+    });
+    it("réécrit les autres puces en « * »", () => {
+      assertEquals(multi("+ item"), "* item");
+      assertEquals(multi("- item"), "* item");
+      assertEquals(multi("+ des items"), "* des items");
     });
   });
 

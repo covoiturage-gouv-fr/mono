@@ -179,7 +179,7 @@ describe("conversion API", () => {
   });
 
   it("relit une ligne de l'API dans le format du formulaire", () => {
-    const meta = { uuid: "8a9d2da9-39e3-4db7-be8e-12b4d2179fda", status: "draft" as const, created_by_operator_id: 3, created_by_territory_id: null };
+    const meta = { uuid: "8a9d2da9-39e3-4db7-be8e-12b4d2179fda", status: "draft" as const, updated_at: "2026-12-07T10:00:00.123Z", created_by_operator_id: 3, created_by_territory_id: null };
     expect(fromApiRow({ ...toApiPayload(form), ...meta })).toEqual({ ...form, ...meta });
   });
 });
@@ -299,6 +299,34 @@ describe("durcissement des saisies (mêmes règles que l'API)", () => {
     for (const date_debut of ["0000-01-01", "1900-01-01", "2009-12-31", `${year + 3}-01-01`]) {
       expect(errs({ date_debut, date_fin: null }).date_debut).toBeDefined();
     }
+  });
+
+  it("borne date_fin à l'année courante + 2 + 5, la durée fait le reste", () => {
+    expect(errs({ date_debut: `${year}-09-01`, date_fin: `${year + 3}-08-31` })).toEqual({});
+    expect(errs({ date_debut: `${year + 2}-01-01`, date_fin: `${year + 7}-01-01` })).toEqual({});
+    expect(errs({ date_debut: `${year + 2}-01-01`, date_fin: `${year + 7}-01-02` }).date_fin).toBeDefined();
+    expect(errs({ date_debut: `${year}-01-01`, date_fin: `${year + 8}-01-01` }).date_fin).toBeDefined();
+  });
+
+  it("traite en temps linéaire un texte pathologique de 2 Mo", () => {
+    const hostile = ["x" + " ".repeat(2_000_000) + "x", "\n".repeat(2_000_000), "- ".repeat(1_000_000)];
+    for (const v of hostile) {
+      const start = performance.now();
+      expect(errs({ territory: { ...valid.territory, label: v } }).territory).toBeDefined();
+      for (const k of ["zone_exclusion_liste", "autre_exclusion", "autres_informations"]) {
+        expect((errs({ [k]: v }) as Record<string, unknown>)[k]).toBeDefined();
+      }
+      expect(performance.now() - start).toBeLessThan(1000);
+    }
+  });
+
+  it("réécrit « + de » en début de ligne, les autres puces en « * »", () => {
+    expect(normalizeMultiline("+ de 18 ans")).toBe("plus de 18 ans");
+    expect(normalizeMultiline("+ d'infos")).toBe("plus d'infos");
+    expect(normalizeMultiline("+ d’infos")).toBe("plus d'infos");
+    expect(normalizeMultiline("pour les + de 18 ans")).toBe("pour les + de 18 ans");
+    expect(normalizeMultiline("+ item")).toBe("* item");
+    expect(normalizeMultiline("- item")).toBe("* item");
   });
 
   it("refuse les caractères hors liste blanche sans les effacer", () => {

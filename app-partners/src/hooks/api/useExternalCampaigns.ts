@@ -30,7 +30,8 @@ export const saveExternalCampaign = (form: ExternalCampaignForm, uuid: string | 
     ? sendCampaign("POST", "dashboard/external-campaign", { ...toApiPayload(form), territory_id: territoryId })
     : sendCampaign("PUT", "dashboard/external-campaign", { ...toApiPayload(form), uuid });
 
-export const validateExternalCampaign = (uuid: string) =>
-  sendCampaign("POST", "dashboard/external-campaign/validate", { uuid });
+// updated_at : valeur lue avec la campagne, l'API refuse si elle a changé depuis.
+export const validateExternalCampaign = (uuid: string, updated_at: string) =>
+  sendCampaign("POST", "dashboard/external-campaign/validate", { uuid, updated_at });
 
 export const deleteExternalCampaign = (uuid: string) => sendCampaign("DELETE", `dashboard/external-campaign/${uuid}`);

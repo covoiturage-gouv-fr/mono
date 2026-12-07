@@ -22,6 +22,8 @@ export type ExternalCampaignsFilter = {
   operator_id?: number;
   // campagnes saisies par ce territoire ou portant sur lui
   territory?: { id: number; resolved: Pick<ResolvedTerritory, "territory_type" | "territory_code"> | null };
+  limit?: number;
+  offset?: number;
 };
 
 export interface ExternalCampaignsRepositoryInterface {
@@ -30,7 +32,7 @@ export interface ExternalCampaignsRepositoryInterface {
   create(data: CreateExternalCampaign, author: ExternalCampaignAuthor): Promise<{ uuid: string }>;
   update(data: UpdateExternalCampaign): Promise<void>;
   delete(uuid: string): Promise<void>;
-  validate(uuid: string, userId: number | null): Promise<void>;
+  validate(uuid: string, updatedAt: string, userId: number | null): Promise<void>;
   resolveTerritory(territoryId: number): Promise<ResolvedTerritory | null>;
 }
 
@@ -50,7 +52,7 @@ export abstract class ExternalCampaignsRepositoryInterfaceResolver implements Ex
   async delete(_uuid: string): Promise<void> {
     throw new Error();
   }
-  async validate(_uuid: string, _userId: number | null): Promise<void> {
+  async validate(_uuid: string, _updatedAt: string, _userId: number | null): Promise<void> {
     throw new Error();
   }
   async resolveTerritory(_territoryId: number): Promise<ResolvedTerritory | null> {
