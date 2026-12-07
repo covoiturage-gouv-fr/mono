@@ -2,7 +2,8 @@ import { ContextType, handler, NotFoundException } from "@/ilos/common/index.ts"
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { ExternalCampaignId } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
-import { assertCanWrite, callerOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { actorOf, assertCanWrite, callerOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
 import { withCallerTerritory } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
@@ -20,7 +21,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     }),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign/:id",
+    path: "/dashboard/external-campaign/:uuid",
     action: "dashboard:deleteExternalCampaign",
     method: "DELETE",
   },
@@ -31,11 +32,13 @@ export class DeleteExternalCampaignAction extends AbstractAction {
   }
 
   public override async handle(params: ExternalCampaignId, context: ContextType): Promise<{ success: boolean }> {
-    const existing = await this.repository.find(params.id);
-    if (!existing) throw new NotFoundException(`external campaign not found: (${params.id})`);
+    const existing = await this.repository.find(params.uuid);
+    if (!existing) throw new NotFoundException("Campagne introuvable");
     const caller = await withCallerTerritory(this.repository, callerOf(context, "registry.external_campaign.delete"));
     assertCanWrite(existing, null, caller);
-    await this.repository.delete(params.id);
+    const actor = actorOf(context, caller);
+    await this.repository.delete(params.uuid, actor, caller.registry);
+    logExternalCampaignEvent("delete", context, actor, params.uuid, { before: existing.status, after: "deleted" });
     return { success: true };
   }
 }

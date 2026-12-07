@@ -74,6 +74,9 @@ info:
     `incentive_counterparts`, `passenger.payments` et, dans `identity`, `firstname`, `lastname`, `email`,
     `company`, `travel_pass`, `phone`, `over_18`. Seul `phone_trunc` identifie le numéro de téléphone.
 
+    Les opérateurs déclarent leurs campagnes d'incitation non calculées par le RPC avec la clé d'API
+    des trajets : voir [Campagnes d'incitation](/group/endpoint-campagnes-d-incitation).
+
     ## Licence et version
 servers:
   - url: "https://api.covoiturage.beta.gouv.fr/v3.5"
@@ -763,8 +766,605 @@ paths:
           $ref: "#/components/responses/http_403_rpc"
       tags:
         - Export de trajets
+  /dashboard/external-campaigns:
+    get:
+      operationId: "dashboard:externalCampaigns"
+      summary: Lister ses campagnes d'incitation
+      description: |
+        Retourne les campagnes où l'opérateur figure dans `operator_ids`, de la
+        plus récente à la plus ancienne (`date_debut` décroissante, puis `uuid`).
+
+        La réponse compte 200 campagnes au plus : `limit` (1 à 200, 200 par défaut)
+        et `offset` (0 par défaut) permettent de paginer.
+
+        Les campagnes multi-opérateurs saisies par l'équipe RPC ou par un
+        territoire sont visibles en lecture seule.
+      parameters:
+        - name: uuid
+          in: query
+          required: false
+          description: Ne retourner que cette campagne
+          schema:
+            $ref: "#/components/schemas/external_campaign_id"
+        - name: limit
+          in: query
+          required: false
+          description: Nombre maximal de campagnes retournées
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 200
+        - name: offset
+          in: query
+          required: false
+          description: Nombre de campagnes à ignorer
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/external_campaign"
+        "401":
+          $ref: "#/components/responses/http_401_rpc"
+        "403":
+          description: Non autorisé
+          content:
+            application/json:
+              schema:
+                type: string
+              example: "Invalid permissions"
+      tags:
+        - Campagnes d'incitation
+  /dashboard/external-campaign:
+    post:
+      operationId: "dashboard:createExternalCampaign"
+      summary: Déclarer une campagne d'incitation
+      description: |
+        Crée une campagne en brouillon (`draft`). Elle est publiée une fois
+        validée puis publiée par l'équipe RPC : voir le cycle de vie.
+
+        `operator_ids` doit valoir exactement `[votre operator_id]`. Toutes les
+        clés sont attendues : un champ facultatif s'envoie avec `null`.
+
+        Conservez l'`uuid` retourné : il sert à modifier ou supprimer la campagne.
+
+        Un opérateur peut déclarer 200 campagnes non supprimées au plus : au-delà,
+        la requête est refusée (409) tant qu'il n'en supprime pas une.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/external_campaign_payload"
+      responses:
+        "200":
+          description: La campagne est créée en brouillon.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uuid:
+                    $ref: "#/components/schemas/external_campaign_id"
+                required:
+                  - uuid
+        "400":
+          $ref: "#/components/responses/http_400_external_campaign"
+        "401":
+          $ref: "#/components/responses/http_401_rpc"
+        "403":
+          $ref: "#/components/responses/http_403_external_campaign"
+        "409":
+          $ref: "#/components/responses/http_409_external_campaign"
+      tags:
+        - Campagnes d'incitation
+    put:
+      operationId: "dashboard:updateExternalCampaign"
+      summary: Modifier une campagne d'incitation
+      description: |
+        Remplace tout l'objet : renvoyez tous les champs, pas seulement ceux qui
+        changent, avec l'`uuid` retourné à la création.
+
+        L'opérateur ne modifie que les campagnes qu'il a créées. Toute
+        modification du contenu repasse la campagne validée en brouillon (`draft`) : elle
+        doit être de nouveau validée par l'équipe RPC avant publication. Un envoi
+        identique à la campagne enregistrée ne change ni son statut ni sa validation.
+
+        Une campagne refusée (`rejected`) repasse en brouillon à tout envoi, et son motif est effacé.
+        Une campagne publiée (`published`) ne se modifie plus : 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  properties:
+                    uuid:
+                      $ref: "#/components/schemas/external_campaign_id"
+                  required:
+                    - uuid
+                - $ref: "#/components/schemas/external_campaign_payload"
+      responses:
+        "200":
+          $ref: "#/components/responses/http_200_success"
+        "400":
+          $ref: "#/components/responses/http_400_external_campaign"
+        "401":
+          $ref: "#/components/responses/http_401_rpc"
+        "403":
+          $ref: "#/components/responses/http_403_external_campaign"
+        "404":
+          $ref: "#/components/responses/http_404_external_campaign"
+        "409":
+          $ref: "#/components/responses/http_409_external_campaign"
+      tags:
+        - Campagnes d'incitation
+  "/dashboard/external-campaign/{uuid}":
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/external_campaign_id"
+    delete:
+      operationId: "dashboard:deleteExternalCampaign"
+      summary: Supprimer une campagne d'incitation
+      description: |
+        L'opérateur ne supprime que les campagnes qu'il a créées, sauf si elles sont
+        publiées (409). Une campagne supprimée n'est plus listée ni publiée.
+      responses:
+        "200":
+          $ref: "#/components/responses/http_200_success"
+        "401":
+          $ref: "#/components/responses/http_401_rpc"
+        "403":
+          $ref: "#/components/responses/http_403_external_campaign"
+        "404":
+          $ref: "#/components/responses/http_404_external_campaign"
+      tags:
+        - Campagnes d'incitation
 components:
   schemas:
+    external_campaign_id:
+      description: |
+        Identifiant public de la campagne, attribué par le RPC à la création.
+        Il est stable : conservez-le pour modifier ou supprimer la campagne.
+      type: string
+      format: uuid
+      example: 8a9d2da9-39e3-4db7-be8e-12b4d2179fda
+    external_campaign_amount:
+      description: Montant en centimes d'euro (150 = 1,50 €)
+      type: integer
+      minimum: 0
+      nullable: true
+    external_campaign_count:
+      type: integer
+      minimum: 0
+      nullable: true
+    external_campaign_eligibility:
+      type: string
+      nullable: true
+      enum:
+        - tous
+        - jeunes_18_25
+        - demandeurs_emploi
+        - mineurs
+        - autre
+        - null
+    external_campaign_label:
+      description: |
+        Texte sur une seule ligne. Caractères autorisés : lettres (accents français compris), chiffres, espace et
+        `' " - . , : ; ( ) / & % ° « »`. Ne peut pas commencer par `-`, `=`, `+` ou `@`.
+        Un autre caractère est refusé (400), jamais supprimé. Normalisation : apostrophe, guillemets (`“ ” „ ″` deviennent `"`),
+        tirets et points de suspension (`…` devient `...`) typographiques ramenés à leur forme ASCII, espaces de bordure et
+        espaces multiples supprimés.
+      type: string
+      minLength: 1
+      pattern: |-
+        ^(?![-=+@])[A-Za-z0-9àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ '\-.,()/&«»":;°%]+$
+    external_campaign_text:
+      description: |
+        Texte libre sur plusieurs lignes, 2 000 caractères au maximum, Markdown courant. Caractères autorisés : lettres
+        (accents français compris), chiffres, espace, retour à la ligne et `' - . , ( ) / & « » * _ # [ ] ` ! : ; ? % + = " € > °`.
+        Un autre caractère est refusé (400), jamais supprimé. Normalisation : apostrophe, guillemets (`“ ” „ ″` deviennent `"`),
+        tirets et points de suspension (`…` devient `...`) typographiques ramenés à leur forme ASCII, espaces de bordure supprimés, plus de deux retours à la ligne consécutifs ramenés à deux.
+        Un texte vide vaut `null`. Aucune donnée personnelle.
+        Compatible open data (CSV) : en début de ligne, `+ de` et `+ d'` deviennent `plus de` et `plus d'`, les autres puces Markdown
+        `- ` et `+ ` sont réécrites en `* `, et un texte qui commence encore par `-`, `+` ou `=` est refusé (400).
+      type: string
+      minLength: 1
+      maxLength: 2000
+      pattern: |-
+        ^(?![-+=])[A-Za-z0-9àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒÆ \n'\-.,()/&«»*_#\[\]`!:;?%+="€>°]+$
+      nullable: true
+    external_campaign_payload:
+      description: |
+        Conditions d'une campagne d'incitation que le RPC ne calcule pas.
+
+        - Toutes les clés sont attendues, sauf `territory_label` : un champ facultatif s'envoie avec `null`. Une clé absente ou inconnue fait refuser l'objet.
+        - Les nombres (montants, distances, nombres de trajets) sont des entiers, sans décimale.
+        - Les données sont publiques (observatoire, data.gouv.fr) : aucun champ ne doit contenir de donnée personnelle.
+
+        Bornes : distances de 0 à 300 km ; montants par passager ≤ 2 000 (20 €) ; plafond mensuel ≤ 100 000 (1 000 €) ;
+        nombres de trajets par mois ≤ 200 ; `passager_montant_ticket` ≤ 5 000 (50 €) ; `budget_incitations` ≤ 5 000 000 000 (50 M€).
+        Un champ « max » renseigné vaut au moins 1 : `budget_incitations`, `conducteur_montant_max_par_mois`,
+        `conducteur_trajets_max_par_mois`, `passager_trajets_max_par_mois` et `trajet_distance_max`.
+
+        Références vérifiées par le serveur (400 sinon, rattaché au champ) :
+
+        - `territory_code` doit exister pour `territory_type` dans le référentiel géographique le plus récent
+          (ou être un territoire RPC pour `custom`) ;
+        - chaque identifiant de `operator_ids` doit être celui d'un opérateur existant.
+
+        Règles croisées. Toutes celles qui échouent sont renvoyées en une seule réponse 400, chacune rattachée au champ
+        indiqué (`champ : message`). Message entre parenthèses :
+
+        - `date_fin` ≥ `date_debut` (`date_fin` : `La date de fin doit suivre la date de début`) ;
+        - `date_fin` au plus 5 ans après `date_debut` (`date_fin` : `La campagne dure 5 ans au maximum`) ;
+        - `conducteur_montant_min_par_passager` ≤ `conducteur_montant_max_par_passager`
+          (`conducteur_montant_min_par_passager` : `Le minimum dépasse le maximum`) ;
+        - `trajet_distance_min` ≤ `trajet_distance_max` (`trajet_distance_min` : `La distance minimale dépasse la maximale`) ;
+        - `conducteur_montant_max_par_passager` ≤ `conducteur_montant_max_par_mois`
+          (`conducteur_montant_max_par_passager` : `Le maximum par passager dépasse le plafond mensuel`) ;
+        - `conducteur_montant_min_par_passager` ≤ `conducteur_montant_max_par_mois`
+          (`conducteur_montant_min_par_passager` : `Le minimum par passager dépasse le plafond mensuel`) ;
+        - `passager_gratuite = true` impose `passager_eligible_gratuite`
+          (`passager_eligible_gratuite` : `Précisez qui bénéficie de la gratuité`) ;
+        - `passager_gratuite = false` impose `passager_eligible_gratuite = null`
+          (`passager_eligible_gratuite` : `Sans gratuité, aucune éligibilité`) ;
+        - `passager_reduction_ticket = true` impose `passager_eligibilite_reduction`
+          (`passager_eligibilite_reduction` : `Précisez qui bénéficie de la réduction`) ;
+        - `passager_reduction_ticket = false` impose `passager_eligibilite_reduction = null`
+          (`passager_eligibilite_reduction` : `Sans réduction, aucune éligibilité`) ;
+        - `passager_montant_ticket` n'est renseigné que si `passager_reduction_ticket = true`
+          (`passager_montant_ticket` : `Sans réduction, aucun prix payé par le passager`) ;
+        - `zone_exclusion = true` impose une `zone_exclusion_liste` non vide
+          (`zone_exclusion_liste` : `Listez les zones exclues`) ;
+        - `zone_exclusion = false` impose `zone_exclusion_liste = null`
+          (`zone_exclusion_liste` : `Sans exclusion, aucune zone`) ;
+        - le format de `territory_code` dépend de `territory_type`
+          (`territory_code` : `Code invalide pour ce type de territoire`) ;
+        - au moins une incitation : un montant conducteur par passager (minimum ou maximum), `passager_gratuite = true`
+          ou `passager_reduction_ticket = true`
+          (`conducteur_montant_max_par_passager` : `Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket`).
+
+        Les messages d'erreur sont en français, y compris les bornes, les types et les énumérations
+        (`Doit être compris entre 1 et 300`, `Nombre entier attendu`, `Valeur attendue parmi : A, B, C`, `Champ inconnu`).
+      type: object
+      properties:
+        territory_type:
+          description: Type du territoire
+          type: string
+          enum:
+            - com
+            - epci
+            - aom
+            - dep
+            - reg
+            - country
+            - custom
+          example: epci
+        territory_code:
+          description: |
+            Code du territoire, mis en majuscules (`2a004` devient `2A004`). Format selon `territory_type` :
+
+            - `com` : code INSEE, 5 chiffres (`2A`/`2B` + 3 chiffres en Corse) ;
+            - `epci`, `aom` : SIREN, 9 chiffres ;
+            - `dep` : 2 chiffres, `2A`, `2B` ou `971` à `976` ;
+            - `reg` : 2 chiffres ;
+            - `country` : `XXXXX` pour la France, `99` + 3 chiffres pour un pays étranger ;
+            - `custom` : identifiant RPC du territoire, sans zéro initial.
+
+            Le code doit exister dans le référentiel géographique (millésime le plus récent) ou, pour `custom`,
+            être celui d'un territoire RPC : sinon 400. Un même SIREN ne peut pas donner deux campagnes, l'une
+            en `epci` et l'autre en `aom`.
+          type: string
+          pattern: "^[0-9A-Za-z]{1,20}$"
+          example: "200000000"
+        territory_label:
+          description: |
+            Nom du territoire, déduit par le serveur du référentiel géographique (ou du nom du territoire RPC
+            pour `custom`). Facultatif à l'envoi et ignoré, quelle que soit sa valeur : la lecture retourne le nom déduit.
+          type: string
+          example: CC Exemple
+        operator_ids:
+          description: |
+            Opérateurs qui participent à la campagne, sans doublon, tous existants (400 sinon, avec la liste des
+            identifiants inconnus). Un opérateur n'envoie que son propre identifiant.
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+          example: [12]
+        premiere_campagne:
+          description: Première campagne d'incitation sur ce territoire
+          type: boolean
+          example: false
+        date_debut:
+          description: |
+            Date de début, au format `AAAA-MM-JJ`. Les dates impossibles (`2026-02-31`) sont refusées,
+            ainsi que les années avant 2010 ou après l'année courante + 2.
+          type: string
+          format: date
+          example: "2027-01-01"
+        date_fin:
+          description: |
+            Date de fin `AAAA-MM-JJ`, ≥ `date_debut` et au plus 5 ans après. Les années avant 2010 ou après
+            l'année courante + 7 sont refusées (l'année courante + 2 pour `date_debut`, plus 5 ans de durée).
+            `null` pour une campagne sans date de fin.
+          type: string
+          format: date
+          nullable: true
+          example: "2027-12-31"
+        budget_incitations:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_amount"
+          description: Budget total consacré aux incitations, en centimes d'euro (de 1 centime à 50 M€)
+          format: int64
+          minimum: 1
+          maximum: 5000000000
+          example: 5000000
+        conducteur_montant_min_par_passager:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_amount"
+          description: Incitation minimale versée au conducteur par passager transporté, en centimes d'euro (20 € au maximum). Voir la règle « au moins une incitation ».
+          maximum: 2000
+          example: 150
+        conducteur_montant_max_par_passager:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_amount"
+          description: Incitation maximale versée au conducteur par passager transporté, en centimes d'euro (20 € au maximum)
+          maximum: 2000
+          example: 300
+        conducteur_montant_max_par_mois:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_amount"
+          description: Plafond mensuel des incitations par conducteur, en centimes d'euro (de 1 centime à 1 000 €)
+          minimum: 1
+          maximum: 100000
+          example: 15000
+        conducteur_trajets_max_par_mois:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_count"
+          description: Nombre maximum de trajets incités par conducteur et par mois (de 1 à 200)
+          minimum: 1
+          maximum: 200
+        passager_gratuite:
+          description: Le trajet est gratuit pour le passager
+          type: boolean
+          example: true
+        passager_eligible_gratuite:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_eligibility"
+          description: Passagers qui ont droit à la gratuité. Requis si `passager_gratuite` vaut `true`.
+          example: jeunes_18_25
+        passager_reduction_ticket:
+          description: Le passager bénéficie d'une réduction sur le prix du trajet
+          type: boolean
+          example: false
+        passager_eligibilite_reduction:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_eligibility"
+          description: Passagers qui ont droit à la réduction. Requis si `passager_reduction_ticket` vaut `true`.
+        passager_montant_ticket:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_amount"
+          description: |
+            Prix payé par le passager, en centimes d'euro (50 € au maximum). Renseigné seulement si
+            `passager_reduction_ticket` vaut `true`, sinon `null`.
+          maximum: 5000
+        passager_trajets_max_par_mois:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_count"
+          description: Nombre maximum de trajets incités par passager et par mois (de 1 à 200)
+          minimum: 1
+          maximum: 200
+        zone_sens_des_trajets:
+          description: |
+            Le trajet doit partir ET arriver dans le territoire (`ET`), partir OU
+            arriver (`OU`), ou les deux sont acceptés (`ET/OU`)
+          type: string
+          nullable: true
+          enum:
+            - ET
+            - OU
+            - ET/OU
+            - null
+          example: OU
+        zone_exclusion:
+          description: Certaines zones sont exclues de la campagne
+          type: boolean
+          example: false
+        zone_exclusion_liste:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_text"
+          description: Zones exclues. Requis et non vide si `zone_exclusion` vaut `true`.
+        autre_exclusion:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_text"
+          description: Autres conditions d'exclusion
+        trajet_distance_min:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_count"
+          description: Distance minimale du trajet, en **kilomètres** (0 à 300)
+          maximum: 300
+          example: 5
+        trajet_distance_max:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_count"
+          description: Distance maximale du trajet, en **kilomètres** (1 à 300)
+          minimum: 1
+          maximum: 300
+          example: 80
+        trajet_classe_preuve:
+          description: Classes de preuve acceptées, sans doublon
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              - A
+              - B
+              - C
+          example: [B, C]
+        lien_page_collectivite:
+          description: |
+            Page de la collectivité qui présente la campagne, en `https://` uniquement. Adresse ASCII (RFC 3986,
+            domaine IDN en punycode), nom de domaine à point, sans identifiant ni adresse IP.
+          type: string
+          format: uri
+          maxLength: 500
+          pattern: "^https://"
+          nullable: true
+          example: https://www.exemple.fr/covoiturage
+        autres_informations:
+          allOf:
+            - $ref: "#/components/schemas/external_campaign_text"
+          description: Informations complémentaires
+      required:
+        - territory_type
+        - territory_code
+        - operator_ids
+        - premiere_campagne
+        - date_debut
+        - date_fin
+        - budget_incitations
+        - conducteur_montant_min_par_passager
+        - conducteur_montant_max_par_passager
+        - conducteur_montant_max_par_mois
+        - conducteur_trajets_max_par_mois
+        - passager_gratuite
+        - passager_eligible_gratuite
+        - passager_reduction_ticket
+        - passager_eligibilite_reduction
+        - passager_montant_ticket
+        - passager_trajets_max_par_mois
+        - zone_sens_des_trajets
+        - zone_exclusion
+        - zone_exclusion_liste
+        - autre_exclusion
+        - trajet_distance_min
+        - trajet_distance_max
+        - trajet_classe_preuve
+        - lien_page_collectivite
+        - autres_informations
+    external_campaign:
+      description: Campagne déclarée, avec les champs de gestion ajoutés par le RPC
+      allOf:
+        - type: object
+          properties:
+            uuid:
+              $ref: "#/components/schemas/external_campaign_id"
+            status:
+              description: |
+                `draft` : brouillon, non publié ;
+                `validated` : validée par l'équipe RPC ;
+                `published` : publiée sur l'observatoire et data.gouv.fr ;
+                `rejected` : refusée par l'équipe RPC, voir `rejection_reason`
+              type: string
+              enum:
+                - draft
+                - validated
+                - published
+                - rejected
+            rejection_reason:
+              description: |
+                Motif du refus par l'équipe RPC, présent seulement si `status` vaut `rejected`.
+                Modifiez la campagne (PUT) pour la corriger et la soumettre de nouveau : elle repasse en `draft`
+                et le motif est effacé.
+              type: string
+              maxLength: 500
+              nullable: true
+            created_by_operator_id:
+              description: |
+                Opérateur auteur de la campagne. `null` si elle a été saisie par l'équipe RPC
+                ou un territoire : elle est alors en lecture seule pour l'opérateur.
+              type: integer
+              nullable: true
+            created_by_territory_id:
+              description: Territoire auteur de la campagne
+              type: integer
+              nullable: true
+            created_by_user_id:
+              description: Utilisateur auteur de la campagne. `null` si elle a été créée avec une clé d'API.
+              type: integer
+              nullable: true
+            updated_by_user_id:
+              description: Utilisateur auteur de la dernière modification du contenu. `null` si aucune modification, ou clé d'API.
+              type: integer
+              nullable: true
+            updated_by_operator_id:
+              description: Opérateur auteur de la dernière modification du contenu (clé d'API comprise)
+              type: integer
+              nullable: true
+            updated_by_territory_id:
+              description: Territoire auteur de la dernière modification du contenu
+              type: integer
+              nullable: true
+            validated_at:
+              type: string
+              format: date-time
+              nullable: true
+            validated_by:
+              description: Utilisateur de l'équipe RPC qui a validé la campagne
+              type: integer
+              nullable: true
+            rejected_at:
+              description: Date du dernier refus, conservée après la resoumission
+              type: string
+              format: date-time
+              nullable: true
+            rejected_by:
+              description: Utilisateur de l'équipe RPC qui a prononcé le dernier refus
+              type: integer
+              nullable: true
+            published_at:
+              type: string
+              format: date-time
+              nullable: true
+            published_by:
+              description: Utilisateur de l'équipe RPC qui a publié la campagne
+              type: integer
+              nullable: true
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+          required:
+            - uuid
+            - status
+            - created_by_operator_id
+            - created_by_territory_id
+            - created_by_user_id
+            - updated_by_user_id
+            - updated_by_operator_id
+            - updated_by_territory_id
+            - validated_at
+            - validated_by
+            - rejection_reason
+            - rejected_at
+            - rejected_by
+            - published_at
+            - published_by
+            - created_at
+            - updated_at
+        - $ref: "#/components/schemas/external_campaign_payload"
     offset:
       description: Nombre de résultats à sauter avant de commencer à retourner des résultats.
       type: number
@@ -1347,6 +1947,60 @@ components:
               data: "Invalid permissions"
               code: -32503
               message: "Forbidden Error"
+    http_200_success:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: true
+    http_400_external_campaign:
+      description: |
+        Campagne invalide. Le corps liste toutes les erreurs sous la forme `champ : message`, en français :
+        les règles croisées sont rattachées au champ concerné.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: string
+          example:
+            - "date_debut : Date invalide"
+            - "date_fin : La date de fin doit suivre la date de début"
+            - "operator_ids : Opérateurs inconnus : 7, 9"
+    http_403_external_campaign:
+      description: |
+        Non autorisé : la campagne est multi-opérateurs, ou elle n'a pas été
+        créée par l'opérateur (lecture seule)
+      content:
+        application/json:
+          schema:
+            type: string
+          example: "Une campagne multi-opérateurs est saisie par l'équipe RPC ou le territoire"
+    http_404_external_campaign:
+      description: Campagne introuvable
+      content:
+        application/json:
+          schema:
+            type: string
+          example: "Campagne introuvable"
+    http_409_external_campaign:
+      description: |
+        Conflit, dans l'un de ces cas (un SIREN en `epci` ou en `aom` compte pour un seul territoire) :
+
+        - l'auteur a déjà déclaré une campagne pour ce territoire à cette date ;
+        - à la validation, une autre campagne validée existe déjà pour ce territoire à cette date ;
+        - à la création, l'auteur a déjà 200 campagnes non supprimées ;
+        - la campagne est publiée : `Campagne publiée : contactez l'équipe RPC pour la modifier`
+          (modification et suppression).
+      content:
+        application/json:
+          schema:
+            type: string
+          example: "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début"
   securitySchemes:
     token:
       type: http
@@ -1455,6 +2109,90 @@ tags:
   - name: Géographie
     description: |
       Requêtes géographiques.
+  - name: Campagnes d'incitation
+    description: |
+      L'API Campagnes d'incitation permet à un opérateur de déclarer les
+      campagnes d'incitation dont le RPC ne calcule pas les incitations, avec la
+      même clé d'API que l'envoi des trajets.
+
+      Les campagnes calculées par le RPC sont déjà connues : inutile de les déclarer.
+
+      ### Cycle de vie
+
+      | Statut | Sens | Qui y passe |
+      | ------ | ---- | ----------- |
+      | `draft` | brouillon, non publié | création, ou modification d'une campagne validée ou refusée |
+      | `validated` | validée par l'équipe RPC | l'équipe RPC, depuis `draft` |
+      | `published` | publiée sur la carte des campagnes de l'[observatoire](https://observatoire.covoiturage.gouv.fr/) et dans le jeu de données data.gouv.fr [Conditions des campagnes d'incitation financière au covoiturage](https://www.data.gouv.fr/fr/datasets/64a436118c609995b0386541/) | l'équipe RPC, depuis `validated` |
+      | `rejected` | refusée par l'équipe RPC, avec un motif | l'équipe RPC, depuis `draft` |
+
+      - `draft` → `validated` → `published` : validation et publication sont réservées à l'équipe RPC ;
+      - un brouillon peut être refusé (`rejected`) : le motif est lu dans `rejection_reason`. L'auteur corrige la
+        campagne (`PUT`) : elle repasse en `draft`, le motif est effacé, et l'équipe RPC l'examine de nouveau ;
+      - une campagne `validated` reste modifiable par son auteur : toute modification du contenu la repasse en `draft` ;
+        un envoi identique à la campagne enregistrée ne change rien ;
+      - une campagne `published` ne peut plus être modifiée ni supprimée par son auteur : 409
+        `Campagne publiée : contactez l'équipe RPC pour la modifier` ;
+      - une suppression est logique : la campagne n'est plus listée ni publiée, mais le RPC garde qui l'a supprimée ;
+      - le RPC conserve l'auteur de chaque création, modification, suppression, validation, refus et publication
+        (`created_by_*`, `updated_by_*`, `validated_by`, `rejected_by`, `published_by`).
+
+      ### Droits d'un opérateur
+
+      - il ne déclare que des campagnes dont il est le seul opérateur :
+        `operator_ids` vaut exactement `[son operator_id]`, sinon 403 ;
+      - il ne modifie et ne supprime que les campagnes qu'il a créées ;
+      - il voit en lecture seule les campagnes multi-opérateurs où il figure,
+        saisies par l'équipe RPC ou par le territoire ;
+      - une seule campagne par auteur, territoire et date de début, et une seule campagne validée ou publiée
+        par territoire et date de début, sinon 409 (un SIREN en `epci` ou en `aom` compte pour un seul territoire) ;
+      - 200 campagnes non supprimées au plus par auteur, sinon 409 : supprimer une campagne libère une place.
+
+      ### Unités et formats
+
+      - **centimes d'euros** pour les montants (150 = 1,50 €)&nbsp;;
+      - **kilomètres** pour les distances (`trajet_distance_min`, `trajet_distance_max`)&nbsp;;
+      - dates au format `AAAA-MM-JJ`.
+
+      Les données sont publiées en open data : aucun champ, y compris de texte
+      libre, ne doit contenir de donnée personnelle.
+
+      ### Exemple
+
+      Campagne fictive sur un EPCI : le conducteur touche entre 1,50 € et 3 € par
+      passager, avec un plafond de 150 € par mois, et le trajet est gratuit pour
+      les 18-25 ans.
+
+      ```json
+      {
+        "territory_type": "epci",
+        "territory_code": "200000000",
+        "operator_ids": [12],
+        "premiere_campagne": false,
+        "date_debut": "2027-01-01",
+        "date_fin": "2027-12-31",
+        "budget_incitations": 5000000,
+        "conducteur_montant_min_par_passager": 150,
+        "conducteur_montant_max_par_passager": 300,
+        "conducteur_montant_max_par_mois": 15000,
+        "conducteur_trajets_max_par_mois": null,
+        "passager_gratuite": true,
+        "passager_eligible_gratuite": "jeunes_18_25",
+        "passager_reduction_ticket": false,
+        "passager_eligibilite_reduction": null,
+        "passager_montant_ticket": null,
+        "passager_trajets_max_par_mois": null,
+        "zone_sens_des_trajets": "OU",
+        "zone_exclusion": false,
+        "zone_exclusion_liste": null,
+        "autre_exclusion": null,
+        "trajet_distance_min": 5,
+        "trajet_distance_max": 80,
+        "trajet_classe_preuve": ["B", "C"],
+        "lien_page_collectivite": "https://www.exemple.fr/covoiturage",
+        "autres_informations": null
+      }
+      ```
 security:
   - token: []
 x-topics:

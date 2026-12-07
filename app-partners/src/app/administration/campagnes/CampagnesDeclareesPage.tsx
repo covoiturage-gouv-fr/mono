@@ -2,14 +2,20 @@
 import AdminTable from "@/components/common/AdminTable";
 import {
   campaignListScope,
+  campaignStatusLabels,
   canCreateCampaign,
   canEditCampaign,
+  type CampaignStatus,
   type ExternalCampaign,
+  LIMITS,
+  rejectionReasonSchema,
 } from "@/helpers/externalCampaign";
 import { castPerimeterType } from "@/helpers/search";
 import { useOperatorsList } from "@/hooks/api";
 import {
   deleteExternalCampaign,
+  publishExternalCampaign,
+  rejectExternalCampaign,
   useExternalCampaigns,
   validateExternalCampaign,
 } from "@/hooks/api/useExternalCampaigns";
@@ -18,6 +24,7 @@ import Alert from "@codegouvfr/react-dsfr/Alert";
 import Badge from "@codegouvfr/react-dsfr/Badge";
 import Button from "@codegouvfr/react-dsfr/Button";
 import ButtonsGroup from "@codegouvfr/react-dsfr/ButtonsGroup";
+import { Input } from "@codegouvfr/react-dsfr/Input";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ActionErrorAlert from "@/components/common/ActionErrorAlert";
@@ -27,6 +34,13 @@ const DECLARER_URL = "/administration/campagnes/declarer/";
 const MODIFIER_URL = "/administration/campagnes/modifier/";
 
 const date = (d: string | null) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
+
+const statusSeverity: Record<CampaignStatus, "info" | "success" | "new" | "error"> = {
+  draft: "info",
+  validated: "success",
+  published: "new",
+  rejected: "error",
+};
 
 export default function CampagnesDeclareesPage() {
   const { user, simulatedRole } = useCampaignContext();
@@ -51,6 +65,10 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
   const operators = (operatorsData?.data ?? []).filter((o): o is { id: number; name: string; siret: string } => !!o.id);
   const operatorName = (id: number) => operators.find((o) => o.id === id)?.name ?? `#${id}`;
   const [actionError, setActionError] = useState<string>();
+  // Campagne en cours de refus : l'équipe RPC saisit le motif avant l'envoi.
+  const [rejecting, setRejecting] = useState<ExternalCampaign>();
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string>();
   const router = useRouter();
   const pathname = usePathname();
   const justSaved = useSearchParams().get("ok") === "enregistree";
@@ -77,6 +95,20 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
     }
   };
 
+  const submitRejection = async () => {
+    const parsed = rejectionReasonSchema.safeParse(reason);
+    if (!rejecting) return;
+    if (!parsed.success) {
+      setReasonError(parsed.error.issues[0]?.message);
+      return;
+    }
+    const { uuid, updated_at } = rejecting;
+    setRejecting(undefined);
+    setReason("");
+    setReasonError(undefined);
+    await run(() => rejectExternalCampaign(uuid, updated_at, parsed.data), "La campagne est refusée.");
+  };
+
   const headers = ["Territoire", "Opérateurs", "Début", "Fin", "Statut", "Actions"];
   const data = rows.map((r: ExternalCampaign) => {
     const editable = canEditCampaign(r, { role: user.role, operator_id: operatorId, territory_id: territoryId });
@@ -91,15 +123,17 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
       r.operator_ids.map(operatorName).join(", "),
       date(r.date_debut),
       date(r.date_fin),
-      r.status === "validated" ? (
-        <Badge key="s" severity="success" small>
-          Validée
+      <span key="s">
+        <Badge severity={statusSeverity[r.status]} small>
+          {campaignStatusLabels[r.status]}
         </Badge>
-      ) : (
-        <Badge key="s" severity="info" small>
-          Brouillon
-        </Badge>
-      ),
+        {r.status === "rejected" && r.rejection_reason && (
+          <>
+            <br />
+            <span className={fr.cx("fr-text--xs")}>Motif : {r.rejection_reason}</span>
+          </>
+        )}
+      </span>,
       editable ? (
         <ButtonsGroup
           key="a"
@@ -110,14 +144,29 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
               children: "modifier",
               iconId: "fr-icon-edit-line",
               priority: "secondary",
-              linkProps: { href: `${MODIFIER_URL}?id=${r.id}` },
+              linkProps: { href: `${MODIFIER_URL}?uuid=${r.uuid}` },
             },
             ...(registry && r.status === "draft"
               ? [
                   {
                     children: "valider",
                     iconId: "fr-icon-check-line" as const,
-                    onClick: () => void run(() => validateExternalCampaign(r.id), "La campagne est validée."),
+                    onClick: () => void run(() => validateExternalCampaign(r.uuid, r.updated_at), "La campagne est validée."),
+                  },
+                  {
+                    children: "refuser",
+                    iconId: "fr-icon-close-line" as const,
+                    priority: "secondary" as const,
+                    onClick: () => setRejecting(r),
+                  },
+                ]
+              : []),
+            ...(registry && r.status === "validated"
+              ? [
+                  {
+                    children: "publier",
+                    iconId: "fr-icon-send-plane-line" as const,
+                    onClick: () => void run(() => publishExternalCampaign(r.uuid, r.updated_at), "La campagne est publiée."),
                   },
                 ]
               : []),
@@ -127,7 +176,7 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
               priority: "tertiary",
               onClick: () => {
                 if (window.confirm("Supprimer cette campagne ?")) {
-                  void run(() => deleteExternalCampaign(r.id), "La campagne est supprimée.");
+                  void run(() => deleteExternalCampaign(r.uuid), "La campagne est supprimée.");
                 }
               },
             },
@@ -135,7 +184,9 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
         />
       ) : (
         <span key="a" className={fr.cx("fr-text--xs")}>
-          Lecture seule : contactez l&apos;équipe RPC pour une correction
+          {r.status === "published"
+            ? "Campagne publiée : contactez l'équipe RPC pour la modifier"
+            : "Lecture seule : contactez l'équipe RPC pour une correction"}
         </span>
       ),
     ];
@@ -154,14 +205,49 @@ function CampagnesDeclarees({ params }: { params: { operator_id?: number; territ
           onClose={() => setSaved(undefined)}
         />
       )}
+      {rejecting && (
+        <div className={fr.cx("fr-mb-3w")}>
+          <Input
+            label={`Motif du refus (${rejecting.territory.label})`}
+            hintText={`Une ligne, ${LIMITS.motifRefus} caractères au maximum. L'auteur le lira et pourra corriger sa campagne.`}
+            nativeInputProps={{ value: reason, onChange: (e) => setReason(e.target.value), maxLength: LIMITS.motifRefus * 4 }}
+            state={reasonError ? "error" : "default"}
+            stateRelatedMessage={reasonError}
+          />
+          <ButtonsGroup
+            buttonsSize="small"
+            inlineLayoutWhen="always"
+            buttons={[
+              { children: "Confirmer le refus", onClick: () => void submitRejection() },
+              {
+                children: "Annuler",
+                priority: "tertiary",
+                onClick: () => {
+                  setRejecting(undefined);
+                  setReason("");
+                  setReasonError(undefined);
+                },
+              },
+            ]}
+          />
+        </div>
+      )}
       <h3 className={fr.cx("fr-callout__title")}>Campagnes d&apos;incitation déclarées</h3>
       <p>
         Ces campagnes alimentent la carte de l&apos;observatoire et le jeu de données publié sur data.gouv.fr, après
-        validation par l&apos;équipe RPC.
+        validation puis publication par l&apos;équipe RPC.
         {operatorId !== null &&
           !registry &&
           " Les campagnes impliquant plusieurs opérateurs sont saisies par l'équipe RPC ou le territoire."}
       </p>
+      {rows.length >= LIMITS.liste && (
+        <Alert
+          className={fr.cx("fr-mb-3w")}
+          severity="warning"
+          small
+          description={`Seules les ${LIMITS.liste} premières campagnes sont affichées : d'autres existent.`}
+        />
+      )}
       {canCreateCampaign(user.role) && (
         <Button
           iconId="fr-icon-add-circle-line"

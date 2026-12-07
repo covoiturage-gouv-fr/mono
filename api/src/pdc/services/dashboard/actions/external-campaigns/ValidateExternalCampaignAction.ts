@@ -1,7 +1,9 @@
 import { ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
-import { ExternalCampaignId } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { ValidateExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { registryActorOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
 import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
@@ -10,7 +12,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
   method: "validateExternalCampaign",
   middlewares: [
     externalCampaignsFeatureMiddleware(),
-    ["validate", ExternalCampaignId],
+    ["validate", ValidateExternalCampaign],
     hasPermissionMiddleware("registry.external_campaign.validate"),
   ],
   apiRoute: {
@@ -24,8 +26,10 @@ export class ValidateExternalCampaignAction extends AbstractAction {
     super();
   }
 
-  public override async handle(params: ExternalCampaignId, context: ContextType): Promise<{ success: boolean }> {
-    await this.repository.validate(params.id, context?.call?.user?._id ?? null);
+  public override async handle(params: ValidateExternalCampaign, context: ContextType): Promise<{ success: boolean }> {
+    const actor = registryActorOf(context);
+    await this.repository.validate(params.uuid, params.updated_at, actor.user_id);
+    logExternalCampaignEvent("validate", context, actor, params.uuid, { before: "draft", after: "validated" });
     return { success: true };
   }
 }
