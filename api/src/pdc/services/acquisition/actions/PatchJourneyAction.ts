@@ -1,16 +1,27 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { get, omit } from "@/lib/object/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { OperatorClass, PatchRequest, Position } from "@/pdc/providers/carpool/interfaces/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/patch.contract.ts";
-import { alias } from "../contracts/patch.schema.ts";
+import { isV3_5Only } from "../contracts/apiVersion.ts";
+import { alias, v3_5alias } from "../contracts/patch.schema.ts";
+import { assertJourneyDates, assertJourneyNotExpired } from "../helpers/journeyDates.ts";
+
+// Le chemin l'emporte sur le corps ; en v3.5 le doublon est refusé plutôt qu'ignoré.
+export function patchParams(req: { params: Record<string, string>; query: unknown; body: Record<string, unknown> }) {
+  const { api_version, ...rparams } = req.params;
+  if (isV3_5Only(api_version) && "operator_journey_id" in req.body) {
+    throw new InvalidParamsException("operator_journey_id must not be sent in the body");
+  }
+  return { ...(req.query as object), ...req.body, ...rparams };
+}
 
 @handler({
   ...handlerConfig,
   middlewares: [
-    ["validate", alias],
+    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
     hasPermissionMiddleware("operator.acquisition.create"),
   ],
   apiRoute: {
@@ -23,6 +34,7 @@ import { alias } from "../contracts/patch.schema.ts";
     },
     rpcAnswerOnSuccess: false,
     rpcAnswerOnFailure: true,
+    actionParamsFn: patchParams,
   },
 })
 export class PatchJourneyAction extends AbstractAction {
@@ -33,8 +45,19 @@ export class PatchJourneyAction extends AbstractAction {
   }
 
   protected async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {
+    this.validateDates(params, context);
     const request = this.convertPayloadToRequest(context, params);
-    await this.acquisitionService.patchCarpool(request);
+    await this.acquisitionService.patchCarpool(request, {
+      rejectCanceled: isV3_5Only(context.call?.api_version_range),
+    });
+  }
+
+  protected validateDates(params: ParamsInterface, context: ContextType): void {
+    if (!isV3_5Only(context.call?.api_version_range)) return;
+    const now = new Date();
+    const start = params.start.datetime;
+    assertJourneyDates({ start, end: params.end.datetime, now });
+    assertJourneyNotExpired({ start, now });
   }
 
   protected convertPayloadToRequest(context: ContextType, params: ParamsInterface): PatchRequest {

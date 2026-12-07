@@ -4,12 +4,12 @@ import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/m
 
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/cancel.contract.ts";
-import { alias } from "../contracts/cancel.schema.ts";
+import { alias, v3_5alias } from "../contracts/cancel.schema.ts";
 
 @handler({
   ...handlerConfig,
   middlewares: [
-    ["validate", alias],
+    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
     ...copyGroupIdAndApplyGroupPermissionMiddlewares({
       operator: "operator.acquisition.cancel",
     }),

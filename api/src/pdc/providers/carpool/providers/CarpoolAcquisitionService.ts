@@ -183,11 +183,19 @@ export class CarpoolAcquisitionService {
     }
   }
 
-  public async patchCarpool(data: PatchRequest): Promise<void> {
+  public async patchCarpool(data: PatchRequest, options: { rejectCanceled?: boolean } = {}): Promise<void> {
     const conn = await this.connection.getClient().connect();
     await conn.query("BEGIN");
     try {
       const { api_version, operator_id, operator_journey_id, ...carpoolData } = data;
+
+      // Sans ce contrôle, le PATCH repasse un trajet annulé en « updated » (conservé avant la v3.5) ; verrou contre un cancel simultané.
+      if (options.rejectCanceled) {
+        const current = await this.lookupRepository.findOneStatus(operator_id, operator_journey_id, conn, true);
+        if (current?.acquisition_status === CarpoolAcquisitionStatusEnum.Canceled) {
+          throw new ConflictException("Journey is canceled and cannot be updated");
+        }
+      }
 
       const carpool = await this.carpoolRepository.update(
         operator_id,

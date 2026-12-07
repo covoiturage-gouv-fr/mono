@@ -206,6 +206,22 @@ describe("CarpoolAcquisitionService", () => {
     });
   });
 
+  it("Should refuse to patch a canceled carpool when asked to", async () => {
+    const service = getService({});
+    await assertRejects(
+      () =>
+        service.patchCarpool({
+          ...updatableCarpool,
+          api_version: "3.5",
+          operator_id: insertableCarpool.operator_id,
+          operator_journey_id: insertableCarpool.operator_journey_id,
+        }, { rejectCanceled: true }),
+      ConflictException,
+    );
+    const r = await lookupRepository.findOne(insertableCarpool.operator_id, insertableCarpool.operator_journey_id);
+    assertEquals(r?.acquisition_status, "canceled");
+  });
+
   it("Should rollback if something fails", async () => {
     const carpoolRepositoryL = sinonSB.spy(carpoolRepository);
     const requestRepositoryL = sinonSB.spy(requestRepository);

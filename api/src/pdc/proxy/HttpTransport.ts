@@ -39,6 +39,7 @@ import { mapStatusCode } from "./helpers/mapStatusCode.ts";
 import { accessLogMiddleware } from "./middlewares/accessLogMiddleware.ts";
 import { CacheMiddleware, cacheMiddleware } from "./middlewares/cacheMiddleware.ts";
 import { dataWrapMiddleware, errorHandlerMiddleware } from "./middlewares/index.ts";
+import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.ts";
 import {
   apiRateLimiter,
   authRateLimiter,
@@ -118,6 +119,7 @@ export class HttpTransport implements TransportInterface {
     this.registerCallHandler();
     this.registerAfterAllHandlers();
     this.registerStaticFolder();
+    this.app.use(notFoundMiddleware);
   }
 
   getApp(): express.Express {
