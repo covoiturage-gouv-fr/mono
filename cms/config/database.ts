@@ -6,6 +6,7 @@ export default ({ env }) => {
   const connections = {
     postgres: {
       connection: {
+        // Un `sslmode` dans DATABASE_URL écrase l'objet `ssl` (donc la CA) : ne pas en mettre avec DATABASE_SSL_CA.
         connectionString: env('DATABASE_URL'),
         host: env('DATABASE_HOST', 'localhost'),
         port: env.int('DATABASE_PORT', 5432),
