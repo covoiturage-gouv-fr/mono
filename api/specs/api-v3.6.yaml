@@ -1213,27 +1213,28 @@ paths:
                   territory_label: Saint-Étienne Métropole
         "400":
           description: |
-            Paramètre invalide. Le corps liste toutes les erreurs sous la forme `paramètre : message`, en français.
+            Paramètre invalide (`validation-error`). `errors` liste toutes les erreurs : `field` est le paramètre
+            concerné (pointeur JSON) et `message` le motif, en français.
           content:
-            application/json:
+            application/problem+json:
               schema:
-                type: array
-                items:
-                  type: string
+                $ref: "#/components/schemas/ValidationProblem"
               example:
-                - "q : Entre 2 et 64 caractères attendus"
-                - "limit : Doit être compris entre 1 et 100"
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+                title: "Erreur de validation"
+                status: 400
+                detail: "Les paramètres de la requête sont invalides."
+                errors:
+                  - field: "/q"
+                    message: "Entre 2 et 64 caractères attendus"
+                  - field: "/limit"
+                    message: "Doit être compris entre 1 et 100"
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "403":
+          $ref: "#/components/responses/http_403_rpc"
         "503":
           $ref: "#/components/responses/http_503"
-        "403":
-          description: Non autorisé
-          content:
-            application/json:
-              schema:
-                type: string
-              example: "Invalid permissions"
       tags:
         - Campagnes d'incitation
   "/external-campaign/{uuid}":
