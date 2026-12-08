@@ -1,6 +1,7 @@
 import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
 import { Request, Response } from "dep:express";
 import { STATUS_CODES } from "node:http";
+import { frenchDetail, frenchValidationMessage } from "./frenchMessages.ts";
 import { violationMessages } from "./violationMessages.ts";
 
 export const PROBLEM_BASE_URL = "https://tech.covoiturage.beta.gouv.fr/problems/";
@@ -93,7 +94,7 @@ function validationErrors(list: string[]): { field: string; message: string }[] 
   return list.map((line) => {
     const [, path = "", message = line] = line.match(/^(\S*)\s?: (.*)$/s) ?? [];
     const field = !path || path.startsWith("/") ? path : "/" + path.replaceAll(".", "/");
-    return { field, message };
+    return { field, message: frenchValidationMessage(message) };
   });
 }
 
@@ -118,7 +119,10 @@ export function problemFromError(e: unknown, options: { slug?: ProblemSlug } = {
 
   const data = violationMessages(err.rpcError?.data);
   if (Array.isArray(data)) return problem(slug, err.problem?.detail, { errors: validationErrors(data) });
-  if (typeof data === "string") return problem(slug, err.problem?.detail ?? data);
+  // Le message d'un 401 vient de la bibliothèque de jetons : jamais relayé.
+  if (typeof data === "string") {
+    return problem(slug, err.problem?.detail ?? (slug === "unauthorized" ? undefined : frenchDetail(data)));
+  }
   if (data) return problem(slug, err.problem?.detail, data);
   return problem(slug, err.problem?.detail);
 }

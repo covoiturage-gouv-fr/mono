@@ -205,7 +205,11 @@ describe("errorHandlerMiddleware", () => {
 
     it("exception ILOS : type par statut, 401", () => {
       const res = callHandler("Unauthorized", "Error", new UnauthorizedException("jeton expiré"), at);
-      assertEquals([res.status, res.body.type, res.body.detail], [401, `${T}unauthorized`, "jeton expiré"]);
+      assertEquals([res.status, res.body.type, res.body.detail], [
+        401,
+        `${T}unauthorized`,
+        "Authentification requise ou invalide.",
+      ]);
     });
 
     it("503 : service-unavailable avec Retry-After", () => {

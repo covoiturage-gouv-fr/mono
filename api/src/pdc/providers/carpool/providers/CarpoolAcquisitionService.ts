@@ -126,7 +126,7 @@ export class CarpoolAcquisitionService {
       if (carpool.conflict) {
         throw new ConflictException(`Carpool already registered at ${carpool.created_at}`, {
           type: "journey-already-exists",
-          detail: `Ce trajet est déjà enregistré (reçu le ${carpool.created_at}).`,
+          detail: `Ce trajet est déjà enregistré (reçu le ${new Date(carpool.created_at).toISOString()}).`,
         });
       }
       let terms_violation_error_details: TermsViolationErrorDetails = [];

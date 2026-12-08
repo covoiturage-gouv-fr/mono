@@ -62,8 +62,8 @@ describe("problemFromError", () => {
       status: 400,
       detail: "Les paramètres de la requête sont invalides.",
       errors: [
-        { field: "/start/lat", message: "must be number" },
-        { field: "/driver", message: "must have required property 'x'" },
+        { field: "/start/lat", message: "La valeur doit être un nombre." },
+        { field: "/driver", message: "La propriété « x » est obligatoire." },
       ],
     });
   });
@@ -95,6 +95,42 @@ describe("problemFromError", () => {
     assertEquals(
       problemFromError(new ParseErrorException("x"), { slug: "invalid-request" }).type,
       `${T}invalid-request`,
+    );
+  });
+
+  it("messages ajv traduits en français, pointeurs inchangés", () => {
+    const p = problemFromError(
+      new InvalidParamsException([
+        '/siret: must match pattern "^[0-9]{14}$"',
+        "/driver: must have required property 'x'",
+        "/extra: must NOT have additional properties",
+        "/seats: must be integer",
+        "/distance: must be >= 0",
+        "/a: must not-yet-known",
+      ]),
+    );
+    assertEquals(p.errors, [
+      { field: "/siret", message: "La valeur ne respecte pas le motif attendu ^[0-9]{14}$." },
+      { field: "/driver", message: "La propriété « x » est obligatoire." },
+      { field: "/extra", message: "Propriété non autorisée." },
+      { field: "/seats", message: "La valeur doit être un entier." },
+      { field: "/distance", message: "La valeur doit être supérieure ou égale à 0." },
+      { field: "/a", message: "La valeur est invalide." },
+    ]);
+  });
+
+  it("détails anglais : 401 sans message de bibliothèque, 403 et 404 en français", () => {
+    assertEquals(
+      problemFromError(new UnauthorizedException("JWS Protected Header is invalid")).detail,
+      "Authentification requise ou invalide.",
+    );
+    assertEquals(
+      problemFromError(new ForbiddenException("Invalid permissions")).detail,
+      "Vous n'avez pas les droits pour cette ressource.",
+    );
+    assertEquals(
+      problemFromError(new NotFoundException("No record has been updated")).detail,
+      "Aucun trajet n'a été mis à jour : la ressource demandée n'existe pas.",
     );
   });
 
