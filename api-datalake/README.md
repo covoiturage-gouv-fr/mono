@@ -154,8 +154,9 @@ just test              # pytest
 - **`direction`** : les modèles exposés `occupation`/`incentive`/`users` viennent de
   `territory_month_*_both` → **direction `both` uniquement**. Le filtre `direction=from|to`
   du legacy est ignoré (émis en dur `both`). `distribution` a bien la dimension direction.
-- **`keyfigures`** : recomposition (od + occupation + users), direction `both` — pas de
-  modèle exposé dédié.
+- **`keyfigures`** : recomposition (od + occupation + users + behaviour), direction `both` —
+  pas de modèle exposé dédié. `new_users` = primo tous rôles (somme des mois de la période,
+  sans double compte conducteur + passager).
 - **Comportements** : grain mois seulement (pas de trimestre ni d'année) ; pas de cohortes
   pour les communes ; secret statistique à la commune seulement (dès qu'un rôle compte moins de
   10 usagers actifs, le détail par usager est `null` pour les trois rôles), aucun à partir de l'EPCI (décision du 2026-12-08).
