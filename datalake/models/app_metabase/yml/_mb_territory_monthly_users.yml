@@ -1,0 +1,64 @@
+version: 2
+models:
+  - name: mb_territory_monthly_users
+    description: >
+      Vue app_metabase des usagers par epci/dep/reg/country, rôle et mois, lue sur
+      territory_users_month et territory_cohorts_month. Pendant de
+      mb_aom_monthly_user_acquisition et mb_aom_monthly_user_carpools_distribution pour
+      les autres périmètres, sans table usager. Filtrer toujours sur perim : les codes
+      INSEE dep et reg se recouvrent.
+    columns:
+      - name: perim
+        data_type: text
+      - name: code
+        data_type: text
+      - name: role
+        data_type: text
+        description: driver, passenger ou any (les deux rôles).
+      - name: date
+        data_type: text
+      - name: active_users
+        data_type: bigint
+      - name: new_users
+        data_type: bigint
+        description: Primo national (premier trajet dans le registre), comme l'observatoire.
+      - name: new_territory_users
+        data_type: bigint
+        description: Primo territorial, premier mois sur ce territoire.
+      - name: regular_users
+        data_type: bigint
+        description: Au moins 4 jours actifs dans le mois.
+      - name: carpools
+        data_type: bigint
+      - name: regular_carpools
+        data_type: bigint
+      - name: carpools_q1
+        data_type: bigint
+      - name: carpools_median
+        data_type: bigint
+      - name: carpools_q3
+        data_type: bigint
+      - name: seniority_median_months
+        data_type: integer
+      - name: seniority_lt_3m
+        data_type: bigint
+      - name: seniority_3_6m
+        data_type: bigint
+      - name: seniority_6_12m
+        data_type: bigint
+      - name: seniority_12_24m
+        data_type: bigint
+      - name: seniority_24m_plus
+        data_type: bigint
+      - name: cohort_3m_size
+        data_type: bigint
+        description: Usagers arrivés sur le territoire en M-3.
+      - name: cohort_3m_retained
+        data_type: bigint
+      - name: cumulative_territory_users
+        data_type: numeric
+        description: Cumul des primo territoriaux depuis le début de l'historique.
+      - name: regular_pct
+        data_type: numeric
+      - name: retention_3m_pct
+        data_type: numeric
