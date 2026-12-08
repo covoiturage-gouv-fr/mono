@@ -620,7 +620,7 @@ describe("ExternalCampaignsRepository", () => {
       await perimeter({ com: "99205", l_com: "Zorbancienne" }, 1);
       await perimeter({ com: "ZZZ99", l_com: "Zorb Code Invalide" });
       await perimeter({ epci: "299999201", l_epci: "CC Zorbaland", aom: "299999202", l_aom: "AOM Zorbaland" });
-      await perimeter({ dep: "99", l_dep: "Zorbadép", reg: "98", l_reg: "Zorbarégion" });
+      await perimeter({ dep: "96", l_dep: "Zorbadép", reg: "97", l_reg: "Zorbarégion" });
       await perimeter({ country: "99299", l_country: "Zorbanie" });
       [{ _id: groupId }] = await db.connection.query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('Zorbaterritoire') RETURNING _id
@@ -645,8 +645,7 @@ describe("ExternalCampaignsRepository", () => {
 
     it("tous les mots doivent correspondre, chacun en préfixe", async () => {
       assertEquals(codes(await search("saint inconnu", ["com"])), []);
-      assertEquals(codes(await search("zorbl", ["com"])), []);
-      assertEquals(codes(await search("zorbl", ["com"])), []);
+      assertEquals(codes(await search("orbland", ["com"])), []);
       assertEquals((await search("zorbal", ["epci"])).map((r) => r.territory_label), ["CC Zorbaland"]);
     });
 
@@ -660,7 +659,7 @@ describe("ExternalCampaignsRepository", () => {
     it("code exact d'abord, puis libellé", async () => {
       assertEquals(codes(await search("99204", ["com"])), ["com:99204", "com:99206"]);
       assertEquals(codes(await search("299999201")), ["epci:299999201"]);
-      assertEquals(codes(await search("99", ["dep"])), ["dep:99"]);
+      assertEquals(codes(await search("96", ["dep"])), ["dep:96"]);
     });
 
     it("filtre par type, y compris custom (territoire non supprimé, code = identifiant)", async () => {
@@ -670,7 +669,7 @@ describe("ExternalCampaignsRepository", () => {
       assertEquals(codes(await search("zorbaterritoire")), [`custom:${groupId}`]);
       assertEquals(codes(await search("zorbasupprimé")), []);
       assertEquals(codes(await search("zorbanie", ["country"])), ["country:99299"]);
-      assertEquals(codes(await search("zorbarégion", ["reg"])), ["reg:98"]);
+      assertEquals(codes(await search("zorbarégion", ["reg"])), ["reg:97"]);
     });
 
     it("libellé le plus court d'abord à pertinence égale, pagination stable", async () => {
