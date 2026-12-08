@@ -136,6 +136,24 @@ describe("behaviourIndicatorValues", () => {
     });
   });
 
+  test("commune sous le seuil : détail masqué, actifs et primo gardés", () => {
+    const v = behaviourIndicatorValues({
+      ...b,
+      active_users: 4,
+      new_territory_users: null,
+      regular_users: null,
+      regular_carpools: null,
+      carpools_median: null,
+      seniority_median_months: null,
+    });
+    expect(v.actifs).toBe(4);
+    expect(v.primoCovoitureurs).toBe(80);
+    expect(v.reguliers).toBeUndefined();
+    expect(v.partReguliers).toBeUndefined();
+    expect(v.partTrajetsReguliers).toBeUndefined();
+    expect(v.nouveauxTerritoire).toBeUndefined();
+  });
+
   test("commune : pas de rétention, valeur absente", () => {
     const v = behaviourIndicatorValues({ ...b, cohort_3m_size: null, cohort_3m_retained: null, retention_3m: null });
     expect(v.retention3m).toBeUndefined();

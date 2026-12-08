@@ -26,7 +26,7 @@ export interface KeyFiguresDataInterface {
 
 export type BehaviourRole = "any" | "driver" | "passenger";
 
-/** Ligne de /observatory/behaviour (un rôle, un mois). */
+/** Ligne de /observatory/behaviour (un rôle, un mois). Commune sous 10 actifs : détail par usager à null. */
 export interface BehaviourDataInterface {
   year: number;
   month: number;
@@ -36,19 +36,19 @@ export interface BehaviourDataInterface {
   role: BehaviourRole;
   active_users: number;
   new_users: number;
-  new_territory_users: number;
-  regular_users: number;
+  new_territory_users: number | null;
+  regular_users: number | null;
   carpools: number;
-  regular_carpools: number;
+  regular_carpools: number | null;
   carpools_q1: number | null;
   carpools_median: number | null;
   carpools_q3: number | null;
   seniority_median_months: number | null;
-  seniority_lt_3m: number;
-  seniority_3_6m: number;
-  seniority_6_12m: number;
-  seniority_12_24m: number;
-  seniority_24m_plus: number;
+  seniority_lt_3m: number | null;
+  seniority_3_6m: number | null;
+  seniority_6_12m: number | null;
+  seniority_12_24m: number | null;
+  seniority_24m_plus: number | null;
   cohort_3m_size: number | null;
   cohort_3m_retained: number | null;
   retention_3m: number | string | null;

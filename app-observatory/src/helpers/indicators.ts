@@ -154,23 +154,25 @@ export const indicatorValues = (kf: KeyFiguresDataInterface): IndicatorValues =>
   };
 };
 
-const percent = (part: number, total: number) => (total ? Math.round((part / total) * 1000) / 10 : undefined);
-
 const orUndefined = (v: number | string | null | undefined) => (v == null ? undefined : Number(v));
 
+const percent = (part: number | undefined, total: number) =>
+  part === undefined || !total ? undefined : Math.round((part / total) * 1000) / 10;
+
+// null = masqué par le secret statistique (commune sous 10 actifs) : la tuile affiche « — ».
 export const behaviourIndicatorValues = (b: BehaviourDataInterface): IndicatorValues => {
   const n = (v: unknown) => Number(v);
   const retention = orUndefined(b.retention_3m);
   return {
     actifs: n(b.active_users),
-    reguliers: n(b.regular_users),
-    partReguliers: percent(n(b.regular_users), n(b.active_users)),
-    partTrajetsReguliers: percent(n(b.regular_carpools), n(b.carpools)),
+    reguliers: orUndefined(b.regular_users),
+    partReguliers: percent(orUndefined(b.regular_users), n(b.active_users)),
+    partTrajetsReguliers: percent(orUndefined(b.regular_carpools), n(b.carpools)),
     trajetsMedians: orUndefined(b.carpools_median),
     ancienneteMediane: orUndefined(b.seniority_median_months),
     retention3m: retention === undefined ? undefined : Math.round(retention * 1000) / 10,
     primoCovoitureurs: n(b.new_users),
-    nouveauxTerritoire: n(b.new_territory_users),
+    nouveauxTerritoire: orUndefined(b.new_territory_users),
   };
 };
 

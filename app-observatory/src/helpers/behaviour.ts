@@ -84,8 +84,11 @@ export const SENIORITY_LABELS = [
   "Plus de 2 ans",
 ];
 
-export const seniorityDistribution = (b: BehaviourDataInterface): number[] =>
-  [b.seniority_lt_3m, b.seniority_3_6m, b.seniority_6_12m, b.seniority_12_24m, b.seniority_24m_plus].map(Number);
+/** Vide si masqué par le secret statistique (commune sous 10 actifs). */
+export const seniorityDistribution = (b: BehaviourDataInterface): number[] => {
+  const values = [b.seniority_lt_3m, b.seniority_3_6m, b.seniority_6_12m, b.seniority_12_24m, b.seniority_24m_plus];
+  return values.some((v) => v == null) ? [] : values.map(Number);
+};
 
 export interface BehaviourEvolution {
   labels: string[];
@@ -103,7 +106,9 @@ export const behaviourEvolution = (rows: BehaviourEvolDataInterface[], yearMonth
     labels: kept.map((r) => monthLabel(toMonth(ymIndex(Number(r.year), Number(r.month))))),
     retention: kept.map((r) => percentOf(r.retention_3m)),
     regularShare: kept.map((r) =>
-      Number(r.active_users) ? Math.round((Number(r.regular_users) / Number(r.active_users)) * 1000) / 10 : NaN,
+      r.regular_users != null && Number(r.active_users)
+        ? Math.round((Number(r.regular_users) / Number(r.active_users)) * 1000) / 10
+        : NaN,
     ),
   };
 };
