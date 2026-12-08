@@ -118,6 +118,8 @@ info:
 
     Corps JSON illisible, corps qui n'est pas un objet JSON, chemin mal encodé.
 
+    Côté opérateur : corrigez la sérialisation (JSON valide, objet à la racine, URL correctement encodée) ; ne rejouez pas la requête telle quelle.
+
     <a id="problem-validation-error"></a>
     ### `validation-error` (400)
 
@@ -125,45 +127,77 @@ info:
 
     Champs d'extension : `errors` : liste de `{ "field": "/pointeur/json", "message": "…" }`.
 
+    Côté opérateur : corrigez chaque champ listé dans `errors`, puis renvoyez la requête.
+
+    ```json
+    {
+      "type": "https://tech.covoiturage.beta.gouv.fr/problems/validation-error",
+      "title": "Erreur de validation",
+      "status": 400,
+      "detail": "Les paramètres de la requête sont invalides.",
+      "errors": [{ "field": "/start/datetime", "message": "est obligatoire" }]
+    }
+    ```
+
     <a id="problem-unauthorized"></a>
     ### `unauthorized` (401)
 
     Jeton absent, invalide, expiré ou révoqué ; clés d'API invalides sur `POST /auth/access_token`.
+
+    Côté opérateur : demandez un nouveau jeton avec `POST /auth/access_token` puis rejouez la requête ; si les clés d'API sont refusées, vérifiez-les.
+
+    ```json
+    { "type": "https://tech.covoiturage.beta.gouv.fr/problems/unauthorized", "title": "Authentification requise", "status": 401, "detail": "Authentification requise ou invalide." }
+    ```
 
     <a id="problem-forbidden"></a>
     ### `forbidden` (403)
 
     Le compte n'a pas le droit d'effectuer cette action ou d'accéder à cette ressource.
 
+    Côté opérateur : inutile de rejouer ; vérifiez que la clé d'API utilisée porte les droits de cette route, sinon contactez le support.
+
     <a id="problem-not-found"></a>
     ### `not-found` (404)
 
     Ressource inconnue (trajet, campagne) ou route inconnue.
+
+    Côté opérateur : vérifiez l'identifiant ou le chemin appelé.
 
     <a id="problem-journey-already-exists"></a>
     ### `journey-already-exists` (409)
 
     `operator_journey_id` déjà connu du RPC, y compris pour un trajet refusé en `422`. Corrigez-le avec `PATCH /journeys/{operator_journey_id}`.
 
+    Côté opérateur : ne renvoyez pas le trajet en `POST` ; si les données ont changé, utilisez `PATCH`.
+
     <a id="problem-journey-canceled"></a>
     ### `journey-canceled` (409)
 
     `PATCH` d'un trajet annulé (`canceled`).
+
+    Côté opérateur : un trajet annulé est définitif, ne le modifiez plus ; envoyez un nouveau trajet avec un autre `operator_journey_id` si besoin.
 
     <a id="problem-quota-reached"></a>
     ### `quota-reached` (409)
 
     Création d'une campagne déclarée alors que l'auteur en a déjà 200 non supprimées (v3.6).
 
+    Côté opérateur : supprimez des campagnes devenues inutiles avant d'en créer de nouvelles.
+
     <a id="problem-campaign-conflict"></a>
     ### `campaign-conflict` (409)
 
     Autre conflit sur une campagne déclarée : doublon pour ce territoire à cette date, campagne publiée ou modifiée depuis la lecture (v3.6).
 
+    Côté opérateur : relisez la campagne (doublon, état publié ou version plus récente) puis réappliquez votre modification si elle a encore un sens.
+
     <a id="problem-payload-too-large"></a>
     ### `payload-too-large` (413)
 
     Corps de requête de plus de 2 Mo.
+
+    Côté opérateur : réduisez le corps de la requête.
 
     <a id="problem-terms-violation"></a>
     ### `terms-violation` (422)
@@ -172,6 +206,8 @@ info:
 
     Champs d'extension : `terms_violation_labels`, `terms_violation_error_details`.
 
+    Côté opérateur : lisez `terms_violation_labels` pour connaître les motifs ; le trajet est conservé, corrigez-le avec `PATCH` si l'erreur vient de vos données.
+
     <a id="problem-journey-expired"></a>
     ### `journey-expired` (422)
 
@@ -179,15 +215,29 @@ info:
 
     Champs d'extension : `terms_violation_labels`, `terms_violation_error_details`.
 
+    Côté opérateur : envoyez les trajets dans les 24 h suivant leur départ ; un trajet plus ancien ne peut pas être enregistré.
+
     <a id="problem-too-many-requests"></a>
     ### `too-many-requests` (429)
 
     Limite de débit dépassée.
 
+    Côté opérateur : la limite se renouvelle chaque minute (voir la rubrique Rate limiting) ; attendez le délai indiqué par l'en-tête `Retry-After` (secondes jusqu'au renouvellement du quota) puis reprenez à un rythme plus faible.
+
+    ```json
+    { "type": "https://tech.covoiturage.beta.gouv.fr/problems/too-many-requests", "title": "Trop de requêtes", "status": 429, "detail": "Trop de requêtes : réessayez dans quelques instants." }
+    ```
+
     <a id="problem-service-unavailable"></a>
     ### `service-unavailable` (503)
 
-    Vérification du jeton ou service momentanément impossible, ou maintenance. Réessayez après le délai de l'en-tête `Retry-After`.
+    Vérification du jeton ou service momentanément impossible, ou maintenance. La réponse porte l'en-tête `Retry-After: 5` (secondes).
+
+    Côté opérateur : réessayez après `Retry-After`, avec un délai croissant en cas d'échecs répétés.
+
+    ```json
+    { "type": "https://tech.covoiturage.beta.gouv.fr/problems/service-unavailable", "title": "Service indisponible", "status": 503, "detail": "Le service est momentanément indisponible : réessayez dans quelques instants." }
+    ```
 
     Une réponse `500` n'a pas de type propre :
 
@@ -483,8 +533,11 @@ paths:
           example: ok
         - name: limit
           in: query
+          description: Nombre maximum de résultats à retourner (100 au plus).
           schema:
-            $ref: "#/components/schemas/limit"
+            type: integer
+            minimum: 0
+            maximum: 100
             default: 50
         - name: start
           in: query
@@ -2762,12 +2815,18 @@ x-topics:
       Chaque type de route a une limite de requêtes différente. La limite
       pour l'envoi des trajets est de 10000 requêtes par minute, celle de la recherche de territoires de 60 requêtes par minute.
       Le compteur est tenu par opérateur authentifié, sinon par adresse IP.
+      Un plafond par adresse IP, plus large, s'applique aussi aux routes
+      authentifiées, que le jeton soit valide ou non. Les en-têtes
+      `X-RateLimit-*` décrivent le quota de la route, sauf sur une réponse
+      `401` ou un `429` dû à ce plafond, où ils décrivent ce dernier.
 
       Les en-têtes suivants sont envoyés avec chaque réponse :
 
-      - `RateLimit-Limit` : nombre total de requêtes entre deux réinitialisations de quota ;
-      - `RateLimit-Remaining` : nombre de requêtes jusqu'à la réinitialisation du quota ;
-      - `RateLimit-Reset` : temps restant (en secondes) jusqu'à la réinitialisation du quota.
+      - `X-RateLimit-Limit` : nombre total de requêtes entre deux réinitialisations de quota ;
+      - `X-RateLimit-Remaining` : nombre de requêtes restantes jusqu'à la réinitialisation du quota ;
+      - `X-RateLimit-Reset` : date de réinitialisation du quota (timestamp Unix, en secondes).
+
+      Une réponse `429` porte en plus l'en-tête `Retry-After` : nombre de secondes avant la réinitialisation du quota.
   - title: Export de trajets
     content: |
       ## Schema d'export des trajets v3.4

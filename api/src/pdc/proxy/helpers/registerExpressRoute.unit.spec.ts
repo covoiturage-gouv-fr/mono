@@ -2,7 +2,7 @@ import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { ConflictException, InvalidParamsException } from "@/ilos/common/index.ts";
 import express, { Request, Response } from "dep:express";
-import { answer } from "./registerExpressRoute.ts";
+import { answer, privateRouteGuards } from "./registerExpressRoute.ts";
 
 type Flags = Parameters<typeof answer>[1];
 
@@ -90,5 +90,38 @@ describe("answer", () => {
       id: 1,
       error: { code: 500, data: "Error", message: "Internal Server Error" },
     });
+  });
+});
+
+describe("privateRouteGuards", () => {
+  const mw = (name: string) =>
+    Object.assign((_req: Request, _res: Response, next: () => void) => next(), { tag: name });
+  const tags = (list: unknown[]) => list.map((m) => (m as { tag: string }).tag);
+  const guards = { preAuth: mw("preAuth"), auth: [mw("authGuard"), mw("requireUser")], limiter: mw("limiter") };
+
+  it("IP limiter before authentication, route limiter after", () => {
+    assertEquals(tags(privateRouteGuards(guards)), ["preAuth", "authGuard", "requireUser", "limiter"]);
+  });
+
+  it("an unauthenticated request is counted before the 401", async () => {
+    const app = express();
+    let seen = 0;
+    const preAuth = (_req: Request, res: Response, next: () => void) => (++seen > 1 ? res.status(429).end() : next());
+    const deny = (_req: Request, res: Response) => res.status(401).end();
+    app.get("/", privateRouteGuards({ preAuth, auth: [deny], limiter: mw("limiter") }));
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    const { port } = server.address() as { port: number };
+    try {
+      const codes = [];
+      for (let i = 0; i < 2; i++) {
+        const res = await fetch(`http://127.0.0.1:${port}/`);
+        await res.body?.cancel();
+        codes.push(res.status);
+      }
+      assertEquals(codes, [401, 429]);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });

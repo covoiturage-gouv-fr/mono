@@ -99,4 +99,31 @@ describe("CarpoolStatusRepository", () => {
       operator_journey_id: insertableCarpool.operator_journey_id,
     }]);
   });
+
+  it("Should list operator journey_id in start_datetime order across pages", async () => {
+    const base = insertableCarpool.start_datetime.valueOf() - 3_600_000;
+    for (const [i, offset] of [[3, 2000], [1, 0], [2, 1000]]) {
+      const carpool = await carpoolRepository.register({
+        ...insertableCarpool,
+        operator_journey_id: `journey_order_${i}`,
+        start_datetime: new Date(base + offset),
+        end_datetime: new Date(base + offset + 1000),
+      });
+      await repository.saveAcquisitionStatus({ ...insertableAcquisitionStatus, carpool_id: carpool._id });
+    }
+    const page = (offset: number) =>
+      repository.getOperatorJourneyIdByStatus({
+        operator_id: insertableCarpool.operator_id,
+        start: new Date(base - 1000),
+        end: new Date(base + 3000),
+        limit: 2,
+        offset,
+        status: [{ acquisition_status: CarpoolAcquisitionStatusEnum.Canceled }],
+      });
+    assertEquals([...(await page(0)), ...(await page(2))], [
+      { operator_journey_id: "journey_order_1" },
+      { operator_journey_id: "journey_order_2" },
+      { operator_journey_id: "journey_order_3" },
+    ]);
+  });
 });
