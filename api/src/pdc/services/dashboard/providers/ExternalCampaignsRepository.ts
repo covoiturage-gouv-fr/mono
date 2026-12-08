@@ -157,7 +157,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
         RETURNING uuid
       `)
     );
-    if (rows.length !== 1) throw new ConflictException(QUOTA_REACHED);
+    if (rows.length !== 1) throw new ConflictException(QUOTA_REACHED, { type: "quota-reached" });
     return rows[0];
   }
 

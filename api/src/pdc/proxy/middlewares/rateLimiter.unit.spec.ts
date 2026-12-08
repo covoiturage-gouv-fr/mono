@@ -119,3 +119,35 @@ describe("rateLimiter", () => {
     });
   });
 });
+
+describe("rateLimiter 429", () => {
+  const limited = async (path: string) => {
+    const app = express();
+    app.use(rateLimiter({ max: 1, store: new MemoryStore() }));
+    app.get("/{*any}", (_req: Request, res: Response) => res.send("ok"));
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    const { port } = server.address() as { port: number };
+    try {
+      await (await fetch(`http://127.0.0.1:${port}${path}`)).text();
+      const res = await fetch(`http://127.0.0.1:${port}${path}`);
+      return { status: res.status, type: res.headers.get("content-type"), body: await res.json() };
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  };
+
+  it("v3.5+ : problem+json too-many-requests", async () => {
+    const r = await limited("/v3.5/journeys");
+    assertEquals(r.status, 429);
+    assertEquals(r.type?.startsWith("application/problem+json"), true);
+    assertEquals(r.body.type, "https://tech.covoiturage.beta.gouv.fr/problems/too-many-requests");
+    assertEquals(r.body.status, 429);
+  });
+
+  it("v3.4 : corps historique inchangé", async () => {
+    const r = await limited("/v3.4/journeys");
+    assertEquals(r.status, 429);
+    assertEquals(r.body, { error: { code: 429, message: "Too many requests" } });
+  });
+});

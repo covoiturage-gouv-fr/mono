@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { assertJourneyDates, assertJourneyDatesLegacy, assertJourneyNotExpired } from "./journeyDates.ts";
+import { assertJourneyDates, assertJourneyDatesLegacy, assertJourneyNotExpired, termsProblem } from "./journeyDates.ts";
 
 const now = new Date("2026-12-07T12:00:00Z");
 const at = (s: string) => new Date(s);
@@ -26,13 +26,17 @@ describe("journeyDates", () => {
       const e = code(() =>
         assertJourneyDates({ start: at("2026-12-07T10:00:00Z"), end: at("2026-12-07T13:00:00Z"), now })
       );
-      assertEquals(e, { code: -32602, data: "Journey end cannot be in the future", message: "Invalid params" });
+      assertEquals(e, {
+        code: -32602,
+        data: "La fin du trajet ne peut pas être dans le futur",
+        message: "Invalid params",
+      });
     });
     it("dit que le départ suit la fin", () => {
       const e = code(() =>
         assertJourneyDates({ start: at("2026-12-07T11:00:00Z"), end: at("2026-12-07T10:00:00Z"), now })
       );
-      assertEquals(e.data, "Journey start cannot be after its end");
+      assertEquals(e.data, "Le début du trajet ne peut pas être postérieur à sa fin");
       assertEquals(e.code, -32602);
     });
     it("accepte des dates cohérentes", () => {
@@ -47,9 +51,19 @@ describe("journeyDates", () => {
       };
       assertEquals(e.rpcError.code, -32422);
       assertEquals(e.rpcError.data.terms_violation_labels, ["expired"]);
+      assertEquals((e as unknown as { problem: { type: string } }).problem.type, "journey-expired");
     });
     it("accepte un départ de moins de 24 h", () => {
       assertJourneyNotExpired({ start: at("2026-12-06T13:00:00Z"), now });
     });
+  });
+});
+
+describe("termsProblem", () => {
+  it("journey-expired dès que le motif expired est présent", () => {
+    assertEquals(termsProblem(["distance_too_short", "expired"])?.type, "journey-expired");
+  });
+  it("sinon le type terms-violation par défaut", () => {
+    assertEquals(termsProblem(["too_many_trips_by_day"]), undefined);
   });
 });

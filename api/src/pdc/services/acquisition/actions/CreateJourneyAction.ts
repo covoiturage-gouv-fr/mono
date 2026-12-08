@@ -14,7 +14,7 @@ import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/m
 import { handlerConfig, ParamsInterface, PayloadV3, ResultInterface } from "../contracts/create.contract.ts";
 import { v3_5alias, v3alias } from "../contracts/create.schema.ts";
 import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
-import { assertJourneyDates, assertJourneyDatesLegacy } from "../helpers/journeyDates.ts";
+import { assertJourneyDates, assertJourneyDatesLegacy, termsProblem } from "../helpers/journeyDates.ts";
 
 const log = taggedLogger("[acquisition]");
 
@@ -101,7 +101,7 @@ export class CreateJourneyAction extends AbstractAction {
       throw new UnprocessableRequestException({
         terms_violation_labels: result.terms_violation_error_labels,
         terms_violation_error_details: result.terms_violation_error_details,
-      });
+      }, termsProblem(result.terms_violation_error_labels));
     }
   }
 

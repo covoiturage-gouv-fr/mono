@@ -5,10 +5,10 @@ import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/commo
 import { logger } from "@/lib/logger/index.ts";
 import { errorHandlerMiddleware } from "./errorHandlerMiddleware.ts";
 
-function callHandler(errMessage: string, errName = "Error", extra: object = {}) {
+function callHandler(errMessage: string, errName = "Error", extra: object = {}, originalUrl?: string) {
   const err = Object.assign(new Error(errMessage), extra);
   err.name = errName;
-  const req = { body: { id: 1, method: "test" } };
+  const req = { body: { id: 1, method: "test" }, originalUrl };
   let capturedStatus = 0;
   const headers: Record<string, string> = {};
   // deno-lint-ignore no-explicit-any
@@ -179,5 +179,58 @@ describe("errorHandlerMiddleware", () => {
     callHandler("Not Found Error");
     assertEquals(error.calls.length, 1);
     assertEquals(warn.calls.length, 1);
+  });
+
+  describe("v3.5+ (problem+json)", () => {
+    const T = "https://tech.covoiturage.beta.gouv.fr/problems/";
+    const at = "/v3.5/journeys";
+
+    it("JSON illisible : 400 invalid-request", () => {
+      const res = callHandler("Unexpected token } in JSON", "SyntaxError", { status: 400, expose: true }, at);
+      assertEquals(res.status, 400);
+      assertEquals(res.headers["Content-Type"], "application/problem+json");
+      assertEquals(res.body.type, `${T}invalid-request`);
+      assertEquals(res.body.status, 400);
+    });
+
+    it("chemin mal encodé : 400 invalid-request", () => {
+      const res = callHandler("Failed to decode param", "URIError", { status: 400 }, "/v3.6/journeys/%ff");
+      assertEquals(res.body.type, `${T}invalid-request`);
+    });
+
+    it("corps trop gros : 413 payload-too-large", () => {
+      const res = callHandler("too large", "PayloadTooLargeError", { statusCode: 413, expose: true }, at);
+      assertEquals([res.status, res.body.type], [413, `${T}payload-too-large`]);
+    });
+
+    it("exception ILOS : type par statut, 401", () => {
+      const res = callHandler("Unauthorized", "Error", new UnauthorizedException("jeton expiré"), at);
+      assertEquals([res.status, res.body.type, res.body.detail], [401, `${T}unauthorized`, "jeton expiré"]);
+    });
+
+    it("503 : service-unavailable avec Retry-After", () => {
+      const res = callHandler("x", "Error", new ServiceUnavailableException("jwks timeout"), at);
+      assertEquals([res.status, res.body.type, res.headers["Retry-After"]], [503, `${T}service-unavailable`, "5"]);
+      assertEquals(JSON.stringify(res.body).includes("jwks"), false);
+    });
+
+    it("erreur inconnue : 500 about:blank sans détail interne", () => {
+      const res = callHandler("password authentication failed", "TypeError", {}, at);
+      assertEquals(res.status, 500);
+      assertEquals(res.body, {
+        type: "about:blank",
+        title: "Internal Server Error",
+        status: 500,
+        detail: "Une erreur interne est survenue.",
+      });
+    });
+
+    it("v3.4 et /v3 gardent l'enveloppe JSON-RPC", () => {
+      for (const url of ["/v3.4/journeys", "/v3/journeys", "/v3.3/journeys", "/journeys"]) {
+        const res = callHandler("Unauthorized", "Error", new UnauthorizedException("x"), url);
+        assertEquals(res.body.jsonrpc, "2.0");
+        assertEquals(res.headers["Content-Type"], undefined);
+      }
+    });
   });
 });

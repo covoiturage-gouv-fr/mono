@@ -73,7 +73,128 @@ info:
     `incentive_counterparts`, `passenger.payments` et, dans `identity`, `firstname`, `lastname`, `email`,
     `company`, `travel_pass`, `phone`, `over_18`. Seul `phone_trunc` identifie le numéro de téléphone.
 
+    **Changement de rupture :** les réponses ne sont plus enveloppées dans JSON-RPC et toutes les erreurs suivent la
+    [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). Voir [Erreurs](#erreurs).
+
     Les campagnes déclarées arrivent avec la v3.6, qui reprend ces évolutions des trajets.
+
+    ## Erreurs
+
+    Depuis la v3.5, les réponses ne sont plus enveloppées dans JSON-RPC : un succès est le résultat brut
+    (par exemple `{"operator_journey_id": "…", "created_at": "…"}`) et toute erreur est un objet
+    [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) servi avec `Content-Type: application/problem+json`.
+
+    ```json
+    {
+      "type": "https://tech.covoiturage.beta.gouv.fr/problems/journey-already-exists",
+      "title": "Trajet déjà enregistré",
+      "status": 409,
+      "detail": "Ce trajet est déjà enregistré (reçu le 2026-12-08T10:00:00.000Z)."
+    }
+    ```
+
+    Identifiez l'erreur avec `type` (stable) et le statut HTTP. `title` est fixe pour un `type`, `detail` décrit
+    le cas précis, en français, et peut évoluer : ne l'analysez pas. Une erreur interne (`500`) ne renvoie aucun
+    détail technique et a pour `type` `about:blank`.
+
+    | Type | Statut | Titre | Extension |
+    | ---- | ------ | ----- | --------- |
+    | [`invalid-request`](#problem-invalid-request) | 400 | Requête invalide | — |
+    | [`validation-error`](#problem-validation-error) | 400 | Erreur de validation | `errors` : liste de `{ "field": "/pointeur/json", "message": "…" }` |
+    | [`unauthorized`](#problem-unauthorized) | 401 | Authentification requise | — |
+    | [`forbidden`](#problem-forbidden) | 403 | Accès refusé | — |
+    | [`not-found`](#problem-not-found) | 404 | Ressource introuvable | — |
+    | [`journey-already-exists`](#problem-journey-already-exists) | 409 | Trajet déjà enregistré | — |
+    | [`journey-canceled`](#problem-journey-canceled) | 409 | Trajet annulé | — |
+    | [`quota-reached`](#problem-quota-reached) | 409 | Quota atteint | — |
+    | [`campaign-conflict`](#problem-campaign-conflict) | 409 | Conflit sur la campagne | — |
+    | [`payload-too-large`](#problem-payload-too-large) | 413 | Requête trop volumineuse | — |
+    | [`terms-violation`](#problem-terms-violation) | 422 | Trajet non conforme | `terms_violation_labels`, `terms_violation_error_details` |
+    | [`journey-expired`](#problem-journey-expired) | 422 | Trajet trop ancien | `terms_violation_labels`, `terms_violation_error_details` |
+    | [`too-many-requests`](#problem-too-many-requests) | 429 | Trop de requêtes | — |
+    | [`service-unavailable`](#problem-service-unavailable) | 503 | Service indisponible | — |
+
+    <a id="problem-invalid-request"></a>
+    ### `invalid-request` (400)
+
+    Corps JSON illisible, corps qui n'est pas un objet JSON, chemin mal encodé.
+
+    <a id="problem-validation-error"></a>
+    ### `validation-error` (400)
+
+    Un champ ne respecte pas le contrat d'interface (champ manquant, hors contrat, date de fin dans le futur, départ postérieur à l'arrivée).
+
+    Champs d'extension : `errors` : liste de `{ "field": "/pointeur/json", "message": "…" }`.
+
+    <a id="problem-unauthorized"></a>
+    ### `unauthorized` (401)
+
+    Jeton absent, invalide, expiré ou révoqué ; clés d'API invalides sur `POST /auth/access_token`.
+
+    <a id="problem-forbidden"></a>
+    ### `forbidden` (403)
+
+    Le compte n'a pas le droit d'effectuer cette action ou d'accéder à cette ressource.
+
+    <a id="problem-not-found"></a>
+    ### `not-found` (404)
+
+    Ressource inconnue (trajet, campagne) ou route inconnue.
+
+    <a id="problem-journey-already-exists"></a>
+    ### `journey-already-exists` (409)
+
+    `operator_journey_id` déjà connu du RPC, y compris pour un trajet refusé en `422`. Corrigez-le avec `PATCH /journeys/{operator_journey_id}`.
+
+    <a id="problem-journey-canceled"></a>
+    ### `journey-canceled` (409)
+
+    `PATCH` d'un trajet annulé (`canceled`).
+
+    <a id="problem-quota-reached"></a>
+    ### `quota-reached` (409)
+
+    Création d'une campagne déclarée alors que l'auteur en a déjà 200 non supprimées (v3.6).
+
+    <a id="problem-campaign-conflict"></a>
+    ### `campaign-conflict` (409)
+
+    Autre conflit sur une campagne déclarée : doublon pour ce territoire à cette date, campagne publiée ou modifiée depuis la lecture (v3.6).
+
+    <a id="problem-payload-too-large"></a>
+    ### `payload-too-large` (413)
+
+    Corps de requête de plus de 2 Mo.
+
+    <a id="problem-terms-violation"></a>
+    ### `terms-violation` (422)
+
+    Le payload respecte le contrat d'interface mais pas les Conditions Générales d'Utilisation. Le trajet est conservé avec le statut `terms_violation_error`.
+
+    Champs d'extension : `terms_violation_labels`, `terms_violation_error_details`.
+
+    <a id="problem-journey-expired"></a>
+    ### `journey-expired` (422)
+
+    Le départ date de plus de 24 h (motif `expired`). Sur `PATCH`, le trajet n'est pas modifié.
+
+    Champs d'extension : `terms_violation_labels`, `terms_violation_error_details`.
+
+    <a id="problem-too-many-requests"></a>
+    ### `too-many-requests` (429)
+
+    Limite de débit dépassée.
+
+    <a id="problem-service-unavailable"></a>
+    ### `service-unavailable` (503)
+
+    Vérification du jeton ou service momentanément impossible, ou maintenance. Réessayez après le délai de l'en-tête `Retry-After`.
+
+    Une réponse `500` n'a pas de type propre :
+
+    ```json
+    { "type": "about:blank", "title": "Internal Server Error", "status": 500, "detail": "Une erreur interne est survenue." }
+    ```
 
     ## Licence et version
 servers:
@@ -118,14 +239,14 @@ paths:
         "401":
           description: Clés d'API invalides.
           content:
-            application/json:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
               example:
-                id: 1
-                jsonrpc: "2.0"
-                error:
-                  data: "Invalid access key or secret key"
-                  code: -32501
-                  message: "Unauthorized Error"
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/unauthorized"
+                title: "Authentification requise"
+                status: 401
+                detail: "Invalid access key or secret key"
         "403":
           $ref: "#/components/responses/http_403_rpc"
       tags:
@@ -279,13 +400,8 @@ paths:
           content:
             application/json:
               example:
-                id: 1
-                jsonrpc: "2.0"
-                result:
-                  meta: null
-                  data:
-                    operator_journey_id: cb82956e-3a43-4925-9891-47d9b2ba0186
-                    created_at: "2021-01-01T00:00:00+0100"
+                operator_journey_id: cb82956e-3a43-4925-9891-47d9b2ba0186
+                created_at: "2021-01-01T00:00:00+0100"
         "400":
           $ref: "#/components/responses/http_400_rpc"
         "401":
@@ -298,7 +414,16 @@ paths:
           description: |
             Le trajet est déjà enregistré. C'est aussi le cas d'un trajet refusé en `422` pour non-respect des
             Conditions Générales d'Utilisation : renvoyer le même `operator_journey_id` donne un `409`.
-            Corrigez-le avec `PATCH /journeys/{operator_journey_id}`.
+            Corrigez-le avec `PATCH /journeys/{operator_journey_id}`. Type : `journey-already-exists`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+              example:
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-already-exists"
+                title: "Trajet déjà enregistré"
+                status: 409
+                detail: "Ce trajet est déjà enregistré (reçu le 2026-12-08T10:00:00.000Z)."
         "413":
           $ref: "#/components/responses/http_413"
         "422":
@@ -306,40 +431,33 @@ paths:
             Le payload respecte le contrat d'interface mais pas les Conditions Générales d'Utilisation
             (`terms_violation_labels` : `distance_too_short`, `too_many_trips_by_day`, `too_close_trips`, `expired`).
             Le trajet est conservé par le Registre de Preuve de Covoiturage avec le statut `terms_violation_error`,
-            consultable avec `GET /journeys/{operator_journey_id}`.
+            consultable avec `GET /journeys/{operator_journey_id}`. Type : `terms-violation`, ou `journey-expired`
+            lorsque `terms_violation_labels` contient `expired`.
           content:
-            application/json:
+            application/problem+json:
               schema:
-                type: object
-                properties:
-                  id:
-                    type: integer
-                    example: 1
-                  jsonrpc:
-                    type: string
-                    enum:
-                      - "2.0"
-                  error:
-                    type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          terms_violation_labels:
-                            $ref: "#/components/schemas/terms_violation_label"
-                          terms_violation_error_details:
-                            $ref: "#/components/schemas/terms_violation_error_details"
-                        required:
-                          - terms_violation_labels
-                          - terms_violation_error_details
-                      code:
-                        type: integer
-                        enum:
-                          - -32422
-                      message:
-                        type: string
-                        enum:
-                          - Unprocessable Request
+                $ref: "#/components/schemas/TermsViolationProblem"
+              examples:
+                terms_violation:
+                  value:
+                    type: "https://tech.covoiturage.beta.gouv.fr/problems/terms-violation"
+                    title: "Trajet non conforme"
+                    status: 422
+                    detail: "Le trajet ne respecte pas les conditions d'enregistrement."
+                    terms_violation_labels:
+                      - "too_many_trips_by_day"
+                    terms_violation_error_details:
+                      - label: "too_many_trips_by_day"
+                expired:
+                  value:
+                    type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-expired"
+                    title: "Trajet trop ancien"
+                    status: 422
+                    detail: "Le départ du trajet date de plus de 24 heures."
+                    terms_violation_labels:
+                      - "expired"
+                    terms_violation_error_details:
+                      - label: "expired"
       tags:
         - Trajets courte distance
     get:
@@ -481,13 +599,14 @@ paths:
         "404":
           description: Le trajet n'a pas été trouvé
           content:
-            application/json:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
               example:
-                jsonrpc: "2.0"
-                id: 1
-                error:
-                  code: -32504
-                  message: Not found
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+                title: "Ressource introuvable"
+                status: 404
+                detail: "Le trajet n'a pas été trouvé."
       tags:
         - Trajets courte distance
     patch:
@@ -546,23 +665,45 @@ paths:
         "404":
           description: Le trajet n'a pas été trouvé
           content:
-            application/json:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
               example:
-                jsonrpc: "2.0"
-                id: 1
-                error:
-                  data: No record has been updated
-                  code: -32504
-                  message: Not found
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+                title: "Ressource introuvable"
+                status: 404
+                detail: "Le trajet n'a pas été trouvé."
         "409":
           description: |
-            Le trajet est annulé (`canceled`) et ne peut plus être modifié.
+            Le trajet est annulé (`canceled`) et ne peut plus être modifié. Type : `journey-canceled`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+              example:
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-canceled"
+                title: "Trajet annulé"
+                status: 409
+                detail: "Ce trajet est annulé et ne peut plus être modifié."
         "413":
           $ref: "#/components/responses/http_413"
         "422":
           description: |
-            Le départ date de plus de 24h : `terms_violation_labels` contient `expired`.
+            Le départ date de plus de 24h (`journey-expired`) : `terms_violation_labels` contient `expired`.
             Le trajet n'a pas été modifié.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/TermsViolationProblem"
+              example:
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-expired"
+                title: "Trajet trop ancien"
+                status: 422
+                detail: "Le départ du trajet date de plus de 24 heures."
+                terms_violation_labels:
+                  - "expired"
+                terms_violation_error_details:
+                  - label: "expired"
       tags:
         - Trajets courte distance
   "/journeys/{operator_journey_id}/cancel":
@@ -630,13 +771,14 @@ paths:
         "404":
           description: Le trajet n'a pas été trouvé
           content:
-            application/json:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
               example:
-                jsonrpc: "2.0"
-                id: 1
-                error:
-                  code: -32504
-                  message: Not found
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+                title: "Ressource introuvable"
+                status: 404
+                detail: "Le trajet n'a pas été trouvé."
       tags:
         - Trajets courte distance
   /geo/route:
@@ -1336,90 +1478,154 @@ components:
       enum:
         - temporal_overlap_anomaly
         - distance_duration_anomaly
+    ProblemDetails:
+      type: object
+      description: Erreur au format [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457). Voir la section « Erreurs ».
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Identifiant stable du type d'erreur (`about:blank` pour une erreur interne).
+          example: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+        title:
+          type: string
+          description: Titre fixe pour un type donné, en français.
+        status:
+          type: integer
+          description: Statut HTTP, identique à celui de la réponse.
+        detail:
+          type: string
+          description: Explication propre à cette occurrence, en français. Ne pas l'analyser.
+        instance:
+          type: string
+          description: Identifiant de l'occurrence, lorsqu'il existe.
+      required:
+        - type
+        - title
+        - status
+        - detail
+    ValidationProblem:
+      allOf:
+        - $ref: "#/components/schemas/ProblemDetails"
+        - type: object
+          properties:
+            errors:
+              type: array
+              description: Une entrée par champ invalide.
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    description: Pointeur JSON vers le champ.
+                    example: "/start/lat"
+                  message:
+                    type: string
+                    example: "must be number"
+                required:
+                  - field
+                  - message
+    TermsViolationProblem:
+      allOf:
+        - $ref: "#/components/schemas/ProblemDetails"
+        - type: object
+          properties:
+            terms_violation_labels:
+              type: array
+              items:
+                $ref: "#/components/schemas/terms_violation_label"
+            terms_violation_error_details:
+              $ref: "#/components/schemas/terms_violation_error_details"
+          required:
+            - terms_violation_labels
   responses:
     http_200:
       description: OK
     http_400_rpc:
       description: |
-        Requête invalide : corps JSON illisible, champ hors contrat, date de
-        fin dans le futur ou départ postérieur à l'arrivée. `data` est un tableau de
-        messages `"<chemin>: <message>"` pour les erreurs de schéma, une chaîne pour les erreurs de dates.
-
-        Un `PATCH` dont le corps contient `operator_journey_id` ou `operator_id` reçoit l'erreur générique
-        `{"id":1,"jsonrpc":"2.0","error":{"code":400,"data":"Error","message":"Invalid params"}}`, sans détail du champ.
+        Requête invalide : corps JSON illisible (`invalid-request`), champ hors contrat, date de fin dans le futur ou
+        départ postérieur à l'arrivée (`validation-error`). Pour les erreurs de schéma, `errors` liste le champ
+        (pointeur JSON) et le message.
       content:
-        application/json:
-          example:
-            id: 1
-            jsonrpc: "2.0"
-            error:
-              data:
-                - "/driver/identity: must have required property 'phone_trunc'"
-              code: -32602
-              message: Invalid params
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ValidationProblem"
+          examples:
+            validation:
+              value:
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+                title: "Erreur de validation"
+                status: 400
+                detail: "Les paramètres de la requête sont invalides."
+                errors:
+                  - field: "/driver/identity"
+                    message: "must have required property 'phone_trunc'"
+            dates:
+              value:
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+                title: "Erreur de validation"
+                status: 400
+                detail: "La fin du trajet ne peut pas être dans le futur"
+            json_illisible:
+              value:
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/invalid-request"
+                title: "Requête invalide"
+                status: 400
+                detail: "La requête est illisible ou mal formée."
     http_401_rpc:
       description: |
-        Non authentifié : jeton absent, invalide, expiré ou révoqué.
-        `POST /auth/access_token` renvoie `-32501` avec `data` = `Invalid access key or secret key`
-        pour des clés d'API invalides.
+        Non authentifié : jeton absent, invalide, expiré ou révoqué. `POST /auth/access_token` renvoie ce type pour des
+        clés d'API invalides.
       content:
-        application/json:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
           example:
-            id: 1
-            jsonrpc: "2.0"
-            error:
-              code: 401
-              data: "Error"
-              message: "Unauthorized Error"
+            type: "https://tech.covoiturage.beta.gouv.fr/problems/unauthorized"
+            title: "Authentification requise"
+            status: 401
+            detail: "Authentification requise ou invalide."
     http_413:
-      description: Corps de requête de plus de 2 Mo.
+      description: |
+        Corps de requête de plus de 2 Mo.
       content:
-        application/json:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
           example:
-            id: 1
-            jsonrpc: "2.0"
-            error:
-              code: 413
-              data: "Payload Too Large"
-              message: "Payload Too Large"
+            type: "https://tech.covoiturage.beta.gouv.fr/problems/payload-too-large"
+            title: "Requête trop volumineuse"
+            status: 413
+            detail: "Le corps de la requête dépasse la taille maximale autorisée."
     http_503:
       description: |
-        Vérification du jeton momentanément impossible. Réessayez après le délai de l'en-tête `Retry-After`.
+        Service momentanément indisponible (vérification du jeton, maintenance). Réessayez après le délai de l'en-tête `Retry-After`.
       headers:
         Retry-After:
           description: Délai conseillé avant de réessayer, en secondes.
           schema:
             type: integer
       content:
-        application/json:
-          example:
-            id: 1
-            jsonrpc: "2.0"
-            error:
-              code: 503
-              data: "Error"
-              message: "Service Unavailable"
-    http_403_rpc:
-      description: Non autorisé
-      content:
-        application/json:
-          example:
-            id: 1
-            jsonrpc: "2.0"
-            error:
-              data: "Invalid permissions"
-              code: -32503
-              message: "Forbidden Error"
-    http_200_success:
-      description: OK
-      content:
-        application/json:
+        application/problem+json:
           schema:
-            type: object
-            properties:
-              success:
-                type: boolean
-                example: true
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: "https://tech.covoiturage.beta.gouv.fr/problems/service-unavailable"
+            title: "Service indisponible"
+            status: 503
+            detail: "Le service est momentanément indisponible : réessayez dans quelques instants."
+    http_403_rpc:
+      description: |
+        Non autorisé
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: "https://tech.covoiturage.beta.gouv.fr/problems/forbidden"
+            title: "Accès refusé"
+            status: 403
+            detail: "Invalid permissions"
   securitySchemes:
     token:
       type: http
@@ -1438,7 +1644,7 @@ tags:
       d'administration. Ces clés n'ont pas de durée de vie limitée mais nous vous recommandons de les régénérer
       régulièrement et d'en créer une pour chaque environnement (production, demo).
 
-      Une route inconnue renvoie un `404` JSON : `{"id":1,"jsonrpc":"2.0","error":{"code":404,"data":"NotFound","message":"Not Found"}}`.
+      Une route inconnue renvoie une erreur `not-found` (voir la section « Erreurs »).
 
       Votre serveur doit ensuite demander un nouveau token via la route `/auth/access_token` en utilisant les clés
       d'API à chaque fois qu'une requête authentifiée est executée.

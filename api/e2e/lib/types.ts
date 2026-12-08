@@ -19,10 +19,12 @@ type RPCResponseError = {
 
 export type RPCResponse<T> = RPCResponseResult<T> | RPCResponseError;
 
-export type CreateJourneyResponse = RPCResponse<{
+export type CreateJourneyResult = {
   operator_journey_id: string;
   created_at: string;
-}>;
+};
+
+export type CreateJourneyResponse = RPCResponse<CreateJourneyResult>;
 
 export type ProfileResponse = {
   operator_id: number;

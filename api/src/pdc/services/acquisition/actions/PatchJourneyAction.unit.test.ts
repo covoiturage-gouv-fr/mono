@@ -162,7 +162,7 @@ describe("PatchJourneyAction versions", () => {
     const e = assertThrows(() => action.check(v3_5, params(new Date().toISOString(), "2099-01-01T00:00:00Z"))) as {
       rpcError: { data: string };
     };
-    assertEquals(e.rpcError.data, "Journey end cannot be in the future");
+    assertEquals(e.rpcError.data, "La fin du trajet ne peut pas être dans le futur");
   });
   it("v3.5 refuse une fin avant le départ", () => {
     const start = new Date(Date.now() - 1_800_000).toISOString();

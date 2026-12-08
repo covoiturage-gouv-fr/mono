@@ -1,0 +1,185 @@
+import { assertEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import {
+  ConflictException,
+  ForbiddenException,
+  InvalidParamsException,
+  NotFoundException,
+  ParseErrorException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+  UnprocessableRequestException,
+} from "@/ilos/common/index.ts";
+import { Request, Response } from "dep:express";
+import { problem, problemFromError, PROBLEMS, requestApiVersion, sendProblem, wantsProblem } from "./problemDetails.ts";
+
+const req = (originalUrl?: string) => ({ originalUrl }) as Request;
+const T = "https://tech.covoiturage.beta.gouv.fr/problems/";
+
+describe("wantsProblem", () => {
+  it("vrai à partir de /v3.5, faux avant et sans version", () => {
+    const wants = (url?: string) => wantsProblem(req(url));
+    assertEquals(wants("/v3.5/journeys"), true);
+    assertEquals(wants("/v3.6/journeys/x/cancel?a=1"), true);
+    assertEquals(wants("/v3.4/journeys"), false);
+    assertEquals(wants("/v3.3/journeys"), false);
+    assertEquals(wants("/v3/journeys"), false);
+    assertEquals(wants("/journeys"), false);
+    assertEquals(wants("/"), false);
+    assertEquals(wants(undefined), false);
+  });
+
+  it("lit la version dans le premier segment", () => {
+    assertEquals(requestApiVersion(req("/v3.5/journeys?x=/v3.4")), "v3.5");
+  });
+});
+
+describe("problem", () => {
+  it("construit type, titre, statut et détail par défaut", () => {
+    assertEquals(problem("not-found"), {
+      type: `${T}not-found`,
+      title: "Ressource introuvable",
+      status: 404,
+      detail: "La ressource demandée n'existe pas.",
+    });
+  });
+
+  it("catalogue : un statut par type, titres en français non vides", () => {
+    for (const [slug, { status, title }] of Object.entries(PROBLEMS)) {
+      assertEquals(problem(slug as keyof typeof PROBLEMS).status, status);
+      assertEquals(title.length > 0, true);
+    }
+    assertEquals(Object.keys(PROBLEMS).length, 14);
+  });
+});
+
+describe("problemFromError", () => {
+  it("validation ajv : champs et messages", () => {
+    const e = new InvalidParamsException(["/start/lat: must be number", "/driver: must have required property 'x'"]);
+    assertEquals(problemFromError(e), {
+      type: `${T}validation-error`,
+      title: "Erreur de validation",
+      status: 400,
+      detail: "Les paramètres de la requête sont invalides.",
+      errors: [
+        { field: "/start/lat", message: "must be number" },
+        { field: "/driver", message: "must have required property 'x'" },
+      ],
+    });
+  });
+
+  it("validation des campagnes : « champ : message » devient un pointeur JSON", () => {
+    const p = problemFromError(
+      new InvalidParamsException(["date_debut : Date invalide", "operator_ids.0 : Valeur requise"]),
+    );
+    assertEquals(p.errors, [
+      { field: "/date_debut", message: "Date invalide" },
+      { field: "/operator_ids/0", message: "Valeur requise" },
+    ]);
+  });
+
+  it("validation avec message seul : détail repris", () => {
+    const p = problemFromError(new InvalidParamsException("La fin du trajet ne peut pas être dans le futur"));
+    assertEquals(p.type, `${T}validation-error`);
+    assertEquals(p.detail, "La fin du trajet ne peut pas être dans le futur");
+    assertEquals("errors" in p, false);
+  });
+
+  it("ne relaie pas la structure ajv brute", () => {
+    const p = problemFromError(new InvalidParamsException([{ instancePath: "/siret", keyword: "pattern" }]));
+    assertEquals(p.detail, "Les paramètres de la requête sont invalides.");
+    assertEquals("errors" in p, false);
+  });
+
+  it("400 de lecture (ParseError) : invalid-request seulement via le slug explicite", () => {
+    assertEquals(
+      problemFromError(new ParseErrorException("x"), { slug: "invalid-request" }).type,
+      `${T}invalid-request`,
+    );
+  });
+
+  it("401, 403, 404", () => {
+    assertEquals(problemFromError(new UnauthorizedException("No token provided")).type, `${T}unauthorized`);
+    assertEquals(
+      problemFromError(new ForbiddenException("Campagne en lecture seule")).detail,
+      "Campagne en lecture seule",
+    );
+    assertEquals(problemFromError(new NotFoundException("Campagne introuvable")).status, 404);
+  });
+
+  it("409 : type porté par l'exception, sinon conflit de campagne", () => {
+    const dup = new ConflictException("x", {
+      type: "journey-already-exists",
+      detail: "Ce trajet est déjà enregistré.",
+    });
+    assertEquals(problemFromError(dup).type, `${T}journey-already-exists`);
+    assertEquals(problemFromError(dup).detail, "Ce trajet est déjà enregistré.");
+    assertEquals(problemFromError(new ConflictException("Campagne publiée")).type, `${T}campaign-conflict`);
+    assertEquals(problemFromError(new ConflictException("q", { type: "quota-reached" })).type, `${T}quota-reached`);
+  });
+
+  it("422 : motifs de refus en extension, journey-expired selon le type", () => {
+    const data = {
+      terms_violation_labels: ["too_many_trips_by_day"],
+      terms_violation_error_details: [{ label: "too_many_trips_by_day", metas: { driver: 5, passenger: 1, limit: 4 } }],
+    };
+    assertEquals(problemFromError(new UnprocessableRequestException(data)), {
+      type: `${T}terms-violation`,
+      title: "Trajet non conforme",
+      status: 422,
+      detail: "Le trajet ne respecte pas les conditions d'enregistrement.",
+      ...data,
+    });
+    const expired = new UnprocessableRequestException({ terms_violation_labels: ["expired"] }, {
+      type: "journey-expired",
+    });
+    const p = problemFromError(expired);
+    assertEquals(p.type, `${T}journey-expired`);
+    assertEquals(p.terms_violation_labels, ["expired"]);
+  });
+
+  it("503 sans détail interne, 500 masqué", () => {
+    assertEquals(problemFromError(new ServiceUnavailableException("jwks timeout")).type, `${T}service-unavailable`);
+    const p = problemFromError(new Error('relation "x" does not exist'));
+    assertEquals(p, {
+      type: "about:blank",
+      title: "Internal Server Error",
+      status: 500,
+      detail: "Une erreur interne est survenue.",
+    });
+  });
+
+  it("statut 4xx hors catalogue : about:blank", () => {
+    const p = problemFromError({ httpCode: 405, message: "x" });
+    assertEquals([p.type, p.status, p.title], ["about:blank", 405, "Method Not Allowed"]);
+  });
+});
+
+describe("sendProblem", () => {
+  const mock = () => {
+    const headers: Record<string, string> = {};
+    const out = { code: 0, body: undefined as unknown };
+    const res = {
+      set: (k: string, v: string) => (headers[k] = v),
+      status(c: number) {
+        out.code = c;
+        return { json: (b: unknown) => (out.body = b) };
+      },
+    };
+    return { res: res as unknown as Response, headers, out };
+  };
+
+  it("pose le type de contenu et le statut", () => {
+    const { res, headers, out } = mock();
+    sendProblem(res, problem("forbidden"));
+    assertEquals(headers["Content-Type"], "application/problem+json");
+    assertEquals(out.code, 403);
+    assertEquals("Retry-After" in headers, false);
+  });
+
+  it("503 : Retry-After", () => {
+    const { res, headers } = mock();
+    sendProblem(res, problem("service-unavailable"));
+    assertEquals(headers["Retry-After"], "5");
+  });
+});
