@@ -1134,8 +1134,10 @@ paths:
         La recherche porte sur le code (INSEE, SIREN, numéro de département ou
         identifiant RPC) et sur le nom du territoire. Elle ignore la casse, les
         accents, les tirets et les apostrophes (`saint etienne` trouve
-        `Saint-Étienne`). Les mots entiers `st` et `ste` valent `saint` et
-        `sainte` (`st-etienne` trouve aussi `Saint-Étienne`). Tous les mots saisis doivent apparaître dans le nom ;
+        `Saint-Étienne`). Les mots entiers `st` et `ste` valent aussi `saint` et
+        `sainte` (`st-etienne` trouve `Saint-Étienne`, `st` trouve aussi `Strasbourg`). Les caractères pleine
+        chasse (`ｌｙｏｎ`), les ligatures (`ﬁ`) et les caractères invisibles sont normalisés ; `ß`, `ł`, `đ`, `ø`, `œ`, `æ` et
+        les macrons (`ō`) sont pliés en `ss`, `l`, `d`, `o`, `oe`, `ae` et `o`. Tous les mots saisis doivent apparaître dans le nom ;
         le dernier peut être incomplet.
 
         Les résultats sont classés : code exact d'abord, puis nom identique à la
@@ -1145,6 +1147,11 @@ paths:
 
         Un même code reste unique par type. Un territoire qui existe sous deux
         types (un SIREN `epci` et `aom`, par exemple) est proposé sous chacun.
+        La France est proposée sous `country` avec le code `XXXXX` (jamais `99100`).
+
+        Cette route a sa propre limite : 60 requêtes par minute. Une recherche qui dépasse 2 secondes est
+        interrompue : `503` avec `Retry-After`, réessayez plus tard. Les réponses `200` sont mises en cache
+        privé pendant une heure (`Cache-Control: private, max-age=3600`) : le référentiel change une fois par an.
       parameters:
         - name: q
           in: query
@@ -1199,6 +1206,12 @@ paths:
       responses:
         "200":
           description: Territoires trouvés, liste vide si aucun ne correspond
+          headers:
+            Cache-Control:
+              description: Cache privé d'une heure
+              schema:
+                type: string
+                example: private, max-age=3600
           content:
             application/json:
               schema:
@@ -1395,6 +1408,8 @@ components:
           (`zone_exclusion_liste` : `Sans exclusion, aucune zone`) ;
         - le format de `territory_code` dépend de `territory_type`
           (`territory_code` : `Code invalide pour ce type de territoire`) ;
+        - `territory_type = country` refuse `99100` : la France se déclare avec `XXXXX`
+          (`territory_code` : `La France entière se déclare avec le code XXXXX, pas 99100`) ;
         - au moins une incitation : un montant conducteur par passager (minimum ou maximum) supérieur à 0, `passager_gratuite = true`
           ou `passager_reduction_ticket = true` ; des montants à 0 ne comptent pas
           (`conducteur_montant_max_par_passager` : `Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket`).
@@ -2745,7 +2760,7 @@ x-topics:
       atteinte, notre API renverra une erreur `429 Too Many Requests`.
 
       Chaque type de route a une limite de requêtes différente. La limite
-      pour l'envoi des trajets est de 10000 requêtes par minute.
+      pour l'envoi des trajets est de 10000 requêtes par minute, celle de la recherche de territoires de 60 requêtes par minute.
       Le compteur est tenu par opérateur authentifié, sinon par adresse IP.
 
       Les en-têtes suivants sont envoyés avec chaque réponse :

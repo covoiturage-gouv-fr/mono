@@ -1,9 +1,14 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
+import sql from "@/lib/pg/sql.ts";
 import { TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   exactCodeOf,
+  foldSql,
+  foldText,
+  isStatementTimeout,
   PERIMETER_COLUMN,
+  phraseOf,
   searchWords,
   territorySearchQuery,
   tsqueryOf,
@@ -22,7 +27,7 @@ describe("recherche de territoires : mots et tsquery", () => {
   });
 
   it("tiret et apostrophe séparent les mots", () => {
-    assertEquals(tsqueryOf("Saint-Étienne"), "saint:* & étienne:*");
+    assertEquals(tsqueryOf("Saint-Étienne"), "saint:* & etienne:*");
     assertEquals(tsqueryOf("L'Isle"), "l:* & isle:*");
     assertEquals(tsqueryOf("L’Isle-Adam"), "l:* & isle:* & adam:*");
   });
@@ -47,13 +52,36 @@ describe("recherche de territoires : mots et tsquery", () => {
   });
 
   it("st et ste sont développés, mots entiers seulement", () => {
-    assertEquals(tsqueryOf("St-Etienne"), "saint:* & etienne:*");
-    assertEquals(tsqueryOf("STE Foy"), "sainte:* & foy:*");
+    assertEquals(tsqueryOf("St-Etienne"), "(st:* | saint:*) & etienne:*");
+    assertEquals(tsqueryOf("STE Foy"), "(ste:* | sainte:*) & foy:*");
+    assertEquals(tsqueryOf("st"), "(st:* | saint:*)");
     assertEquals(tsqueryOf("stade"), "stade:*");
+    assertEquals(phraseOf("St-Etienne"), "saint etienne");
   });
 
   it("la casse est ramenée en minuscules, les accents sont pliés côté SQL", () => {
-    assertEquals(tsqueryOf("ÉLAN"), "élan:*");
+    assertEquals(tsqueryOf("ÉLAN"), "elan:*");
+  });
+
+  it("normalisation Unicode : pleine chasse, invisibles, ligatures, lettres barrées, macrons", () => {
+    assertEquals(tsqueryOf("ｌｙｏｎ"), "lyon:*");
+    assertEquals(tsqueryOf("ly\u200Don"), "lyon:*");
+    assertEquals(tsqueryOf("ly\u200Bon\u2060"), "lyon:*");
+    assertEquals(tsqueryOf("straße"), "strasse:*");
+    assertEquals(tsqueryOf("łodz"), "lodz:*");
+    assertEquals(tsqueryOf("Đà"), "da:*");
+    assertEquals(tsqueryOf("Tromsø"), "tromso:*");
+    assertEquals(tsqueryOf("Tōkyō Ālī Īle Ūr"), "tokyo:* & ali:* & ile:* & ur:*");
+    assertEquals(foldText("àéÿłđøōāīūı"), "aeyldooaiui");
+    assertEquals(tsqueryOf("İstanbul ıstanbul"), "istanbul:* & istanbul:*");
+    assertEquals(tsqueryOf("ﬁnistère"), "finistere:*");
+    assertEquals(tsqueryOf("cœur æon"), "coeur:* & aeon:*");
+  });
+
+  it("NFD et NFC donnent la même requête, la marque reste attachée au mot", () => {
+    assertEquals(tsqueryOf("Saint-E\u0301tienne"), tsqueryOf("Saint-Étienne"));
+    assertEquals(tsqueryOf("e\u0301lan"), "elan:*");
+    assertEquals(searchWords("x\u0323y"), ["x\u0323y"]);
   });
 
   it("code exact : lettres et chiffres seuls, en majuscules", () => {
@@ -83,10 +111,10 @@ describe("recherche de territoires : requête", () => {
   it("code exact, libellé égal, libellé commençant par, pertinence, libellé court, libellé, type, code", () => {
     const { text, values } = territorySearchQuery(search("Saint-Étienne"));
     const flat = text.replace(/\s+/g, " ");
-    assertStringIncludes(flat, "ORDER BY exact DESC, words = translate(");
-    assertStringIncludes(flat, "starts_with(words, translate(");
+    assertStringIncludes(flat, "ORDER BY exact DESC, words = $");
+    assertStringIncludes(flat, "starts_with(words, $");
     assertEquals(flat.indexOf("starts_with(words") < flat.indexOf("ts_rank("), true);
-    assertEquals(values.includes("saint étienne"), true);
+    assertEquals(values.includes("saint etienne"), true);
     assertStringIncludes(text, "char_length(territory_label), territory_label, territory_type, territory_code");
     assertStringIncludes(text, "LIMIT $");
   });
@@ -94,16 +122,47 @@ describe("recherche de territoires : requête", () => {
   it("natif Postgres : ni unaccent ni pg_trgm", () => {
     const { text } = territorySearchQuery(search("saint"));
     assertEquals(/unaccent|similarity|%\s/.test(text), false);
-    assertStringIncludes(text, "translate(replace(replace(lower(");
+    assertStringIncludes(text, "translate(replace(replace(replace(lower(");
   });
 
   it("une branche par type demandé, sur le millésime le plus récent", () => {
     const { text } = territorySearchQuery(search("saint", ["com", "custom"]));
     assertEquals(text.split("UNION ALL").length, 2);
-    assertEquals(text.includes("year = geo.get_latest_millesime()"), true);
+    assertEquals(text.split("get_latest_millesime()").length, 2);
+    assertStringIncludes(
+      text.replace(/\s+/g, " "),
+      "WITH y AS MATERIALIZED (SELECT geo.get_latest_millesime() AS year)",
+    );
+    assertEquals(text.split("year = (SELECT year FROM y)").length, 2);
+    assertEquals(/year\s*=\s*geo\./.test(text), false);
     assertStringIncludes(text, "territory.territory_group");
     assertStringIncludes(text, "deleted_at IS NULL");
     assertEquals(text.includes("l_epci"), false);
+  });
+
+  it("tous les types géographiques lisent le même millésime calculé une fois", () => {
+    const { text } = territorySearchQuery(search("saint"));
+    assertEquals(text.split("get_latest_millesime()").length, 2);
+    assertEquals(text.split("year = (SELECT year FROM y)").length, 7);
+  });
+
+  it("France : le doublon 99100 est exclu des seuls candidats pays", () => {
+    const country = territorySearchQuery(search("france", ["country"]));
+    assertEquals(country.values.includes("99100"), true);
+    assertStringIncludes(country.text, "country::text <> $");
+    assertEquals(territorySearchQuery(search("france", ["com"])).values.includes("99100"), false);
+  });
+
+  it("le pliage SQL des libellés couvre les mêmes lettres que celui de la saisie", () => {
+    const { text } = foldSql(sql`x`);
+    for (const c of ["œ", "æ", "ß", "ł", "đ", "ø", "ō", "ā", "ī", "ū", "ı", "İ"]) assertStringIncludes(text, c);
+  });
+
+  it("dépassement de délai : SQLSTATE 57014 seulement", () => {
+    assertEquals(isStatementTimeout({ fields: { code: "57014" } }), true);
+    assertEquals(isStatementTimeout({ fields: { code: "23505" } }), false);
+    assertEquals(isStatementTimeout(new Error("57014")), false);
+    assertEquals(isStatementTimeout(null), false);
   });
 
   it("mêmes colonnes que la validation : chaque type géographique lit sa colonne et son libellé", () => {

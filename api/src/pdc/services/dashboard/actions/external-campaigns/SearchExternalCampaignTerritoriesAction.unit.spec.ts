@@ -45,6 +45,22 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
       assertEquals([route.method, route.path], ["GET", "/external-campaign/territories"]);
     });
 
+    it("limite dédiée à la recherche, hors du seau par défaut", () => {
+      assertEquals(meta(HandlerMeta.API_ROUTE).rateLimiter, { key: "rl-territory-search", limit: 60, windowMinute: 1 });
+    });
+
+    it("cache privé d'une heure sur la réponse 200", async () => {
+      const headers: Record<string, string> = {};
+      let body: unknown;
+      const res = {
+        set: (k: string, v: string) => (headers[k] = v),
+        json: (b: unknown) => (body = b),
+      };
+      await meta(HandlerMeta.API_ROUTE).responseFn(res, [{ territory_code: "42218" }]);
+      assertEquals(headers, { "Cache-Control": "private, max-age=3600" });
+      assertEquals(body, [{ territory_code: "42218" }]);
+    });
+
     it("le drapeau et la version de la clé d'API passent d'abord, comme les autres actions", () => {
       assertEquals(middlewares()[0][0], "dashboard.external_campaigns_feature");
       assertEquals(middlewares()[1][0], "validate");

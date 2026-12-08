@@ -1,5 +1,5 @@
 import { PostgresError } from "dep:postgres";
-import { ConflictException, NotFoundException, provider } from "@/ilos/common/index.ts";
+import { ConflictException, NotFoundException, provider, ServiceUnavailableException } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw, type Sql } from "@/lib/pg/sql.ts";
 import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
@@ -8,7 +8,9 @@ import {
   toCampaignTerritory,
 } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
+  isStatementTimeout,
   PERIMETER_COLUMN,
+  SEARCH_TIMEOUT_MS,
   TerritorySearch,
   territorySearchQuery,
 } from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
@@ -291,14 +293,21 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
     const label = raw(`l_${PERIMETER_COLUMN[type]}`);
     const [row] = await this.pgConnection.query<{ label: string }>(sql`
       SELECT ${label} AS label FROM geo.perimeters
-      WHERE year = geo.get_latest_millesime() AND ${column} = ${code} AND ${label} IS NOT NULL
+      WHERE year = (SELECT geo.get_latest_millesime()) AND ${column} = ${code} AND ${label} IS NOT NULL
       LIMIT 1
     `);
     return row?.label ?? null;
   }
 
   async searchTerritories(search: TerritorySearch): Promise<TerritorySearchResult[]> {
-    return this.pgConnection.query<TerritorySearchResult>(territorySearchQuery(search));
+    try {
+      return await this.pgConnection.queryWithTimeout<TerritorySearchResult>(
+        territorySearchQuery(search),
+        SEARCH_TIMEOUT_MS,
+      );
+    } catch (e) {
+      throw isStatementTimeout(e) ? new ServiceUnavailableException() : e;
+    }
   }
 
   async unknownOperatorIds(ids: number[]): Promise<number[]> {

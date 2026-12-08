@@ -1,5 +1,5 @@
 import { ClientOptions, PostgresError, TransactionError } from "dep:postgres";
-import { assert } from "dep:assert";
+import { assert, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { env } from "../../lib/env/index.ts";
 import sql from "../../lib/pg/sql.ts";
@@ -334,5 +334,12 @@ describe("DenoPostgresConnection - int8 decoder", () => {
     );
     const json = JSON.stringify(rows);
     assert(json.includes('"journeys":10'));
+  });
+
+  it("queryWithTimeout interrompt une requête trop longue (57014) puis reste utilisable", async () => {
+    const err = await assertRejects(() => connection.queryWithTimeout(sql`SELECT pg_sleep(2)`, 100));
+    assert(err instanceof PostgresError && err.fields.code === "57014");
+    const rows = await connection.queryWithTimeout<{ n: number }>(sql`SELECT 1::int AS n`, 1000);
+    assert(rows[0].n === 1);
   });
 });

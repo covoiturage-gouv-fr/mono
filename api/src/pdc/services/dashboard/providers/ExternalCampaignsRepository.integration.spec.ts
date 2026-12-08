@@ -625,6 +625,10 @@ describe("ExternalCampaignsRepository", () => {
       await perimeter({ epci: "299999201", l_epci: "CC Zorbaland", aom: "299999202", l_aom: "AOM Zorbaland" });
       await perimeter({ dep: "96", l_dep: "Zorbadép", reg: "97", l_reg: "Zorbarégion" });
       await perimeter({ country: "99299", l_country: "Zorbanie" });
+      await perimeter({ com: "99210", l_com: "Stenay-Zorq" });
+      await perimeter({ com: "99211", l_com: "Zorqstraße" });
+      await perimeter({ com: "99212", l_com: "Łodz-Zorq" });
+      await perimeter({ country: "99100", l_country: "Zorqfrance" });
       [{ _id: groupId }] = await db.connection.query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('Zorbaterritoire') RETURNING _id
       `);
@@ -639,6 +643,25 @@ describe("ExternalCampaignsRepository", () => {
       }
       assertEquals(codes(await search("l'isle zorbee", ["com"])), ["com:99202"]);
       assertEquals(codes(await search("isle", ["com"])).includes("com:99202"), true);
+    });
+
+    it("st trouve Saint et St…, st-etienne trouve Saint-Étienne", async () => {
+      const found = codes(await search("st zorq", ["com"], 100));
+      assertEquals(found, ["com:99210"]);
+      assertEquals(codes(await search("st zorbe", ["com"], 100)).includes("com:99201"), true);
+      assertEquals(codes(await search("st-zorbe-sur", ["com"])), ["com:99201"]);
+    });
+
+    it("plie ß et ł, saisie pleine chasse ou décomposée", async () => {
+      assertEquals(codes(await search("zorqstrasse", ["com"])), ["com:99211"]);
+      assertEquals(codes(await search("ZORQSTRAßE", ["com"])), ["com:99211"]);
+      assertEquals(codes(await search("lodz zorq", ["com"])), ["com:99212"]);
+      assertEquals(codes(await search("ｌodz zorq", ["com"])), ["com:99212"]);
+    });
+
+    it("exclut 99100, doublon de la France (XXXXX)", async () => {
+      assertEquals(codes(await search("zorqfrance", ["country"])), []);
+      assertEquals(codes(await search("99100", ["country"])), []);
     });
 
     it("plie œ en oe", async () => {
