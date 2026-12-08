@@ -46,6 +46,12 @@ describe("recherche de territoires : mots et tsquery", () => {
     assertEquals(searchWords("x".repeat(500))[0].length, 64);
   });
 
+  it("st et ste sont développés, mots entiers seulement", () => {
+    assertEquals(tsqueryOf("St-Etienne"), "saint:* & etienne:*");
+    assertEquals(tsqueryOf("STE Foy"), "sainte:* & foy:*");
+    assertEquals(tsqueryOf("stade"), "stade:*");
+  });
+
   it("la casse est ramenée en minuscules, les accents sont pliés côté SQL", () => {
     assertEquals(tsqueryOf("ÉLAN"), "élan:*");
   });
@@ -74,12 +80,13 @@ describe("recherche de territoires : requête", () => {
     assertEquals(query.values.includes(null), true);
   });
 
-  it("code exact, puis pertinence, libellé court, libellé, type, code", () => {
-    const { text } = territorySearchQuery(search("saint"));
-    assertStringIncludes(
-      text.replace(/\s+/g, " "),
-      "ORDER BY exact DESC, ts_rank(vector, to_tsquery('simple', translate(",
-    );
+  it("code exact, libellé égal, libellé commençant par, pertinence, libellé court, libellé, type, code", () => {
+    const { text, values } = territorySearchQuery(search("Saint-Étienne"));
+    const flat = text.replace(/\s+/g, " ");
+    assertStringIncludes(flat, "ORDER BY exact DESC, words = translate(");
+    assertStringIncludes(flat, "starts_with(words, translate(");
+    assertEquals(flat.indexOf("starts_with(words") < flat.indexOf("ts_rank("), true);
+    assertEquals(values.includes("saint étienne"), true);
     assertStringIncludes(text, "char_length(territory_label), territory_label, territory_type, territory_code");
     assertStringIncludes(text, "LIMIT $");
   });

@@ -618,6 +618,9 @@ describe("ExternalCampaignsRepository", () => {
       await perimeter({ com: "99204", l_com: "Zorba" });
       await perimeter({ com: "99206", l_com: "Zorba 99204" });
       await perimeter({ com: "99205", l_com: "Zorbancienne" }, 1);
+      await perimeter({ com: "99207", l_com: "Saint-Zorbé" });
+      await perimeter({ com: "99208", l_com: "Zorbé" });
+      await perimeter({ com: "99209", l_com: "Zorbés-la-Forêt" });
       await perimeter({ com: "ZZZ99", l_com: "Zorb Code Invalide" });
       await perimeter({ epci: "299999201", l_epci: "CC Zorbaland", aom: "299999202", l_aom: "AOM Zorbaland" });
       await perimeter({ dep: "96", l_dep: "Zorbadép", reg: "97", l_reg: "Zorbarégion" });
@@ -681,6 +684,15 @@ describe("ExternalCampaignsRepository", () => {
       ];
       assertEquals(codes(paged), codes(all).slice(0, 4));
       assertEquals(await search("zorba", ["com"], 5, 1000), []);
+    });
+
+    it("libellé égal à la saisie, puis commençant par la saisie, avant la pertinence", async () => {
+      assertEquals(codes(await search("zorbe", ["com"])).slice(0, 2), ["com:99208", "com:99209"]);
+      assertEquals(codes(await search("saint zorbe", ["com"])).slice(0, 2), ["com:99207", "com:99201"]);
+    });
+
+    it("st et ste sont développés", async () => {
+      assertEquals(codes(await search("st-zorbe", ["com"])).slice(0, 2), ["com:99207", "com:99201"]);
     });
 
     it("une saisie hostile ou sans mot ne plante pas", async () => {

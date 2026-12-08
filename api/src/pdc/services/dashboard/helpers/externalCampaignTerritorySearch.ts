@@ -17,10 +17,12 @@ export const PERIMETER_COLUMN = {
 const MAX_WORDS = 8;
 const MAX_WORD_LENGTH = 64;
 
+const ABBREVIATIONS: Record<string, string> = { st: "saint", ste: "sainte" };
+
 // Mots de la recherche : lettres et chiffres seuls (tiret, apostrophe, ponctuation, NUL, opérateurs tsquery = séparateurs).
 export function searchWords(q: string): string[] {
   return q.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-    .slice(0, MAX_WORDS).map((w) => w.slice(0, MAX_WORD_LENGTH));
+    .slice(0, MAX_WORDS).map((w) => ABBREVIATIONS[w] ?? w.slice(0, MAX_WORD_LENGTH));
 }
 
 // Texte pour to_tsquery('simple', …) : chaque mot en préfixe, tous requis. null si aucun mot exploitable.
@@ -61,16 +63,18 @@ function candidates(type: TerritoryType): Sql {
     GROUP BY ${code}`;
 }
 
-// Code exact d'abord, puis pertinence du libellé, libellé court, ordre stable pour paginer.
+// Code exact, libellé égal puis commençant par la saisie, pertinence du libellé, libellé court, ordre stable pour paginer.
 export function territorySearchQuery(search: TerritorySearch): Sql {
   const tsquery = tsqueryOf(search.q);
   const exactCode = exactCodeOf(search.q);
   const query = sql`to_tsquery('simple', ${foldSql(sql`${tsquery}::text`)})`;
+  const phrase = foldSql(sql`${searchWords(search.q).join(" ")}::text`);
   return sql`
     WITH candidates AS (${join(search.types.map(candidates), " UNION ALL ")}),
     folded AS (
       SELECT c.*,
         to_tsvector('simple', ${foldSql(sql`c.territory_label`)}) AS vector,
+        btrim(regexp_replace(${foldSql(sql`c.territory_label`)}, '[^[:alnum:]]+', ' ', 'g')) AS words,
         coalesce(c.territory_code = ${exactCode}::text, false) AS exact
       FROM candidates c
     )
@@ -79,6 +83,8 @@ export function territorySearchQuery(search: TerritorySearch): Sql {
     WHERE exact OR ${tsquery === null ? sql`false` : sql`vector @@ ${query}`}
     ORDER BY
       exact DESC,
+      ${tsquery === null ? sql`false` : sql`words = ${phrase}`} DESC,
+      ${tsquery === null ? sql`false` : sql`starts_with(words, ${phrase})`} DESC,
       ${tsquery === null ? sql`0::real` : sql`ts_rank(vector, ${query})`} DESC,
       char_length(territory_label), territory_label, territory_type, territory_code
     LIMIT ${search.limit} OFFSET ${search.offset}`;

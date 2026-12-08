@@ -1134,11 +1134,12 @@ paths:
         La recherche porte sur le code (INSEE, SIREN, numéro de département ou
         identifiant RPC) et sur le nom du territoire. Elle ignore la casse, les
         accents, les tirets et les apostrophes (`saint etienne` trouve
-        `Saint-Étienne`). Tous les mots saisis doivent apparaître dans le nom ;
+        `Saint-Étienne`). Les mots entiers `st` et `ste` valent `saint` et
+        `sainte` (`st-etienne` trouve aussi `Saint-Étienne`). Tous les mots saisis doivent apparaître dans le nom ;
         le dernier peut être incomplet.
 
-        Les résultats sont classés : code exact d'abord, puis nom le plus pertinent
-        et le plus court. `limit` (1 à 100, 20 par défaut) et `offset`
+        Les résultats sont classés : code exact d'abord, puis nom identique à la
+        saisie, nom commençant par la saisie, nom le plus pertinent et le plus court. `limit` (1 à 100, 20 par défaut) et `offset`
         (0 à 10 000, 0 par défaut) permettent de paginer. La réponse est la liste
         seule, sans total : une liste plus courte que `limit` est la dernière page.
 
@@ -2270,7 +2271,7 @@ components:
                     example: "/start/lat"
                   message:
                     type: string
-                    example: "must be number"
+                    example: "La valeur doit être un nombre."
                 required:
                   - field
                   - message
@@ -2308,7 +2309,7 @@ components:
                 detail: "Les paramètres de la requête sont invalides."
                 errors:
                   - field: "/driver/identity"
-                    message: "must have required property 'phone_trunc'"
+                    message: "La propriété « phone_trunc » est obligatoire."
             dates:
               value:
                 type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
@@ -2374,7 +2375,7 @@ components:
             type: "https://tech.covoiturage.beta.gouv.fr/problems/forbidden"
             title: "Accès refusé"
             status: 403
-            detail: "Invalid permissions"
+            detail: "Vous n'avez pas les droits pour cette ressource."
     http_200_success:
       description: OK
       content:

@@ -1521,7 +1521,7 @@ components:
                     example: "/start/lat"
                   message:
                     type: string
-                    example: "must be number"
+                    example: "La valeur doit être un nombre."
                 required:
                   - field
                   - message
@@ -1559,7 +1559,7 @@ components:
                 detail: "Les paramètres de la requête sont invalides."
                 errors:
                   - field: "/driver/identity"
-                    message: "must have required property 'phone_trunc'"
+                    message: "La propriété « phone_trunc » est obligatoire."
             dates:
               value:
                 type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
@@ -1625,7 +1625,7 @@ components:
             type: "https://tech.covoiturage.beta.gouv.fr/problems/forbidden"
             title: "Accès refusé"
             status: 403
-            detail: "Invalid permissions"
+            detail: "Vous n'avez pas les droits pour cette ressource."
   securitySchemes:
     token:
       type: http
