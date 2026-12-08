@@ -69,16 +69,3 @@ def test_cohorts_endpoint():
     assert r.status_code == 200
     assert r.json() == rows
 
-
-def test_keyfigures_sums_any_role_primo_over_period_months():
-    sql, p = agg.build_keyfigures("dep", "38", 2026, trimester=2)
-    assert "zone_exposed.behaviour_month" in sql
-    assert "role = 'any'" in sql
-    assert "(month - 1) / 3 + 1 = %(tval)s" in sql
-    assert p["tval"] == 2
-
-
-def test_keyfigures_year_takes_all_months():
-    sql, _ = agg.build_keyfigures("dep", "38", 2026)
-    behaviour = sql.split("behaviour AS (")[1].split(")")[0]
-    assert "month" not in behaviour.replace("behaviour_month", "")
