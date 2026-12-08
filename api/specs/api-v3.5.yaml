@@ -63,10 +63,9 @@ info:
 
     | Environnement | API | Espace partenaire |
     | ------------- | --- | ----------------- |
-    | Production    | https://api.covoiturage.beta.gouv.fr/v3.5 | https://partenaire.covoiturage.beta.gouv.fr/ |
     | Demo | https://api.demo.covoiturage.beta.gouv.fr/v3.5 | https://dashboard.demo.covoiturage.beta.gouv.fr/ |
 
-    > La v3.5 est en recette : seule la _demo_ la sert, la _production_ répond 404 jusqu'à son ouverture.
+    > La v3.5 est en recette : seule la _demo_ la sert. La production sera ajoutée à son ouverture.
 
     ## Nouveautés de la v3.5
 
@@ -79,8 +78,6 @@ info:
 
     ## Licence et version
 servers:
-  - url: "https://api.covoiturage.beta.gouv.fr/v3.5"
-    description: Production
   - url: "https://api.demo.covoiturage.beta.gouv.fr/v3.5"
     description: Demo
 paths:
