@@ -83,8 +83,8 @@ export function territorySearchQuery(search: TerritorySearch): Sql {
     WHERE exact OR ${tsquery === null ? sql`false` : sql`vector @@ ${query}`}
     ORDER BY
       exact DESC,
-      ${tsquery === null ? sql`false` : sql`words = ${phrase}`} DESC,
-      ${tsquery === null ? sql`false` : sql`starts_with(words, ${phrase})`} DESC,
+      ${tsquery === null ? sql`false::boolean` : sql`words = ${phrase}`} DESC,
+      ${tsquery === null ? sql`false::boolean` : sql`starts_with(words, ${phrase})`} DESC,
       ${tsquery === null ? sql`0::real` : sql`ts_rank(vector, ${query})`} DESC,
       char_length(territory_label), territory_label, territory_type, territory_code
     LIMIT ${search.limit} OFFSET ${search.offset}`;
