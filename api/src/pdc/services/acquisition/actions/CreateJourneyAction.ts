@@ -13,7 +13,7 @@ import { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/inter
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, PayloadV3, ResultInterface } from "../contracts/create.contract.ts";
 import { v3_5alias, v3alias } from "../contracts/create.schema.ts";
-import { isV3_5Only } from "../contracts/apiVersion.ts";
+import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
 import { assertJourneyDates, assertJourneyDatesLegacy } from "../helpers/journeyDates.ts";
 
 const log = taggedLogger("[acquisition]");
@@ -69,7 +69,7 @@ export class CreateJourneyAction extends AbstractAction {
   }
 
   protected schemaAlias(context: ContextType): string {
-    return isV3_5Only(context.call?.api_version_range) ? v3_5alias : v3alias;
+    return isAtLeastV3_5(context.call?.api_version_range) ? v3_5alias : v3alias;
   }
 
   protected async validateParams(journey: ParamsInterface, context: ContextType): Promise<void> {
@@ -79,7 +79,7 @@ export class CreateJourneyAction extends AbstractAction {
     const start = get(journey, "start.datetime") as Date;
     const end = get(journey, "end.datetime") as Date;
 
-    const check = isV3_5Only(context.call?.api_version_range) ? assertJourneyDates : assertJourneyDatesLegacy;
+    const check = isAtLeastV3_5(context.call?.api_version_range) ? assertJourneyDates : assertJourneyDatesLegacy;
     check({ start, end, now });
 
     if (
