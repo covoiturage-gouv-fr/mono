@@ -16,7 +16,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     hasPermissionMiddleware("registry.external_campaign.publish"),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign/publish",
+    path: "/external-campaign/publish",
     action: "dashboard:publishExternalCampaign",
     method: "POST",
   },

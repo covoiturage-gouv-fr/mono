@@ -23,7 +23,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     }),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaigns",
+    path: "/external-campaigns",
     action: "dashboard:externalCampaigns",
     method: "GET",
   },

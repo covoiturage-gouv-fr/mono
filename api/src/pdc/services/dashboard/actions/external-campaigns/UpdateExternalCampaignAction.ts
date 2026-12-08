@@ -34,7 +34,7 @@ const NOT_FOUND = "Campagne introuvable";
     }),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign",
+    path: "/external-campaign",
     action: "dashboard:updateExternalCampaign",
     method: "PUT",
   },

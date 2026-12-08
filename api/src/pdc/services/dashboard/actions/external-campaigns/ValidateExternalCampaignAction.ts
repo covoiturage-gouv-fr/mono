@@ -16,7 +16,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     hasPermissionMiddleware("registry.external_campaign.validate"),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign/validate",
+    path: "/external-campaign/validate",
     action: "dashboard:validateExternalCampaign",
     method: "POST",
   },
