@@ -366,7 +366,11 @@ def build_behaviour(type_: str, code: str, year: int, month: int) -> tuple[str, 
     """Indicateurs usager du mois, une ligne par rôle (driver, passenger, any)."""
     type_ = check_territory_param(type_)
     sql = """
-      SELECT *
+      SELECT year, month, type, code, libelle, role, active_users, new_users,
+        new_territory_users, regular_users, carpools, regular_carpools,
+        carpools_q1, carpools_median, carpools_q3, seniority_median_months,
+        seniority_lt_3m, seniority_3_6m, seniority_6_12m, seniority_12_24m,
+        seniority_24m_plus, cohort_3m_size, cohort_3m_retained, retention_3m
       FROM zone_exposed.behaviour_month
       WHERE type = %(type)s AND code = %(code)s
         AND year = %(year)s AND month = %(month)s
