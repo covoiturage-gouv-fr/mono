@@ -1,5 +1,5 @@
-import sql, { empty, join, raw, type Sql } from "@/lib/pg/sql.ts";
-import { CODE_BY_TYPE, TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import sql, { type Sql } from "@/lib/pg/sql.ts";
+import { TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 
 export type TerritoryType = (typeof TERRITORY_TYPES)[number];
 export type TerritorySearch = { q: string; types: readonly TerritoryType[]; limit: number; offset: number };
@@ -18,19 +18,17 @@ const MAX_WORDS = 8;
 const MAX_WORD_LENGTH = 64;
 export const SEARCH_TIMEOUT_MS = 2000;
 const STATEMENT_TIMEOUT_CODE = "57014";
-// France = XXXXX ; 99100 est son doublon dans le référentiel.
-export const FRANCE_DUPLICATE_CODE = "99100";
 
 // Abbréviation : le mot entier vaut aussi sa forme développée (« st » trouve Strasbourg et Saint-Étienne).
 const ABBREVIATIONS: Record<string, string> = { st: "saint", ste: "sainte" };
 
-// Pliage commun à la saisie (ici) et aux libellés (SQL) : casse, accents, œ æ ß, lettres barrées et macrons.
-const FOLD_MULTI: readonly (readonly [string, string])[] = [["œ", "oe"], ["æ", "ae"], ["ß", "ss"]];
-const FOLD_SINGLE = [
+// Pliage commun à la saisie (ici) et aux libellés (geo.fold_label, migration create-territory-search) : casse, accents, œ æ ß, lettres barrées et macrons.
+export const FOLD_MULTI: readonly (readonly [string, string])[] = [["œ", "oe"], ["æ", "ae"], ["ß", "ss"]];
+export const FOLD_SINGLE = [
   ..."àâäáãåçéèêëíìîïñóòôöõúùûüýÿ",
   ..."łđøōāīūı",
 ];
-const FOLD_SINGLE_TO = [..."aaaaaaceeeeiiiinooooouuuuyy", ..."ldooaiui"];
+export const FOLD_SINGLE_TO = [..."aaaaaaceeeeiiiinooooouuuuyy", ..."ldooaiui"];
 
 export function foldText(text: string): string {
   let out = text.replaceAll("İ", "i").toLowerCase();
@@ -61,38 +59,11 @@ export function exactCodeOf(q: string): string | null {
   return /^[0-9A-Za-z]{1,20}$/.test(q) ? q.toUpperCase() : null;
 }
 
-// Même pliage que foldText, côté libellé et sans extension Postgres.
-export const foldSql = (expr: Sql): Sql => {
-  const multi = FOLD_MULTI.reduce(
-    (e, [from, to]) => sql`replace(${e}, ${raw(`'${from}'`)}, ${raw(`'${to}'`)})`,
-    sql`lower(replace(${expr}, 'İ', 'i'))`,
-  );
-  return sql`translate(${multi}, ${raw(`'${FOLD_SINGLE.join("")}'`)}, ${raw(`'${FOLD_SINGLE_TO.join("")}'`)})`;
-};
-
 // Dépassement du délai d'une requête (SQLSTATE 57014).
 export const isStatementTimeout = (e: unknown): boolean =>
   (e as { fields?: { code?: string } } | null)?.fields?.code === STATEMENT_TIMEOUT_CODE;
 
-// Un couple (type, code) distinct avec un seul libellé ; seuls les codes acceptés à la création sont proposés.
-function candidates(type: TerritoryType): Sql {
-  const pattern = CODE_BY_TYPE[type].source;
-  if (type === "custom") {
-    return sql`
-      SELECT 'custom'::text AS territory_type, _id::text AS territory_code, name::text AS territory_label
-      FROM territory.territory_group
-      WHERE deleted_at IS NULL AND name IS NOT NULL AND _id::text ~ ${pattern}`;
-  }
-  const code = raw(PERIMETER_COLUMN[type]);
-  const label = raw(`l_${PERIMETER_COLUMN[type]}`);
-  return sql`
-    SELECT ${type}::text AS territory_type, ${code}::text AS territory_code, min(${label})::text AS territory_label
-    FROM geo.perimeters
-    WHERE year = (SELECT year FROM y) AND ${code} IS NOT NULL AND ${label} IS NOT NULL AND ${code}::text ~ ${pattern}
-      ${type === "country" ? sql`AND ${code}::text <> ${FRANCE_DUPLICATE_CODE}` : empty}
-    GROUP BY ${code}`;
-}
-
+// Table geo.territory_search (voir la migration) : un libellé par (type, code), pliage et tsvector précalculés.
 // Code exact, libellé égal puis commençant par la saisie, pertinence du libellé, libellé court, ordre stable pour paginer.
 export function territorySearchQuery(search: TerritorySearch): Sql {
   const tsquery = tsqueryOf(search.q);
@@ -100,23 +71,15 @@ export function territorySearchQuery(search: TerritorySearch): Sql {
   const query = sql`to_tsquery('simple', ${tsquery}::text)`;
   const phrase = phraseOf(search.q);
   return sql`
-    WITH y AS MATERIALIZED (SELECT geo.get_latest_millesime() AS year),
-    candidates AS (${join(search.types.map(candidates), " UNION ALL ")}),
-    folded AS (
-      SELECT c.*,
-        to_tsvector('simple', ${foldSql(sql`c.territory_label`)}) AS vector,
-        btrim(regexp_replace(${foldSql(sql`c.territory_label`)}, '[^[:alnum:]]+', ' ', 'g')) AS words,
-        coalesce(c.territory_code = ${exactCode}::text, false) AS exact
-      FROM candidates c
-    )
-    SELECT territory_type, territory_code, territory_label
-    FROM folded
-    WHERE exact OR ${tsquery === null ? sql`false` : sql`vector @@ ${query}`}
+    SELECT type AS territory_type, code AS territory_code, label AS territory_label
+    FROM geo.territory_search
+    WHERE type = ANY(${[...search.types]}::text[])
+      AND (code = ${exactCode}::text OR ${tsquery === null ? sql`false` : sql`ts @@ ${query}`})
     ORDER BY
-      exact DESC,
+      coalesce(code = ${exactCode}::text, false) DESC,
       ${tsquery === null ? sql`false::boolean` : sql`words = ${phrase}::text`} DESC,
       ${tsquery === null ? sql`false::boolean` : sql`starts_with(words, ${phrase}::text)`} DESC,
-      ${tsquery === null ? sql`0::real` : sql`ts_rank(vector, ${query})`} DESC,
-      char_length(territory_label), territory_label, territory_type, territory_code
+      ${tsquery === null ? sql`0::real` : sql`ts_rank(ts, ${query})`} DESC,
+      char_length(label), label, type, code
     LIMIT ${search.limit} OFFSET ${search.offset}`;
 }

@@ -137,6 +137,7 @@ export class DenoMigrator {
     }
 
     await this.testConn.query(sql`SET session_replication_role = 'origin'`);
+    await this.testConn.query(sql`SELECT geo.refresh_territory_search()`);
     log.debug("seeding done");
   }
 

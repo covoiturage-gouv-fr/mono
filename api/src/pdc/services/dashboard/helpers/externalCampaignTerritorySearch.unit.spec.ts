@@ -1,13 +1,13 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import sql from "@/lib/pg/sql.ts";
-import { TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { CODE_BY_TYPE, TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   exactCodeOf,
-  foldSql,
+  FOLD_MULTI,
+  FOLD_SINGLE,
+  FOLD_SINGLE_TO,
   foldText,
   isStatementTimeout,
-  PERIMETER_COLUMN,
   phraseOf,
   searchWords,
   territorySearchQuery,
@@ -111,51 +111,28 @@ describe("recherche de territoires : requête", () => {
   it("code exact, libellé égal, libellé commençant par, pertinence, libellé court, libellé, type, code", () => {
     const { text, values } = territorySearchQuery(search("Saint-Étienne"));
     const flat = text.replace(/\s+/g, " ");
-    assertStringIncludes(flat, "ORDER BY exact DESC, words = $");
+    assertStringIncludes(flat, "ORDER BY coalesce(code = $4::text, false) DESC, words = $");
     assertStringIncludes(flat, "starts_with(words, $");
     assertEquals(flat.indexOf("starts_with(words") < flat.indexOf("ts_rank("), true);
     assertEquals(values.includes("saint etienne"), true);
-    assertStringIncludes(text, "char_length(territory_label), territory_label, territory_type, territory_code");
+    assertStringIncludes(text, "char_length(label), label, type, code");
     assertStringIncludes(text, "LIMIT $");
   });
 
-  it("natif Postgres : ni unaccent ni pg_trgm", () => {
+  it("lit la seule table précalculée : ni géométrie, ni pliage, ni tsvector au moment de la requête", () => {
     const { text } = territorySearchQuery(search("saint"));
+    assertStringIncludes(text, "FROM geo.territory_search");
+    for (const forbidden of ["geo.perimeters", "territory.territory_group", "to_tsvector", "translate(", "lower("]) {
+      assertEquals(text.includes(forbidden), false, forbidden);
+    }
     assertEquals(/unaccent|similarity|%\s/.test(text), false);
-    assertStringIncludes(text, "translate(replace(replace(replace(lower(");
   });
 
-  it("une branche par type demandé, sur le millésime le plus récent", () => {
-    const { text } = territorySearchQuery(search("saint", ["com", "custom"]));
-    assertEquals(text.split("UNION ALL").length, 2);
-    assertEquals(text.split("get_latest_millesime()").length, 2);
-    assertStringIncludes(
-      text.replace(/\s+/g, " "),
-      "WITH y AS MATERIALIZED (SELECT geo.get_latest_millesime() AS year)",
-    );
-    assertEquals(text.split("year = (SELECT year FROM y)").length, 2);
-    assertEquals(/year\s*=\s*geo\./.test(text), false);
-    assertStringIncludes(text, "territory.territory_group");
-    assertStringIncludes(text, "deleted_at IS NULL");
-    assertEquals(text.includes("l_epci"), false);
-  });
-
-  it("tous les types géographiques lisent le même millésime calculé une fois", () => {
-    const { text } = territorySearchQuery(search("saint"));
-    assertEquals(text.split("get_latest_millesime()").length, 2);
-    assertEquals(text.split("year = (SELECT year FROM y)").length, 7);
-  });
-
-  it("France : le doublon 99100 est exclu des seuls candidats pays", () => {
-    const country = territorySearchQuery(search("france", ["country"]));
-    assertEquals(country.values.includes("99100"), true);
-    assertStringIncludes(country.text, "country::text <> $");
-    assertEquals(territorySearchQuery(search("france", ["com"])).values.includes("99100"), false);
-  });
-
-  it("le pliage SQL des libellés couvre les mêmes lettres que celui de la saisie", () => {
-    const { text } = foldSql(sql`x`);
-    for (const c of ["œ", "æ", "ß", "ł", "đ", "ø", "ō", "ā", "ī", "ū", "ı", "İ"]) assertStringIncludes(text, c);
+  it("types demandés en paramètre, filtre ts sur la table", () => {
+    const { text, values } = territorySearchQuery(search("saint", ["com", "custom"]));
+    assertStringIncludes(text, "type = ANY($1::text[])");
+    assertEquals(values[0], ["com", "custom"]);
+    assertStringIncludes(text, "ts @@ to_tsquery('simple', $");
   });
 
   it("dépassement de délai : SQLSTATE 57014 seulement", () => {
@@ -164,18 +141,24 @@ describe("recherche de territoires : requête", () => {
     assertEquals(isStatementTimeout(new Error("57014")), false);
     assertEquals(isStatementTimeout(null), false);
   });
+});
 
-  it("mêmes colonnes que la validation : chaque type géographique lit sa colonne et son libellé", () => {
-    for (const [type, column] of Object.entries(PERIMETER_COLUMN)) {
-      const { text } = territorySearchQuery(search("saint", [type as "com"]));
-      assertStringIncludes(text, `l_${column}`);
-    }
+describe("recherche de territoires : alignement avec la migration", () => {
+  const migration = Deno.readTextFileSync(
+    new URL("../../../../db/migrations/20261209100000-create-territory-search.sql", import.meta.url),
+  );
+
+  it("geo.fold_label plie les mêmes lettres que foldText", () => {
+    assertStringIncludes(migration, `'${FOLD_SINGLE.join("")}'`);
+    assertStringIncludes(migration, `'${FOLD_SINGLE_TO.join("")}'`);
+    for (const [from, to] of FOLD_MULTI) assertStringIncludes(migration, `'${from}', '${to}'`);
+    assertStringIncludes(migration, "replace(label, 'İ', 'i')");
+    assertEquals(FOLD_SINGLE.length, FOLD_SINGLE_TO.length);
   });
 
-  it("seuls les codes acceptés à la création sont proposés", () => {
-    const { values } = territorySearchQuery(search("saint", ["com", "country", "custom"]));
-    assertEquals(values.includes("^([0-9]{5}|2[AB][0-9]{3})$"), true);
-    assertEquals(values.includes("^(XXXXX|99[0-9]{3})$"), true);
-    assertEquals(values.includes("^[1-9][0-9]{0,8}$"), true);
+  it("codes acceptés : mêmes motifs que la validation de création", () => {
+    for (const type of TERRITORY_TYPES) {
+      assertStringIncludes(migration, CODE_BY_TYPE[type].source.replace(/^\^|\$$/g, ""));
+    }
   });
 });
