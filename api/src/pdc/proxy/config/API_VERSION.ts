@@ -13,7 +13,7 @@ export function parseVersions(raw: string): string[] {
   return list;
 }
 
-// APP_API_VERSIONS ouvre des versions en recette (ex. 3.5.0 en démo) ; absente, seules les stables sont servies.
+// APP_API_VERSIONS ouvre des versions en recette (ex. 3.5.0 et 3.6.0 en démo) ; absente, seules les stables sont servies.
 export const versions = parseVersions(env_or_default("APP_API_VERSIONS", stableVersions.join(",")));
 
 export function lastApiVersion(): string {

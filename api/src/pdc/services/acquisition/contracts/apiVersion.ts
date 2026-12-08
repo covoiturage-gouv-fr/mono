@@ -1,7 +1,4 @@
-import { parse, satisfies, tryParseRange } from "dep:semver";
+import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
 
-// Une plage large (/v3) reste sur le comportement historique : seul /v3.5 cible le nouveau.
-export function isV3_5Only(apiVersionRange?: string): boolean {
-  const range = tryParseRange(apiVersionRange ?? "");
-  return !!range && satisfies(parse("3.5.0"), range) && !satisfies(parse("3.4.0"), range);
-}
+// La v3.6 hérite des trajets de la v3.5 ; une plage large (/v3) reste sur le comportement historique.
+export const isAtLeastV3_5 = (apiVersionRange?: string): boolean => isAtLeast(apiVersionRange, "3.5.0");

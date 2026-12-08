@@ -5,14 +5,14 @@ import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { OperatorClass, PatchRequest, Position } from "@/pdc/providers/carpool/interfaces/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/patch.contract.ts";
-import { isV3_5Only } from "../contracts/apiVersion.ts";
+import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
 import { alias, v3_5alias } from "../contracts/patch.schema.ts";
 import { assertJourneyDates, assertJourneyNotExpired } from "../helpers/journeyDates.ts";
 
 // Le chemin l'emporte sur le corps ; en v3.5 le doublon est refusé plutôt qu'ignoré.
 export function patchParams(req: { params: Record<string, string>; query: unknown; body: Record<string, unknown> }) {
   const { api_version, ...rparams } = req.params;
-  if (isV3_5Only(api_version) && "operator_journey_id" in req.body) {
+  if (isAtLeastV3_5(api_version) && "operator_journey_id" in req.body) {
     throw new InvalidParamsException("operator_journey_id must not be sent in the body");
   }
   return { ...(req.query as object), ...req.body, ...rparams };
@@ -48,12 +48,12 @@ export class PatchJourneyAction extends AbstractAction {
     this.validateDates(params, context);
     const request = this.convertPayloadToRequest(context, params);
     await this.acquisitionService.patchCarpool(request, {
-      rejectCanceled: isV3_5Only(context.call?.api_version_range),
+      rejectCanceled: isAtLeastV3_5(context.call?.api_version_range),
     });
   }
 
   protected validateDates(params: ParamsInterface, context: ContextType): void {
-    if (!isV3_5Only(context.call?.api_version_range)) return;
+    if (!isAtLeastV3_5(context.call?.api_version_range)) return;
     const now = new Date();
     const start = params.start.datetime;
     assertJourneyDates({ start, end: params.end.datetime, now });

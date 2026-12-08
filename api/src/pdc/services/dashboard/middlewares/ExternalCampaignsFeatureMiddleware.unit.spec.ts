@@ -35,16 +35,16 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
     const session = (api_version_range: string) =>
       ({ call: { user: { role: "operator.admin" }, api_version_range }, channel: { service: "proxy" } }) as ContextType;
 
-    it("passe en v3.5", async () => {
+    it("passe en v3.6", async () => {
       Deno.env.set(KEY, "true");
-      for (const v of ["3.5", "3.5.0", "v3.5"]) {
+      for (const v of ["3.6", "3.6.0", "v3.6"]) {
         assertEquals(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
       }
     });
 
-    it("404 hors v3.5, même flag allumé", async () => {
+    it("404 avant la v3.6, même flag allumé", async () => {
       Deno.env.set(KEY, "true");
-      for (const v of ["3", "3.3", "3.4", "3.x", "", "*"]) {
+      for (const v of ["3", "3.3", "3.4", "3.5", "v3.5", "3.x", "", "*"]) {
         await assertRejects(() => middleware.process({}, apiKey(v), next, undefined), NotFoundException, undefined, v);
       }
     });

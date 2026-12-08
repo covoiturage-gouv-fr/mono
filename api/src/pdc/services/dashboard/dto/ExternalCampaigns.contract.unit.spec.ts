@@ -11,7 +11,7 @@ import {
   OneLineText,
 } from "./ExternalCampaigns.ts";
 
-// Contrat spécification ↔ DTO : la spécification publiée (api-v3.5.yaml) doit dire ce que l'API accepte.
+// Contrat spécification ↔ DTO : la spécification publiée (api-v3.6.yaml) doit dire ce que l'API accepte.
 type Schema = {
   $ref?: string;
   allOf?: Schema[];
@@ -25,7 +25,7 @@ type Schema = {
   maxLength?: number;
   type?: string;
 };
-const spec = parse(Deno.readTextFileSync(new URL("../../../../../specs/api-v3.5.yaml", import.meta.url))) as {
+const spec = parse(Deno.readTextFileSync(new URL("../../../../../specs/api-v3.6.yaml", import.meta.url))) as {
   components: { schemas: Record<string, Schema> };
   tags: { name: string; description: string }[];
 };

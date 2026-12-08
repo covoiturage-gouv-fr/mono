@@ -2,7 +2,7 @@ import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
 import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
 import { assertEquals, assertRejects } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
-import { isV3_5Only } from "./apiVersion.ts";
+import { isAtLeastV3_5 } from "./apiVersion.ts";
 import { alias as cancelAlias, binding as cancelBinding, bindingV3_5 as cancelBindingV3_5 } from "./cancel.schema.ts";
 import { alias as listAlias, binding as listBinding } from "./list.schema.ts";
 import { alias as patchAlias, binding as patchBinding, bindingV3_5 as patchBindingV3_5 } from "./patch.schema.ts";
@@ -107,12 +107,13 @@ describe("acquisition schemas", () => {
     });
   });
 
-  describe("isV3_5Only", () => {
-    it("only a range limited to 3.5 is concerned", () => {
-      assertEquals(isV3_5Only(">=3.5.0 <3.6.0"), true);
-      assertEquals(isV3_5Only(">=3.4.0 <3.5.0"), false);
-      assertEquals(isV3_5Only(">=3.0.0 <4.0.0"), false);
-      assertEquals(isV3_5Only(undefined), false);
+  describe("isAtLeastV3_5", () => {
+    it("v3.5 and later are concerned, broad ranges are not", () => {
+      assertEquals(isAtLeastV3_5(">=3.5.0 <3.6.0"), true);
+      assertEquals(isAtLeastV3_5(">=3.6.0 <3.7.0"), true);
+      assertEquals(isAtLeastV3_5(">=3.4.0 <3.5.0"), false);
+      assertEquals(isAtLeastV3_5(">=3.0.0 <4.0.0"), false);
+      assertEquals(isAtLeastV3_5(undefined), false);
     });
   });
 });

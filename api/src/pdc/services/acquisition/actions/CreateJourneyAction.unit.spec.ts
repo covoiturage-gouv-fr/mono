@@ -228,7 +228,8 @@ describe("CreateJourneyAction schemas", () => {
     }
     const action = new TestAction(undefined as never, undefined as never);
 
-    it("only /v3.5 uses the v3.5 schema", () => {
+    it("/v3.5 and /v3.6 use the v3.5 schema", () => {
+      assertEquals(action.alias(">=3.6.0 <3.7.0"), v3_5alias);
       assertEquals(action.alias(">=3.5.0 <3.6.0"), v3_5alias);
       assertEquals(action.alias("3.5.0"), v3_5alias);
       assertEquals(action.alias(">=3.4.0 <3.5.0"), v3alias);

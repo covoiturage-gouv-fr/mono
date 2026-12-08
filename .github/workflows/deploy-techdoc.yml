@@ -45,13 +45,20 @@ jobs:
           file: api/specs/api-${{ matrix.version }}.yaml
           branch: ${{ matrix.version }}
 
-  # Prérelease (rc) : la version en recette part sur la branche bump.sh « next » (publique).
+  # Prérelease (rc) : les versions en recette partent sur des branches bump.sh dédiées (publiques).
   deploy-next:
-    name: Deploy API documentation (next)
+    name: Deploy API documentation (${{ matrix.branch }})
     if: ${{ github.event.release.prerelease }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - spec: api/specs/api-v3.5.yaml
+            branch: v3.5-beta
+          - spec: api/specs/api-v3.6.yaml
+            branch: v3.6-alpha
     env:
-      NEXT_SPEC: api/specs/api-v3.5.yaml
+      SPEC: ${{ matrix.spec }}
 
     steps:
       - name: Checkout
@@ -60,12 +67,12 @@ jobs:
           persist-credentials: false
 
       - name: Verify OpenAPI file
-        run: test -f "$NEXT_SPEC"
+        run: test -f "$SPEC"
 
       - name: Deploy
         uses: bump-sh/github-action@d0ed23a6da98160b655aa5588c7f3677c074c926 # v1.4.0
         with:
           doc: api
           token: ${{ secrets.BUMP_TOKEN_API }}
-          file: ${{ env.NEXT_SPEC }}
-          branch: next
+          file: ${{ env.SPEC }}
+          branch: ${{ matrix.branch }}
