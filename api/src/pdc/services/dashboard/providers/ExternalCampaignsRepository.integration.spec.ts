@@ -2,6 +2,7 @@ import { assertEquals, assertRejects, assertStringIncludes } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
+import { foldText } from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import type {
@@ -629,6 +630,8 @@ describe("ExternalCampaignsRepository", () => {
       await perimeter({ com: "99211", l_com: "Zorqstraße" });
       await perimeter({ com: "99212", l_com: "Łodz-Zorq" });
       await perimeter({ country: "99100", l_country: "Zorqfrance" });
+      await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
+      // Après le rafraîchissement : les territoires RPC passent par le déclencheur.
       [{ _id: groupId }] = await db.connection.query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('Zorbaterritoire') RETURNING _id
       `);
@@ -736,6 +739,69 @@ describe("ExternalCampaignsRepository", () => {
           r.territory_code,
         );
       }
+    });
+
+    it("geo.fold_label plie comme foldText", async () => {
+      for (
+        const label of [
+          "Saint-Étienne",
+          "Bœuf Æon Straße",
+          "Łódź Đà Tromsø",
+          "Tōkyō Ālī Īle Ūr",
+          "İstanbul ıstanbul",
+          "ÇA",
+        ]
+      ) {
+        const [row] = await db.connection.query<{ folded: string }>(
+          sql`SELECT geo.fold_label(${label}::text) AS folded`,
+        );
+        assertEquals(row.folded, foldText(label), label);
+      }
+    });
+
+    it("la table contient un libellé par type et code, 99100 et codes refusés exclus", async () => {
+      const rows = await db.connection.query<{ type: string; code: string }>(sql`
+        SELECT type, code FROM geo.territory_search WHERE label ILIKE '%zorq%' OR label ILIKE '%invalide%'
+      `);
+      assertEquals(rows.map((r) => `${r.type}:${r.code}`).sort(), ["com:99210", "com:99211", "com:99212"]);
+      const [dup] = await db.connection.query<{ count: number }>(sql`
+        SELECT count(*)::int AS count FROM (SELECT 1 FROM geo.territory_search GROUP BY type, code HAVING count(*) > 1) d
+      `);
+      assertEquals(dup.count, 0);
+    });
+
+    it("territoires RPC : création, renommage, suppression logique et physique suivent la table", async () => {
+      const [{ _id }] = await db.connection.query<{ _id: number }>(sql`
+        INSERT INTO territory.territory_group (name) VALUES ('Zorbasync') RETURNING _id
+      `);
+      assertEquals(codes(await search("zorbasync")), [`custom:${_id}`]);
+
+      await db.connection.query(sql`UPDATE territory.territory_group SET name = 'Zorbarenomme' WHERE _id = ${_id}`);
+      assertEquals(codes(await search("zorbasync")), []);
+      assertEquals(codes(await search("zorbarenomme")), [`custom:${_id}`]);
+
+      await db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = now() WHERE _id = ${_id}`);
+      assertEquals(codes(await search("zorbarenomme")), []);
+
+      await db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = NULL WHERE _id = ${_id}`);
+      assertEquals(codes(await search("zorbarenomme")), [`custom:${_id}`]);
+      await db.connection.query(sql`DELETE FROM territory.territory_group WHERE _id = ${_id}`);
+      assertEquals(codes(await search("zorbarenomme")), []);
+    });
+
+    it("un nouveau millésime n'est cherché qu'après rafraîchissement, jamais au-delà de territoryLabel", async () => {
+      await perimeter({ com: "99301", l_com: "Zorbnouveau" }, -1);
+      try {
+        assertEquals(codes(await search("zorbnouveau", ["com"])), []);
+        await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
+        assertEquals(codes(await search("zorbnouveau", ["com"])), ["com:99301"]);
+        assertEquals(codes(await search("zorbe", ["com"])), []);
+        assertEquals(await repository.territoryLabel("com", "99301"), "Zorbnouveau");
+      } finally {
+        await db.connection.query(sql`DELETE FROM geo.perimeters WHERE com = '99301'`);
+        await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
+      }
+      assertEquals(codes(await search("zorbe", ["com"])).includes("com:99208"), true);
     });
   });
 });

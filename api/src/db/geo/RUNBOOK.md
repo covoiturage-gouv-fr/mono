@@ -63,7 +63,10 @@ argument depuis le pod : les variables `PG*` suffisent).
 SELECT geo.get_latest_millesime();                      -- = dernier millésime importé
 SELECT * FROM geo.get_latest_by_point(2.3522, 48.8566); -- Paris
 SELECT year, count(*) FROM geo.perimeters GROUP BY 1;   -- 2 millésimes
+SELECT millesime, count(*) FROM geo.territory_search GROUP BY 1; -- recherche de territoires : dernier millésime
 ```
+
+`apply` reconstruit aussi `geo.territory_search` (recherche de territoires de l'API v3.6) avec `geo.refresh_territory_search()`. Après un retour arrière (deux `RENAME`), rejouer `SELECT geo.refresh_territory_search();`.
 
 ## Pannes et retour arrière
 
