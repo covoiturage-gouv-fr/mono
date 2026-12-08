@@ -659,6 +659,13 @@ describe("dto/ExternalCampaigns", () => {
         ],
       );
     });
+    it("refuse 99100 pour un pays : la France se déclare avec XXXXX", () => {
+      const france = (territory_code: string) =>
+        failures({ ...base, territory_type: "country", territory_code }, CreateExternalCampaign);
+      assertEquals(france("99100"), ["territory_code : La France entière se déclare avec le code XXXXX, pas 99100"]);
+      assertEquals(france("XXXXX"), []);
+      assertEquals(france("99135"), []);
+    });
     it("renvoie les règles croisées même quand d'autres champs sont invalides", () => {
       assertEquals(
         failures({ ...base, budget_incitations: -1, date_fin: "2025-01-01" }).sort(),

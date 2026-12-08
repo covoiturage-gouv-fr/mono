@@ -28,6 +28,12 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     path: "/external-campaign/territories",
     action: "dashboard:searchExternalCampaignTerritories",
     method: "GET",
+    rateLimiter: { key: "rl-territory-search", limit: 60, windowMinute: 1 },
+    // Référentiel annuel : les réponses 200 seules se mettent en cache privé.
+    async responseFn(res, result) {
+      res.set("Cache-Control", "private, max-age=3600");
+      res.json(result);
+    },
   },
 })
 export class SearchExternalCampaignTerritoriesAction extends AbstractAction {

@@ -205,6 +205,7 @@ export const CROSS_RULES = {
   exclusionSansListe: ["zone_exclusion_liste", "Listez les zones exclues"],
   listeSansExclusion: ["zone_exclusion_liste", "Sans exclusion, aucune zone"],
   codeSelonType: ["territory_code", "Code invalide pour ce type de territoire"],
+  franceXXXXX: ["territory_code", "La France entière se déclare avec le code XXXXX, pas 99100"],
   aucuneIncitation: [
     "conducteur_montant_max_par_passager",
     "Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
@@ -253,6 +254,7 @@ export function crossRuleIssues(c: Record<string, unknown>): { path: string; mes
   if (typeof type === "string" && typeof code === "string" && Object.hasOwn(CODE_BY_TYPE, type)) {
     const upper = /^[0-9A-Za-z]+$/.test(code) ? code.toUpperCase() : code;
     if (!CODE_BY_TYPE[type].test(upper)) fail(CROSS_RULES.codeSelonType);
+    else if (type === "country" && upper === "99100") fail(CROSS_RULES.franceXXXXX);
   }
   const noAmount = (v: unknown) => v === null || v === 0;
   if (noAmount(minP) && noAmount(maxP) && gratuite === false && reduction === false) fail(CROSS_RULES.aucuneIncitation);

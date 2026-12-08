@@ -207,6 +207,21 @@ export class DenoPostgresConnection
     return this.#wrap<TResult>(sql, "object");
   }
 
+  // Une transaction avec `statement_timeout` local : dépassement = erreur SQLSTATE 57014.
+  async queryWithTimeout<TResult>(sql: Sql, timeoutMs: number): Promise<TResult[]> {
+    using client = await this.#pool!.connect();
+    try {
+      await client.queryArray(`BEGIN`);
+      await client.queryArray(`SET LOCAL statement_timeout = ${Math.trunc(timeoutMs)}`);
+      const result = await client.queryObject<TResult>({ text: sql.text, args: sql.values });
+      await client.queryArray(`COMMIT`);
+      return result.rows;
+    } catch (e) {
+      await client.queryArray(`ROLLBACK`).catch(() => {});
+      throw e;
+    }
+  }
+
   async queryArray<TResult>(sql: Sql): Promise<TResult[]> {
     return this.#wrap<TResult>(sql, "array");
   }
