@@ -1,0 +1,29 @@
+version: 2
+models:
+  - name: user_territory_presence
+    description: >
+      Présence des usagers par territoire (types de l'observatoire, direction both), rôle et
+      mois, sur la seule fenêtre de calcul (mois courant et précédent, ou [start, end) en
+      backfill). Calcule une seule fois la projection lue par user_territory_first,
+      territory_users_month et territory_cohorts_month. Trace par usager : usage interne,
+      jamais exposée.
+    columns:
+      - name: type
+        data_type: text
+        description: com, epci, aom, aomreg, dep, reg, country ou custom.
+      - name: code
+        data_type: text
+      - name: user_id
+        data_type: text
+      - name: role
+        data_type: text
+        description: driver, passenger ou any (les deux rôles fusionnés).
+      - name: incremental_date
+        data_type: date
+      - name: carpools
+        data_type: bigint
+      - name: active_days
+        data_type: integer
+        description: >
+          Masque des jours actifs fusionné sur les paires du territoire (bit 0 = le 1er).
+          Lecture : active_days_mask_count / active_days_mask_list.

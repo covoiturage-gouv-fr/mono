@@ -1,0 +1,27 @@
+version: 2
+models:
+  - name: territory_cohorts_month
+    description: >
+      Cohortes territoriales : usagers arrivés sur le territoire en cohort_month et combien
+      y roulent encore k mois plus tard (k = 1, 3, 6 et 12). Pas de com. Rétention à 3 mois = retained_users /
+      cohort_size pour k = 3. Pas de secret statistique ici : il s'applique à l'exposition.
+    columns:
+      - name: type
+        data_type: text
+      - name: code
+        data_type: text
+      - name: role
+        data_type: text
+      - name: cohort_month
+        data_type: date
+      - name: k
+        data_type: integer
+        description: Mois écoulés depuis cohort_month.
+      - name: incremental_date
+        data_type: date
+        description: Mois observé (cohort_month + k).
+      - name: cohort_size
+        data_type: bigint
+      - name: retained_users
+        data_type: bigint
+        description: Usagers de la cohorte ayant au moins un trajet sur le territoire ce mois-là.
