@@ -533,8 +533,11 @@ paths:
           example: ok
         - name: limit
           in: query
+          description: Nombre maximum de résultats à retourner (100 au plus).
           schema:
-            $ref: "#/components/schemas/limit"
+            type: integer
+            minimum: 0
+            maximum: 100
             default: 50
         - name: start
           in: query
@@ -2812,6 +2815,10 @@ x-topics:
       Chaque type de route a une limite de requêtes différente. La limite
       pour l'envoi des trajets est de 10000 requêtes par minute, celle de la recherche de territoires de 60 requêtes par minute.
       Le compteur est tenu par opérateur authentifié, sinon par adresse IP.
+      Un plafond par adresse IP, plus large, s'applique aussi aux routes
+      authentifiées, que le jeton soit valide ou non. Les en-têtes
+      `X-RateLimit-*` décrivent le quota de la route, sauf sur une réponse
+      `401` ou un `429` dû à ce plafond, où ils décrivent ce dernier.
 
       Les en-têtes suivants sont envoyés avec chaque réponse :
 

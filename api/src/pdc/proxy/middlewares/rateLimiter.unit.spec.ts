@@ -2,7 +2,7 @@ import { assertEquals, assertNotEquals } from "dep:assert";
 import express, { Request, Response } from "dep:express";
 import { MemoryStore } from "dep:express-rate-limit";
 import { describe, it } from "dep:testing-bdd";
-import { rateLimiter, rateLimitKey } from "./rateLimiter.ts";
+import { preAuthRateLimiter, rateLimiter, rateLimitKey } from "./rateLimiter.ts";
 
 const fakeReq = (
   ip: string,
@@ -149,5 +149,65 @@ describe("rateLimiter 429", () => {
     const r = await limited("/v3.4/journeys");
     assertEquals(r.status, 429);
     assertEquals(r.body, { error: { code: 429, message: "Too many requests" } });
+  });
+});
+
+// Placé avant l'authentification : même avec une identité, le compteur reste par IP.
+describe("preAuthRateLimiter", () => {
+  const serve = async (fn: (port: number) => Promise<void>) => {
+    const app = express();
+    app.set("trust proxy", 1);
+    app.use((req: Request, _res: Response, next: () => void) => {
+      const id = req.headers["x-op"];
+      if (id) (req as unknown as { stateless: unknown }).stateless = { user: { operator_id: Number(id) } };
+      next();
+    });
+    app.use(preAuthRateLimiter({ max: 1, store: new MemoryStore() }));
+    app.use((_req: Request, res: Response) => res.send("ok"));
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    try {
+      await fn((server.address() as { port: number }).port);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  };
+
+  it("counts per IP, whatever the identity", async () => {
+    await serve(async (port) => {
+      const hit = async (ip: string, op: string) => {
+        const res = await fetch(`http://127.0.0.1:${port}/`, { headers: { "x-forwarded-for": ip, "x-op": op } });
+        await res.text();
+        return res.status;
+      };
+      assertEquals([
+        await hit("2001:db8:0:1::1", "1"),
+        await hit("2001:db8:0:1::2", "2"),
+        await hit("203.0.113.9", "1"),
+      ], [
+        200,
+        429,
+        200,
+      ]);
+    });
+  });
+
+  it("answers 429 in the format of the requested version", async () => {
+    await serve(async (port) => {
+      const get = async (path: string, ip: string) => {
+        const res = await fetch(`http://127.0.0.1:${port}${path}`, { headers: { "x-forwarded-for": ip } });
+        return { status: res.status, type: res.headers.get("content-type"), body: await res.json().catch(() => null) };
+      };
+      await get("/v3.5/journeys", "203.0.113.1");
+      const v35 = await get("/v3.5/journeys", "203.0.113.1");
+      assertEquals(v35.status, 429);
+      assertEquals(v35.type?.startsWith("application/problem+json"), true);
+      assertEquals(v35.body.type, "https://tech.covoiturage.beta.gouv.fr/problems/too-many-requests");
+
+      await get("/v3.4/journeys", "203.0.113.2");
+      const v34 = await get("/v3.4/journeys", "203.0.113.2");
+      assertEquals(v34.status, 429);
+      assertEquals(v34.body, { error: { code: 429, message: "Too many requests" } });
+    });
   });
 });

@@ -4,13 +4,14 @@ import { assertEquals, assertRejects } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
 import { isAtLeastV3_5 } from "./apiVersion.ts";
 import { alias as cancelAlias, binding as cancelBinding, bindingV3_5 as cancelBindingV3_5 } from "./cancel.schema.ts";
-import { alias as listAlias, binding as listBinding } from "./list.schema.ts";
+import { alias as listAlias, binding as listBinding, bindingV3_5 as listBindingV3_5 } from "./list.schema.ts";
 import { alias as patchAlias, binding as patchBinding, bindingV3_5 as patchBindingV3_5 } from "./patch.schema.ts";
 import { alias as statusAlias, binding as statusBinding, bindingV3_5 as statusBindingV3_5 } from "./status.schema.ts";
 
 const patchV3_5 = patchBindingV3_5[0] as string;
 const cancelV3_5 = cancelBindingV3_5[0] as string;
 const statusV3_5 = statusBindingV3_5[0] as string;
+const listV3_5 = listBindingV3_5[0] as string;
 
 const patchBody = () => ({
   operator_journey_id: "j1",
@@ -36,6 +37,7 @@ describe("acquisition schemas", () => {
         statusBinding,
         statusBindingV3_5,
         listBinding,
+        listBindingV3_5,
       ] as [
         string,
         unknown,
@@ -102,8 +104,16 @@ describe("acquisition schemas", () => {
       await assertRejects(() => validator.validate({ status: "ok", limit: -1 }, listAlias));
       await assertRejects(() => validator.validate({ status: "ok", offset: -1 }, listAlias));
     });
-    it("keeps accepting limit above 100", async () => {
+    it("keeps accepting limit above 100 before v3.5", async () => {
       assertEquals(await validator.validate({ status: "ok", limit: 500, offset: 0 }, listAlias), true);
+    });
+    it("v3.5 caps limit at 100", async () => {
+      assertEquals(await validator.validate({ status: "ok", limit: 100, offset: 0 }, listV3_5), true);
+      await assertRejects(() => validator.validate({ status: "ok", limit: 101 }, listV3_5));
+    });
+    it("v3.5 still refuses a negative limit or offset", async () => {
+      await assertRejects(() => validator.validate({ status: "ok", limit: -1 }, listV3_5));
+      await assertRejects(() => validator.validate({ status: "ok", offset: -1 }, listV3_5));
     });
   });
 

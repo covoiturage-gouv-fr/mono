@@ -1,4 +1,5 @@
 export const alias = "journey.list";
+export const v3_5alias = "journey.list.v3_5";
 export const list = {
   $id: alias,
   type: "object",
@@ -22,8 +23,7 @@ export const list = {
     limit: {
       type: "integer",
       minimum: 0,
-      // « max » n'est pas un mot-clé AJV : le plafond n'a jamais été appliqué, on ne le durcit pas.
-      max: 100,
+      // Avant la v3.5, une valeur au-delà de 100 est écrêtée par l'action, sans erreur.
     },
     offset: {
       type: "integer",
@@ -38,4 +38,11 @@ export const list = {
   },
 };
 
+const { $id: _id, ...listWithoutId } = list;
+export const listV3_5 = {
+  ...listWithoutId,
+  properties: { ...list.properties, limit: { ...list.properties.limit, maximum: 100 } },
+};
+
 export const binding = [alias, list];
+export const bindingV3_5 = [v3_5alias, listV3_5];
