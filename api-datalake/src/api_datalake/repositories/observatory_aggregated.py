@@ -286,12 +286,22 @@ def build_incentive(type_: str, code: str, year: int,
 # KEYFIGURES (recomposition, direction=both)
 # --------------------------------------------------------------------------- #
 
+# Mois de la période (behaviour_month n'existe qu'au mois).
+_MONTHS_OF_PERIOD = {
+    "month": "AND month = %(tval)s",
+    "quarter": "AND (month - 1) / 3 + 1 = %(tval)s",
+    "semester": "AND (month - 1) / 6 + 1 = %(tval)s",
+}
+
+
 def build_keyfigures(type_: str, code: str, year: int,
                      month=None, trimester=None, semester=None) -> tuple[str, dict]:
     """Chiffres clés d'un territoire (recomposition — pas de modèle exposé dédié).
 
     Compose od_* (passengers/distance/duration sommés + intra), occupation_*
-    (journeys, occupation_rate, has_incentive) et users_* (new_drivers/passengers).
+    (journeys, occupation_rate, has_incentive), users_* (new_drivers/passengers) et
+    behaviour_month : `new_users` = primo tous rôles, sans double compte d'un usager
+    primo conducteur et passager. Il s'additionne : somme des mois de la période.
     Direction `both` uniquement (modèles exposés sans dimension direction).
     """
     type_ = check_territory_param(type_)
@@ -300,6 +310,7 @@ def build_keyfigures(type_: str, code: str, year: int,
     od_time = f"AND {tcol} = %(tval)s" if tcol else ""
     occ_time = f"AND o.{tcol} = %(tval)s" if tcol else ""
     users_join_time = f"AND u.{tcol} = o.{tcol}" if tcol else ""
+    behaviour_time = _MONTHS_OF_PERIOD[tcol] if tcol else ""
     params = {"year": year, "type": type_, "code": code}
     if tcol:
         params["tval"] = tval
@@ -319,6 +330,12 @@ def build_keyfigures(type_: str, code: str, year: int,
         FROM zone_exposed.od_{suffix}
         WHERE type = %(type)s AND year = %(year)s {od_time}
           AND territory_1 = %(code)s AND territory_2 = %(code)s
+      ),
+      behaviour AS (
+        SELECT sum(new_users)::int AS new_users
+        FROM zone_exposed.behaviour_month
+        WHERE type = %(type)s AND code = %(code)s AND role = 'any'
+          AND year = %(year)s {behaviour_time}
       )
       SELECT
         o.code, o.libelle, 'both'::text AS direction,
@@ -328,15 +345,75 @@ def build_keyfigures(type_: str, code: str, year: int,
         o.has_incentive::int AS has_incentive,
         o.occupation_rate::float AS occupation_rate,
         u.new_drivers::int AS new_drivers,
-        u.new_passengers::int AS new_passengers
+        u.new_passengers::int AS new_passengers,
+        behaviour.new_users
       FROM zone_exposed.occupation_{suffix} o
       LEFT JOIN zone_exposed.users_{suffix} u
         ON u.type = o.type AND u.year = o.year AND u.code = o.code {users_join_time}
       CROSS JOIN od_agg
       CROSS JOIN intra
+      CROSS JOIN behaviour
       WHERE o.type = %(type)s AND o.code = %(code)s AND o.year = %(year)s {occ_time}
     """
     return sql, params
+
+
+# --------------------------------------------------------------------------- #
+# COMPORTEMENTS (behaviour_month, cohorts_month) — grain mois seulement
+# --------------------------------------------------------------------------- #
+
+def build_behaviour(type_: str, code: str, year: int, month: int) -> tuple[str, dict]:
+    """Indicateurs usager du mois, une ligne par rôle (driver, passenger, any)."""
+    type_ = check_territory_param(type_)
+    sql = """
+      SELECT *
+      FROM zone_exposed.behaviour_month
+      WHERE type = %(type)s AND code = %(code)s
+        AND year = %(year)s AND month = %(month)s
+      ORDER BY role
+    """
+    return sql, {"type": type_, "code": code, "year": year, "month": month}
+
+
+def build_evol_behaviour(type_: str, code: str, role: str, past: int = 2,
+                         max_ym: int | None = None) -> tuple[str, dict]:
+    """Série mensuelle (past années + 1 mois) d'un rôle, bornée par la publication."""
+    type_ = check_territory_param(type_)
+    params = {"type": type_, "code": code, "role": role, "limit": past * 12 + 1}
+    published = ""
+    if max_ym is not None:
+        published = "AND year * 12 + month <= %(max_ym)s"
+        params["max_ym"] = max_ym
+    sql = f"""
+      SELECT year, month, active_users, new_users, new_territory_users,
+        regular_users, carpools, regular_carpools, carpools_median,
+        seniority_median_months, retention_3m
+      FROM zone_exposed.behaviour_month
+      WHERE type = %(type)s AND code = %(code)s AND role = %(role)s {published}
+      ORDER BY year DESC, month DESC
+      LIMIT %(limit)s
+    """
+    return sql, params
+
+
+def build_cohorts(type_: str, code: str, role: str, year: int, month: int,
+                  max_ym: int | None = None) -> tuple[str, dict]:
+    """Cohortes arrivées dans les 12 mois avant (year, month), points k = 1, 3, 6, 12
+    observés jusqu'à ce mois, sans dépasser la publication. EPCI et au-delà."""
+    type_ = check_territory_param(type_)
+    until = year * 12 + month
+    if max_ym is not None:
+        until = min(until, max_ym)
+    sql = """
+      SELECT cohort_year, cohort_month, k, year, month,
+        cohort_size, retained_users, retention
+      FROM zone_exposed.cohorts_month
+      WHERE type = %(type)s AND code = %(code)s AND role = %(role)s
+        AND cohort_year * 12 + cohort_month >= %(until_ym)s - 12
+        AND year * 12 + month <= %(until_ym)s
+      ORDER BY cohort_year, cohort_month, k
+    """
+    return sql, {"type": type_, "code": code, "role": role, "until_ym": until}
 
 
 # --------------------------------------------------------------------------- #

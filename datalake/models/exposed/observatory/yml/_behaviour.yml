@@ -1,0 +1,99 @@
+version: 2
+models:
+  - name: behaviour_month
+    description: >
+      Vue Comportements de l'observatoire : indicateurs usager par territoire, rôle et
+      mois, lus sur territory_users_month (aomreg exposé en aom). Pas de secret
+      statistique. Lue par api-datalake (/observatory/behaviour, /evol-behaviour).
+    columns:
+      - name: year
+        data_type: integer
+      - name: month
+        data_type: integer
+      - name: type
+        data_type: text
+      - name: code
+        data_type: text
+      - name: libelle
+        data_type: character varying
+      - name: role
+        data_type: text
+        description: driver, passenger ou any (les deux rôles).
+      - name: active_users
+        data_type: bigint
+        description: Usagers ayant au moins un trajet sur le territoire dans le mois.
+      - name: new_users
+        data_type: bigint
+        description: Primo national (premier trajet dans le registre), comme users_*.
+      - name: new_territory_users
+        data_type: bigint
+        description: Primo territorial (premier mois sur ce territoire).
+      - name: regular_users
+        data_type: bigint
+        description: Usagers réguliers, au moins 4 jours actifs dans le mois.
+      - name: carpools
+        data_type: bigint
+        description: Trajets des usagers ; any compte un trajet une fois par rôle.
+      - name: regular_carpools
+        data_type: bigint
+        description: Trajets des usagers réguliers.
+      - name: carpools_q1
+        data_type: bigint
+      - name: carpools_median
+        data_type: bigint
+        description: Trajets par usager dans le mois (q1, médiane, q3).
+      - name: carpools_q3
+        data_type: bigint
+      - name: seniority_median_months
+        data_type: integer
+        description: Ancienneté médiane sur le territoire, en mois.
+      - name: seniority_lt_3m
+        data_type: bigint
+        description: Actifs par tranche d'ancienneté sur le territoire.
+      - name: seniority_3_6m
+        data_type: bigint
+      - name: seniority_6_12m
+        data_type: bigint
+      - name: seniority_12_24m
+        data_type: bigint
+      - name: seniority_24m_plus
+        data_type: bigint
+      - name: cohort_3m_size
+        data_type: bigint
+        description: Usagers arrivés sur le territoire en M-3 (NULL pour com).
+      - name: cohort_3m_retained
+        data_type: bigint
+        description: Dont actifs en M.
+      - name: retention_3m
+        data_type: numeric
+        description: Rétention à 3 mois = cohort_3m_retained / cohort_3m_size.
+  - name: cohorts_month
+    description: >
+      Cohortes territoriales de la vue Comportements, EPCI et au-delà : usagers arrivés
+      sur le territoire en (cohort_year, cohort_month) et part encore active k mois plus
+      tard, k = 1, 3, 6, 12 ; (year, month) = mois observé. aomreg exposé en aom. Lue par
+      api-datalake (/observatory/cohorts).
+    columns:
+      - name: type
+        data_type: text
+      - name: code
+        data_type: text
+      - name: role
+        data_type: text
+      - name: cohort_year
+        data_type: integer
+      - name: cohort_month
+        data_type: integer
+      - name: k
+        data_type: integer
+      - name: year
+        data_type: integer
+      - name: month
+        data_type: integer
+      - name: cohort_size
+        data_type: bigint
+      - name: retained_users
+        data_type: bigint
+      - name: retention
+        data_type: numeric
+        description: retained_users / cohort_size.

@@ -126,9 +126,9 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
                                 │  dbt run --select exposed.*
                                 ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│  ZONE EXPOSED  (zone_exposed)  — 22 modèles                             │
+│  ZONE EXPOSED  (zone_exposed)  — 24 modèles                             │
 │                                                                         │
-│  Observatory · 20 modèles  (4 grains : mois/trimestre/semestre/année)   │
+│  Observatory · 22 modèles  (4 grains : mois/trimestre/semestre/année)   │
 │  ┌────────────────────────────────────────────────────────────────┐     │
 │  │  od_*          flux OD entre territoires                       │     │
 │  │                journeys, passengers, distance, duration        │     │
@@ -153,6 +153,12 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 │  │  users_*       conducteurs et passagers actifs par territoire  │     │
 │  │                unique_drivers, new_drivers                     │     │
 │  │                unique_passengers, new_passengers               │     │
+│  └────────────────────────────────────────────────────────────────┘     │
+│  ┌────────────────────────────────────────────────────────────────┐     │
+│  │  behaviour_month  vue Comportements, par rôle (mois seulement) │     │
+│  │                   actifs, primo, réguliers, médiane, ancienneté│     │
+│  │                   rétention à 3 mois                           │     │
+│  │  cohorts_month    cohortes EPCI et +, k = 1, 3, 6, 12          │     │
 │  └────────────────────────────────────────────────────────────────┘     │
 │                                                                         │
 │  Export · 2 modèles  (vues, filtré sur valid_acquisition_status)        │
