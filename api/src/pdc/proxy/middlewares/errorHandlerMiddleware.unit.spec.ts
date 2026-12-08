@@ -1,7 +1,7 @@
 import { assertEquals, assertFalse } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { stub } from "dep:testing-mock";
-import { UnauthorizedException } from "@/ilos/common/index.ts";
+import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { errorHandlerMiddleware } from "./errorHandlerMiddleware.ts";
 
@@ -10,10 +10,14 @@ function callHandler(errMessage: string, errName = "Error", extra: object = {}) 
   err.name = errName;
   const req = { body: { id: 1, method: "test" } };
   let capturedStatus = 0;
+  const headers: Record<string, string> = {};
   // deno-lint-ignore no-explicit-any
   let capturedBody: any = null;
   const res = {
     headersSent: false,
+    set(name: string, value: string) {
+      headers[name] = value;
+    },
     status(code: number) {
       capturedStatus = code;
       return {
@@ -25,7 +29,7 @@ function callHandler(errMessage: string, errName = "Error", extra: object = {}) 
   };
   // deno-lint-ignore no-explicit-any
   errorHandlerMiddleware(err, req as any, res as any, (() => {}) as any);
-  return { status: capturedStatus, body: capturedBody };
+  return { status: capturedStatus, body: capturedBody, headers };
 }
 
 describe("errorHandlerMiddleware", () => {
@@ -62,6 +66,18 @@ describe("errorHandlerMiddleware", () => {
   it("returns 429 for Too Many Requests Error", () => {
     const res = callHandler("Too Many Requests Error");
     assertEquals(res.status, 429);
+  });
+
+  it("returns 503 with Retry-After and a generic body for ServiceUnavailableException", () => {
+    const res = callHandler("Service Unavailable", "Error", new ServiceUnavailableException());
+    assertEquals(res.status, 503);
+    assertEquals(res.headers["Retry-After"], "5");
+    assertEquals(res.body.error.code, 503);
+    assertEquals(res.body.error.message, "Service Unavailable");
+  });
+
+  it("sets no Retry-After on a 500", () => {
+    assertEquals(callHandler("boom").headers["Retry-After"], undefined);
   });
 
   it("returns 500 for Internal Server Error", () => {

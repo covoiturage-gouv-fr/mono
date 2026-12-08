@@ -3,6 +3,7 @@ import { requestPath, routePattern } from "./requestRoute.ts";
 import { NextFunction, Request, Response } from "dep:express";
 import { STATUS_CODES } from "node:http";
 
+const RETRY_AFTER_SECONDS = 5;
 const httpLog = taggedLogger("[http]", { maxLength: 512 });
 
 // error handler - !! keep the next argument !!
@@ -86,7 +87,8 @@ function respond(
   try {
     // Jamais err.message : il peut contenir des données personnelles.
     const body = Array.isArray(_req.body) ? _req.body.at(-1) : _req.body;
-    httpLog[code >= 500 ? "error" : "warn"]("error", {
+    // 503 = dépendance indisponible, pas une erreur applicative
+    httpLog[code >= 500 && code !== 503 ? "error" : "warn"]("error", {
       status: code,
       error: err.name && err.name !== "Error" ? err.name : err.constructor.name,
       method: _req.method,
@@ -99,6 +101,8 @@ function respond(
   }
 
   if (res.headersSent) return;
+
+  if (code === 503) res.set("Retry-After", String(RETRY_AFTER_SECONDS));
 
   // Hide internal error details from clients on 500 responses
   const isInternal = code === 500;
