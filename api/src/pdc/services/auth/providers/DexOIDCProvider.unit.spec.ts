@@ -1,6 +1,6 @@
 import { assertEquals, assertInstanceOf, assertStrictEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { UnauthorizedException } from "@/ilos/common/index.ts";
+import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
 import { errors } from "dep:jose";
 import { parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
 
@@ -32,9 +32,10 @@ describe("DexOIDCProvider.toVerificationError", () => {
     });
   }
 
-  it("keeps a JWKS timeout untouched so it surfaces as a 500 (our infra is down)", () => {
-    const original = new JWKSTimeout();
-    assertStrictEquals(toVerificationError(original), original);
+  it("maps a JWKS timeout to a 503 ServiceUnavailableException (our auth backend is down)", () => {
+    const out = toVerificationError(new JWKSTimeout());
+    assertInstanceOf(out, ServiceUnavailableException);
+    assertEquals(out.httpCode, 503);
   });
 
   it("rethrows non-jose errors untouched", () => {
