@@ -22,11 +22,15 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // Chaîne AAAA-MM-JJ (comparable telle quelle).
 // Aller-retour : refuse les dates impossibles (2026-02-31) et l'année 0000 que Postgres rejetterait en 500.
 // La borne de date_fin ajoute la durée maximale : la règle croisée tranche ensuite.
+const isCalendarDate = (v: string) => {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
 const IsoDate = (maxOffset: number) =>
   refine(frString(), "iso_date", (v) => {
     if (!DATE_RE.test(v)) return "Date attendue au format AAAA-MM-JJ";
+    if (!isCalendarDate(v)) return "Date invalide";
     const d = new Date(`${v}T00:00:00Z`);
-    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) return "Date invalide";
     const maxYear = new Date().getUTCFullYear() + maxOffset;
     return (d.getUTCFullYear() >= MIN_YEAR && d.getUTCFullYear() <= maxYear) ||
       `Année comprise entre ${MIN_YEAR} et ${maxYear}`;
@@ -75,11 +79,11 @@ const nfc = (v: string) =>
   v.normalize("NFC").replaceAll("’", "'").replace(/[\u201c\u201d\u201e\u2033]/g, '"').replaceAll("…", "...")
     .replace(/[\u2013\u2014]/g, "-").replace(/[\u00a0\u202f]/g, " ");
 const oneLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
-// « + de 18 ans » en début de ligne devient « plus de 18 ans » ; les autres puces « - » / « + » deviennent « * » :
+// « + de 18 ans » (casse et espaces libres) en début de ligne devient « plus de 18 ans » ; les autres puces « - » / « + » deviennent « * » :
 // une cellule CSV ne commence jamais par une formule.
 const multiLine = (v: string) =>
   trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n")
-    .replace(/^\+ (?=de\b|d')/gm, "plus ").replace(/^[-+] /gm, "* ");
+    .replace(/^\+ +(?=de\b|d')/gim, "plus ").replace(/^[-+] /gm, "* ");
 
 const forbiddenChar = (v: string, allowed: RegExp) => {
   const c = [...v].find((ch) => !allowed.test(ch));
@@ -87,6 +91,10 @@ const forbiddenChar = (v: string, allowed: RegExp) => {
     ? true
     : `Caractère non autorisé : U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`;
 };
+
+// Lien Markdown en ligne ou par référence vers un schéma exécutable.
+const DANGEROUS_LINK = /\]\(\s*(?:javascript|data|vbscript):|\]:\s*(?:javascript|data|vbscript):/i;
+const DANGEROUS_LINK_MESSAGE = "Les liens javascript:, data: et vbscript: sont interdits";
 
 // Une ligne : libellés. Un « - » ou tout autre premier caractère de formule est refusé (injection CSV).
 export const OneLineText = (max: number) =>
@@ -102,6 +110,7 @@ export const OneLineText = (max: number) =>
 export const DescriptionText = nullable(coerce(
   refine(frString(1, 2000), "description_text", (v) => {
     if (/^[-+=]/.test(v)) return "Ne peut pas commencer par - + ou = (liste Markdown : « - » suivi d'un espace)";
+    if (DANGEROUS_LINK.test(v)) return DANGEROUS_LINK_MESSAGE;
     return forbiddenChar(v, DESCRIPTION_CHARS);
   }),
   string(),
@@ -199,7 +208,7 @@ export const CROSS_RULES = {
 } as const satisfies Record<string, readonly [string, string]>;
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const isDate = (v: unknown): v is string => typeof v === "string" && DATE_RE.test(v);
+const isDate = (v: unknown): v is string => typeof v === "string" && DATE_RE.test(v) && isCalendarDate(v);
 
 // Règles croisées sur les valeurs brutes (types gardés) : toutes celles en échec sont renvoyées, même si d'autres champs sont invalides.
 export function crossRuleIssues(c: Record<string, unknown>): { path: string; message: string }[] {
@@ -241,7 +250,8 @@ export function crossRuleIssues(c: Record<string, unknown>): { path: string; mes
     const upper = /^[0-9A-Za-z]+$/.test(code) ? code.toUpperCase() : code;
     if (!CODE_BY_TYPE[type].test(upper)) fail(CROSS_RULES.codeSelonType);
   }
-  if (minP === null && maxP === null && gratuite === false && reduction === false) fail(CROSS_RULES.aucuneIncitation);
+  const noAmount = (v: unknown) => v === null || v === 0;
+  if (noAmount(minP) && noAmount(maxP) && gratuite === false && reduction === false) fail(CROSS_RULES.aucuneIncitation);
   return issues;
 }
 
