@@ -5,7 +5,7 @@ import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
 import { setSentryUser } from "@/pdc/proxy/helpers/setSentryUser.ts";
 import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
 import { Problem, sendProblem } from "@/pdc/proxy/helpers/problemDetails.ts";
-import { rateLimiter } from "@/pdc/proxy/middlewares/rateLimiter.ts";
+import { preAuthRateLimiter, rateLimiter } from "@/pdc/proxy/middlewares/rateLimiter.ts";
 import { express, NextFunction, Request, Response } from "dep:express";
 import { formatRange, parse, satisfies, tryParseRange } from "dep:semver";
 import { versions } from "../config/API_VERSION.ts";
@@ -22,22 +22,31 @@ const defaultParams: Required<Pick<RouteParams, "successHttpCode" | "rateLimiter
   },
 };
 
+// Une seule instance pour toutes les routes : un seul client Redis.
+let preAuth: express.RequestHandler | undefined;
+
+// Route privée : compteur par IP avant l'authentification (les 401 comptent), compteur de la route après.
+export function privateRouteGuards(
+  guards: { preAuth: express.RequestHandler; auth: express.RequestHandler[]; limiter: express.RequestHandler },
+): express.RequestHandler[] {
+  return [guards.preAuth, ...guards.auth, guards.limiter];
+}
+
 export function registerExpressRoute(
   app: express.Express,
   kernel: KernelInterface,
   params: Omit<RouteParams, "action"> & Required<Pick<RouteParams, "action">>,
 ) {
   const rateLimiterParams = params.rateLimiter || defaultParams.rateLimiter;
-  let middlewares: Array<express.RequestHandler> = [
-    rateLimiter({
-      windowMs: rateLimiterParams.windowMinute * 60_000,
-      max: rateLimiterParams.limit,
-    }, rateLimiterParams.key),
-  ];
-
-  if (!params.public) {
-    middlewares = [authGuard(kernel), requireUser(), ...middlewares];
-  }
+  const limiter = rateLimiter({
+    windowMs: rateLimiterParams.windowMinute * 60_000,
+    max: rateLimiterParams.limit,
+  }, rateLimiterParams.key);
+  const middlewares = params.public ? [limiter] : privateRouteGuards({
+    preAuth: preAuth ??= preAuthRateLimiter(),
+    auth: [authGuard(kernel), requireUser()],
+    limiter,
+  });
 
   const path = `/:api_version/${params.path}`.replaceAll("//", "/");
   app[params.method.toLocaleLowerCase()](path, [
