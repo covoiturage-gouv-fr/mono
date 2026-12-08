@@ -21,7 +21,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     }),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign/:uuid",
+    path: "/external-campaign/:uuid",
     action: "dashboard:deleteExternalCampaign",
     method: "DELETE",
   },

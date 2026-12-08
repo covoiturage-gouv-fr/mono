@@ -28,7 +28,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     }),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign",
+    path: "/external-campaign",
     action: "dashboard:createExternalCampaign",
     method: "POST",
   },

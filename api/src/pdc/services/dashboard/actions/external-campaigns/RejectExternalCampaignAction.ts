@@ -16,7 +16,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     hasPermissionMiddleware("registry.external_campaign.reject"),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaign/reject",
+    path: "/external-campaign/reject",
     action: "dashboard:rejectExternalCampaign",
     method: "POST",
   },

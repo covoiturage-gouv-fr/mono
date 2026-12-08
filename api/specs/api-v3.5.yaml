@@ -791,7 +791,7 @@ paths:
           $ref: "#/components/responses/http_403_rpc"
       tags:
         - Export de trajets
-  /dashboard/external-campaigns:
+  /external-campaigns:
     get:
       operationId: "dashboard:externalCampaigns"
       summary: Lister ses campagnes d'incitation
@@ -848,7 +848,7 @@ paths:
               example: "Invalid permissions"
       tags:
         - Campagnes d'incitation
-  /dashboard/external-campaign:
+  /external-campaign:
     post:
       operationId: "dashboard:createExternalCampaign"
       summary: Déclarer une campagne d'incitation
@@ -933,7 +933,7 @@ paths:
           $ref: "#/components/responses/http_409_external_campaign"
       tags:
         - Campagnes d'incitation
-  "/dashboard/external-campaign/{uuid}":
+  "/external-campaign/{uuid}":
     parameters:
       - name: uuid
         in: path
