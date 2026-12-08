@@ -25,39 +25,51 @@ WITH presence AS (
   SELECT * FROM {{ ref('user_territory_presence') }}
 ),
 
-enriched AS (
+joined AS (
   SELECT
     p.type,
     p.code,
     p.role,
     p.incremental_date,
     p.carpools,
-    active_days_mask_count(p.active_days) AS days,
-    f.first_month = p.incremental_date AS is_new_territory,
-    COALESCE(
-      p.active_days & (1 << (EXTRACT(DAY FROM nat.first_date)::int - 1)) <> 0
-      AND DATE_TRUNC('month', nat.first_date)::date = p.incremental_date,
-      FALSE
-    ) AS is_new,
-    (
-      (EXTRACT(YEAR FROM p.incremental_date) - EXTRACT(YEAR FROM f.first_month)) * 12
-      + EXTRACT(MONTH FROM p.incremental_date) - EXTRACT(MONTH FROM f.first_month)
-    )::int AS seniority_months
+    p.active_days,
+    f.first_month,
+    CASE p.role
+      WHEN 'driver' THEN usr.first_date_driver
+      WHEN 'passenger' THEN usr.first_date_passenger
+      ELSE least(usr.first_date_driver, usr.first_date_passenger)
+    END AS first_date
   FROM presence AS p
   LEFT JOIN {{ ref('user_territory_first') }} AS f
     ON
-      f.type = p.type
-      AND f.code = p.code
-      AND f.user_id = p.user_id
-      AND f.role = p.role
-  LEFT JOIN {{ ref('users') }} AS usr ON usr.user_id = p.user_id
-  CROSS JOIN LATERAL (
-    SELECT CASE p.role
-      WHEN 'driver' THEN usr.first_date_driver
-      WHEN 'passenger' THEN usr.first_date_passenger
-      ELSE LEAST(usr.first_date_driver, usr.first_date_passenger)
-    END AS first_date
-  ) AS nat
+      p.type = f.type
+      AND p.code = f.code
+      AND p.user_id = f.user_id
+      AND p.role = f.role
+  LEFT JOIN {{ ref('users') }} AS usr ON p.user_id = usr.user_id
+),
+
+enriched AS (
+  SELECT
+    j.type,
+    j.code,
+    j.role,
+    j.incremental_date,
+    j.carpools,
+    active_days_mask_count(j.active_days) AS active_day_count,
+    j.first_month = j.incremental_date    AS is_new_territory,
+    coalesce(
+      j.active_days & (1 << (extract(DAY FROM j.first_date)::int - 1)) <> 0
+      AND date_trunc('month', j.first_date)::date = j.incremental_date,
+      FALSE
+    )                                     AS is_new,
+    (
+      (extract(YEAR FROM j.incremental_date) - extract(YEAR FROM j.first_month))
+      * 12
+      + extract(MONTH FROM j.incremental_date)
+      - extract(MONTH FROM j.first_month)
+    )::int                                AS seniority_months
+  FROM joined AS j
 )
 
 SELECT
@@ -65,20 +77,35 @@ SELECT
   code,
   role,  -- noqa: RF04
   {{ incremental_columns('incremental_date', 'month') }},
-  COUNT(*) AS active_users,
-  COUNT(*) FILTER (WHERE is_new) AS new_users,
-  COUNT(*) FILTER (WHERE is_new_territory) AS new_territory_users,
-  COUNT(*) FILTER (WHERE days >= 4) AS regular_users,
-  SUM(carpools)::bigint AS carpools,
-  COALESCE(SUM(carpools) FILTER (WHERE days >= 4), 0)::bigint AS regular_carpools,
-  PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY carpools) AS carpools_q1,
-  PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY carpools) AS carpools_median,
-  PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY carpools) AS carpools_q3,
-  PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY seniority_months) AS seniority_median_months,
-  COUNT(*) FILTER (WHERE seniority_months < 3) AS seniority_lt_3m,
-  COUNT(*) FILTER (WHERE seniority_months >= 3 AND seniority_months < 6) AS seniority_3_6m,
-  COUNT(*) FILTER (WHERE seniority_months >= 6 AND seniority_months < 12) AS seniority_6_12m,
-  COUNT(*) FILTER (WHERE seniority_months >= 12 AND seniority_months < 24) AS seniority_12_24m,
-  COUNT(*) FILTER (WHERE seniority_months >= 24) AS seniority_24m_plus
+  count(*)
+    AS active_users,
+  count(*) FILTER (WHERE is_new)
+    AS new_users,
+  count(*) FILTER (WHERE is_new_territory)
+    AS new_territory_users,
+  count(*) FILTER (WHERE active_day_count >= 4)
+    AS regular_users,
+  sum(carpools)::bigint
+    AS carpools,
+  coalesce(sum(carpools) FILTER (WHERE active_day_count >= 4), 0)::bigint
+    AS regular_carpools,
+  percentile_disc(0.25) WITHIN GROUP (ORDER BY carpools)
+    AS carpools_q1,
+  percentile_disc(0.5) WITHIN GROUP (ORDER BY carpools)
+    AS carpools_median,
+  percentile_disc(0.75) WITHIN GROUP (ORDER BY carpools)
+    AS carpools_q3,
+  percentile_disc(0.5) WITHIN GROUP (ORDER BY seniority_months)
+    AS seniority_median_months,
+  count(*) FILTER (WHERE seniority_months < 3)
+    AS seniority_lt_3m,
+  count(*) FILTER (WHERE seniority_months >= 3 AND seniority_months < 6)
+    AS seniority_3_6m,
+  count(*) FILTER (WHERE seniority_months >= 6 AND seniority_months < 12)
+    AS seniority_6_12m,
+  count(*) FILTER (WHERE seniority_months >= 12 AND seniority_months < 24)
+    AS seniority_12_24m,
+  count(*) FILTER (WHERE seniority_months >= 24)
+    AS seniority_24m_plus
 FROM enriched
 GROUP BY 1, 2, 3, {{ group_by_grain('month', 4) }}

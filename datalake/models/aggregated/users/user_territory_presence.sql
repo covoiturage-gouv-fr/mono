@@ -38,22 +38,31 @@
 
 WITH by_role AS (
   {% for type, perim in perims %}
-    SELECT '{{ type }}'::text AS type, p.*
+    SELECT
+      '{{ type }}'::text AS type,
+      p.*
     FROM ({{ user_presence(perim, 'both', window) }}) AS p
     {% if not loop.last %}UNION ALL{% endif %}
   {% endfor %}
 )
 
-SELECT type, code, user_id, role, incremental_date, carpools, active_days  -- noqa: RF04
+SELECT
+  type,
+  code,
+  user_id,
+  role,  -- noqa: RF04
+  incremental_date,
+  carpools,
+  active_days
 FROM by_role
 UNION ALL
 SELECT
   type,
   code,
   user_id,
-  'any' AS role,  -- noqa: RF04
+  'any'                 AS role,  -- noqa: RF04
   incremental_date,
   SUM(carpools)::bigint AS carpools,
-  BIT_OR(active_days) AS active_days
+  BIT_OR(active_days)   AS active_days
 FROM by_role
-GROUP BY type, code, user_id, incremental_date
+GROUP BY 1, 2, 3, 5

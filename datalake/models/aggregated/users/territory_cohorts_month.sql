@@ -36,12 +36,14 @@ cohorts AS (
     f.code,
     f.role,
     f.first_month AS cohort_month,
-    COUNT(*) AS cohort_size
+    COUNT(*)      AS cohort_size
   FROM {{ ref('user_territory_first') }} AS f
   WHERE
     f.type <> 'com'
-    AND f.first_month >= (SELECT MIN(incremental_date) FROM months) - INTERVAL '12 months'
-    AND f.first_month < (SELECT MAX(incremental_date) FROM months)
+    AND f.first_month
+    >= (SELECT MIN(mn.incremental_date) FROM months AS mn)
+    - INTERVAL '12 months'
+    AND f.first_month < (SELECT MAX(mx.incremental_date) FROM months AS mx)
   GROUP BY 1, 2, 3, 4
 ),
 
@@ -52,19 +54,19 @@ retained AS (
     f.role,
     f.first_month AS cohort_month,
     p.incremental_date,
-    COUNT(*) AS retained_users
+    COUNT(*)      AS retained_users
   FROM presence AS p
   INNER JOIN {{ ref('user_territory_first') }} AS f
     ON
-      f.type = p.type
-      AND f.code = p.code
-      AND f.user_id = p.user_id
-      AND f.role = p.role
+      p.type = f.type
+      AND p.code = f.code
+      AND p.user_id = f.user_id
+      AND p.role = f.role
   WHERE
     f.first_month IN (
-      {% for k in ks %}
-        p.incremental_date - INTERVAL '{{ k }} months'{% if not loop.last %},{% endif %}
-      {% endfor %}
+      {%- for k in ks %}
+        p.incremental_date - INTERVAL '{{ k }} months'{{ ',' if not loop.last }}
+      {%- endfor %}
     )
   GROUP BY 1, 2, 3, 4, 5
 )
@@ -74,24 +76,26 @@ SELECT
   c.code,
   c.role,  -- noqa: RF04
   c.cohort_month,
-  (
-    (EXTRACT(YEAR FROM m.incremental_date) - EXTRACT(YEAR FROM c.cohort_month)) * 12
-    + EXTRACT(MONTH FROM m.incremental_date) - EXTRACT(MONTH FROM c.cohort_month)
-  )::int AS k,
   m.incremental_date,
   c.cohort_size,
+  (
+    (EXTRACT(YEAR FROM m.incremental_date) - EXTRACT(YEAR FROM c.cohort_month))
+    * 12
+    + EXTRACT(MONTH FROM m.incremental_date)
+    - EXTRACT(MONTH FROM c.cohort_month)
+  )::INT                        AS k,
   COALESCE(r.retained_users, 0) AS retained_users
 FROM cohorts AS c
 INNER JOIN months AS m
   ON c.cohort_month IN (
-    {% for k in ks %}
-      m.incremental_date - INTERVAL '{{ k }} months'{% if not loop.last %},{% endif %}
-    {% endfor %}
+    {%- for k in ks %}
+      m.incremental_date - INTERVAL '{{ k }} months'{{ ',' if not loop.last }}
+    {%- endfor %}
   )
 LEFT JOIN retained AS r
   ON
-    r.type = c.type
-    AND r.code = c.code
-    AND r.role = c.role
-    AND r.cohort_month = c.cohort_month
-    AND r.incremental_date = m.incremental_date
+    c.type = r.type
+    AND c.code = r.code
+    AND c.role = r.role
+    AND c.cohort_month = r.cohort_month
+    AND m.incremental_date = r.incremental_date
