@@ -1,4 +1,10 @@
-import { ConfigInterfaceResolver, InitHookInterface, NotFoundException, provider } from "@/ilos/common/index.ts";
+import {
+  ConfigInterfaceResolver,
+  ConflictException,
+  InitHookInterface,
+  NotFoundException,
+  provider,
+} from "@/ilos/common/index.ts";
 import { bcrypt_hash } from "@/lib/crypto/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { randomString, v4 } from "@/lib/uuid/index.ts";
@@ -13,6 +19,8 @@ import {
 import { keyRef, RevokedCredentialsRepository } from "./RevokedCredentialsRepository.ts";
 
 const log = taggedLogger("[credentials]");
+
+export const MAX_KEYS_PER_OPERATOR = 20;
 
 @provider()
 export class DexClient implements InitHookInterface {
@@ -69,6 +77,10 @@ export class DexClient implements InitHookInterface {
   }
 
   async createForOperator(operator_id: number, role = "operator.application"): Promise<DexClientCreateResult> {
+    if ((await this.readByOperator(operator_id)).length >= MAX_KEYS_PER_OPERATOR) {
+      throw new ConflictException(`At most ${MAX_KEYS_PER_OPERATOR} API keys per operator`);
+    }
+
     const access_key = v4();
     const secret_key = randomString();
     const hash = new TextEncoder().encode(await bcrypt_hash(secret_key));
