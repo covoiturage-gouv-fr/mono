@@ -1,4 +1,5 @@
 import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { problemFromError, ProblemSlug, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
 import { requestPath, routePattern } from "./requestRoute.ts";
 import { NextFunction, Request, Response } from "dep:express";
 import { STATUS_CODES } from "node:http";
@@ -29,7 +30,15 @@ export function errorHandlerMiddleware(
   const clientStatus = Number(status ?? statusCode);
   if ((expose === true || err.name === "URIError") && clientStatus >= 400 && clientStatus < 500) {
     const generic = STATUS_CODES[clientStatus];
-    return respond(err, res, _req, clientStatus, generic, generic);
+    return respond(
+      err,
+      res,
+      _req,
+      clientStatus,
+      generic,
+      generic,
+      clientStatus === 400 ? "invalid-request" : undefined,
+    );
   }
 
   switch (err.message) {
@@ -83,6 +92,7 @@ function respond(
   code: number,
   message?: string,
   data?: string,
+  slug?: ProblemSlug,
 ): void {
   try {
     // Jamais err.message : il peut contenir des données personnelles.
@@ -103,6 +113,12 @@ function respond(
   if (res.headersSent) return;
 
   if (code === 503) res.set("Retry-After", String(RETRY_AFTER_SECONDS));
+
+  if (wantsProblem(_req)) {
+    // Seules les exceptions ILOS (httpCode déclaré) portent un type et un détail ; le reste suit le statut.
+    const declared = (err as { httpCode?: number }).httpCode ? err : { httpCode: code };
+    return sendProblem(res, problemFromError(declared, { slug }));
+  }
 
   // Hide internal error details from clients on 500 responses
   const isInternal = code === 500;

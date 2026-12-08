@@ -13,7 +13,7 @@ import { assertJourneyDates, assertJourneyNotExpired } from "../helpers/journeyD
 export function patchParams(req: { params: Record<string, string>; query: unknown; body: Record<string, unknown> }) {
   const { api_version, ...rparams } = req.params;
   if (isAtLeastV3_5(api_version) && "operator_journey_id" in req.body) {
-    throw new InvalidParamsException("operator_journey_id must not be sent in the body");
+    throw new InvalidParamsException("operator_journey_id ne doit pas figurer dans le corps de la requête");
   }
   return { ...(req.query as object), ...req.body, ...rparams };
 }

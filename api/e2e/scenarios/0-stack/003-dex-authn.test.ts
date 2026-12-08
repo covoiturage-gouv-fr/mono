@@ -4,7 +4,7 @@ import { OPERATOR_EMAIL, OPERATOR_PASSWORD, SUPPORTED_VERSIONS, UNSUPPORTED_VERS
 import { API } from "../../lib/API.ts";
 import { createOperatorJourney, toV3_5 } from "../../lib/journey.ts";
 import { regex_datetime, regex_uuidV4 } from "../../lib/regex.ts";
-import { CreateJourneyResponse } from "../../lib/types.ts";
+import { CreateJourneyResponse, CreateJourneyResult } from "../../lib/types.ts";
 
 describe("DEX Authentication", () => {
   const http = new API();
@@ -31,10 +31,16 @@ describe("DEX Authentication", () => {
     it(`should be authenticated with ${version} API`, async () => {
       const journey = await createOperatorJourney();
       const payload = version === "v3.5" ? toV3_5(journey) : journey;
-      const response = await http.post<CreateJourneyResponse>(`/${version}/journeys`, payload);
+      const response = await http.post<CreateJourneyResponse | CreateJourneyResult>(`/${version}/journeys`, payload);
       expect(response.body).toBeDefined();
 
-      if ("result" in response.body) {
+      if (version === "v3.5") {
+        // v3.5+ : réponse brute, erreurs en problem+json
+        expect(response.status).toEqual(201);
+        const body = response.body as CreateJourneyResult;
+        expect(body.operator_journey_id).toMatch(regex_uuidV4);
+        expect(body.created_at).toMatch(regex_datetime);
+      } else if ("result" in response.body) {
         expect(response.body.result).toBeDefined();
         expect(response.body.result.data).toBeDefined();
         expect(response.body.result.data.operator_journey_id).toMatch(regex_uuidV4);

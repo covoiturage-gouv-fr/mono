@@ -1,7 +1,7 @@
 import { ContextType } from "@/ilos/common/index.ts";
 import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
 import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
-import { assertEquals, assertRejects } from "dep:assert";
+import { assertEquals, assertRejects, assertThrows } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
 import { v3_5alias, v3_5binding, v3alias, v3binding } from "../contracts/create.schema.ts";
 import { CreateJourneyAction } from "./CreateJourneyAction.ts";
@@ -237,5 +237,30 @@ describe("CreateJourneyAction schemas", () => {
       assertEquals(action.alias(">=3.0.0 <4.0.0"), v3alias);
       assertEquals(action.alias(undefined), v3alias);
     });
+  });
+});
+
+describe("CreateJourneyAction refus 422", () => {
+  // deno-lint-ignore no-explicit-any
+  const action = new CreateJourneyAction(null as any, null as any) as any;
+  const result = (labels: string[]) => ({
+    terms_violation_error_labels: labels,
+    terms_violation_error_details: labels.map((label) => ({ label })),
+  });
+
+  it("départ trop ancien : type journey-expired, motifs conservés", () => {
+    const e = assertThrows(() => action.validateResults({}, result(["expired"])));
+    assertEquals((e as { problem: { type: string } }).problem.type, "journey-expired");
+    assertEquals(
+      (e as { rpcError: { data: { terms_violation_labels: string[] } } }).rpcError.data.terms_violation_labels,
+      [
+        "expired",
+      ],
+    );
+  });
+
+  it("autre motif : pas de type dédié (terms-violation par défaut)", () => {
+    const e = assertThrows(() => action.validateResults({}, result(["distance_too_short"])));
+    assertEquals((e as { problem?: unknown }).problem, undefined);
   });
 });

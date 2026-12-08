@@ -7,6 +7,7 @@ import rateLimit, {
 } from "dep:express-rate-limit";
 import RateLimitRedisStore from "dep:rate-limit-redis";
 import { Redis as RedisClient } from "dep:redis";
+import { problem, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
 import { redis as redisConfig } from "@/config/connections.ts";
 
 const minute = 60000;
@@ -33,7 +34,8 @@ export function rateLimiter(
     windowMs: minute,
     max: 360,
     keyGenerator: rateLimitKey,
-    handler(_req: Request, res: Response) {
+    handler(req: Request, res: Response) {
+      if (wantsProblem(req)) return sendProblem(res, problem("too-many-requests"));
       res.status(429).json({
         error: { code: 429, message: "Too many requests" },
       });

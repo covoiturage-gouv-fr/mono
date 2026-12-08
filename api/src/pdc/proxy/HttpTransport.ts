@@ -1,3 +1,4 @@
+import { problem, sendProblem, wantsProblem } from "./helpers/problemDetails.ts";
 import bodyParser from "dep:body-parser";
 import cors from "dep:cors";
 import express, { NextFunction, Request, Response } from "dep:express";
@@ -218,8 +219,9 @@ export class HttpTransport implements TransportInterface {
     });
 
     // maintenance mode
-    this.app.use((_req: Request, res: Response, next: NextFunction) => {
+    this.app.use((req: Request, res: Response, next: NextFunction) => {
       if (env_or_false("APP_MAINTENANCE")) {
+        if (wantsProblem(req)) return sendProblem(res, problem("service-unavailable"));
         res.status(503).json({ code: 503, error: "Service Unavailable" });
         return;
       }
