@@ -222,7 +222,7 @@ info:
 
     Limite de débit dépassée.
 
-    Côté opérateur : la limite se renouvelle chaque minute (voir la rubrique Rate limiting) ; attendez le renouvellement du quota puis reprenez à un rythme plus faible. Le RPC ne garantit pas d'en-tête `Retry-After` sur cette réponse (seul le `503` en porte un).
+    Côté opérateur : la limite se renouvelle chaque minute (voir la rubrique Rate limiting) ; attendez le délai indiqué par l'en-tête `Retry-After` (secondes jusqu'au renouvellement du quota) puis reprenez à un rythme plus faible.
 
     ```json
     { "type": "https://tech.covoiturage.beta.gouv.fr/problems/too-many-requests", "title": "Trop de requêtes", "status": 429, "detail": "Trop de requêtes : réessayez dans quelques instants." }
@@ -231,7 +231,7 @@ info:
     <a id="problem-service-unavailable"></a>
     ### `service-unavailable` (503)
 
-    Vérification du jeton ou service momentanément impossible, ou maintenance. La réponse porte l'en-tête `Retry-After: 5` (secondes) ; il n'est envoyé que sur le `503`.
+    Vérification du jeton ou service momentanément impossible, ou maintenance. La réponse porte l'en-tête `Retry-After: 5` (secondes).
 
     Côté opérateur : réessayez après `Retry-After`, avec un délai croissant en cas d'échecs répétés.
 
@@ -2815,9 +2815,11 @@ x-topics:
 
       Les en-têtes suivants sont envoyés avec chaque réponse :
 
-      - `RateLimit-Limit` : nombre total de requêtes entre deux réinitialisations de quota ;
-      - `RateLimit-Remaining` : nombre de requêtes jusqu'à la réinitialisation du quota ;
-      - `RateLimit-Reset` : temps restant (en secondes) jusqu'à la réinitialisation du quota.
+      - `X-RateLimit-Limit` : nombre total de requêtes entre deux réinitialisations de quota ;
+      - `X-RateLimit-Remaining` : nombre de requêtes restantes jusqu'à la réinitialisation du quota ;
+      - `X-RateLimit-Reset` : date de réinitialisation du quota (timestamp Unix, en secondes).
+
+      Une réponse `429` porte en plus l'en-tête `Retry-After` : nombre de secondes avant la réinitialisation du quota.
   - title: Export de trajets
     content: |
       ## Schema d'export des trajets v3.4
