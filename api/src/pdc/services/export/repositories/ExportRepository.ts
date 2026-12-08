@@ -1,7 +1,7 @@
 import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
-import { staleDelay } from "../config/export.ts";
+import { listLimit, staleDelay } from "../config/export.ts";
 import { Export, ExportStatus } from "../models/Export.ts";
 import { LogServiceInterfaceResolver } from "../services/LogService.ts";
 
@@ -69,15 +69,24 @@ export abstract class ExportRepositoryInterfaceResolver {
   }
 
   /**
-   * List all exports
-   *
-   * @todo add pagination
-   * @todo add filters (user_id, status, ...)
+   * List the most recent exports
    *
    * @param _filters
    * @returns {Promise<Export[]>}
    */
   public async list(_filters?: { created_by?: number; days?: number }): Promise<Export[]> {
+    throw new Error("Not implemented");
+  }
+
+  /**
+   * Count the pending or running exports of a user
+   *
+   * Exports older than the stale delay are left out: a stuck export does not block its author.
+   *
+   * @param {number} _created_by
+   * @returns {Promise<number>}
+   */
+  public async countActive(_created_by: number): Promise<number> {
     throw new Error("Not implemented");
   }
 
@@ -209,9 +218,21 @@ export class ExportRepository {
       ${filters?.days ? sql`AND created_at >= NOW() - ${filters.days} * interval '1 days'` : sql``}
       ${filters?.created_by ? sql`AND created_by = ${filters.created_by}` : sql``}
       ORDER BY created_at DESC
+      LIMIT ${listLimit}
     `);
 
     return rows.map(Export.fromJSON);
+  }
+
+  public async countActive(created_by: number): Promise<number> {
+    const rows = await this.connection.query<{ count: number }>(sql`
+      SELECT count(*)::int AS count
+      FROM ${raw(this.exportsTable)}
+      WHERE created_by = ${created_by}
+        AND status IN (${ExportStatus.PENDING}, ${ExportStatus.RUNNING})
+        AND created_at >= NOW() - ${staleDelay}::interval
+    `);
+    return rows[0]?.count ?? 0;
   }
 
   public async status(id: number, status: ExportStatus): Promise<void> {

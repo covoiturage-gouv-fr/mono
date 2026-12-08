@@ -13,9 +13,9 @@
  * - store: check response
  * - store: check existence in DB
  */
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { ContextType } from "@/ilos/common/index.ts";
+import { assertEquals, assertRejects } from "dep:assert";
+import { afterAll, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
+import { ContextType, TooManyRequestsException } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { set } from "@/lib/object/index.ts";
 import sql from "@/lib/pg/sql.ts";
@@ -32,6 +32,7 @@ import { ExportServiceProvider as ExportSP } from "@/pdc/services/export/ExportS
 import { Export, ExportStatus, ExportTarget } from "@/pdc/services/export/models/Export.ts";
 import { ExportParams } from "@/pdc/services/export/models/ExportParams.ts";
 import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
+import { maxActivePerUser } from "../config/export.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/create.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);
@@ -97,6 +98,11 @@ describe("CreateAction V3", () => {
       .toConstantValue(new LegacyPostgresConnection({ connectionString }));
 
     fetchExports = fetcher(db);
+  });
+
+  // Chaque cas part sans export actif : la borne par utilisateur ne joue que dans son propre test.
+  beforeEach(async () => {
+    await db.connection.query(sql`UPDATE export.exports SET status = 'success'`);
   });
 
   afterAll(async () => {
@@ -257,6 +263,30 @@ describe("CreateAction V3", () => {
         // from the context (2).
         assertEquals(last?.params.get().operator_id, [1]);
       },
+    );
+  });
+
+  it("should refuse an export beyond the active exports limit of the user", async () => {
+    const context: ContextType = {
+      call: { user: { permissions: ["common.export.create"] } },
+      channel: { service: "proxy" },
+    };
+    const params: AJVParamsInterface<ParamsInterface, "start_at" | "end_at"> = {
+      tz: "Europe/Paris",
+      start_at: "2024-01-01T00:00:00+0100",
+      end_at: "2024-01-02T00:00:00+0100",
+      created_by: adminUser._id,
+    };
+    const call = () => kc.kernel.call(`${handlerConfig.service}:${handlerConfig.method}`, { ...params }, context);
+
+    for (let i = 0; i < maxActivePerUser; i++) await call();
+    await assertRejects(call, TooManyRequestsException);
+
+    // un autre utilisateur n'est pas concerné
+    await kc.kernel.call(
+      `${handlerConfig.service}:${handlerConfig.method}`,
+      { ...params, created_by: maxiCovoitAdmin._id },
+      context,
     );
   });
 });

@@ -4,7 +4,7 @@ import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
 import { MfaRequiredError, ProConnectOIDCProvider } from "@/pdc/services/auth/providers/ProConnectOIDCProvider.ts";
 import { LoginErrorCode, loginErrorCode } from "@/pdc/services/auth/loginError.ts";
-import { errorCode, newAttemptId, proconnectLog } from "@/pdc/services/auth/providers/proconnectLog.ts";
+import { errorCode, proconnectLog } from "@/pdc/services/auth/providers/proconnectLog.ts";
 import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 import express, { NextFunction, Request, Response } from "dep:express";
@@ -13,6 +13,7 @@ import { authGuard } from "../../proxy/middlewares/authGuard.ts";
 import { authRateLimiter, loginRateLimiter } from "../../proxy/middlewares/rateLimiter.ts";
 import { sessionMiddleware } from "../../proxy/middlewares/sessionMiddleware.ts";
 import { contextRoute } from "./context.ts";
+import { loginRoute } from "./login.ts";
 import { meRoute } from "./me.ts";
 import { testCallbackRoute } from "./test/callback.ts";
 import { isTestAuthEnabled } from "./test/enabled.ts";
@@ -35,15 +36,7 @@ export class AuthRouter {
     this.app.get(
       "/auth/login",
       authRateLimiter(),
-      asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
-        const { redirectUrl, state, nonce } = await this.proConnectOIDCProvider.getLoginUrl();
-        req.session = req.session || {};
-        const attempt = newAttemptId();
-        req.session.auth = { state, nonce, attempt };
-        proconnectLog.info("login start", { attempt, mfa_required: this.config.get("proconnect.require_mfa") });
-
-        return res.redirect(redirectUrl);
-      }),
+      loginRoute(this.proConnectOIDCProvider, this.config.get("proconnect.require_mfa")),
     );
 
     this.app.get(
@@ -122,6 +115,9 @@ export class AuthRouter {
         await new Promise<void>((resolve, reject) =>
           req.session.regenerate((err: Error) => err ? reject(err) : resolve())
         );
+
+        // la session courte de l'aller-retour ProConnect reprend la durée normale
+        req.session.cookie.maxAge = this.config.get("proxy.session.maxAge");
 
         // Store user and token information in the fresh session
         req.session.auth = { id_token: tokens.id_token };

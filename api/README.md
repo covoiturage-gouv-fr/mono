@@ -305,6 +305,7 @@ Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le d
 | --- | --- | --- | --- |
 | `APP_EXPORT_MIN_START` | Non | `63072000000` (3 ans) | Ancienneté max des données exportables (ms depuis maintenant) |
 | `APP_EXPORT_MAX_END` | Non | `432000000` (5 jours) | Délai min avant export des données récentes (ms depuis maintenant) |
+| `APP_EXPORT_MAX_ACTIVE_PER_USER` | Non | `3` | Exports en attente ou en cours par utilisateur, au-delà la création répond 429 |
 
 #### ProConnect (SSO gouvernemental)
 
