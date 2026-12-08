@@ -571,4 +571,136 @@ describe("ExternalCampaignsRepository", () => {
       assertEquals(await repository.unknownOperatorIds([]), []);
     });
   });
+
+  describe("recherche de territoires", () => {
+    // Libellés « Zorb… » : aucune collision avec le jeu de données de test.
+    const perimeter = (columns: Record<string, string | null>, yearOffset = 0) =>
+      db.connection.query(sql`
+        INSERT INTO geo.perimeters
+        SELECT (jsonb_populate_record(p, ${
+        JSON.stringify({
+          id: 0,
+          year: 0,
+          com: null,
+          l_com: null,
+          epci: null,
+          l_epci: null,
+          aom: null,
+          l_aom: null,
+          dep: null,
+          l_dep: null,
+          reg: null,
+          l_reg: null,
+          country: null,
+          l_country: null,
+          ...columns,
+        })
+      }::jsonb || jsonb_build_object(
+          'id', (SELECT MAX(id) + 1 FROM geo.perimeters), 'year', geo.get_latest_millesime() - ${yearOffset}::int
+        ))).*
+        FROM geo.perimeters p WHERE p.year = geo.get_latest_millesime() LIMIT 1
+      `);
+    const search = (q: string, types?: string[], limit = 20, offset = 0) =>
+      repository.searchTerritories({
+        q,
+        types: (types ?? ["com", "epci", "aom", "dep", "reg", "country", "custom"]) as never,
+        limit,
+        offset,
+      });
+    const codes = (rows: { territory_type: string; territory_code: string }[]) =>
+      rows.map((r) => `${r.territory_type}:${r.territory_code}`);
+    let groupId: number;
+
+    beforeAll(async () => {
+      await perimeter({ com: "99201", l_com: "Saint-Zorbé-sur-Test" });
+      await perimeter({ com: "99202", l_com: "L'Isle-Zorbée" });
+      await perimeter({ com: "99203", l_com: "Bœuf-Zorbland" });
+      await perimeter({ com: "99204", l_com: "Zorba" });
+      await perimeter({ com: "99206", l_com: "Zorba 99204" });
+      await perimeter({ com: "99205", l_com: "Zorbancienne" }, 1);
+      await perimeter({ com: "ZZZ99", l_com: "Zorb Code Invalide" });
+      await perimeter({ epci: "299999201", l_epci: "CC Zorbaland", aom: "299999202", l_aom: "AOM Zorbaland" });
+      await perimeter({ dep: "96", l_dep: "Zorbadép", reg: "97", l_reg: "Zorbarégion" });
+      await perimeter({ country: "99299", l_country: "Zorbanie" });
+      [{ _id: groupId }] = await db.connection.query<{ _id: number }>(sql`
+        INSERT INTO territory.territory_group (name) VALUES ('Zorbaterritoire') RETURNING _id
+      `);
+      await db.connection.query(
+        sql`INSERT INTO territory.territory_group (name, deleted_at) VALUES ('Zorbasupprimé', now())`,
+      );
+    });
+
+    it("ignore casse, accents, tirets et apostrophes", async () => {
+      for (const q of ["saint zorbe", "SAINT-ZORBÉ", "saint-zorbe-sur", "zorbé"]) {
+        assertEquals(codes(await search(q, ["com"])).includes("com:99201"), true, q);
+      }
+      assertEquals(codes(await search("l'isle zorbee", ["com"])), ["com:99202"]);
+      assertEquals(codes(await search("isle", ["com"])).includes("com:99202"), true);
+    });
+
+    it("plie œ en oe", async () => {
+      assertEquals(codes(await search("boeuf zorb", ["com"])), ["com:99203"]);
+      assertEquals(codes(await search("Bœuf", ["com"])).includes("com:99203"), true);
+    });
+
+    it("tous les mots doivent correspondre, chacun en préfixe", async () => {
+      assertEquals(codes(await search("saint inconnu", ["com"])), []);
+      assertEquals(codes(await search("orbland", ["com"])), []);
+      assertEquals((await search("zorbal", ["epci"])).map((r) => r.territory_label), ["CC Zorbaland"]);
+    });
+
+    it("ne cherche que le millésime le plus récent et les codes acceptés à la création", async () => {
+      const found = codes(await search("zorb", ["com"], 100));
+      assertEquals(found.includes("com:99205"), false);
+      assertEquals(found.includes("com:ZZZ99"), false);
+      assertEquals(found.includes("com:99201"), true);
+    });
+
+    it("code exact d'abord, puis libellé", async () => {
+      assertEquals(codes(await search("99204", ["com"])), ["com:99204", "com:99206"]);
+      assertEquals(codes(await search("299999201")), ["epci:299999201"]);
+      assertEquals(codes(await search("96", ["dep"])), ["dep:96"]);
+    });
+
+    it("filtre par type, y compris custom (territoire non supprimé, code = identifiant)", async () => {
+      assertEquals(codes(await search("zorbaland", ["epci"])), ["epci:299999201"]);
+      assertEquals(codes(await search("zorbaland", ["aom"])), ["aom:299999202"]);
+      assertEquals(codes(await search("zorbaland")).sort(), ["aom:299999202", "epci:299999201"]);
+      assertEquals(codes(await search("zorbaterritoire")), [`custom:${groupId}`]);
+      assertEquals(codes(await search("zorbasupprimé")), []);
+      assertEquals(codes(await search("zorbanie", ["country"])), ["country:99299"]);
+      assertEquals(codes(await search("zorbarégion", ["reg"])), ["reg:97"]);
+    });
+
+    it("libellé le plus court d'abord à pertinence égale, pagination stable", async () => {
+      const all = await search("zorba", ["com"], 100);
+      assertEquals(codes(all).slice(0, 2), ["com:99204", "com:99206"]);
+      const paged = [
+        ...(await search("zorba", ["com"], 2, 0)),
+        ...(await search("zorba", ["com"], 2, 2)),
+      ];
+      assertEquals(codes(paged), codes(all).slice(0, 4));
+      assertEquals(await search("zorba", ["com"], 5, 1000), []);
+    });
+
+    it("une saisie hostile ou sans mot ne plante pas", async () => {
+      for (const q of ["'):*|!", "x'); DROP TABLE geo.perimeters;--", "\\", "a".repeat(64), "é", "&&", "!", "<->"]) {
+        await search(q);
+      }
+      assertEquals(codes(await search("'):*|!")), []);
+      assertEquals(codes(await search("12\u0000")), []);
+    });
+
+    it("tout territoire proposé est accepté par territoryLabel, avec le même libellé", async () => {
+      const found = await search("zorb", undefined, 100);
+      assertEquals(found.length >= 10, true);
+      for (const r of found) {
+        assertEquals(
+          await repository.territoryLabel(r.territory_type, r.territory_code),
+          r.territory_label,
+          r.territory_code,
+        );
+      }
+    });
+  });
 });

@@ -8,6 +8,11 @@ import {
   toCampaignTerritory,
 } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
+  PERIMETER_COLUMN,
+  TerritorySearch,
+  territorySearchQuery,
+} from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
+import {
   ExternalCampaignActor,
   ExternalCampaignInput,
   ExternalCampaignRow,
@@ -16,6 +21,7 @@ import {
   ExternalCampaignsRepositoryInterfaceResolver,
   ExternalCampaignStatus,
   ResolvedTerritory,
+  TerritorySearchResult,
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 const COLUMNS = [
@@ -77,8 +83,6 @@ const TRANSITION_CONFLICT: Record<"validate" | "reject" | "publish", Partial<Rec
       rejected: NOT_VALIDATED,
     },
   };
-// Colonne du référentiel géographique par type (libellé dans `l_<colonne>`).
-const PERIMETER_COLUMN = { com: "com", epci: "epci", aom: "aom", dep: "dep", reg: "reg", country: "country" } as const;
 
 @provider({
   identifier: ExternalCampaignsRepositoryInterfaceResolver,
@@ -291,6 +295,10 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
       LIMIT 1
     `);
     return row?.label ?? null;
+  }
+
+  async searchTerritories(search: TerritorySearch): Promise<TerritorySearchResult[]> {
+    return this.pgConnection.query<TerritorySearchResult>(territorySearchQuery(search));
   }
 
   async unknownOperatorIds(ids: number[]): Promise<number[]> {

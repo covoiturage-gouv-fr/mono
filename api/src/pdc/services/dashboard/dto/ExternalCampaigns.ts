@@ -9,7 +9,8 @@ import {
 } from "@/pdc/services/dashboard/dto/frenchStructs.ts";
 
 export const EXTERNAL_CAMPAIGN_STATUSES = ["draft", "validated", "published", "rejected"] as const;
-const TerritoryType = frEnum(["com", "epci", "aom", "dep", "reg", "country", "custom"]);
+export const TERRITORY_TYPES = ["com", "epci", "aom", "dep", "reg", "country", "custom"] as const;
+const TerritoryType = frEnum(TERRITORY_TYPES);
 const Eligibilite = frEnum(["tous", "jeunes_18_25", "demandeurs_emploi", "mineurs", "autre"]);
 const MAX_INT = 2147483647;
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -48,6 +49,9 @@ export const LIMITS = {
   liste: 200,
   motifRefus: 500,
 } as const;
+
+// Recherche de territoires : q en nombre de caractères, limit/offset en lignes.
+export const SEARCH_LIMITS = { qMin: 2, qMax: 64, limitDefault: 20, limitMax: 100, offsetMax: 10_000 } as const;
 const StartDate = IsoDate(MAX_START_OFFSET);
 const EndDate = IsoDate(MAX_START_OFFSET + LIMITS.dureeMaxAnnees);
 // Un « max » renseigné vaut au moins 1 : 0 n'a pas de sens métier.
@@ -139,7 +143,7 @@ const TerritoryCodePattern = coerce(
   string(),
   (v) => /^[0-9A-Za-z]+$/.test(v) ? v.toUpperCase() : v,
 );
-const CODE_BY_TYPE: Record<string, RegExp> = {
+export const CODE_BY_TYPE: Record<string, RegExp> = {
   com: /^([0-9]{5}|2[AB][0-9]{3})$/,
   epci: /^[0-9]{9}$/,
   aom: /^[0-9]{9}$/,
@@ -277,7 +281,7 @@ export const RejectExternalCampaign = frObject({
   rejection_reason: OneLineText(LIMITS.motifRefus),
 });
 // Entier reçu en query string.
-const QueryInt = (min: number, max: number) =>
+export const QueryInt = (min: number, max: number) =>
   coerce(frInteger(min, max), string(), (v) => /^[0-9]{1,10}$/.test(v) ? Number(v) : v);
 // operator_id / territory_id : simulation de l'équipe RPC, ignorés pour les autres appelants.
 export const ExternalCampaigns = frObject({
@@ -288,10 +292,28 @@ export const ExternalCampaigns = frObject({
   offset: optional(QueryInt(0, MAX_INT)),
 });
 
+// Recherche de territoires : `type` est une liste séparée par des virgules (ou un paramètre répété).
+export const SearchExternalCampaignTerritories = frObject({
+  q: coerce(
+    refine(
+      frString(SEARCH_LIMITS.qMin, SEARCH_LIMITS.qMax),
+      "search_text",
+      // deno-lint-ignore no-control-regex
+      (v) => !/[\u0000-\u001f\u007f]/.test(v) || "Caractère de contrôle interdit",
+    ),
+    string(),
+    bounded(SEARCH_LIMITS.qMax, (v) => trim(v.normalize("NFC"))),
+  ),
+  type: optional(coerce(frArray(TerritoryType, 1, TERRITORY_TYPES.length), string(), (v) => v.split(","))),
+  limit: optional(QueryInt(1, SEARCH_LIMITS.limitMax)),
+  offset: optional(QueryInt(0, SEARCH_LIMITS.offsetMax)),
+});
+
 export type CreateExternalCampaign = Infer<typeof CreateExternalCampaign>;
 export type UpdateExternalCampaign = Infer<typeof UpdateExternalCampaign>;
 export type ValidateExternalCampaign = Infer<typeof ValidateExternalCampaign>;
 export type PublishExternalCampaign = ValidateExternalCampaign;
 export type RejectExternalCampaign = Infer<typeof RejectExternalCampaign>;
 export type ExternalCampaignId = Infer<typeof ExternalCampaignId>;
+export type SearchExternalCampaignTerritories = Infer<typeof SearchExternalCampaignTerritories>;
 export type ExternalCampaigns = Infer<typeof ExternalCampaigns>;

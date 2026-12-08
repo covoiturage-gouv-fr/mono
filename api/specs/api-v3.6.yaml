@@ -71,6 +71,8 @@ info:
 
     Les opérateurs déclarent leurs campagnes d'incitation non calculées par le RPC avec la clé d'API
     des trajets : voir [Campagnes d'incitation](/group/endpoint-campagnes-d-incitation).
+    `GET /external-campaign/territories` retrouve le `territory_type` et le `territory_code` d'un territoire
+    à partir de son nom ou de son code.
 
     Les trajets (`/journeys`) sont identiques à la v3.5, y compris les réponses sans enveloppe JSON-RPC et les erreurs
     [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) : voir [Erreurs](#erreurs).
@@ -1120,6 +1122,121 @@ paths:
           $ref: "#/components/responses/http_409_external_campaign"
       tags:
         - Campagnes d'incitation
+  /external-campaign/territories:
+    get:
+      operationId: "dashboard:searchExternalCampaignTerritories"
+      summary: Rechercher un territoire
+      description: |
+        Retrouve le couple `territory_type` + `territory_code` à envoyer pour
+        déclarer une campagne : chaque résultat est accepté tel quel par
+        `POST /external-campaign`.
+
+        La recherche porte sur le code (INSEE, SIREN, numéro de département ou
+        identifiant RPC) et sur le nom du territoire. Elle ignore la casse, les
+        accents, les tirets et les apostrophes (`saint etienne` trouve
+        `Saint-Étienne`). Tous les mots saisis doivent apparaître dans le nom ;
+        le dernier peut être incomplet.
+
+        Les résultats sont classés : code exact d'abord, puis nom le plus pertinent
+        et le plus court. `limit` (1 à 100, 20 par défaut) et `offset`
+        (0 à 10 000, 0 par défaut) permettent de paginer. La réponse est la liste
+        seule, sans total : une liste plus courte que `limit` est la dernière page.
+
+        Un même code reste unique par type. Un territoire qui existe sous deux
+        types (un SIREN `epci` et `aom`, par exemple) est proposé sous chacun.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: |
+            Texte recherché, de 2 à 64 caractères une fois les espaces en bordure retirés :
+            un code ou une partie du nom.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 64
+          example: saint etienne
+        - name: type
+          in: query
+          required: false
+          description: |
+            Types de territoire cherchés, séparés par des virgules (`com,epci`).
+            Tous les types par défaut.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            items:
+              type: string
+              enum:
+                - com
+                - epci
+                - aom
+                - dep
+                - reg
+                - country
+                - custom
+        - name: limit
+          in: query
+          required: false
+          description: Nombre maximal de territoires retournés
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: Nombre de territoires à ignorer
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000
+            default: 0
+      responses:
+        "200":
+          description: Territoires trouvés, liste vide si aucun ne correspond
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/external_campaign_territory"
+              example:
+                - territory_type: com
+                  territory_code: "42218"
+                  territory_label: Saint-Étienne
+                - territory_type: epci
+                  territory_code: "244200770"
+                  territory_label: Saint-Étienne Métropole
+        "400":
+          description: |
+            Paramètre invalide (`validation-error`). `errors` liste toutes les erreurs : `field` est le paramètre
+            concerné (pointeur JSON) et `message` le motif, en français.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+              example:
+                type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+                title: "Erreur de validation"
+                status: 400
+                detail: "Les paramètres de la requête sont invalides."
+                errors:
+                  - field: "/q"
+                    message: "Entre 2 et 64 caractères attendus"
+                  - field: "/limit"
+                    message: "Doit être compris entre 1 et 100"
+        "401":
+          $ref: "#/components/responses/http_401_rpc"
+        "403":
+          $ref: "#/components/responses/http_403_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
+      tags:
+        - Campagnes d'incitation
   "/external-campaign/{uuid}":
     parameters:
       - name: uuid
@@ -1155,6 +1272,34 @@ components:
       type: string
       format: uuid
       example: 8a9d2da9-39e3-4db7-be8e-12b4d2179fda
+    external_campaign_territory:
+      description: Territoire que l'on peut déclarer dans une campagne
+      type: object
+      properties:
+        territory_type:
+          description: Type du territoire
+          type: string
+          enum:
+            - com
+            - epci
+            - aom
+            - dep
+            - reg
+            - country
+            - custom
+          example: com
+        territory_code:
+          description: Code à envoyer dans `territory_code`
+          type: string
+          example: "42218"
+        territory_label:
+          description: Nom du territoire
+          type: string
+          example: Saint-Étienne
+      required:
+        - territory_type
+        - territory_code
+        - territory_label
     external_campaign_amount:
       description: Montant en centimes d'euro (150 = 1,50 €)
       type: integer
@@ -2428,6 +2573,11 @@ tags:
       même clé d'API que l'envoi des trajets.
 
       Les campagnes calculées par le RPC sont déjà connues : inutile de les déclarer.
+
+      ### Trouver le territoire
+
+      `GET /external-campaign/territories?q=saint etienne` retourne les couples `territory_type` et
+      `territory_code` acceptés par la déclaration, avec leur nom : copiez-les tels quels dans la campagne.
 
       ### Cycle de vie
 
