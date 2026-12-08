@@ -1,6 +1,8 @@
 "use client";
 import { OBSERVATORY_API_URL } from "@/helpers/api";
+import { behaviourUrl, roleRow } from "@/helpers/behaviour";
 import {
+  behaviourIndicatorValues,
   formatIndicatorValue,
   IndicatorId,
   indicators,
@@ -15,7 +17,11 @@ import {
   referencePeriod,
 } from "@/helpers/territoryUrl";
 import { useApi } from "@/hooks/useApi";
-import { KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
+import {
+  BehaviourDataInterface,
+  BehaviourRole,
+  KeyFiguresDataInterface,
+} from "@/interfaces/observatoire/dataInterfaces";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { fr } from "@codegouvfr/react-dsfr";
 import Badge from "@codegouvfr/react-dsfr/Badge";
@@ -29,10 +35,24 @@ const keyfiguresUrl = (code: string, type: PerimeterType, periodKey: string | un
   return `${OBSERVATORY_API_URL}/keyfigures?${params}`;
 };
 
-const useIndicatorValues = (url: string | null) => {
-  const { data, error, loading } = useApi<KeyFiguresDataInterface[]>(url);
-  const indicatorValuesById: IndicatorValues | undefined = data?.[0] ? indicatorValues(data[0]) : undefined;
-  return { valeurs: indicatorValuesById, error, loading };
+/** keyfigures (toutes périodes) ou behaviour (vue Comportements, mois seulement, un rôle). */
+export type FiguresSource = { kind: "keyfigures" } | { kind: "behaviour"; role: BehaviourRole };
+
+const sourceUrl = (source: FiguresSource, code: string, type: PerimeterType, periodKey: string | undefined) =>
+  source.kind === "keyfigures" ? keyfiguresUrl(code, type, periodKey) : behaviourUrl(code, type, periodKey);
+
+const toValues = (source: FiguresSource, data: unknown[] | undefined): IndicatorValues | undefined => {
+  if (source.kind === "keyfigures") {
+    const kf = data?.[0] as KeyFiguresDataInterface | undefined;
+    return kf ? indicatorValues(kf) : undefined;
+  }
+  const row = roleRow(data as BehaviourDataInterface[] | undefined, source.role);
+  return row ? behaviourIndicatorValues(row) : undefined;
+};
+
+const useIndicatorValues = (source: FiguresSource, url: string | null) => {
+  const { data, error, loading } = useApi<unknown[]>(url);
+  return { valeurs: toValues(source, data), error, loading };
 };
 
 // Balisage DSFR écrit à la main : le composant Tooltip impose le libellé « Information contextuelle »
@@ -113,10 +133,12 @@ export default function KeyFigures(props: {
   periodKey: string;
   comparison: Comparison | undefined;
   groups: IndicatorGroup[];
+  source?: FiguresSource;
 }) {
+  const source = props.source ?? { kind: "keyfigures" };
   const refPeriod = props.comparison && referencePeriod(props.periodKey, props.comparison);
-  const currentValue = useIndicatorValues(keyfiguresUrl(props.code, props.type, props.periodKey));
-  const reference = useIndicatorValues(keyfiguresUrl(props.code, props.type, refPeriod));
+  const currentValue = useIndicatorValues(source, sourceUrl(source, props.code, props.type, props.periodKey));
+  const reference = useIndicatorValues(source, sourceUrl(source, props.code, props.type, refPeriod));
 
   if (currentValue.loading) {
     return <p className={fr.cx("fr-text--sm")}>Chargement des indicateurs…</p>;

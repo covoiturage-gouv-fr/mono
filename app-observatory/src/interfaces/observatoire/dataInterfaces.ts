@@ -19,7 +19,67 @@ export interface KeyFiguresDataInterface {
   occupation_rate: number;
   new_drivers: number;
   new_passengers: number;
+  /** Primo tous rôles : un usager primo conducteur et passager ne compte qu'une fois. */
+  new_users?: number | null;
   direction: Direction;
+}
+
+export type BehaviourRole = "any" | "driver" | "passenger";
+
+/** Ligne de /observatory/behaviour (un rôle, un mois). */
+export interface BehaviourDataInterface {
+  year: number;
+  month: number;
+  type: string;
+  code: string;
+  libelle: string | null;
+  role: BehaviourRole;
+  active_users: number;
+  new_users: number;
+  new_territory_users: number;
+  regular_users: number;
+  carpools: number;
+  regular_carpools: number;
+  carpools_q1: number | null;
+  carpools_median: number | null;
+  carpools_q3: number | null;
+  seniority_median_months: number | null;
+  seniority_lt_3m: number;
+  seniority_3_6m: number;
+  seniority_6_12m: number;
+  seniority_12_24m: number;
+  seniority_24m_plus: number;
+  cohort_3m_size: number | null;
+  cohort_3m_retained: number | null;
+  retention_3m: number | string | null;
+}
+
+/** Ligne de /observatory/evol-behaviour (un rôle, un mois). */
+export type BehaviourEvolDataInterface = Pick<
+  BehaviourDataInterface,
+  | "year"
+  | "month"
+  | "active_users"
+  | "new_users"
+  | "new_territory_users"
+  | "regular_users"
+  | "carpools"
+  | "regular_carpools"
+  | "carpools_median"
+  | "seniority_median_months"
+  | "retention_3m"
+>;
+
+/** Ligne de /observatory/cohorts : une cohorte, k mois après son arrivée. */
+export interface CohortDataInterface {
+  cohort_year: number;
+  cohort_month: number;
+  k: number;
+  year: number;
+  month: number;
+  cohort_size: number;
+  retained_users: number;
+  retention: number | string | null;
 }
 
 export interface LastFluxDataInterface {

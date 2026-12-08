@@ -23,11 +23,13 @@ import TerritoryHeader from "./TerritoryHeader";
 import ViewFilters from "./ViewFilters";
 import { nextView, VueId, viewById, views } from "./views";
 import { FiguresView, DataView, Flux, IncentivesView, MonthSnapshot, ViewProps } from "./ViewSections";
+import BehaviourView from "./BehaviourView";
 
 const viewContents: Record<VueId, (props: ViewProps) => React.ReactNode> = {
   mois: MonthSnapshot,
   chiffres: FiguresView,
   flux: Flux,
+  comportements: BehaviourView,
   incitations: IncentivesView,
   donnees: DataView,
 };

@@ -40,6 +40,14 @@ export const views: View[] = [
     comparison: false,
   },
   {
+    id: "comportements",
+    label: "Comportements",
+    icon: "fr-icon-team-line",
+    description: "Usagers actifs, réguliers, fidélité et ancienneté",
+    filters: true,
+    comparison: true,
+  },
+  {
     id: "incitations",
     label: "Incitations",
     icon: "fr-icon-money-euro-circle-line",
@@ -64,4 +72,5 @@ export const nextView = (id: ViewId): View => views[(views.findIndex((v) => v.id
 
 export const filterLabels: { [K in FilterId]: { label: string; options: Record<Filters[K], string> } } = {
   maille: { label: "Maille", options: { com: "Communes", epci: "EPCI", aom: "AOM", dep: "Départements", reg: "Régions" } },
+  public: { label: "Public", options: { any: "Tous les covoitureurs", driver: "Conducteurs", passenger: "Passagers" } },
 };
