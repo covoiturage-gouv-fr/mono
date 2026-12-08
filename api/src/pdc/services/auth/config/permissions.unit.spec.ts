@@ -53,4 +53,11 @@ describe("permissions", () => {
     assertEquals(getPermissions("territory.admin").some((p) => p.endsWith("user.manageScopes")), false);
     assertEquals(getPermissions("operator.admin").some((p) => p.endsWith("user.manageScopes")), false);
   });
+
+  it("reserves the company lookup to registry.admin", () => {
+    assertEquals(getPermissions("registry.admin").includes("registry.company.fetch"), true);
+    for (const role of ["registry.user", "operator.admin", "operator.application", "territory.admin", "anonymous"]) {
+      assertEquals(getPermissions(role).some((p) => p.endsWith("company.fetch")), false);
+    }
+  });
 });

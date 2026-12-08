@@ -15,7 +15,8 @@ const permissions = {
   "access_token.create": ["operator.application"],
 
   // Companies
-  "company.fetch": ["common"],
+  // Appelle l'INSEE : réservé à la création des territoires et opérateurs
+  "company.fetch": ["registry.admin"],
   "company.find": ["common"],
 
   // Honor certificates
