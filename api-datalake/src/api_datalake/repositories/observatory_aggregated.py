@@ -340,6 +340,68 @@ def build_keyfigures(type_: str, code: str, year: int,
 
 
 # --------------------------------------------------------------------------- #
+# COMPORTEMENTS (behaviour_month, cohorts_month) — grain mois seulement
+# --------------------------------------------------------------------------- #
+
+def build_behaviour(type_: str, code: str, year: int, month: int) -> tuple[str, dict]:
+    """Indicateurs usager du mois, une ligne par rôle (driver, passenger, any)."""
+    type_ = check_territory_param(type_)
+    sql = """
+      SELECT year, month, type, code, libelle, role, active_users, new_users,
+        new_territory_users, regular_users, carpools, regular_carpools,
+        carpools_q1, carpools_median, carpools_q3, seniority_median_months,
+        seniority_lt_3m, seniority_3_6m, seniority_6_12m, seniority_12_24m,
+        seniority_24m_plus, cohort_3m_size, cohort_3m_retained, retention_3m
+      FROM zone_exposed.behaviour_month
+      WHERE type = %(type)s AND code = %(code)s
+        AND year = %(year)s AND month = %(month)s
+      ORDER BY role
+    """
+    return sql, {"type": type_, "code": code, "year": year, "month": month}
+
+
+def build_evol_behaviour(type_: str, code: str, role: str, past: int = 2,
+                         max_ym: int | None = None) -> tuple[str, dict]:
+    """Série mensuelle (past années + 1 mois) d'un rôle, bornée par la publication."""
+    type_ = check_territory_param(type_)
+    params = {"type": type_, "code": code, "role": role, "limit": past * 12 + 1}
+    published = ""
+    if max_ym is not None:
+        published = "AND year * 12 + month <= %(max_ym)s"
+        params["max_ym"] = max_ym
+    sql = f"""
+      SELECT year, month, active_users, new_users, new_territory_users,
+        regular_users, carpools, regular_carpools, carpools_median,
+        seniority_median_months, retention_3m
+      FROM zone_exposed.behaviour_month
+      WHERE type = %(type)s AND code = %(code)s AND role = %(role)s {published}
+      ORDER BY year DESC, month DESC
+      LIMIT %(limit)s
+    """
+    return sql, params
+
+
+def build_cohorts(type_: str, code: str, role: str, year: int, month: int,
+                  max_ym: int | None = None) -> tuple[str, dict]:
+    """Cohortes arrivées dans les 12 mois avant (year, month), points k = 1, 3, 6, 12
+    observés jusqu'à ce mois, sans dépasser la publication. EPCI et au-delà."""
+    type_ = check_territory_param(type_)
+    until = year * 12 + month
+    if max_ym is not None:
+        until = min(until, max_ym)
+    sql = """
+      SELECT cohort_year, cohort_month, k, year, month,
+        cohort_size, retained_users, retention
+      FROM zone_exposed.cohorts_month
+      WHERE type = %(type)s AND code = %(code)s AND role = %(role)s
+        AND cohort_year * 12 + cohort_month >= %(until_ym)s - 12
+        AND year * 12 + month <= %(until_ym)s
+      ORDER BY cohort_year, cohort_month, k
+    """
+    return sql, {"type": type_, "code": code, "role": role, "until_ym": until}
+
+
+# --------------------------------------------------------------------------- #
 # INFRA (aires de covoiturage)
 # --------------------------------------------------------------------------- #
 

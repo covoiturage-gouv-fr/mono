@@ -135,6 +135,11 @@ just test              # pytest
       `occupation`, `best-territories`, `evol-occupation`, `journeys-by-hours`,
       `journeys-by-distances`, `keyfigures`, `aires-covoiturage`
       (code + tests ; validation données au fil de la matérialisation de l'exposé)
+- [x] **Comportements** (vue Territoire V2, grain mois) : `behaviour` (indicateurs du mois,
+      une ligne par rôle), `evol-behaviour` (série mensuelle d'un rôle, bornée par la
+      publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
+      k = 1, 3, 6, 12) sur
+      `zone_exposed.{behaviour,cohorts}_month`
 - [ ] Repointage `app-observatory` puis décommission du service Deno
       (sélection de territoire repointée sur `/observatory/territories/search` ;
       la recherche de contenu du `SearchBar` reste sur Meilisearch, cf. #3358)
@@ -151,6 +156,9 @@ just test              # pytest
   du legacy est ignoré (émis en dur `both`). `distribution` a bien la dimension direction.
 - **`keyfigures`** : recomposition (od + occupation + users), direction `both` — pas de
   modèle exposé dédié.
+- **Comportements** : grain mois seulement (pas de trimestre ni d'année) ; pas de cohortes
+  pour les communes ; secret statistique à la commune seulement (dès qu'un rôle compte moins de
+  10 usagers actifs, le détail par usager est `null` pour les trois rôles), aucun à partir de l'EPCI (décision du 2026-12-08).
 - **`evol-flux` indic `has_incentive`** : absent de `od_*` → retombe sur `journeys`.
 - **Libellés EPCI/AOM** : forme IGN 2025 abrégée, différente du legacy (décision équipe en
   cours) — voir la tâche Notion dédiée.

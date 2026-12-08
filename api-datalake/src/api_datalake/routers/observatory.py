@@ -28,6 +28,7 @@ logger = logging.getLogger("api_datalake")
 router = APIRouter(prefix="/observatory", tags=["observatory"])
 
 Direction = Literal["from", "to", "both"]
+Role = Literal["driver", "passenger", "any"]
 
 
 def get_conn():
@@ -400,6 +401,64 @@ async def keyfigures(
     params = {"code": code, "type": check_territory_param(type), "year": year,
               "month": month, "trimester": trimester, "semester": semester}
     return await _serve_rows(redis, "/observatory/keyfigures", params, sql, sp, acquire)
+
+
+def _published_max_ym() -> int | None:
+    """year * 12 + month du dernier mois publié, ou None sans cutoff."""
+    cutoff = last_record_cutoff(settings.app_observatory_published_until)
+    return cutoff[0] * 12 + cutoff[1] if cutoff else None
+
+
+@router.get("/behaviour")
+async def behaviour(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    year: int = Query(..., ge=2020, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Indicateurs usager du mois (vue Comportements), une ligne par rôle."""
+    check_code_param(code)
+    if not is_published(settings.app_observatory_published_until, year, month):
+        return _gzip_json(gzip_payload([]), "BYPASS")
+    sql, sp = agg.build_behaviour(type, code, year, month)
+    params = {"code": code, "type": check_territory_param(type), "year": year, "month": month}
+    return await _serve_rows(redis, "/observatory/behaviour", params, sql, sp, acquire)
+
+
+@router.get("/evol-behaviour")
+async def evol_behaviour(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    role: Role = Query("any"),
+    past: int = Query(2, ge=1, le=5),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Série mensuelle des indicateurs usager (rétention, réguliers…) d'un rôle."""
+    check_code_param(code)
+    sql, sp = agg.build_evol_behaviour(type, code, role, past, _published_max_ym())
+    params = {"code": code, "type": check_territory_param(type), "role": role, "past": past}
+    return await _serve_rows(redis, "/observatory/evol-behaviour", params, sql, sp, acquire)
+
+
+@router.get("/cohorts")
+async def cohorts(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    year: int = Query(..., ge=2020, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    role: Role = Query("any"),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Cohortes des 12 mois avant le mois choisi (EPCI et au-delà), k = 1, 3, 6, 12."""
+    check_code_param(code)
+    sql, sp = agg.build_cohorts(type, code, role, year, month, _published_max_ym())
+    params = {"code": code, "type": check_territory_param(type), "role": role,
+              "year": year, "month": month}
+    return await _serve_rows(redis, "/observatory/cohorts", params, sql, sp, acquire)
 
 
 @router.get("/aires-covoiturage")
