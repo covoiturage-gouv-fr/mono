@@ -1,6 +1,6 @@
 {% macro user_territory_model(perim, grain, direction) %}
 
-  {% set lb = grain_lookback(grain, ['day', 'month']) %}
+  {% set lb = grain_lookback(grain, ['month']) %}
 
   {% if perim not in ['aom', 'aomreg'] %}
     {{ exceptions.raise_compiler_error("Invalid perim: " ~ perim ~ ". Expected: aom, aomreg") }}

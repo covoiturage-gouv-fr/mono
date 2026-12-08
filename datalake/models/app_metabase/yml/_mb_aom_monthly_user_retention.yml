@@ -1,0 +1,34 @@
+version: 2
+models:
+  - name: mb_aom_monthly_user_retention
+    description: >
+      Cohortes mensuelles par aom et aomreg (direction both) : usagers arrivés sur le
+      territoire en cohort_month et combien y roulent encore k mois plus tard. Une ligne par
+      perim × code × rôle × cohorte × k.
+    columns:
+      - name: perim
+        data_type: text
+        description: aom ou aomreg.
+      - name: code
+        data_type: text
+      - name: role
+        data_type: text
+        description: driver, passenger ou any.
+      - name: k
+        data_type: integer
+        description: Mois écoulés depuis l'arrivée (1, 3, 6 ou 12).
+      - name: cohort_size
+        data_type: bigint
+        description: Usagers arrivés sur le territoire en cohort_month.
+      - name: retained_users
+        data_type: bigint
+        description: Usagers de la cohorte ayant au moins un trajet sur le territoire le mois date.
+      - name: cohort_month
+        data_type: text
+        description: Mois d'arrivée, YYYY-MM.
+      - name: date
+        data_type: text
+        description: Mois observé (cohort_month + k), YYYY-MM.
+      - name: retention_pct
+        data_type: numeric
+        description: 100 × retained_users / cohort_size, arrondi à 0,1.
