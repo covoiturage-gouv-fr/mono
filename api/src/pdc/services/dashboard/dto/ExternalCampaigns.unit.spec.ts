@@ -217,6 +217,35 @@ describe("dto/ExternalCampaigns", () => {
     assertEquals(failures({ ...base, lien_page_collectivite: "javascript:alert(1)" }).length > 0, true);
   });
 
+  it("refuse les liens Markdown à schéma dangereux dans les champs texte libres", () => {
+    for (const field of ["autres_informations", "autre_exclusion"]) {
+      for (
+        const link of ["[a](javascript:alert(1))", "[a]( JavaScript:x)", "[a](data:text/html,x)", "[a](VBScript:x)"]
+      ) {
+        assertEquals(
+          failures({ ...base, [field]: `voir ${link}` }),
+          [`${field} : Les liens javascript:, data: et vbscript: sont interdits`],
+          `${field} ${link}`,
+        );
+      }
+    }
+    assertEquals(
+      failures({ ...base, zone_exclusion: true, zone_exclusion_liste: "[a]: javascript:x" }),
+      ["zone_exclusion_liste : Les liens javascript:, data: et vbscript: sont interdits"],
+    );
+    assertEquals(failures({ ...base, autres_informations: "[a](https://example.org) et data: brut" }), []);
+  });
+
+  it("ne renvoie qu'une erreur pour une date impossible", () => {
+    assertEquals(failures({ ...base, date_fin: "2026-02-30" }), ["date_fin : Date invalide"]);
+    assertEquals(failures({ ...base, date_debut: "2026-02-30" }), ["date_debut : Date invalide"]);
+    assertEquals(crossRuleIssues({ date_debut: "2026-02-30", date_fin: "2020-01-01" }), []);
+  });
+
+  it("refuse un uuid contenant un octet nul", () => {
+    assertEquals(failures({ uuid: "\u0000" }, ExternalCampaignId), ["uuid : Identifiant invalide (UUID attendu)"]);
+  });
+
   it("refuse les balises dans les champs texte", () => {
     assertEquals(failures({ ...base, autres_informations: "<script>" }).length > 0, true);
   });
@@ -320,6 +349,11 @@ describe("dto/ExternalCampaigns", () => {
       assertEquals(multi("+ d'infos"), "plus d'infos");
       assertEquals(multi("+ d’infos"), "plus d'infos");
       assertEquals(multi("Cibles\n+ de 18 ans"), "Cibles\nplus de 18 ans");
+    });
+    it("réécrit « + de » sans tenir compte de la casse ni du nombre d'espaces", () => {
+      assertEquals(multi("+ DE 18 ans"), "plus DE 18 ans");
+      assertEquals(multi("+  de 18 ans"), "plus de 18 ans");
+      assertEquals(multi("+   D'infos"), "plus D'infos");
     });
     it("laisse inchangé un « + de » en milieu de ligne", () => {
       assertEquals(multi("pour les + de 18 ans"), "pour les + de 18 ans");
@@ -665,7 +699,22 @@ describe("dto/ExternalCampaigns", () => {
           "conducteur_montant_max_par_passager : Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
         ],
       );
+      const message =
+        "conducteur_montant_max_par_passager : Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket";
+      for (const zeros of [{ min: 0, max: 0 }, { min: 0, max: null }, { min: null, max: 0 }]) {
+        assertEquals(
+          failures({
+            ...base,
+            ...none,
+            conducteur_montant_min_par_passager: zeros.min,
+            conducteur_montant_max_par_passager: zeros.max,
+          }),
+          [message],
+          JSON.stringify(zeros),
+        );
+      }
       accepts({ ...none, conducteur_montant_min_par_passager: 100 });
+      accepts({ ...none, conducteur_montant_min_par_passager: 0, conducteur_montant_max_par_passager: 100 });
       accepts({ ...none, conducteur_montant_max_par_passager: 100 });
       accepts({ ...none, passager_gratuite: true, passager_eligible_gratuite: "tous" });
       accepts({ ...none, passager_reduction_ticket: true, passager_eligibilite_reduction: "tous" });

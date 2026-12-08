@@ -1006,7 +1006,8 @@ components:
         Un autre caractère est refusé (400), jamais supprimé. Normalisation : apostrophe, guillemets (`“ ” „ ″` deviennent `"`),
         tirets et points de suspension (`…` devient `...`) typographiques ramenés à leur forme ASCII, espaces de bordure supprimés, plus de deux retours à la ligne consécutifs ramenés à deux.
         Un texte vide vaut `null`. Aucune donnée personnelle.
-        Compatible open data (CSV) : en début de ligne, `+ de` et `+ d'` deviennent `plus de` et `plus d'`, les autres puces Markdown
+        Les liens Markdown dont le schéma est `javascript:`, `data:` ou `vbscript:` (casse indifférente) sont refusés (400).
+        Compatible open data (CSV) : en début de ligne, `+ de` et `+ d'` (casse et nombre d'espaces indifférents) deviennent `plus de` et `plus d'`, les autres puces Markdown
         `- ` et `+ ` sont réécrites en `* `, et un texte qui commence encore par `-`, `+` ou `=` est refusé (400).
       type: string
       minLength: 1
@@ -1034,7 +1035,8 @@ components:
         - chaque identifiant de `operator_ids` doit être celui d'un opérateur existant.
 
         Règles croisées. Toutes celles qui échouent sont renvoyées en une seule réponse 400, chacune rattachée au champ
-        indiqué (`champ : message`). Message entre parenthèses :
+        indiqué (`champ : message`). Une règle qui porte sur une date est ignorée quand cette date est invalide
+        (calendrier impossible, comme `2026-02-30`) : seule l'erreur de date est renvoyée. Message entre parenthèses :
 
         - `date_fin` ≥ `date_debut` (`date_fin` : `La date de fin doit suivre la date de début`) ;
         - `date_fin` au plus 5 ans après `date_debut` (`date_fin` : `La campagne dure 5 ans au maximum`) ;
@@ -1061,8 +1063,8 @@ components:
           (`zone_exclusion_liste` : `Sans exclusion, aucune zone`) ;
         - le format de `territory_code` dépend de `territory_type`
           (`territory_code` : `Code invalide pour ce type de territoire`) ;
-        - au moins une incitation : un montant conducteur par passager (minimum ou maximum), `passager_gratuite = true`
-          ou `passager_reduction_ticket = true`
+        - au moins une incitation : un montant conducteur par passager (minimum ou maximum) supérieur à 0, `passager_gratuite = true`
+          ou `passager_reduction_ticket = true` ; des montants à 0 ne comptent pas
           (`conducteur_montant_max_par_passager` : `Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket`).
 
         Les messages d'erreur sont en français, y compris les bornes, les types et les énumérations

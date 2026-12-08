@@ -374,6 +374,31 @@ describe("durcissement des saisies (mêmes règles que l'API)", () => {
     expect(normalizeMultiline("- item")).toBe("* item");
   });
 
+  it("réécrit « + de » sans tenir compte de la casse ni du nombre d'espaces", () => {
+    expect(normalizeMultiline("+ DE 18 ans")).toBe("plus DE 18 ans");
+    expect(normalizeMultiline("+  de 18 ans")).toBe("plus de 18 ans");
+    expect(normalizeMultiline("+   D'infos")).toBe("plus D'infos");
+  });
+
+  it("refuse les liens Markdown à schéma dangereux dans les textes libres", () => {
+    for (const k of ["zone_exclusion_liste", "autre_exclusion", "autres_informations"]) {
+      for (const link of ["[a](javascript:alert(1))", "[a]( JavaScript:x)", "[a](data:text/html,x)", "[a](VBScript:x)", "[a]: javascript:x"]) {
+        const patch = { [k]: `voir ${link}`, ...(k === "zone_exclusion_liste" ? { zone_exclusion: true } : {}) };
+        expect((errs(patch) as Record<string, string[]>)[k], `${k} ${link}`).toEqual([
+          "Les liens javascript:, data: et vbscript: sont interdits",
+        ]);
+      }
+    }
+    expect(errs({ autres_informations: "[a](https://example.org) et data: brut" })).toEqual({});
+  });
+
+  it("ignore les règles de date quand une date est impossible", () => {
+    expect(crossRuleIssues({ date_debut: "2026-01-01", date_fin: "2026-02-30" })).toEqual([]);
+    expect(crossRuleIssues({ date_debut: "2026-02-30", date_fin: "2020-01-01" })).toEqual([]);
+    expect(Object.keys(errs({ date_fin: "2026-02-30" }))).toEqual(["date_fin"]);
+    expect(errs({ date_fin: "2026-02-30" }).date_fin).toEqual(["Date invalide"]);
+  });
+
   it("refuse les caractères hors liste blanche sans les effacer", () => {
     for (const v of ["a\u200bb", "a\u202eb", "a\u{1F600}", "<b>", "a\tb", "a|b", "@a", "=1+1", "a\nb"]) {
       expect(rejectionReasonSchema.safeParse(v).success, JSON.stringify(v)).toBe(false);
@@ -435,7 +460,18 @@ describe("durcissement des saisies (mêmes règles que l'API)", () => {
     expect(errs(none).conducteur_montant_max_par_passager).toBeDefined();
     expect(crossRuleIssues({ ...none, passager_gratuite: true, passager_eligible_gratuite: "tous", passager_reduction_ticket: false })).toEqual([]);
     expect(crossRuleIssues({ ...none, passager_gratuite: false, passager_reduction_ticket: true, passager_eligibilite_reduction: "tous" })).toEqual([]);
-    expect(crossRuleIssues({ ...none, conducteur_montant_max_par_passager: 0, passager_gratuite: false, passager_reduction_ticket: false })).toEqual([]);
+    const noIncentive = [{
+      path: "conducteur_montant_max_par_passager",
+      message: "Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
+    }];
+    for (const amounts of [
+      { conducteur_montant_min_par_passager: 0, conducteur_montant_max_par_passager: 0 },
+      { conducteur_montant_min_par_passager: 0, conducteur_montant_max_par_passager: null },
+      { conducteur_montant_min_par_passager: null, conducteur_montant_max_par_passager: 0 },
+    ]) {
+      expect(crossRuleIssues({ ...amounts, passager_gratuite: false, passager_reduction_ticket: false })).toEqual(noIncentive);
+    }
+    expect(crossRuleIssues({ conducteur_montant_min_par_passager: 0, conducteur_montant_max_par_passager: 1, passager_gratuite: false, passager_reduction_ticket: false })).toEqual([]);
   });
 
   it("exige un maximum d'au moins 1 quand il est renseigné", () => {

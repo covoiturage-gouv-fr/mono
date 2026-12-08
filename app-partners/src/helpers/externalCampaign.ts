@@ -70,7 +70,9 @@ const nfc = (v: string) =>
     .replace(/[\u00a0\u202f]/g, " ");
 export const normalizeLine = (v: string) => trim(nfc(v)).replace(/ {2,}/g, " ");
 export const normalizeMultiline = (v: string) =>
-  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^\+ (?=de\b|d')/gm, "plus ").replace(/^[-+] /gm, "* ");
+  trim(nfc(v).replace(/\r\n?/g, "\n")).replace(/\n{3,}/g, "\n\n").replace(/^\+ +(?=de\b|d')/gim, "plus ").replace(/^[-+] /gm, "* ");
+// Lien Markdown en ligne ou par référence vers un schéma exécutable.
+const DANGEROUS_LINK = /\]\(\s*(?:javascript|data|vbscript):|\]:\s*(?:javascript|data|vbscript):/i;
 const charsMessage = "Caractères non autorisés : lettres, chiffres et ponctuation courante seulement";
 
 const texte = (max: number, multiline = true) =>
@@ -84,6 +86,9 @@ const texte = (max: number, multiline = true) =>
         .regex(multiline ? DESCRIPTION_RE : INPUT_RE, { message: charsMessage })
         .refine((v) => (multiline ? !/^[-+=]/.test(v) : !/^[-=+@]/.test(v)), {
           message: multiline ? "Ne peut pas commencer par - + ou =" : "Ne peut pas commencer par - = + ou @",
+        })
+        .refine((v) => !multiline || !DANGEROUS_LINK.test(v), {
+          message: "Les liens javascript:, data: et vbscript: sont interdits",
         })
         .transform((v) => v || null),
     );
@@ -115,13 +120,18 @@ const urlOk = (v: string) => {
 type CrossRuleDraft = Partial<Record<string, unknown>>;
 
 const isNum = (v: unknown): v is number => typeof v === "number" && !Number.isNaN(v);
+const isCalendarDate = (v: string) => {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
 
 // Règles croisées tolérantes aux brouillons incomplets, évaluables même si le reste du schéma échoue.
 export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: string }[] => {
   const issues: { path: string; message: string }[] = [];
   const issue = (path: string, message: string) => issues.push({ path, message });
-  const { date_debut, date_fin } = row;
-  if (typeof date_fin === "string" && date_fin && typeof date_debut === "string" && date_fin < date_debut) {
+  const date_debut = typeof row.date_debut === "string" && isCalendarDate(row.date_debut) ? row.date_debut : undefined;
+  const date_fin = typeof row.date_fin === "string" && isCalendarDate(row.date_fin) ? row.date_fin : undefined;
+  if (date_fin && date_debut && date_fin < date_debut) {
     issue("date_fin", "La date de fin doit suivre la date de début");
   }
   const min = row.conducteur_montant_min_par_passager;
@@ -143,7 +153,7 @@ export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: s
     issue("conducteur_montant_min_par_passager", "Le minimum par passager dépasse le plafond mensuel");
   }
   if (
-    typeof date_fin === "string" && date_fin && typeof date_debut === "string" && date_debut &&
+    date_fin && date_debut &&
     date_fin > `${Number(date_debut.slice(0, 4)) + LIMITS.dureeMaxAnnees}${date_debut.slice(4)}`
   ) {
     issue("date_fin", `La campagne dure ${LIMITS.dureeMaxAnnees} ans au maximum`);
@@ -165,7 +175,7 @@ export const crossRuleIssues = (row: CrossRuleDraft): { path: string; message: s
   }
   const zones = typeof row.zone_exclusion_liste === "string" ? normalizeMultiline(row.zone_exclusion_liste) : "";
   if (
-    row.conducteur_montant_min_par_passager === null && row.conducteur_montant_max_par_passager === null &&
+    (min === null || min === 0) && (max === null || max === 0) &&
     row.passager_gratuite === false && row.passager_reduction_ticket === false
   ) {
     issue(
