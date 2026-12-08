@@ -17,6 +17,7 @@ import { JourneysOperatorsByMonthAction } from "./actions/JourneysOperatorsByMon
 import { CreateExternalCampaignAction } from "./actions/external-campaigns/CreateExternalCampaignAction.ts";
 import { DeleteExternalCampaignAction } from "./actions/external-campaigns/DeleteExternalCampaignAction.ts";
 import { ExternalCampaignsAction } from "./actions/external-campaigns/ExternalCampaignsAction.ts";
+import { SearchExternalCampaignTerritoriesAction } from "./actions/external-campaigns/SearchExternalCampaignTerritoriesAction.ts";
 import { UpdateExternalCampaignAction } from "./actions/external-campaigns/UpdateExternalCampaignAction.ts";
 import { PublishExternalCampaignAction } from "./actions/external-campaigns/PublishExternalCampaignAction.ts";
 import { RejectExternalCampaignAction } from "./actions/external-campaigns/RejectExternalCampaignAction.ts";
@@ -80,6 +81,7 @@ import { UsersRepository } from "./providers/UsersRepository.ts";
     CreateExternalCampaignAction,
     UpdateExternalCampaignAction,
     DeleteExternalCampaignAction,
+    SearchExternalCampaignTerritoriesAction,
     ValidateExternalCampaignAction,
     RejectExternalCampaignAction,
     PublishExternalCampaignAction,

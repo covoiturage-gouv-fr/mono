@@ -3,6 +3,8 @@ import type {
   EXTERNAL_CAMPAIGN_STATUSES,
 } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 
+import type { TerritorySearch } from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
+
 export type ExternalCampaignStatus = (typeof EXTERNAL_CAMPAIGN_STATUSES)[number];
 
 // Campagne prête à écrire : le libellé du territoire est déduit côté serveur, jamais lu du corps.
@@ -35,6 +37,9 @@ export type ExternalCampaignActor = { user_id: number | null; operator_id: numbe
 
 export type ResolvedTerritory = Pick<ExternalCampaignInput, "territory_type" | "territory_code" | "territory_label">;
 
+// Territoire proposé à la déclaration : toujours accepté par `territoryLabel`.
+export type TerritorySearchResult = Pick<ResolvedTerritory, "territory_type" | "territory_code" | "territory_label">;
+
 export type ExternalCampaignsFilter = {
   uuid?: string;
   // campagnes où cet opérateur est listé
@@ -62,6 +67,7 @@ export interface ExternalCampaignsRepositoryInterface {
   resolveTerritory(territoryId: number): Promise<ResolvedTerritory | null>;
   // Libellé du référentiel (geo.perimeters le plus récent, ou territory_group pour `custom`), null si le code est inconnu.
   territoryLabel(type: ExternalCampaignInput["territory_type"], code: string): Promise<string | null>;
+  searchTerritories(search: TerritorySearch): Promise<TerritorySearchResult[]>;
   unknownOperatorIds(ids: number[]): Promise<number[]>;
 }
 
@@ -98,6 +104,9 @@ export abstract class ExternalCampaignsRepositoryInterfaceResolver implements Ex
     throw new Error();
   }
   async territoryLabel(_type: ExternalCampaignInput["territory_type"], _code: string): Promise<string | null> {
+    throw new Error();
+  }
+  async searchTerritories(_search: TerritorySearch): Promise<TerritorySearchResult[]> {
     throw new Error();
   }
   async unknownOperatorIds(_ids: number[]): Promise<number[]> {

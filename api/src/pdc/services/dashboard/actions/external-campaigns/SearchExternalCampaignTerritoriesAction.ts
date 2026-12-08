@@ -1,0 +1,47 @@
+import { handler } from "@/ilos/common/index.ts";
+import { Action as AbstractAction } from "@/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import {
+  SEARCH_LIMITS,
+  SearchExternalCampaignTerritories,
+  TERRITORY_TYPES,
+} from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import {
+  ExternalCampaignsRepositoryInterfaceResolver,
+  TerritorySearchResult,
+} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+
+@handler({
+  service: "dashboard",
+  method: "searchExternalCampaignTerritories",
+  middlewares: [
+    externalCampaignsFeatureMiddleware(),
+    ["validate", SearchExternalCampaignTerritories],
+    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+      registry: "registry.external_campaign.territories",
+      operator: "operator.external_campaign.territories",
+      territory: "territory.external_campaign.territories",
+    }),
+  ],
+  apiRoute: {
+    path: "/external-campaign/territories",
+    action: "dashboard:searchExternalCampaignTerritories",
+    method: "GET",
+  },
+})
+export class SearchExternalCampaignTerritoriesAction extends AbstractAction {
+  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+    super();
+  }
+
+  // Les couples (type, code) renvoyés sont ceux que la création accepte.
+  public override async handle(params: SearchExternalCampaignTerritories): Promise<TerritorySearchResult[]> {
+    return this.repository.searchTerritories({
+      q: params.q,
+      types: [...new Set(params.type ?? TERRITORY_TYPES)],
+      limit: params.limit ?? SEARCH_LIMITS.limitDefault,
+      offset: params.offset ?? 0,
+    });
+  }
+}

@@ -8,6 +8,7 @@ import {
   ExternalCampaigns,
   OneLineText,
   RejectExternalCampaign,
+  SearchExternalCampaignTerritories,
   UpdateExternalCampaign,
   ValidateExternalCampaign,
 } from "./ExternalCampaigns.ts";
@@ -760,6 +761,55 @@ describe("dto/ExternalCampaigns", () => {
       }
       assertEquals(failures({ operator_id: "abc" }, ExternalCampaigns).length > 0, true);
       accepts({ territory_id: "7" });
+    });
+  });
+
+  describe("recherche de territoires", () => {
+    const search = (query: Record<string, unknown>) => {
+      const [err, value] = validate(query, SearchExternalCampaignTerritories, { coerce: true });
+      return { failures: err ? err.failures().map((f) => `${f.path.join(".")} : ${f.message}`) : [], value };
+    };
+
+    it("q seul suffit, nettoyé des espaces en bordure", () => {
+      assertEquals(search({ q: "  saint-étienne " }).value, { q: "saint-étienne" });
+    });
+
+    it("q : 2 à 64 caractères, après nettoyage", () => {
+      assertEquals(search({}).failures, ["q : Valeur requise"]);
+      assertEquals(search({ q: "a" }).failures, ["q : Entre 2 et 64 caractères attendus"]);
+      assertEquals(search({ q: "  a  " }).failures, ["q : Entre 2 et 64 caractères attendus"]);
+      assertEquals(search({ q: "ab" }).failures, []);
+      assertEquals(search({ q: "a".repeat(64) }).failures, []);
+      assertEquals(search({ q: "a".repeat(65) }).failures, ["q : Entre 2 et 64 caractères attendus"]);
+      assertEquals(search({ q: "a".repeat(100_000) }).failures, ["q : Entre 2 et 64 caractères attendus"]);
+    });
+
+    it("q : pas de caractère de contrôle", () => {
+      assertEquals(search({ q: "ab\u0000cd" }).failures, ["q : Caractère de contrôle interdit"]);
+    });
+
+    it("type : liste séparée par des virgules, valeurs connues seulement", () => {
+      assertEquals(search({ q: "ab", type: "com,epci" }).value?.type, ["com", "epci"]);
+      assertEquals(search({ q: "ab", type: "custom" }).value?.type, ["custom"]);
+      assertEquals(search({ q: "ab", type: ["com", "aom"] }).value?.type, ["com", "aom"]);
+      assertEquals(search({ q: "ab", type: "commune" }).failures, [
+        "type.0 : Valeur attendue parmi : com, epci, aom, dep, reg, country, custom",
+      ]);
+      assertEquals(search({ q: "ab", type: "" }).failures.length, 1);
+      assertEquals(search({ q: "ab", type: "com," }).failures.length, 1);
+    });
+
+    it("limit entre 1 et 100, offset entre 0 et 10000", () => {
+      assertEquals(search({ q: "ab", limit: "100", offset: "10000" }).value, { q: "ab", limit: 100, offset: 10000 });
+      assertEquals(search({ q: "ab", limit: "0" }).failures, ["limit : Doit être compris entre 1 et 100"]);
+      assertEquals(search({ q: "ab", limit: "101" }).failures, ["limit : Doit être compris entre 1 et 100"]);
+      assertEquals(search({ q: "ab", offset: "10001" }).failures, ["offset : Doit être compris entre 0 et 10000"]);
+      assertEquals(search({ q: "ab", offset: "-1" }).failures.length, 1);
+      assertEquals(search({ q: "ab", limit: "abc" }).failures.length, 1);
+    });
+
+    it("refuse un paramètre inconnu", () => {
+      assertEquals(search({ q: "ab", page: 2 }).failures, ["page : Champ inconnu"]);
     });
   });
 });

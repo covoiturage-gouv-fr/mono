@@ -1,0 +1,60 @@
+import { assertEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { HandlerMeta } from "@/ilos/common/index.ts";
+import type {
+  ExternalCampaignsRepositoryInterfaceResolver,
+} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { SearchExternalCampaignTerritoriesAction } from "./SearchExternalCampaignTerritoriesAction.ts";
+
+const fake = () => {
+  const calls: unknown[] = [];
+  const repository = {
+    searchTerritories: (search: unknown) => {
+      calls.push(search);
+      return Promise.resolve([{ territory_type: "com", territory_code: "42218", territory_label: "Saint-Étienne" }]);
+    },
+  } as unknown as ExternalCampaignsRepositoryInterfaceResolver;
+  return { action: new SearchExternalCampaignTerritoriesAction(repository), calls };
+};
+
+describe("SearchExternalCampaignTerritoriesAction", () => {
+  it("tous les types, 20 résultats, depuis le début par défaut", async () => {
+    const { action, calls } = fake();
+    const result = await action.handle({ q: "saint" });
+    assertEquals(calls, [{
+      q: "saint",
+      types: ["com", "epci", "aom", "dep", "reg", "country", "custom"],
+      limit: 20,
+      offset: 0,
+    }]);
+    assertEquals(result[0].territory_code, "42218");
+  });
+
+  it("transmet les types sans doublon, la limite et le décalage", async () => {
+    const { action, calls } = fake();
+    await action.handle({ q: "saint", type: ["com", "epci", "com"], limit: 5, offset: 10 });
+    assertEquals(calls, [{ q: "saint", types: ["com", "epci"], limit: 5, offset: 10 }]);
+  });
+
+  describe("accès", () => {
+    const meta = (key: symbol) => Reflect.getMetadata(key, SearchExternalCampaignTerritoriesAction);
+    const middlewares = () => meta(HandlerMeta.MIDDLEWARES) as [string, unknown][];
+
+    it("GET /external-campaign/territories, distinct de la suppression par uuid", () => {
+      const route = meta(HandlerMeta.API_ROUTE);
+      assertEquals([route.method, route.path], ["GET", "/external-campaign/territories"]);
+    });
+
+    it("le drapeau et la version de la clé d'API passent d'abord, comme les autres actions", () => {
+      assertEquals(middlewares()[0][0], "dashboard.external_campaigns_feature");
+      assertEquals(middlewares()[1][0], "validate");
+    });
+
+    it("mêmes rôles que la création, permission dédiée", () => {
+      const names = middlewares().map(([, config]) => String(JSON.stringify(config)));
+      assertEquals(names.some((n) => n.includes("operator.external_campaign.territories")), true);
+      assertEquals(names.some((n) => n.includes("territory.external_campaign.territories")), true);
+      assertEquals(names.some((n) => n.includes("registry.external_campaign.territories")), true);
+    });
+  });
+});

@@ -32,6 +32,14 @@ describe("permissions", () => {
     }
   });
 
+  it("opens the territory search to the roles that can create a campaign", () => {
+    assertEquals(getPermissions("operator.application").includes("operator.external_campaign.territories"), true);
+    assertEquals(getPermissions("operator.admin").includes("operator.external_campaign.territories"), true);
+    assertEquals(getPermissions("territory.admin").includes("territory.external_campaign.territories"), true);
+    assertEquals(getPermissions("registry.admin").includes("registry.external_campaign.territories"), true);
+    assertEquals(getPermissions("operator.user").some((p) => p.endsWith("external_campaign.territories")), false);
+  });
+
   it("reserves external campaign validation, refusal and publication to registry.admin", () => {
     for (const action of ["validate", "reject", "publish"]) {
       assertEquals(getPermissions("registry.admin").includes(`registry.external_campaign.${action}`), true);
