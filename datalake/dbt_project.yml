@@ -57,6 +57,10 @@ models:
       +schema: "app_metabase"
       +materialized: "view"
       +dbt-osmosis: "yml/_{model}.yml"
+    app_partners:
+      +schema: "app_partners"
+      +materialized: "table"
+      +dbt-osmosis: "yml/_{model}.yml"
 
   ## see docs: https://docs.elementary-data.com/
   elementary:
@@ -77,10 +81,15 @@ vars:
   test_sample_row_count: 0
   # Routage OSRM des flux OD (models/routing, just route-od) : import OSM servi
   # et fenêtre [from, to) des trajets, en débuts de mois. edge_flows écrit une
-  # carte par mois de la fenêtre et par année entièrement couverte.
+  # carte par mois de la fenêtre et par année entièrement couverte ;
+  # routing_grain (month, year, both) n'en garde qu'une sorte. Les années se
+  # calculent par groupe de paires de cellules (edge_flows_year_part, var
+  # routing_bucket de 0 à routing_buckets - 1).
   osrm_dataset: "2023-12-21"
   routing_from: "2026-10-01"
   routing_to: "2026-11-01"
+  routing_grain: both
+  routing_buckets: 12
   dbt-osmosis:
     sources:
       carpool_v1:

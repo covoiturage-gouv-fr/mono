@@ -19,6 +19,26 @@ on:
       - ".github/workflows/quality-datalake-api.yml"
 
 jobs:
+  dependency-audit:
+    name: "(datalake-api) audit des dépendances"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # `uv audit` est encore expérimental : version d'uv figée pour ce job.
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+      # Audit de uv.lock (groupe dev compris) contre la base OSV.
+      # Exception éventuelle : --ignore <ID>  # raison, date de revue
+      - name: Audit des dépendances Python
+        working-directory: api-datalake
+        run: uv audit --frozen --preview-features audit-command
+
   tests:
     name: "(datalake-api) tests"
     runs-on: ubuntu-latest

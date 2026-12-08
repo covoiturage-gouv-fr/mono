@@ -111,8 +111,8 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 │  │  Users · 11 modèles                                            │     │
 │  │  users              user_id · 1re/dernière date conducteur     │     │
 │  │                     et passager · geo_code de 1re activité     │     │
-│  │  user_od_day        activité journalière par rôle              │     │
-│  │                     avec métriques OD (distance, revenus, CI…) │     │
+│  │  user_od_month      trajets par user/rôle/paire d'arr. et mois │     │
+│  │                     + masque des jours actifs (user_presence)  │     │
 │  │  user_<aom|aomreg>_<day|month>  carpools par user/rôle/        │     │
 │  │                     territoire (grain day ou month)            │     │
 │  │  user_arr_month     présence mensuelle par arrondissement      │     │
@@ -171,6 +171,9 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 ```
 
 Hors diagramme : `models/app_metabase/` (schéma `app_metabase`, 24 vues `mb_*`) expose des retraitements ad hoc au grain attendu par chaque dashboard Metabase — pas de convention de nommage générique comme les zones ci-dessus.
+
+`models/app_partners/` (schéma `app_partners`, tables `campaigns_by_day` / `campaigns_by_month`, tag `daily`) alimente les graphs de l'espace partenaire. Le schéma et le SELECT du rôle lecture seule `datalake_partners_ro` (créé par l'infra) sont posés par la migration `0009_app_partners.sql`.
+Seule source : les incitations `validated` du moteur de campagne (`zone_trusted.incentives` jointe à `carpools` sur `carpool_v2_id`), sans reconstruction de périmètre, pour afficher les mêmes trajets que l'APDF et l'export. `journeys` = trajets valides ayant une incitation `validated` de la campagne (montant nul compris), `incented_journeys` = dont montant > 0, jour = jour local du départ ; tables reconstruites en entier à chaque run. `incentives` relit 6 mois de la source et ne réécrit que les lignes nouvelles ou modifiées (pas de date de mise à jour côté API). Contrôle : `analyses/app_partners_vs_export.sql` (`dbt compile`, puis exécuter le SQL compilé).
 
 ---
 
@@ -277,6 +280,8 @@ Injectées dans les SELECT via `{{ macro_name() }}`.
 **`timezoned_ts(geo_code_col, datetime_col)`** — convertit UTC en heure locale selon le code géo. Gère les DOM-TOM : Guadeloupe/Martinique (971–972), Guyane (973), Réunion (974), Mayotte (976). Défaut : Europe/Paris.
 
 **`delete_window(path_prefix, start, end)`** — supprime les données d'une fenêtre temporelle dans tous les modèles incrémentiaux d'un répertoire. Invoqué par `just dbt-recompute` avant de relancer les modèles.
+
+**`user_presence(perim, direction, where)`** — projette `user_od_month` sur un périmètre avec les règles de `filtered_carpools(strict=true)` (aom sans les AOM régionales, aomreg sans les trajets internes à une AOM, millésime et versions custom à la date) : une ligne par code × usager × rôle × mois, `sum(carpools)` et `bit_or(active_days)`. `both` = union des codes départ et arrivée, une paire interne n'est comptée qu'une fois. `active_days` : bit n = jour n+1 du mois. Agrégats SQL (migration 0011), `bit_or` inclus : `active_days_list(active_days)` → jours actifs (`402653184` → `{28,29}`), `active_days_count(active_days)` → nombre de jours. Grouper par mois : le même bit vaut le même jour quel que soit le mois.
 
 **`carpools_perim_join()`** — fragment SQL de double LEFT JOIN sur `perimeters` (start et end) avec filtre `valid_from`/`valid_until`, réutilisé dans `filtered_carpools`.
 
@@ -385,7 +390,7 @@ just pipeline-daily
 = dbt run --select tag:daily
 
   trusted.carpools          ← delete + insert sur D-3 → today
-  trusted.incentives
+  trusted.incentives        ← relit 6 mois, réécrit les lignes modifiées
   trusted.cee
         │
         ▼
@@ -417,20 +422,25 @@ just pipeline-daily
 | Générer les YAMLs d'un layer           | `just osmosis-refactor trusted`                                    |
 | Export data.gouv (debug, sans publier) | `just datagouv --debug --start 2026-07-01 --end 2026-08-01`        |
 | Export des millésimes vers la prod     | `just export-perimeters`                                           |
-| Carte des flux par tronçon (OSRM)     | `just pipeline-routing`                                            |
+| Carte des flux par tronçon (OSRM)     | `just pipeline-routing 2025-01-01 2026-01-01`                      |
 
 `just datagouv --debug [--start … --end …]` exécute l'export **sans publier** sur data.gouv :
 dépose CSV/description/rapport horodatés sous `datagouv/logs/` et imprime un verdict d'invariants
 de cohérence (exit 1 si un invariant dur est cassé). À lancer dans le pod datalake pour debugguer
 sur de vraies données.
 
-`just pipeline-routing` construit la carte des flux par tronçon de route (`models/routing/`, tag `routing`, hors pipeline quotidien) pour les trajets de la fenêtre `routing_from` / `routing_to` (vars de `dbt_project.yml`) :
+`just pipeline-routing <from> <to>` construit la carte des flux par tronçon de route (`models/routing/`, tag `routing`, hors pipeline quotidien) pour les trajets de `[from, to)`, deux débuts de mois :
 
 1. `h3_od_month` : flux orientés départ → arrivée entre cellules H3 z8 des trajets entre deux communes de 80 km au plus (périmètre de `/flux`), avec le centre des cellules ;
 2. `just route-od [--limit N] [--dry-run]` route avec OSRM les paires absentes du cache `zone_raw.osrm_route` (suite des nœuds OSM) / `zone_raw.osrm_node` (coordonnées), tables créées par la commande elle-même (pas par dbt : un `--full-refresh` viderait le cache). Interruptible et relançable sans perte ;
-3. `route_trim` (route sans sa partie dans la cellule de départ et d'arrivée, incrémental : seules les nouvelles paires sont coupées, la cellule des nœuds étant calculée à la volée par `osrm_node_h3`, éphémère), `edge_flows` (trajets, nombre de paires de cellules et trajets de la paire dominante par tronçon `(node_a, node_b)` et par période, sens cumulés) et `edge_geom` (géométrie de chaque tronçon, une ligne toutes périodes confondues).
+3. `route_trim` : route sans sa partie dans la cellule de départ et d'arrivée, incrémental (seules les nouvelles paires sont coupées, la cellule des nœuds étant calculée à la volée par `osrm_node_h3`, éphémère) ;
+4. `edge_flows` (trajets, nombre de paires de cellules et trajets de la paire dominante par tronçon `(node_a, node_b)` et par période, sens cumulés), un mois à la fois (`routing_grain: month`) ;
+5. pour chaque année **entièrement** couverte : `edge_flows_year_part` groupe de paires par groupe (`routing_bucket` de 0 à `routing_buckets` − 1, 12 par défaut, variable d'environnement `ROUTING_BUCKETS`), puis `edge_flows` en `routing_grain: year` recombine l'année (trajets et paires sommés, paire dominante = maximum : les groupes de paires sont disjoints) ;
+6. `edge_geom` : géométrie de chaque tronçon, une ligne toutes périodes confondues.
 
-`edge_flows` a une ligne par période : `year` + `month` pour chaque mois de la fenêtre, `year` + `month` vide pour chaque année **entièrement** couverte (une fenêtre partielle n'écrit pas d'année). Un passage remplace les périodes de sa fenêtre et garde les autres : on calcule une année avec `just pipeline-routing --vars '{routing_from: "2025-01-01", routing_to: "2026-01-01"}'`, qui écrit ses 12 mois et l'année. La fenêtre doit commencer et finir un premier du mois. Un `--full-refresh` d'`edge_flows` ne garde que la fenêtre courante : les autres périodes sont à recalculer (depuis le cache, sans nouveau routage). Seul le cache OSRM coûte cher à reconstruire : la première année route la plupart des paires, les suivantes seulement les nouvelles.
+`edge_flows` a une ligne par période : `year` + `month` pour chaque mois, `year` + `month` vide pour chaque année complète. Un passage remplace les périodes de sa fenêtre et garde les autres. Mois et groupes sont découpés parce qu'une requête sur une année entière dépasse les ~3 h au bout desquelles la connexion à l'instance est coupée (un mois ≈ 20 min). Un `--full-refresh` d'`edge_flows` ne garde que la fenêtre courante : les autres périodes sont à recalculer (depuis le cache, sans nouveau routage). Seul le cache OSRM coûte cher à reconstruire : la première année route la plupart des paires, les suivantes seulement les nouvelles.
+
+La recette fixe `PGOPTIONS` à un keepalive TCP de 5 min. Les cellules H3 utilisent `h3_latlng_to_cell` : l'ancien nom `h3_lat_lng_to_cell` envoie un WARNING par appel, que dbt accumule en mémoire jusqu'à faire expulser le pod.
 
 Variables : `OSRM_URL` (dans le cluster `http://osrm.extension-osrm.svc.cluster.local`, en local `just forward osrm` depuis le dépôt infra) et `OSRM_DATASET` / var dbt `osrm_dataset` (date de l'import OSM servi, défaut `2023-12-21`). L'instance OSRM sert aussi l'API de prod : garder `--concurrency 2` (défaut) et lancer la nuit.
 
@@ -452,7 +462,7 @@ Variables : `OSRM_URL` (dans le cluster `http://osrm.extension-osrm.svc.cluster.
 
 ```bash
 docker compose up -d postgres   # image docker/postgres : postgis + h3 + contrib (unaccent, pg_trgm) déjà présents
-just migrate                     # crée les objets DB non gérés par dbt : fonctions (ts_ceil, immutable_unaccent) + extensions (h3, unaccent, pg_trgm)
+just migrate                     # crée les objets DB non gérés par dbt : fonctions (ts_ceil, immutable_unaccent, active_days_list/count) + extensions (h3, unaccent, pg_trgm)
 ```
 
 `just migrate` est idempotent et rejouable ; à relancer après chaque nouvelle migration ajoutée sous `migrations/`. Voir [Étape 0 — Migrations](#étape-0--migrations-fonctions--extensions).

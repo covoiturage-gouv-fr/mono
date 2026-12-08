@@ -1,0 +1,49 @@
+version: 2
+models:
+  - name: campaigns_by_month
+    description: >
+      Espace partenaire : agrégation mensuelle de campaigns_by_day par campagne et opérateur.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, month, campaign_id, operator_id]
+    columns:
+      - name: year
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: month
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: campaign_id
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: operator_id
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: journeys
+        data_type: bigint
+      - name: incented_journeys
+        data_type: bigint
+      - name: incentive_amount
+        data_type: bigint
+
+unit_tests:
+  - name: campaigns_by_month_rolls_up_days
+    model: campaigns_by_month
+    given:
+      - input: ref('campaigns_by_day')
+        format: sql
+        rows: |
+          SELECT 10 AS campaign_id, '2026-09-30'::date AS start_date, 1 AS operator_id, 1::bigint AS journeys, 1::bigint AS incented_journeys, 100::bigint AS incentive_amount
+          UNION ALL SELECT 10, '2026-10-01', 1, 2, 1, 150
+          UNION ALL SELECT 10, '2026-10-31', 1, 3, 0, 0
+          UNION ALL SELECT 10, '2026-10-15', 2, 1, 1, 30
+    expect:
+      rows:
+        - {campaign_id: 10, operator_id: 1, year: 2026, month: 9, journeys: 1, incented_journeys: 1, incentive_amount: 100}
+        - {campaign_id: 10, operator_id: 1, year: 2026, month: 10, journeys: 5, incented_journeys: 1, incentive_amount: 150}
+        - {campaign_id: 10, operator_id: 2, year: 2026, month: 10, journeys: 1, incented_journeys: 1, incentive_amount: 30}

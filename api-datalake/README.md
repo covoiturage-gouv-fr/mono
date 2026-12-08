@@ -60,6 +60,35 @@ datalake_production  ·  zone_exposed.{od,incentive,distribution,occupation,loca
 | `helpers.py` | Allowlist des types de territoire |
 | `repositories/observatory.py` | Requêtes SQL sur `zone_exposed` |
 | `routers/observatory.py` | Endpoints publics |
+| `routers/internal_partners.py` | Routes internes espace partenaire (clé Bearer) |
+| `repositories/partners.py` | Requêtes SQL sur `app_partners.*` |
+
+## Routes internes
+
+Chiffres des graphs de l'espace partenaire, appelés par l'API Deno (qui impose le périmètre
+operator/campagne). **Jamais routées par Envoy**, hors `/v3`, absentes de l'OpenAPI.
+
+- `GET /internal/v1/partners/campaigns/{campaign_id}/by-day?from=YYYY-MM-DD&to=YYYY-MM-DD[&operator_id=N]`
+  -> `[{start_date, operator_id, journeys, incented_journeys, incentive_amount}]`
+  trié `start_date, operator_id` (bornes incluses, `from`/`to` obligatoires).
+- `GET /internal/v1/partners/campaigns/{campaign_id}/by-month[?year=YYYY][&operator_id=N]`
+  -> `[{year, month, operator_id, journeys, incented_journeys, incentive_amount}]`
+  trié `year, month, operator_id`.
+- Mesures NULL -> 0 ; paramètres invalides -> 422. Source : `app_partners.campaigns_by_{day,month}`.
+
+Variables d'environnement :
+
+| Variable | Rôle |
+| --- | --- |
+| `DATALAKE_INTERNAL_KEY`, `DATALAKE_INTERNAL_KEY_NEXT` | Clés `Authorization: Bearer` ; l'une ou l'autre est acceptée (rotation) |
+| `PARTNERS_DB_USER`, `PARTNERS_DB_PASSWORD` | Rôle PG `datalake_partners_ro` (même host/port/base que `DBT_*`) |
+
+- **Échec fermé** : aucune clé configurée -> 503 sur toutes les routes internes ; mauvaise
+  clé ou absente -> 401. Pool partenaires non configuré -> 503. `/health`, `/health/ready` et
+  les routes publiques n'en dépendent pas.
+- **Cache** : Redis, préfixe `partners:`, clé = route + params + version de publication, TTL 1 h,
+  **pas de copie STALE**. Redis en panne -> lecture directe en base ; timeout SQL -> 503 + `Retry-After`.
+- Table `app_partners.*` absente (dbt pas passé) ou droits non posés (`UndefinedTable`, `InsufficientPrivilege`) -> 503 + `Retry-After` sur les routes internes uniquement.
 
 ## Journal d'accès
 

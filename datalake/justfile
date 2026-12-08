@@ -109,14 +109,38 @@ datagouv *args:
 route-od *args:
   python -m pipelines.cmd.route_od {{args}}
 
-# Carte des flux par tronçon (models/routing) : paires à router, routage OSRM, puis flux.
-# Fenêtre de trajets : vars routing_from / routing_to (dbt_project.yml), une carte par mois
-# et par année complète (ex: just pipeline-routing --vars '{routing_from: "2025-01-01", routing_to: "2026-01-01"}').
+# Carte des flux par tronçon (models/routing) pour les trajets de [from, to), débuts de mois
+# (ex: just pipeline-routing 2025-01-01 2026-01-01) : paires à router, routage OSRM, coupe
+# des routes, puis une carte par mois et par année complète. Mois un par un et années par
+# groupe de paires (routing_buckets) : une requête sur une année entière dépasse les ~3 h
+# au bout desquelles l'instance coupe la connexion.
+# PGOPTIONS : le keepalive serveur par défaut (2 h) laisse le réseau couper une requête longue.
 [positional-arguments]
-pipeline-routing *args:
-  just dbt run --select h3_od_month "$@"
+pipeline-routing from to:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  export PGOPTIONS="${PGOPTIONS:--c tcp_keepalives_idle=300 -c tcp_keepalives_interval=60}"
+  from="$1"; to="$2"; buckets="${ROUTING_BUCKETS:-12}"
+  [[ $from =~ ^[0-9]{4}-[0-9]{2}-01$ && $to =~ ^[0-9]{4}-[0-9]{2}-01$ ]] || { echo "from / to : débuts de mois AAAA-MM-01" >&2; exit 1; }
+  [[ $buckets =~ ^[1-9][0-9]*$ ]] || { echo "ROUTING_BUCKETS : entier >= 1" >&2; exit 1; }
+  window() { echo "{routing_from: \"$1\", routing_to: \"$2\", routing_grain: $3, routing_buckets: $buckets${4:+, routing_bucket: $4}}"; }
+  just dbt run --select h3_od_month --vars "$(window $from $to both)"
   just route-od
-  just dbt run --select "tag:routing" --exclude h3_od_month "$@"
+  just dbt run --select route_trim
+  m=$from
+  while [ "$m" \< "$to" ]; do
+    next=$(date -d "$m +1 month" +%F)
+    just dbt run --select edge_flows --vars "$(window $m $next month)"
+    m=$next
+  done
+  for y in $(seq ${from:0:4} ${to:0:4}); do
+    if [ "$y-01-01" \< "$from" ] || [ "$((y + 1))-01-01" \> "$to" ]; then continue; fi
+    for b in $(seq 0 $((buckets - 1))); do
+      just dbt run --select edge_flows_year_part --vars "$(window $y-01-01 $((y + 1))-01-01 year $b)"
+    done
+    just dbt run --select edge_flows --vars "$(window $y-01-01 $((y + 1))-01-01 year)"
+  done
+  just dbt run --select edge_geom
 
 # Rafraîchit les stats locales des tables distantes (FDW, schema dlk_import).
 # Autovacuum n'analyse JAMAIS les foreign tables : sans ce pas, `reltuples = -1`

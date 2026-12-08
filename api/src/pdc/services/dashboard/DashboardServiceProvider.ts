@@ -34,7 +34,8 @@ import { config } from "./config/index.ts";
 import { BrevoProvider } from "./providers/BrevoProvider.ts";
 import { CampaignsRepository } from "./providers/CampaignsRepository.ts";
 import { ExternalCampaignsRepository } from "./providers/ExternalCampaignsRepository.ts";
-import { JourneysRepository } from "./providers/JourneysRepository.ts";
+import { DatalakeClient } from "./providers/DatalakeClient.ts";
+import { DatalakeJourneysRepository } from "./providers/DatalakeJourneysRepository.ts";
 import { OperatorsRepository } from "./providers/OperatorsRepository.ts";
 import { TerritoriesRepository } from "./providers/TerritoriesRepository.ts";
 import { UsersRepository } from "./providers/UsersRepository.ts";
@@ -47,7 +48,8 @@ import { UsersRepository } from "./providers/UsersRepository.ts";
     BrevoProvider,
     OperatorsRepository,
     TerritoriesRepository,
-    JourneysRepository,
+    DatalakeClient,
+    DatalakeJourneysRepository,
     CampaignsRepository,
     ExternalCampaignsRepository,
     UsersRepository,

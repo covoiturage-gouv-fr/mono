@@ -1,6 +1,8 @@
 import {
   AUTH_UNAUTHORIZED_EVENT,
+  ApiError,
   apiErrorMessage,
+  isServiceUnavailable,
   parseBody,
   signalUnauthorized,
   toUserError,
@@ -42,9 +44,12 @@ describe("apiErrorMessage", () => {
     expect(apiErrorMessage(429, { error: { code: 429, message: "Too many requests" } })).toBe(message);
   });
 
-  it("ne relaie jamais le corps d'une 5xx", () => {
+  it("ne relaie jamais le corps d'une 5xx et n'expose aucun code HTTP", () => {
     expect(apiErrorMessage(500, { message: "relation users does not exist" })).toBe(
-      "Le service a rencontré une erreur interne (500). Réessayez plus tard.",
+      "Une erreur technique est survenue. Réessayez plus tard.",
+    );
+    expect(apiErrorMessage(503, "overloaded")).toBe(
+      "Le service est momentanément indisponible. Réessayez dans quelques instants.",
     );
   });
 
@@ -73,6 +78,23 @@ describe("parseBody", () => {
     expect(parseBody('{"a":1}')).toEqual({ a: 1 });
     expect(parseBody("Bad Gateway")).toBe("Bad Gateway");
     expect(parseBody("")).toBeUndefined();
+  });
+});
+
+describe("isServiceUnavailable", () => {
+  it("vrai pour un ApiError 503 et pour le service injoignable", () => {
+    expect(isServiceUnavailable(new ApiError("x", 503))).toBe(true);
+    expect(isServiceUnavailable(toUserError(new TypeError("Failed to fetch")))).toBe(true);
+  });
+
+  it("faux pour les autres statuts et erreurs", () => {
+    expect(isServiceUnavailable(new ApiError("x", 500))).toBe(false);
+    expect(isServiceUnavailable(new Error("x"))).toBe(false);
+    expect(isServiceUnavailable(null)).toBe(false);
+  });
+
+  it("ApiError conserve le statut", () => {
+    expect(new ApiError("x", 503).status).toBe(503);
   });
 });
 
