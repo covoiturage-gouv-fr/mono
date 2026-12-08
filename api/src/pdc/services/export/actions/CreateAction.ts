@@ -1,4 +1,4 @@
-import { ContextType, ForbiddenException, handler } from "@/ilos/common/index.ts";
+import { ContextType, ForbiddenException, handler, TooManyRequestsException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { DefaultTimezoneMiddleware } from "@/pdc/middlewares/DefaultTimezoneMiddleware.ts";
 import {
@@ -8,7 +8,7 @@ import {
   validateDateMiddleware,
 } from "@/pdc/providers/middleware/middlewares.ts";
 import { ownScopeGuardMiddleware } from "@/pdc/services/export/middlewares/OwnScopeGuardMiddleware.ts";
-import { maxEndDefault, minStartDefault } from "../config/export.ts";
+import { maxActivePerUser, maxEndDefault, minStartDefault } from "../config/export.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/create.contract.ts";
 import { aliasV3 } from "../contracts/create.schema.ts";
 import { Export } from "../models/Export.ts";
@@ -82,6 +82,10 @@ export class CreateAction extends AbstractAction {
     // Sans auteur, l'INSERT viole la contrainte NOT NULL et rend un 500 : on refuse proprement.
     if (typeof params.created_by !== "number") {
       throw new ForbiddenException("Export creation requires a user session");
+    }
+
+    if (await this.exportRepository.countActive(params.created_by) >= maxActivePerUser) {
+      throw new TooManyRequestsException(`At most ${maxActivePerUser} pending or running exports per user`);
     }
 
     const geo = this.scopedGeo(params, context);

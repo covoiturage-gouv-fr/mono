@@ -49,14 +49,20 @@ export class listAction extends AbstractAction {
       days: params.days,
     });
 
+    // un même périmètre revient sur la plupart des exports d'un utilisateur : une résolution par périmètre
+    const names = new Map<string, Promise<string[]>>();
+    const territoryNames = (selector: Parameters<typeof this.territoryService.getTerritoryNames>[0]) => {
+      const key = JSON.stringify(selector ?? null);
+      if (!names.has(key)) names.set(key, this.territoryService.getTerritoryNames(selector));
+      return names.get(key)!;
+    };
+
     const data = await Promise.all(
       exports.map(async (exp) => ({
         uuid: exp.uuid,
         start_date: exp.params.get().start_at,
         end_date: exp.params.get().end_at,
-        geo_selector: await this.territoryService.getTerritoryNames(
-          exp.params.get().display_selector ?? exp.params.get().geo_selector,
-        ),
+        geo_selector: await territoryNames(exp.params.get().display_selector ?? exp.params.get().geo_selector),
         filename: exp.filename,
         file_size: exp.file_size,
         status: exp.status,
