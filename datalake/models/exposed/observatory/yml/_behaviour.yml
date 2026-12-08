@@ -3,8 +3,10 @@ models:
   - name: behaviour_month
     description: >
       Vue Comportements de l'observatoire : indicateurs usager par territoire, rôle et
-      mois, lus sur territory_users_month (aomreg exposé en aom). Pas de secret
-      statistique. Lue par api-datalake (/observatory/behaviour, /evol-behaviour).
+      mois, lus sur territory_users_month (aomreg exposé en aom). Secret statistique à la
+      commune seulement : sous 10 usagers actifs d'un rôle, le primo territorial, les
+      réguliers, les quartiles et l'ancienneté sont NULL. Lue par api-datalake
+      (/observatory/behaviour, /evol-behaviour).
     columns:
       - name: year
         data_type: integer

@@ -2,7 +2,9 @@
   Vue Comportements : indicateurs usager par territoire, rôle (driver, passenger, any) et
   mois, lus sur territory_users_month. aomreg exposé en aom, comme users_*.
   retention_3m : part de la cohorte de M-3 encore active en M (k = 3), NULL pour com.
-  Pas de secret statistique : décision du 2026-12-08 pour l'EPCI et au-delà.
+  Secret statistique (décision du 2026-12-08) : aucun à partir de l'EPCI (custom compris) ;
+  à la commune, sous 10 usagers actifs d'un rôle, seuls actifs, primo national et trajets
+  restent (comme users_*), le détail par usager est NULL.
 #}
 {{ config(
   materialized='incremental',
@@ -45,7 +47,8 @@ users_month AS (
       {% for model_type, exposed_type in exposed_type_map(type_map) %}
         WHEN '{{ model_type }}' THEN '{{ exposed_type }}'
       {% endfor %}
-    END AS exposed_type
+    END                                                     AS exposed_type,
+    coalesce(u.type = 'com' AND u.active_users < 10, FALSE) AS masked
   FROM {{ ref('territory_users_month') }} AS u
   WHERE
     u.type IN (
@@ -67,23 +70,33 @@ SELECT
   u.role,
   u.active_users,
   u.new_users,
-  u.new_territory_users,
-  u.regular_users,
   u.carpools,
-  u.regular_carpools,
-  u.carpools_q1,
-  u.carpools_median,
-  u.carpools_q3,
-  u.seniority_median_months,
-  u.seniority_lt_3m,
-  u.seniority_3_6m,
-  u.seniority_6_12m,
-  u.seniority_12_24m,
-  u.seniority_24m_plus,
   c.cohort_size
     AS cohort_3m_size,
   c.retained_users
     AS cohort_3m_retained,
+  CASE WHEN NOT u.masked THEN u.new_territory_users END
+    AS new_territory_users,
+  CASE WHEN NOT u.masked THEN u.regular_users END
+    AS regular_users,
+  CASE WHEN NOT u.masked THEN u.regular_carpools END
+    AS regular_carpools,
+  CASE WHEN NOT u.masked THEN u.carpools_q1 END                  AS carpools_q1,
+  CASE WHEN NOT u.masked THEN u.carpools_median END
+    AS carpools_median,
+  CASE WHEN NOT u.masked THEN u.carpools_q3 END                  AS carpools_q3,
+  CASE WHEN NOT u.masked THEN u.seniority_median_months END
+    AS seniority_median_months,
+  CASE WHEN NOT u.masked THEN u.seniority_lt_3m END
+    AS seniority_lt_3m,
+  CASE WHEN NOT u.masked THEN u.seniority_3_6m END
+    AS seniority_3_6m,
+  CASE WHEN NOT u.masked THEN u.seniority_6_12m END
+    AS seniority_6_12m,
+  CASE WHEN NOT u.masked THEN u.seniority_12_24m END
+    AS seniority_12_24m,
+  CASE WHEN NOT u.masked THEN u.seniority_24m_plus END
+    AS seniority_24m_plus,
   round(c.retained_users::numeric / nullif(c.cohort_size, 0), 4) AS retention_3m
 FROM users_month AS u
 LEFT JOIN {{ ref('territory_cohorts_month') }} AS c

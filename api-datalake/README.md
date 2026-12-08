@@ -158,7 +158,8 @@ just test              # pytest
   pas de modèle exposé dédié. `new_users` = primo tous rôles (somme des mois de la période,
   sans double compte conducteur + passager).
 - **Comportements** : grain mois seulement (pas de trimestre ni d'année) ; pas de cohortes
-  pour les communes ; pas de secret statistique (décision du 2026-12-08).
+  pour les communes ; secret statistique à la commune seulement (sous 10 usagers actifs d'un
+  rôle, le détail par usager est `null`), aucun à partir de l'EPCI (décision du 2026-12-08).
 - **`evol-flux` indic `has_incentive`** : absent de `od_*` → retombe sur `journeys`.
 - **Libellés EPCI/AOM** : forme IGN 2025 abrégée, différente du legacy (décision équipe en
   cours) — voir la tâche Notion dédiée.

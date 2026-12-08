@@ -2,7 +2,8 @@
   Cohortes territoriales (vue Comportements) : usagers arrivés sur le territoire en
   cohort_year/cohort_month et part encore active k mois plus tard (k = 1, 3, 6, 12),
   lues sur territory_cohorts_month. EPCI et au-delà seulement (pas de com en amont).
-  aomreg exposé en aom. Pas de secret statistique (décision du 2026-12-08).
+  aomreg exposé en aom. Pas de secret statistique à partir de l'EPCI, custom compris
+  (décision du 2026-12-08).
 #}
 {{ config(
   materialized='incremental',
