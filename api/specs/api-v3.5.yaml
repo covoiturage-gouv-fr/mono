@@ -116,7 +116,16 @@ paths:
                     type: string
                     description: jeton d'accès JWT
         "401":
-          $ref: "#/components/responses/http_401_rpc"
+          description: Clés d'API invalides.
+          content:
+            application/json:
+              example:
+                id: 1
+                jsonrpc: "2.0"
+                error:
+                  data: "Invalid access key or secret key"
+                  code: -32501
+                  message: "Unauthorized Error"
         "403":
           $ref: "#/components/responses/http_403_rpc"
       tags:
@@ -153,9 +162,11 @@ paths:
                     token_id:
                       type: string
                       description: Identifiant de la clé d'API
-                      example: cb82956e-3.43-4925-9891-47d9b2ba0186
+                      example: cb82956e-3a43-4925-9891-47d9b2ba0186
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
       tags:
@@ -186,6 +197,8 @@ paths:
                     example: 1a2b3c4d5e6f7g8h9i0j
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
       tags:
@@ -207,6 +220,8 @@ paths:
           description: La clé d'API a été supprimée
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
       tags:
@@ -269,21 +284,29 @@ paths:
                 result:
                   meta: null
                   data:
-                    operator_journey_id: cb82956e-3.43-4925-9891-47d9b2ba0186
+                    operator_journey_id: cb82956e-3a43-4925-9891-47d9b2ba0186
                     created_at: "2021-01-01T00:00:00+0100"
         "400":
           $ref: "#/components/responses/http_400_rpc"
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
         "409":
           description: |
-            Le trajet est déjà enregistré.
+            Le trajet est déjà enregistré. C'est aussi le cas d'un trajet refusé en `422` pour non-respect des
+            Conditions Générales d'Utilisation : renvoyer le même `operator_journey_id` donne un `409`.
+            Corrigez-le avec `PATCH /journeys/{operator_journey_id}`.
+        "413":
+          $ref: "#/components/responses/http_413"
         "422":
           description: |
-            Le payload envoyé ne respecte pas le contrat d'interface / les Conditions Générales d'Utilisation.
-            Le trajet n'a pas été enregistré par le Registre de Preuve de Covoiturage.
+            Le payload respecte le contrat d'interface mais pas les Conditions Générales d'Utilisation
+            (`terms_violation_labels` : `distance_too_short`, `too_many_trips_by_day`, `too_close_trips`, `expired`).
+            Le trajet est conservé par le Registre de Preuve de Covoiturage avec le statut `terms_violation_error`,
+            consultable avec `GET /journeys/{operator_journey_id}`.
           content:
             application/json:
               schema:
@@ -336,8 +359,10 @@ paths:
         - name: status
           in: query
           required: true
+          description: |
+            Statut recherché. `expired` est accepté ; `terms_violation_error` et `unknown` sont refusés (`400`).
           schema:
-            $ref: "#/components/schemas/status"
+            $ref: "#/components/schemas/status_filter"
           example: ok
         - name: limit
           in: query
@@ -415,7 +440,7 @@ paths:
                   journey_id:
                     description: |
                       Identifiant RPC du trajet enregistré dans le RPC. Utilisé pour les exports
-                    type: string
+                    type: integer
                   created_at:
                     description: "la date d'enregistrement du trajet ou à défaut d'enregistrement, la date de l'erreur d'enregistrement"
                     type: string
@@ -424,9 +449,7 @@ paths:
                     description: Liste des raisons ayant abouti au rejet du trajet. vide si pas de fraude détectée
                     type: array
                     items:
-                      properties:
-                        label:
-                          $ref: "#/components/schemas/fraudcheck_label"
+                      $ref: "#/components/schemas/fraudcheck_label"
                   anomaly_error_details:
                     description: Liste des raisons ayant abouti au rejet du trajet. vide si pas d'anomalie détectée
                     type: array
@@ -451,6 +474,8 @@ paths:
                   - created_at
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
         "404":
@@ -458,8 +483,11 @@ paths:
           content:
             application/json:
               example:
-                code: 404
-                error: Not found
+                jsonrpc: "2.0"
+                id: 1
+                error:
+                  code: -32504
+                  message: Not found
       tags:
         - Trajets courte distance
     patch:
@@ -511,6 +539,8 @@ paths:
           $ref: "#/components/responses/http_400_rpc"
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
         "404":
@@ -518,11 +548,17 @@ paths:
           content:
             application/json:
               example:
-                code: 404
-                error: Not found
+                jsonrpc: "2.0"
+                id: 1
+                error:
+                  data: No record has been updated
+                  code: -32504
+                  message: Not found
         "409":
           description: |
             Le trajet est annulé (`canceled`) et ne peut plus être modifié.
+        "413":
+          $ref: "#/components/responses/http_413"
         "422":
           description: |
             Le départ date de plus de 24h : `terms_violation_labels` contient `expired`.
@@ -587,6 +623,8 @@ paths:
           $ref: "#/components/responses/http_400_rpc"
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
         "404":
@@ -594,8 +632,11 @@ paths:
           content:
             application/json:
               example:
-                code: 404
-                error: Not found
+                jsonrpc: "2.0"
+                id: 1
+                error:
+                  code: -32504
+                  message: Not found
       tags:
         - Trajets courte distance
   /geo/route:
@@ -786,6 +827,8 @@ paths:
                   - uuid
         "401":
           $ref: "#/components/responses/http_401_rpc"
+        "503":
+          $ref: "#/components/responses/http_503"
         "403":
           $ref: "#/components/responses/http_403_rpc"
       tags:
@@ -923,6 +966,19 @@ components:
         - pending
         - unknown
         - terms_violation_error
+    status_filter:
+      description: Statuts acceptés par le filtre `status` de `GET /journeys`.
+      type: string
+      enum:
+        - acquisition_error
+        - validation_error
+        - normalization_error
+        - fraud_error
+        - anomaly_error
+        - ok
+        - expired
+        - canceled
+        - pending
     duration:
       description: Durée en secondes
       type: number
@@ -1126,39 +1182,6 @@ components:
       maxLength: 3
       minLength: 3
       pattern: "^[A-Z ]{3}$"
-    application_timestamp:
-      description: Date de signature de l'engagement par le demandeur.
-      type: string
-      format: datetime
-    driving_license:
-      description: |
-        Numéro de permis de conduire (également appelé _driving_license_)
-        cf https://permisdeconduire.ants.gouv.fr/tout-savoir-sur-le-permis/le-numero-de-dossier-sur-un-permis-au-format-carte-bancaire
-      oneOf:
-        - type: string
-          description: Numéro de permis de conduire composé de 12 chiffres après 1975.
-          example: "051227308989"
-          pattern: "^[0-9]{12}$"
-          minLength: 12
-          maxLength: 12
-        - type: string
-          description: Numéro de permis de conduire composé de 1 à 15 caractères suivis de 4 chiffres avant 1975.
-          example: "822146819"
-          pattern: "^[A-Z0-9]{1,15}[0-9]{4}$"
-          minLength: 5
-          maxLength: 19
-        - type: string
-          description: Numéro de permis de conduire plus anciens composé de 1 à 15 caractères.
-          example: 123456A
-          pattern: "^[A-Z0-9]{1,15}$"
-          minLength: 1
-          maxLength: 15
-        - type: string
-          description: Numéro de permis étranger préfixé de l'indicatif '99-'.
-          example: 99-X23.46
-          pattern: ^99-.*$
-          minLength: 4
-          maxLength: 64
     operator_user_id:
       description: |
         Identifiant de l'utilisateur chez l'opérateur. Obligatoire.
@@ -1175,61 +1198,6 @@ components:
       enum:
         - short
         - long
-    long_distance_application:
-      type: object
-      properties:
-        journey_type:
-          type: string
-          enum:
-            - long
-        identity_key:
-          $ref: "#/components/schemas/identity_key"
-        driving_license:
-          $ref: "#/components/schemas/driving_license"
-        last_name_trunc:
-          $ref: "#/components/schemas/last_name_trunc"
-        phone_trunc:
-          $ref: "#/components/schemas/phone_trunc"
-        datetime:
-          description: Date de partage des frais.
-          type: string
-          format: datetime
-        application_timestamp:
-          $ref: "#/components/schemas/application_timestamp"
-      additionalProperties: false
-      required:
-        - journey_type
-        - identity_key
-        - driving_license
-        - last_name_trunc
-        - phone_trunc
-        - datetime
-        - application_timestamp
-    short_distance_application:
-      type: object
-      properties:
-        journey_type:
-          type: string
-          enum:
-            - short
-        identity_key:
-          $ref: "#/components/schemas/identity_key"
-        driving_license:
-          $ref: "#/components/schemas/driving_license"
-        last_name_trunc:
-          $ref: "#/components/schemas/last_name_trunc"
-        operator_journey_id:
-          $ref: "#/components/schemas/operator_journey_id"
-        application_timestamp:
-          $ref: "#/components/schemas/application_timestamp"
-      additionalProperties: false
-      required:
-        - journey_type
-        - identity_key
-        - driving_license
-        - last_name_trunc
-        - operator_journey_id
-        - application_timestamp
     identitycert:
       description: |
         L'identité peut être passée de 3 manières différentes :
@@ -1374,27 +1342,63 @@ components:
     http_400_rpc:
       description: |
         Requête invalide : corps JSON illisible, champ hors contrat, date de
-        fin dans le futur ou départ postérieur à l'arrivée (`data` précise la cause).
+        fin dans le futur ou départ postérieur à l'arrivée. `data` est un tableau de
+        messages `"<chemin>: <message>"` pour les erreurs de schéma, une chaîne pour les erreurs de dates.
+
+        Un `PATCH` dont le corps contient `operator_journey_id` ou `operator_id` reçoit l'erreur générique
+        `{"id":1,"jsonrpc":"2.0","error":{"code":400,"data":"Error","message":"Invalid params"}}`, sans détail du champ.
       content:
         application/json:
           example:
             id: 1
             jsonrpc: "2.0"
             error:
-              data: 'data/driver/identity/phone_trunc must match format "phonetrunc", data/driver/identity/phone_trunc must pass "macro" keyword validation'
+              data:
+                - "/driver/identity: must have required property 'phone_trunc'"
               code: -32602
               message: Invalid params
     http_401_rpc:
-      description: Non authentifié. Le token applicatif est manquant ou invalide.
+      description: |
+        Non authentifié : jeton absent, invalide, expiré ou révoqué.
+        `POST /auth/access_token` renvoie `-32501` avec `data` = `Invalid access key or secret key`
+        pour des clés d'API invalides.
       content:
         application/json:
           example:
             id: 1
             jsonrpc: "2.0"
             error:
-              data: "Unauthorized application"
-              code: -32501
+              code: 401
+              data: "Error"
               message: "Unauthorized Error"
+    http_413:
+      description: Corps de requête de plus de 2 Mo.
+      content:
+        application/json:
+          example:
+            id: 1
+            jsonrpc: "2.0"
+            error:
+              code: 413
+              data: "Payload Too Large"
+              message: "Payload Too Large"
+    http_503:
+      description: |
+        Vérification du jeton momentanément impossible. Réessayez après le délai de l'en-tête `Retry-After`.
+      headers:
+        Retry-After:
+          description: Délai conseillé avant de réessayer, en secondes.
+          schema:
+            type: integer
+      content:
+        application/json:
+          example:
+            id: 1
+            jsonrpc: "2.0"
+            error:
+              code: 503
+              data: "Error"
+              message: "Service Unavailable"
     http_403_rpc:
       description: Non autorisé
       content:
@@ -1433,6 +1437,8 @@ tags:
       La création des clés d'API est disponible uniquement pour les opérateurs de covoiturage dans leur interface
       d'administration. Ces clés n'ont pas de durée de vie limitée mais nous vous recommandons de les régénérer
       régulièrement et d'en créer une pour chaque environnement (production, demo).
+
+      Une route inconnue renvoie un `404` JSON : `{"id":1,"jsonrpc":"2.0","error":{"code":404,"data":"NotFound","message":"Not Found"}}`.
 
       Votre serveur doit ensuite demander un nouveau token via la route `/auth/access_token` en utilisant les clés
       d'API à chaque fois qu'une requête authentifiée est executée.
@@ -1604,8 +1610,8 @@ x-topics:
 
       Il est au format JWT et contient des informations sur l'opérateur et les
       permissions associées. Le token est signé par le serveur du Registre qui
-      vérifie son authenticité. Il a une durée de vie longue mais il est
-      recommandé de le changer régulièrement.
+      vérifie son authenticité. Il est valide 5 minutes : à
+      l'expiration (`401`), demandez-en un nouveau via `/auth/access_token`.
   - title: Rate limiting
     content: |
       Nous appliquons une limite au nombre de requêtes HTTP qui peuvent
