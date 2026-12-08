@@ -1,0 +1,63 @@
+version: 2
+models:
+  - name: territory_users_month
+    description: >
+      Indicateurs usager par territoire, rôle (driver, passenger, any) et mois, pour la vue
+      Comportements. Pas de secret statistique ici : il s'applique à l'exposition.
+    columns:
+      - name: type
+        data_type: text
+      - name: code
+        data_type: text
+      - name: role
+        data_type: text
+      - name: incremental_date
+        data_type: date
+      - name: year
+        data_type: integer
+      - name: month
+        data_type: integer
+      - name: active_users
+        data_type: bigint
+        description: Usagers ayant au moins un trajet sur le territoire dans le mois.
+      - name: new_users
+        data_type: bigint
+        description: >
+          Primo national : roule sur le territoire le jour de son tout premier trajet (même
+          règle que new_drivers / new_passengers de territory_*). any : premier trajet tous
+          rôles confondus.
+      - name: new_territory_users
+        data_type: bigint
+        description: Primo territorial, premier mois sur ce territoire.
+      - name: regular_users
+        data_type: bigint
+        description: Usagers réguliers, au moins 4 jours actifs dans le mois sur le territoire.
+      - name: carpools
+        data_type: bigint
+        description: >
+          Trajets des usagers sur le territoire. any : un trajet compte une fois par rôle
+          (participations).
+      - name: regular_carpools
+        data_type: bigint
+        description: Trajets des usagers réguliers (sous-ensemble de carpools).
+      - name: carpools_q1
+        data_type: bigint
+      - name: carpools_median
+        data_type: bigint
+        description: Trajets par usager dans le mois (quartiles q1, médiane, q3).
+      - name: carpools_q3
+        data_type: bigint
+      - name: seniority_median_months
+        data_type: integer
+        description: Ancienneté médiane sur le territoire, en mois depuis le premier mois.
+      - name: seniority_lt_3m
+        data_type: bigint
+        description: Actifs par tranche d'ancienneté sur le territoire.
+      - name: seniority_3_6m
+        data_type: bigint
+      - name: seniority_6_12m
+        data_type: bigint
+      - name: seniority_12_24m
+        data_type: bigint
+      - name: seniority_24m_plus
+        data_type: bigint
