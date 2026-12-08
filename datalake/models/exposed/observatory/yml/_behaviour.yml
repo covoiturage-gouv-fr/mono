@@ -4,8 +4,9 @@ models:
     description: >
       Vue Comportements de l'observatoire : indicateurs usager par territoire, rôle et
       mois, lus sur territory_users_month (aomreg exposé en aom). Secret statistique à la
-      commune seulement : sous 10 usagers actifs d'un rôle, le primo territorial, les
-      réguliers, les quartiles et l'ancienneté sont NULL. Lue par api-datalake
+      commune seulement : dès qu'un rôle compte moins de 10 usagers actifs, le primo
+      territorial, les réguliers, les quartiles et l'ancienneté sont NULL pour les trois
+      rôles. Lue par api-datalake
       (/observatory/behaviour, /evol-behaviour).
     columns:
       - name: year

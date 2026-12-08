@@ -3,8 +3,9 @@
   mois, lus sur territory_users_month. aomreg exposé en aom, comme users_*.
   retention_3m : part de la cohorte de M-3 encore active en M (k = 3), NULL pour com.
   Secret statistique (décision du 2026-12-08) : aucun à partir de l'EPCI (custom compris) ;
-  à la commune, sous 10 usagers actifs d'un rôle, seuls actifs, primo national et trajets
-  restent (comme users_*), le détail par usager est NULL.
+  à la commune, dès qu'un rôle compte moins de 10 usagers actifs, les trois rôles ne gardent
+  qu'actifs, primo national et trajets (comme users_*) : masquer un seul rôle se
+  retrouverait par différence entre any et l'autre rôle.
 #}
 {{ config(
   materialized='incremental',
@@ -47,8 +48,14 @@ users_month AS (
       {% for model_type, exposed_type in exposed_type_map(type_map) %}
         WHEN '{{ model_type }}' THEN '{{ exposed_type }}'
       {% endfor %}
-    END                                                     AS exposed_type,
-    coalesce(u.type = 'com' AND u.active_users < 10, FALSE) AS masked
+    END AS exposed_type,
+    coalesce(
+      u.type = 'com'
+      AND min(u.active_users)
+        OVER (PARTITION BY u.type, u.code, u.incremental_date)
+      < 10,
+      FALSE
+    )   AS masked
   FROM {{ ref('territory_users_month') }} AS u
   WHERE
     u.type IN (
