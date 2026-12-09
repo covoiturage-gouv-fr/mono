@@ -5,7 +5,7 @@ gzippé** et on le sert tel quel en `Content-Encoding: gzip` — zéro recompres
 par requête, gros gain sur les flux volumineux.
 
 Invalidation par **version de publication** : la clé de cache embarque une version
-(dérivée du cutoff `APP_OBSERVATORY_PUBLISHED_UNTIL` + un compteur `obs:cache:version`
+(dérivée du cutoff de publication `period.published_until` + un compteur `obs:cache:version`
 que le pipeline dbt incrémente à chaque publication). Changer de version rend les
 anciennes entrées inatteignables ; elles expirent ensuite par TTL.
 

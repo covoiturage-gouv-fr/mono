@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi.testclient import TestClient
 
 from api_datalake.cache import get_redis
-from api_datalake.config import settings
+from api_datalake.routers import observatory as observatory_router
 from api_datalake.main import create_app
 from api_datalake.repositories.observatory import build_location_query
 from api_datalake.routers.observatory import get_conn
@@ -185,12 +185,9 @@ def test_location_cache_hit_opens_no_connection():
     assert second.json() == [{"hex": "a", "count": 1}]
 
 
-def test_location_unpublished_period_is_bypassed_and_empty():
+def test_location_unpublished_period_is_bypassed_and_empty(monkeypatch):
+    monkeypatch.setattr(observatory_router, "published_until", lambda: "2022-01-01")
     c = TestClient(make_client([{"hex": "x", "count": 9}]))
-    settings.app_observatory_published_until = "2022-01-01"
-    try:
-        r = c.get("/observatory/location", params={"code": "75056", "type": "com", "year": 2022, "month": 6, "n": 8})
-        assert r.headers["x-cache"] == "BYPASS"
-        assert r.json() == []
-    finally:
-        settings.app_observatory_published_until = None
+    r = c.get("/observatory/location", params={"code": "75056", "type": "com", "year": 2022, "month": 6, "n": 8})
+    assert r.headers["x-cache"] == "BYPASS"
+    assert r.json() == []

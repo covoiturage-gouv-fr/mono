@@ -43,9 +43,6 @@ class Settings(BaseSettings):
     # borne la croissance mémoire Redis sur les termes tapés une seule fois.
     search_cache_ttl_seconds: int = 3600
 
-    # Fenêtre de publication (borne supérieure exclusive, YYYY-MM-DD)
-    app_observatory_published_until: str | None = None
-
     # CORS (origines autorisées, séparées par des virgules)
     cors_origins: str = "*"
 
