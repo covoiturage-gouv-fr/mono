@@ -142,6 +142,10 @@ just test              # pytest
       choisi `year`/`month` et bornée par la publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
       k = 1, 3, 6, 12) sur
       `zone_exposed.{behaviour,cohorts}_month`
+- [x] **Territoire** : `territory` (libellé, population, surface et parents EPCI, AOM,
+      département, région, pays au dernier millésime de `observatory_perimeters` ;
+      parent = code le plus peuplé de l'échelon ; lignes commune de Paris, Lyon et
+      Marseille écartées au profit de leurs arrondissements ; 404 si inconnu)
 - [ ] Repointage `app-observatory` puis décommission du service Deno
       (sélection de territoire repointée sur `/observatory/territories/search` ;
       la recherche de contenu du `SearchBar` reste sur Meilisearch, cf. #3358)
