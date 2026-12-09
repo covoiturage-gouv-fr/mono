@@ -78,6 +78,12 @@ export interface OperatorTokenInterface extends Record<string, unknown> {
   token_id: string;
   operator_id: number;
   role: string;
+  label: string | null;
+  // null = clé antérieure à la fonctionnalité
+  created_at: string | null;
+  // null = jamais vue ; mis à jour au plus une fois par heure
+  last_used_at: string | null;
+  created_by: { firstname: string | null; lastname: string | null } | null;
 }
 
 export interface CreateTokenResponseInterface {
