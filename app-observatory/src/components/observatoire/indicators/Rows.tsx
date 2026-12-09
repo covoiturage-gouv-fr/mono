@@ -1,6 +1,6 @@
 import { RowsProps } from "@/interfaces/observatoire/componentsInterfaces";
 import { fr } from "@codegouvfr/react-dsfr";
-import Analyse from "./Analyse";
+import Analysis from "./Analysis";
 import Graph from "./Graph";
 import Indicator from "./Indicator";
 import Map from "./Map";
@@ -37,7 +37,7 @@ export default function Rows(props: RowsProps) {
                 );
               case "row.analyse":
                 return (
-                  <Analyse
+                  <Analysis
                     key={i}
                     title={r.title}
                     content={r.content}

@@ -24,7 +24,7 @@ const lyon = {
   year: 2026,
 };
 
-const courtry = {
+const france = {
   id: "77139_com",
   territory: "77139",
   l_territory: "Courtry",
@@ -166,7 +166,7 @@ describe("sélection", () => {
       () =>
         new Promise((resolve) =>
           setTimeout(
-            () => resolve(new Response(JSON.stringify([courtry]), { status: 200 })),
+            () => resolve(new Response(JSON.stringify([france]), { status: 200 })),
             DEBOUNCE_MS * 2,
           ),
         ),

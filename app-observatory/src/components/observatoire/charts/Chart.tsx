@@ -1,6 +1,6 @@
 "use client";
 
-import DownloadButton from "@/components/observatoire/DownloadButton";
+import Frame from "@/components/observatoire/Frame";
 import { fr } from "@codegouvfr/react-dsfr";
 import {
   ArcElement,
@@ -18,7 +18,10 @@ import {
 } from "chart.js";
 import ChartDataLabels from "chartjs-plugin-datalabels";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
+import type { Marker } from "@/helpers/graph";
 import { goalLinePlugin } from "./goalLinePlugin";
+import { markersPlugin } from "./markersPlugin";
+import styles from "./Chart.module.scss";
 
 ChartJS.register(
   CategoryScale,
@@ -66,6 +69,12 @@ export interface ChartProps {
   goalLabel?: string;
   /** Affiche la valeur au-dessus de chaque barre (séries courtes uniquement). */
   showValues?: boolean;
+  /** Relie les points d'une ligne par-dessus les valeurs absentes (NaN). */
+  spanGaps?: boolean;
+  /** Traits verticaux sur des abscisses (mois comparés), avec leur légende. */
+  markers?: Marker[];
+  /** Nom de la première colonne du tableau de données (heures, mois, catégories…). */
+  axe?: string;
   /** Affiche un bouton de téléchargement CSV des données passées. */
   download?: { data: unknown[]; filename: string };
   /** Paragraphe(s) d'introduction de la figcaption lecteur d'écran (1 par série). */
@@ -99,6 +108,9 @@ export default function Chart({
   goal,
   goalLabel,
   showValues = false,
+  markers = [],
+  spanGaps = false,
+  axe = "Catégorie",
   download,
   srIntro,
   loading = false,
@@ -114,44 +126,42 @@ export default function Chart({
 
   if (loading || error || series.every((s) => s.data.length === 0)) {
     if (error) console.error(`Chart "${title}" :`, error);
-    return (
-      <div className={fr.cx("fr-callout")}>
-        <h3 className={fr.cx("fr-callout__title", "fr-text--xl")}>{title}</h3>
-        <div>
-          {loading
-            ? "Chargement en cours…"
-            : error
-              ? "Un problème est survenu au chargement des données."
-              : "Pas de données disponibles pour ce graphique."}
-        </div>
-      </div>
-    );
+    return <Frame title={title} state={loading ? "loading" : error ? "error" : "empty"} />;
   }
 
   const showLegend = legend ?? series.length > 1;
+  const drawn = markers
+    .map((r) => ({ ...r, index: labels.indexOf(r.label) }))
+    .filter((r) => r.index >= 0);
   const options = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: { display: showLegend },
       goalLine: goal ? { value: goal, label: goalLabel } : { value: undefined },
+      reperes: { reperes: drawn },
     },
+    // Place pour les étiquettes des repères au-dessus de la zone de tracé.
+    layout: drawn.length ? { padding: { top: 20 } } : undefined,
+    // Doughnut : pas d'axes. Sinon, seules les lignes horizontales de la grille (maquette GEN-846).
     scales:
-      goal || unitOnAxis
-        ? {
+      kind === "doughnut"
+        ? undefined
+        : {
+            x: { grid: { display: false } },
             y: {
               ...(goal && { suggestedMax: goal * 1.05 }),
               ...(unitOnAxis && {
                 ticks: { callback: (value: string | number) => format(Number(value)) },
               }),
             },
-          }
-        : undefined,
+          },
   };
 
   const plugins: Plugin[] = [];
   if (showValues || series.some((s) => s.datalabels)) plugins.push(ChartDataLabels);
   if (goal) plugins.push(goalLinePlugin);
+  if (drawn.length) plugins.push(markersPlugin);
 
   const datasets = series.map((s, i) => {
     const color = s.color ?? PALETTE[i % PALETTE.length];
@@ -169,6 +179,7 @@ export default function Chart({
             : color,
       fill,
       tension: 0.1,
+      spanGaps,
       datalabels:
         s.datalabels ??
         (showValues
@@ -182,63 +193,57 @@ export default function Chart({
     };
   });
 
-  const intros = srIntro
-    ? Array.isArray(srIntro)
-      ? srIntro
-      : [srIntro]
-    : [];
-
   const chartData = { labels, datasets };
   const common = { options, plugins, "aria-hidden": true } as const;
+  const intros = srIntro ? (Array.isArray(srIntro) ? srIntro : [srIntro]) : [];
+  const table = {
+    // Série unique sans libellé : la colonne prend l'unité.
+    headers: [axe, ...series.map((sr) => (sr.label !== "" ? sr.label : (unit ?? "Valeur")))],
+    rows: labels
+      .map((label, j) => ({ label, values: series.map((sr) => sr.data[j]) }))
+      .filter(({ values }) => !values.every(Number.isNaN))
+      .map(({ label, values }) => [label, ...values.map(format)]),
+  };
 
   return (
-    <div className={fr.cx("fr-callout")}>
-      <div className={fr.cx("fr-callout__title", "fr-text--xl")}>
-        {title}
-        {download && (
-          <span className={fr.cx("fr-pl-5v")}>
-            <DownloadButton
-              title="Télécharger les données du graphique"
-              data={download.data as never}
-              filename={download.filename}
-            />
-          </span>
-        )}
-      </div>
-      <figure
-        className="graph-wrapper"
-        style={{ backgroundColor: "#fff", height: `${height}px` }}
-      >
+    <Frame
+      title={title}
+      table={table}
+      download={download && { data: download.data as object[], filename: download.filename }}
+    >
+      {drawn.length > 0 && (
+        <ul className={styles.legend} aria-hidden="true">
+          {drawn.map((r) => (
+            <li key={r.label}>
+              <i style={{ borderTop: `2px ${r.dashed ? "dashed" : "solid"} ${r.color}` }} />
+              {r.legend} ({r.caption})
+            </li>
+          ))}
+        </ul>
+      )}
+      <figure className="graph-wrapper fr-m-0" style={{ height: `${height}px` }}>
         {kind === "line" ? (
           <Line {...common} data={chartData} />
         ) : kind === "doughnut" ? (
-          <Doughnut
-            {...common}
-            data={chartData}
-          />
+          <Doughnut {...common} data={chartData} />
         ) : (
           <Bar {...common} data={chartData} />
         )}
         <figcaption className={fr.cx("fr-sr-only")}>
+          {intros.map((intro) => (
+            <p key={intro}>{intro}</p>
+          ))}
           {goal && (
             <p>
               {goalLabel ?? "Objectif"} : {format(goal)}
             </p>
           )}
-          {series.map((s, i) => (
-            <div key={i}>
-              {intros[i] && <p>{intros[i]}</p>}
-              <ul>
-                {s.data.map((value, j) => (
-                  <li key={j}>
-                    {labels[j]} : {format(value)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {drawn.length > 0 && (
+            <p>Repères : {drawn.map((r) => `${r.legend.toLowerCase()}, ${r.label.toLowerCase()}`).join(" ; ")}.</p>
+          )}
+          <p>Les valeurs sont dans le tableau de données, sous le graphique.</p>
         </figcaption>
       </figure>
-    </div>
+    </Frame>
   );
 }

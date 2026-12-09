@@ -1,0 +1,18 @@
+// Légende des repères (maquette GEN-846) ; décrite aussi dans la figcaption.
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  color: var(--text-default-grey);
+  font-size: 0.8125rem;
+  list-style: none;
+
+  i {
+    display: inline-block;
+    width: 1rem;
+    margin-right: 0.35rem;
+    vertical-align: 3px;
+  }
+}

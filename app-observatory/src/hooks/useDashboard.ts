@@ -3,15 +3,16 @@ import { INSEECode, PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { TerritoryListInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { useCallback, useState } from "react";
 import { fetchTerritoryName } from "../helpers/api";
-import { targetMillesime } from "../helpers/lists";
-import { Params } from "../interfaces/common/contextInterface";
+import { targetVintage } from "../helpers/lists";
+import { DashboardParams } from "../interfaces/common/contextInterface";
 import { PeriodType } from "../interfaces/observatoire/componentsInterfaces";
 
 export const useDashboard = () => {
   const lastDataDate = () => {
     const now = new Date();
-    const lastWeek = new Date(now.setDate(now.getDate() - 7));
-    return new Date(lastWeek.setMonth(lastWeek.getMonth()));
+    // Un mois est publié 2 jours après sa fin (period.published_until côté API).
+    const publication = new Date(now.setDate(now.getDate() - 2));
+    return new Date(publication.setMonth(publication.getMonth()));
   };
   const month = new Date(lastDataDate()).getMonth() > 0 ? new Date(lastDataDate()).getMonth() : 12;
   const year = new Date(lastDataDate()).getMonth() > 0
@@ -33,7 +34,7 @@ export const useDashboard = () => {
   const [lastPeriod] = useState(new Date(lastDataDate()).getTime());
   const [loading, setLoading] = useState(true);
 
-  const getParams = useCallback((params: Params) => {
+  const getParams = useCallback((params: Partial<DashboardParams>) => {
     setParams((p) => {
       return { ...p, ...params };
     });
@@ -43,7 +44,7 @@ export const useDashboard = () => {
     async (value?: { code: INSEECode; type: PerimeterType }) => {
       setLoading(true);
       const territory = value ?? { code: "XXXXX", type: "country" as PerimeterType };
-      const name = await fetchTerritoryName(territory, targetMillesime(params.year));
+      const name = await fetchTerritoryName(territory, targetVintage(params.year));
       setParams((p) => {
         return { ...p, ...territory, name: name, observe: "com" };
       });

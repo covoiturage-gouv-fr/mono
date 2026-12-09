@@ -1,65 +1,106 @@
-.first_legend{
-  bottom: 300px;
+// Légendes sous la carte : une case par classe, de gauche à droite.
+.legends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  padding: 0.75rem var(--cadre-marge, 0px) 0;
+  font-size: 0.875rem;
 }
+
 .legend {
-  position: absolute;
-  bottom: 25px;
-  right: 0;
-  overflow: auto;
-  border-radius: 10%;
-  padding: 10px;
-  z-index: 10;
-  background-color: #ffffff;
-  font-size: 1em;
-  width: 250px;
-  @media screen and (min-width: 992px) {
-    font-size: 1.2em;
+  min-width: 0;
+}
+
+.title {
+  font-weight: bold;
+}
+
+.subtitle,
+.note {
+  font-size: 0.75rem;
+  color: var(--text-mention-grey);
+}
+
+.note {
+  margin-top: 0.25rem;
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.5rem;
+  padding: 0;
+}
+
+.swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.line {
+  display: block;
+  width: 100%;
+}
+
+.circles {
+  display: block;
+  margin-top: 0.5rem;
+  overflow: visible;
+
+  text {
+    fill: currentColor;
+    font-size: 0.75rem;
   }
-  .legend_class {
-    display: inline-block;
-    width: 30px;
-    margin-right: 5px;
-    background-color: #ccc;
+}
+
+.circle {
+  stroke: var(--text-default-grey);
+  stroke-width: 1;
+}
+
+.reminder {
+  fill: none;
+  stroke: var(--text-default-grey);
+  stroke-width: 1;
+}
+
+.label {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+// Contexte d'empilement propre : les contrôles MapLibre (z-index 2, où deck.gl pose sa couche)
+// passeraient sinon devant le bandeau de filtres collant.
+.container {
+  isolation: isolate;
+}
+
+// Plein écran : carte + légendes, la carte prend la hauteur restante.
+.container:fullscreen {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0.75rem;
+  background-color: var(--background-default-grey);
+
+  .map {
+    flex: 1;
+    min-height: 0;
   }
-  .legend_classname {
-    font-size: 1em;
-  }
-  .legend_title {
-    font-weight: bold;
-  }
-  .legend_subtitle,
-  .legend_note {
-    font-size: 0.75em;
-    color: #3a3a3a;
-  }
-  .legend_subtitle {
-    margin-bottom: 4px;
-  }
-  .legend_note {
-    margin-top: 6px;
-  }
-  .amount {
-    margin-top: 10px;
-  }
-  .proportional_circles {
-    position: relative;
-    margin-top: 10px;
-    hr {
-      position: absolute;
-      height: 1px;
-      background-color: black;
-      margin: 0;
-      padding: 1px 0;
-    }
-    .circle_class {
-      border: 1px solid black;
-      border-radius: 50%;
-      background: whitesmoke;
-      position: absolute;
-    }
-    .circle_label {
-      position: absolute;
-      font-size: 0.8em;
-    }
+
+  .map > div {
+    height: 100% !important;
   }
 }
