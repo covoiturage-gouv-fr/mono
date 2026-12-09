@@ -61,10 +61,11 @@ Page `/observatoire/territoire/` en six vues (menu latéral) : Photo du mois, Ch
 
 - Périmètres : national, régional, départemental, EPCI, AOM, communal, territoires personnalisés
 - État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoryUrl.ts`
-- Chaque indicateur porte sa variation par rapport à la période précédente ou à la même période n ans avant (deux appels `keyfigures`, écart calculé côté navigateur)
+- Chaque indicateur porte sa variation par rapport à la période précédente ou à la même période n ans avant (deux appels `keyfigures`, écart calculé côté navigateur) ; comparaison par défaut propre à la vue (un an avant pour Comportements, saisonnière) ; couleur verte / rouge sauf pour les indicateurs sans sens bon ou mauvais (`neutral` dans `src/helpers/indicators.ts`)
+- Dernier mois affiché : publié 2 jours après sa fin (même règle que `period.published_until` d'api-datalake), ramené au dernier mois de `last-record` (national) si le pipeline a du retard
 - Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
 - Cartes : flux, densité, taux d'occupation, aires de covoiturage
-- Comportements (mois seulement, filtre conducteurs / passagers / tous) : actifs, réguliers, trajets médians, ancienneté, primo-covoitureurs (premier trajet dans le registre) et nouveaux sur le territoire (attractivité) via `behaviour` ; évolution sur 24 mois via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà) via `cohorts`
+- Comportements (mois seulement, filtre conducteurs / passagers / tous) : actifs, réguliers, trajets médians, ancienneté, primo-covoitureurs (premier trajet dans le registre) et nouveaux sur le territoire (attractivité) via `behaviour` ; évolution sur 24 mois arrêtée au mois choisi via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà, axe en mois réels) via `cohorts` ; ancienneté en parts des actifs ; détail masqué à la commune sous 10 actifs, signalé sur les tuiles et le graphe
 - Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau
 
 ### Cartographie avancée

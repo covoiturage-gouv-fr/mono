@@ -16,8 +16,8 @@ export type Comparison = "precedente" | "1an" | `${number}ans`;
 
 const COMPARISON_PATTERN = /^(?:precedente|1an|(?:[2-9]|[1-9]\d)ans)$/;
 
-const parseComparison = (value: string | null): Comparison =>
-  value !== null && COMPARISON_PATTERN.test(value) ? (value as Comparison) : "precedente";
+const parseComparison = (value: string | null): Comparison | undefined =>
+  value !== null && COMPARISON_PATTERN.test(value) ? (value as Comparison) : undefined;
 
 const yearsBefore = (c: Comparison): number => (c === "precedente" ? 0 : parseInt(c, 10));
 
@@ -61,7 +61,8 @@ export interface TerritoryUrlState {
   code: INSEECode;
   type: PerimeterType;
   view: ViewId;
-  comparison: Comparison;
+  /** Absent = comparaison par défaut de la vue. */
+  comparison?: Comparison;
   /** YYYY-MM ; absent = dernier mois consolidé */
   yearMonth?: string;
   /** Vues avec choix de période : trimestre, semestre ou année (YYYY-Tn, YYYY-Sn, YYYY) ; absent = le mois. */
@@ -73,8 +74,7 @@ const defaults = {
   code: "XXXXX",
   type: "country",
   view: "mois",
-  comparison: "precedente",
-} as const satisfies Omit<TerritoryUrlState, "yearMonth" | "filters">;
+} as const satisfies Omit<TerritoryUrlState, "yearMonth" | "filters" | "comparison">;
 
 const oneOf = <T extends string>(list: readonly T[], value: string | null, fallback: T): T =>
   list.includes(value as T) ? (value as T) : fallback;
@@ -113,7 +113,7 @@ export const territoryHref = (
   const params = new URLSearchParams({ code: next.code, type: next.type });
   if (next.view !== defaults.view) params.set("vue", next.view);
   if (next.yearMonth) params.set("mois", next.yearMonth);
-  if (next.comparison !== defaults.comparison) params.set("comparaison", next.comparison);
+  if (next.comparison) params.set("comparaison", next.comparison);
   if (viewsWithPeriods.includes(next.view) && next.periodKey) params.set("periode", next.periodKey);
   for (const id of filtersByView[next.view]) {
     if (next.filters[id] !== filterValues[id][0]) params.set(id, next.filters[id]);
@@ -123,9 +123,9 @@ export const territoryHref = (
 
 const toMonth = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}`;
 
-// Même règle que useDashboard : un mois est consolidé 7 jours après sa fin.
+// Même règle que l'API (period.published_until) et useDashboard : un mois est publié 2 jours après sa fin.
 export const lastConsolidatedMonth = (now: Date = new Date()): string => {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2);
   d.setDate(1);
   d.setMonth(d.getMonth() - 1);
   return toMonth(d.getFullYear(), d.getMonth() + 1);
@@ -239,6 +239,20 @@ export const comparisonOptions = (periodKey: string): { value: Comparison; label
   ];
   return candidates.filter((o) => o.year >= FIRST_YEAR).map(({ value, label }) => ({ value, label }));
 };
+
+/** Comparaison de l'URL, sinon défaut de la vue ; repli sur la première disponible. */
+export const resolveComparison = (
+  requested: Comparison | undefined,
+  fallback: Comparison,
+  periodKey: string,
+): Comparison | undefined => {
+  const available = comparisonOptions(periodKey).map((o) => o.value);
+  const wanted = requested ?? fallback;
+  return available.includes(wanted) ? wanted : available[0];
+};
+
+/** Plus ancien de deux mois YYYY-MM ; le second peut manquer. */
+export const earliestMonth = (a: string, b: string | undefined): string => (b !== undefined && b < a ? b : a);
 
 /** Périodes complètes au dernier mois consolidé, de la plus récente à janvier de `depuis`. */
 export const periodOptions = (kind: PeriodKind, lastMonth: string, since = FIRST_YEAR) => {

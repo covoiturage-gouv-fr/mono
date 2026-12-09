@@ -1,5 +1,5 @@
 import { FrIconClassName } from "@codegouvfr/react-dsfr";
-import { FilterId, Filters, ViewId } from "@/helpers/territoryUrl";
+import { Comparison, FilterId, Filters, ViewId } from "@/helpers/territoryUrl";
 
 export type { ViewId as VueId };
 
@@ -12,6 +12,8 @@ export interface View {
   filters: boolean;
   /** La vue affiche des variations : liste « Comparer à » et ligne « … par rapport à … ». */
   comparison: boolean;
+  /** Comparaison sans choix dans l'URL. */
+  defaultComparison: Comparison;
 }
 
 export const views: View[] = [
@@ -22,6 +24,7 @@ export const views: View[] = [
     description: "Dernier mois consolidé et évolution sur 24 mois",
     filters: false,
     comparison: true,
+    defaultComparison: "precedente",
   },
   {
     id: "chiffres",
@@ -30,6 +33,7 @@ export const views: View[] = [
     description: "Indicateurs, horaires, distances, top 10",
     filters: true,
     comparison: true,
+    defaultComparison: "precedente",
   },
   {
     id: "flux",
@@ -38,6 +42,7 @@ export const views: View[] = [
     description: "Cartes des flux, de la densité, de l’occupation et des aires",
     filters: true,
     comparison: false,
+    defaultComparison: "precedente",
   },
   {
     id: "comportements",
@@ -46,6 +51,8 @@ export const views: View[] = [
     description: "Usagers actifs, réguliers, fidélité et ancienneté",
     filters: true,
     comparison: true,
+    // Usagers très saisonniers (août, décembre) : le mois précédent trompe.
+    defaultComparison: "1an",
   },
   {
     id: "incitations",
@@ -54,6 +61,7 @@ export const views: View[] = [
     description: "Trajets incités, financeurs, campagnes",
     filters: true,
     comparison: false,
+    defaultComparison: "precedente",
   },
   {
     id: "donnees",
@@ -62,6 +70,7 @@ export const views: View[] = [
     description: "Téléchargements, fraîcheur, glossaire",
     filters: false,
     comparison: false,
+    defaultComparison: "precedente",
   },
 ];
 

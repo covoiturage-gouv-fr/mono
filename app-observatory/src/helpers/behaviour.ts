@@ -27,8 +27,11 @@ export const behaviourUrl = (code: string, type: PerimeterType, yearMonth: strin
   return `${OBSERVATORY_API_URL}/behaviour?${params}`;
 };
 
-export const evolBehaviourUrl = (code: string, type: PerimeterType, role: BehaviourRole, past = 2) =>
-  `${OBSERVATORY_API_URL}/evol-behaviour?${new URLSearchParams({ code, type, role, past: String(past) })}`;
+export const evolBehaviourUrl = (code: string, type: PerimeterType, role: BehaviourRole, yearMonth: string, past = 2) => {
+  const { year, month } = yearAndMonth(yearMonth);
+  const params = new URLSearchParams({ code, type, role, past: String(past), year: String(year), month: String(month) });
+  return `${OBSERVATORY_API_URL}/evol-behaviour?${params}`;
+};
 
 export const cohortsUrl = (code: string, type: PerimeterType, role: BehaviourRole, yearMonth: string) => {
   const { year, month } = yearAndMonth(yearMonth);
@@ -43,9 +46,15 @@ export const roleRow = (rows: BehaviourDataInterface[] | undefined, role: Behavi
   rows?.find((r) => r.role === role);
 
 /** Points calculés par le datalake : mois écoulés depuis l'arrivée de la cohorte. */
-export const COHORT_POINTS = [1, 3, 6, 12] as const;
+const COHORT_POINTS = [1, 3, 6, 12];
 
-export const cohortPointLabel = (k: number) => `${k} mois après`;
+/** Axe des cohortes en mois réels : sans les mois intermédiaires, 1→3 aurait la largeur de 6→12. */
+export const COHORT_MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+export const cohortMonthLabel = (k: number) => `${k} mois`;
+
+export const formatPercent = (v: number) =>
+  Number.isNaN(v) ? "—" : `${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
 /** Cohortes tracées : arrivées 12, 9, 6 et 3 mois avant le mois affiché. */
 const COHORT_OFFSETS = [12, 9, 6, 3];
@@ -55,7 +64,7 @@ const percentOf = (v: number | string | null) => (v == null ? NaN : Math.round(N
 export interface CohortCurve {
   label: string;
   size: number;
-  /** Rétention en %, alignée sur COHORT_POINTS ; NaN = pas encore observé. */
+  /** Rétention en %, alignée sur COHORT_MONTHS ; NaN = point non calculé ou pas encore observé. */
   data: number[];
 }
 
@@ -70,7 +79,9 @@ export const cohortCurves = (rows: CohortDataInterface[], yearMonth: string): Co
       {
         label: `Arrivés en ${monthLabel(toMonth(cohort)).toLowerCase()}`,
         size: Number(points[0].cohort_size),
-        data: COHORT_POINTS.map((k) => percentOf(points.find((p) => p.k === k)?.retention ?? null)),
+        data: COHORT_MONTHS.map((k) =>
+          COHORT_POINTS.includes(k) ? percentOf(points.find((p) => p.k === k)?.retention ?? null) : NaN,
+        ),
       },
     ];
   });
@@ -85,9 +96,13 @@ export const SENIORITY_LABELS = [
 ];
 
 /** Vide si masqué par le secret statistique (commune sous 10 actifs). */
-export const seniorityDistribution = (b: BehaviourDataInterface): number[] => {
+/** Parts en % des actifs par tranche ; vide si masqué par le secret statistique. */
+export const seniorityShares = (b: BehaviourDataInterface): number[] => {
   const values = [b.seniority_lt_3m, b.seniority_3_6m, b.seniority_6_12m, b.seniority_12_24m, b.seniority_24m_plus];
-  return values.some((v) => v == null) ? [] : values.map(Number);
+  if (values.some((v) => v == null)) return [];
+  const counts = values.map(Number);
+  const total = counts.reduce((a, c) => a + c, 0);
+  return total ? counts.map((c) => Math.round((c / total) * 1000) / 10) : [];
 };
 
 export interface BehaviourEvolution {
