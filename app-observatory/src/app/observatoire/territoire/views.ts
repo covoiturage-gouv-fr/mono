@@ -19,18 +19,18 @@ export interface View {
 export const views: View[] = [
   {
     id: "mois",
-    label: "Photo du mois",
+    label: "Vue d’ensemble",
     icon: "fr-icon-dashboard-3-line",
-    description: "Dernier mois consolidé et évolution sur 24 mois",
-    filters: false,
+    description: "Covoitureurs, passagers et évolution sur 24 mois",
+    filters: true,
     comparison: true,
     defaultComparison: "precedente",
   },
   {
     id: "chiffres",
-    label: "Chiffres par période",
+    label: "Trajets",
     icon: "fr-icon-calendar-line",
-    description: "Indicateurs, horaires, distances, top 10",
+    description: "Trajet type, horaires, distances et top 10, par période",
     filters: true,
     comparison: true,
     defaultComparison: "precedente",
@@ -46,9 +46,9 @@ export const views: View[] = [
   },
   {
     id: "comportements",
-    label: "Comportements",
+    label: "Usagers",
     icon: "fr-icon-team-line",
-    description: "Usagers actifs, réguliers, fidélité et ancienneté",
+    description: "Réguliers, fidélité, arrivées et ancienneté",
     filters: true,
     comparison: true,
     // Usagers très saisonniers (août, décembre) : le mois précédent trompe.

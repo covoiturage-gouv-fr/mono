@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { behaviourIndicatorValues, indicatorValues, isMasked, tileSeverity, variation } from "./indicators";
+import { behaviourIndicatorValues, indicatorValues, isMasked, rolesBalance, tileSeverity, variation } from "./indicators";
 
 const kf: KeyFiguresDataInterface = {
   territory: "35238",
@@ -22,8 +22,6 @@ describe("valeursIndicateurs", () => {
       passagers: 6259,
       personnesVehicule: 2.19,
       primoCovoitureurs: 333,
-      primoConducteurs: 140,
-      primoPassagers: 193,
       distance: 20,
       duree: 26,
       interne: 10,
@@ -39,7 +37,6 @@ describe("valeursIndicateurs", () => {
   test("aucun passager : moyennes absentes plutôt que NaN", () => {
     const vide = indicatorValues({ ...kf, passengers: 0, journeys: 0 });
     expect(vide.distance).toBeUndefined();
-    expect(vide.duree).toBeUndefined();
     expect(vide.interne).toBeUndefined();
   });
 });
@@ -113,8 +110,7 @@ describe("tileSeverity", () => {
   test("indicateurs sans sens bon ou mauvais : jamais colorés", () => {
     expect(tileSeverity("distance", variation("distance", 20, 30))).toBeUndefined();
     expect(tileSeverity("interne", variation("interne", 20, 10))).toBeUndefined();
-    expect(tileSeverity("ancienneteMediane", variation("ancienneteMediane", 20, 10))).toBeUndefined();
-    expect(tileSeverity("trajetsMedians", variation("trajetsMedians", 3, 2))).toBeUndefined();
+    expect(tileSeverity("equilibre", variation("equilibre", 1.5, 1.1))).toBeUndefined();
   });
 });
 
@@ -149,11 +145,7 @@ describe("behaviourIndicatorValues", () => {
   test("dérive les indicateurs de la réponse behaviour", () => {
     expect(behaviourIndicatorValues(b)).toEqual({
       actifs: 1000,
-      reguliers: 560,
       partReguliers: 56,
-      partTrajetsReguliers: 89,
-      trajetsMedians: 6,
-      ancienneteMediane: 11,
       retention3m: 35,
       primoCovoitureurs: 80,
       nouveauxTerritoire: 105,
@@ -172,9 +164,7 @@ describe("behaviourIndicatorValues", () => {
     });
     expect(v.actifs).toBe(4);
     expect(v.primoCovoitureurs).toBe(80);
-    expect(v.reguliers).toBeUndefined();
     expect(v.partReguliers).toBeUndefined();
-    expect(v.partTrajetsReguliers).toBeUndefined();
     expect(v.nouveauxTerritoire).toBeUndefined();
   });
 
@@ -186,5 +176,23 @@ describe("behaviourIndicatorValues", () => {
   test("commune : pas de rétention, valeur absente", () => {
     const v = behaviourIndicatorValues({ ...b, cohort_3m_size: null, cohort_3m_retained: null, retention_3m: null });
     expect(v.retention3m).toBeUndefined();
+  });
+});
+
+describe("rolesBalance", () => {
+  const rows = [
+    { role: "any", active_users: 900 },
+    { role: "driver", active_users: 400 },
+    { role: "passenger", active_users: 600 },
+  ] as BehaviourDataInterface[];
+
+  test("passagers actifs par conducteur actif, deux décimales", () => {
+    expect(rolesBalance(rows)).toBe(1.5);
+  });
+
+  test("sans conducteur ou sans ligne de rôle : absent", () => {
+    expect(rolesBalance([rows[0], { ...rows[1], active_users: 0 }, rows[2]])).toBeUndefined();
+    expect(rolesBalance([rows[0]])).toBeUndefined();
+    expect(rolesBalance(undefined)).toBeUndefined();
   });
 });

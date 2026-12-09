@@ -8,7 +8,9 @@ import {
   indicators,
   IndicatorValues,
   indicatorValues,
+  IndicatorSource,
   isMasked,
+  rolesBalance,
   tileSeverity,
   variation,
 } from "@/helpers/indicators";
@@ -37,27 +39,37 @@ const keyfiguresUrl = (code: string, type: PerimeterType, periodKey: string | un
   return `${OBSERVATORY_API_URL}/keyfigures?${params}`;
 };
 
-/** keyfigures (toutes périodes) ou behaviour (vue Comportements, mois seulement, un rôle). */
-export type FiguresSource = { kind: "keyfigures" } | { kind: "behaviour"; role: BehaviourRole };
+interface Fetched {
+  data: unknown[] | undefined;
+  error: string | null;
+  loading: boolean;
+}
 
-const sourceUrl = (source: FiguresSource, code: string, type: PerimeterType, periodKey: string | undefined) =>
-  source.kind === "keyfigures" ? keyfiguresUrl(code, type, periodKey) : behaviourUrl(code, type, periodKey);
-
-const toValues = (
-  source: FiguresSource,
-  data: unknown[] | undefined,
-): { values?: IndicatorValues; masked: boolean } => {
-  if (source.kind === "keyfigures") {
-    const kf = data?.[0] as KeyFiguresDataInterface | undefined;
-    return { values: kf ? indicatorValues(kf) : undefined, masked: false };
-  }
-  const row = roleRow(data as BehaviourDataInterface[] | undefined, source.role);
-  return { values: row ? behaviourIndicatorValues(row) : undefined, masked: row ? isMasked(row) : false };
+/** Valeurs des deux sources fusionnées ; la commune masquée vient de la ligne behaviour du rôle. */
+const mergeValues = (kf: Fetched, behaviour: Fetched, role: BehaviourRole) => {
+  const kfRow = kf.data?.[0] as KeyFiguresDataInterface | undefined;
+  const rows = behaviour.data as BehaviourDataInterface[] | undefined;
+  const row = roleRow(rows, role);
+  const values: IndicatorValues | undefined =
+    kfRow || row
+      ? {
+          ...(kfRow ? indicatorValues(kfRow) : {}),
+          ...(row ? { ...behaviourIndicatorValues(row), equilibre: rolesBalance(rows) } : {}),
+        }
+      : undefined;
+  return { values, masked: row ? isMasked(row) : false };
 };
 
-const useIndicatorValues = (source: FiguresSource, url: string | null) => {
-  const { data, error, loading } = useApi<unknown[]>(url);
-  return { ...toValues(source, data), error, loading };
+const useFigures = (code: string, type: PerimeterType, periodKey: string | undefined, needs: Set<IndicatorSource>, role: BehaviourRole) => {
+  const kf = useApi<unknown[]>(needs.has("keyfigures") ? keyfiguresUrl(code, type, periodKey) : null);
+  const behaviour = useApi<unknown[]>(needs.has("behaviour") ? behaviourUrl(code, type, periodKey) : null);
+  const needed = [needs.has("keyfigures") && kf, needs.has("behaviour") && behaviour].filter(Boolean) as Fetched[];
+  return {
+    ...mergeValues(kf, behaviour, role),
+    loading: needed.some((f) => f.loading),
+    // Une source en panne n'efface pas l'autre : ses tuiles affichent « — ».
+    error: needed.every((f) => f.error) ? needed.map((f) => f.error).join(" ; ") : null,
+  };
 };
 
 export const MASKED_TEXT = "Masqué : moins de 10 covoitureurs actifs sur la commune (secret statistique).";
@@ -147,12 +159,14 @@ export default function KeyFigures(props: {
   periodKey: string;
   comparison: Comparison | undefined;
   groups: IndicatorGroup[];
-  source?: FiguresSource;
+  /** Public des indicateurs behaviour (vue Usagers) ; tous par défaut. */
+  role?: BehaviourRole;
 }) {
-  const source = props.source ?? { kind: "keyfigures" };
+  const role = props.role ?? "any";
+  const needs = new Set(props.groups.flatMap((g) => g.ids.map((id) => indicators[id].source)));
   const refPeriod = props.comparison && referencePeriod(props.periodKey, props.comparison);
-  const currentValue = useIndicatorValues(source, sourceUrl(source, props.code, props.type, props.periodKey));
-  const reference = useIndicatorValues(source, sourceUrl(source, props.code, props.type, refPeriod));
+  const currentValue = useFigures(props.code, props.type, props.periodKey, needs, role);
+  const reference = useFigures(props.code, props.type, refPeriod, needs, role);
 
   if (currentValue.loading) {
     return <p className={fr.cx("fr-text--sm")}>Chargement des indicateurs…</p>;

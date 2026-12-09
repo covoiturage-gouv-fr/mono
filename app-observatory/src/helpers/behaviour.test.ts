@@ -97,6 +97,7 @@ describe("behaviourEvolution", () => {
     expect(evol.retention[0]).toBeNaN();
     expect(evol.retention[1]).toBe(30);
     expect(evol.regularShare).toEqual([40, 50]);
+    expect(evol.active).toEqual([100, 100]);
   });
 });
 

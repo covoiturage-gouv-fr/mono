@@ -31,7 +31,7 @@ export default function FluxGraph({
       markers={markers}
       labels={chartLabels(rows, period)}
       data={values}
-      unit="trajets"
+      unit={indic === "passengers" ? "passagers" : "trajets"}
       download={{ data: rows, filename: "flux" }}
       loading={loading}
       error={error}

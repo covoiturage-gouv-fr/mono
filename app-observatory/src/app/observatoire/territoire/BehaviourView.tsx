@@ -134,16 +134,15 @@ export default function BehaviourView(props: ViewProps) {
         type={props.type}
         periodKey={props.yearMonth}
         comparison={props.comparison}
-        source={{ kind: "behaviour", role: props.filters.public }}
+        role={props.filters.public}
         groups={[
-          { title: "Usagers", ids: ["actifs", "reguliers", "partReguliers", "trajetsMedians"] },
           {
             title: "Fidélité",
-            ids: hasCohorts(props.type)
-              ? ["retention3m", "partTrajetsReguliers", "ancienneteMediane"]
-              : ["partTrajetsReguliers", "ancienneteMediane"],
+            ids: hasCohorts(props.type) ? ["actifs", "partReguliers", "retention3m"] : ["actifs", "partReguliers"],
           },
           { title: "Arrivées", ids: ["primoCovoitureurs", "nouveauxTerritoire"] },
+          // Indépendant du public choisi : rapporte les passagers aux conducteurs.
+          { title: "Offre et demande", ids: ["equilibre"] },
         ]}
       />
       <ViewBlock>

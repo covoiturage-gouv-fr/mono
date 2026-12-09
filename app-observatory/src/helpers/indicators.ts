@@ -3,27 +3,26 @@ import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/ob
 export type IndicatorId =
   | "passagers"
   | "personnesVehicule"
-  | "primoConducteurs"
-  | "primoPassagers"
   | "distance"
   | "duree"
   | "interne"
   | "co2"
   | "actifs"
-  | "reguliers"
   | "partReguliers"
-  | "partTrajetsReguliers"
-  | "trajetsMedians"
-  | "ancienneteMediane"
   | "retention3m"
   | "primoCovoitureurs"
-  | "nouveauxTerritoire";
+  | "nouveauxTerritoire"
+  | "equilibre";
 
 type Format = "int" | "d1" | "d2";
 
+/** keyfigures : toutes périodes ; behaviour : mois seulement, par rôle. */
+export type IndicatorSource = "keyfigures" | "behaviour";
+
 export interface IndicatorSpec {
   label: string;
-  unit?: "%" | "km" | "min" | "mois";
+  source: IndicatorSource;
+  unit?: "%" | "km" | "min";
   format: Format;
   /** Écart absolu sous lequel la valeur est « stable » ; absent = écart relatif. */
   threshold?: number;
@@ -34,27 +33,20 @@ export interface IndicatorSpec {
 
 export const indicators: Record<IndicatorId, IndicatorSpec> = {
   passagers: {
+    source: "keyfigures",
     label: "Passagers transportés",
     format: "int",
     help: "Trajets passagers covoiturés déclarés par une plateforme. Un aller-retour compte pour 2.",
   },
   personnesVehicule: {
+    source: "keyfigures",
     label: "Personnes par véhicule",
     format: "d2",
     threshold: 0.05,
     help: "Nombre moyen d’occupants d’une voiture covoiturée, conducteur compris.",
   },
-  primoConducteurs: {
-    label: "Primo-conducteurs",
-    format: "int",
-    help: "Conducteurs ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire.",
-  },
-  primoPassagers: {
-    label: "Primo-passagers",
-    format: "int",
-    help: "Passagers ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire.",
-  },
   distance: {
+    source: "keyfigures",
     label: "Distance moyenne",
     unit: "km",
     format: "int",
@@ -62,6 +54,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     help: "Distance moyenne parcourue par passager transporté.",
   },
   duree: {
+    source: "keyfigures",
     label: "Durée moyenne",
     unit: "min",
     format: "int",
@@ -69,6 +62,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     help: "Durée moyenne d’un trajet par passager transporté.",
   },
   interne: {
+    source: "keyfigures",
     label: "Trajets internes au territoire",
     unit: "%",
     format: "d1",
@@ -76,62 +70,50 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     help: "Part des trajets dont l’origine et la destination sont dans le territoire.",
   },
   co2: {
+    source: "keyfigures",
     label: "Tonnes de CO₂ économisées",
     format: "int",
     help: "Estimation à 195 g de CO₂ par kilomètre-passager.",
   },
   actifs: {
+    source: "behaviour",
     label: "Covoitureurs actifs",
     format: "int",
     help: "Personnes ayant fait au moins un trajet covoituré sur le territoire dans le mois.",
   },
-  reguliers: {
-    label: "Covoitureurs réguliers",
-    format: "int",
-    help: "Covoitureurs actifs au moins 4 jours différents dans le mois sur le territoire.",
-  },
   partReguliers: {
+    source: "behaviour",
     label: "Part de réguliers",
     unit: "%",
     format: "d1",
     help: "Part des covoitureurs actifs qui sont réguliers (au moins 4 jours actifs dans le mois).",
   },
-  partTrajetsReguliers: {
-    label: "Trajets faits par les réguliers",
-    unit: "%",
-    format: "d1",
-    help: "Part des trajets du territoire faits par les covoitureurs réguliers.",
-  },
-  trajetsMedians: {
-    label: "Trajets par covoitureur (médiane)",
-    format: "int",
-    threshold: 1,
-    // Médiane entière, souvent 2 ou 3 : un trajet d'écart n'est pas un signal.
-    neutral: true,
-    help: "La moitié des covoitureurs actifs a fait moins de trajets que ce nombre dans le mois, l’autre moitié plus.",
-  },
-  ancienneteMediane: {
-    label: "Ancienneté médiane",
-    unit: "mois",
-    format: "int",
-    neutral: true,
-    help: "Mois écoulés depuis le premier mois de covoiturage sur le territoire, médiane des covoitureurs actifs.",
-  },
   retention3m: {
+    source: "behaviour",
     label: "Rétention à 3 mois",
     unit: "%",
     format: "d1",
     help: "Part des covoitureurs arrivés sur le territoire 3 mois plus tôt qui y ont encore fait au moins un trajet ce mois-ci.",
   },
   primoCovoitureurs: {
+    source: "behaviour",
     label: "Primo-covoitureurs",
     format: "int",
     help: "Personnes ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire. Une personne primo-conductrice et primo-passagère compte une fois.",
   },
   nouveauxTerritoire: {
+    source: "behaviour",
     label: "Nouveaux sur le territoire",
     format: "int",
     help: "Personnes dont c’est le premier mois de covoiturage sur le territoire, y compris celles qui covoituraient déjà ailleurs. Mesure l’attractivité du territoire ; à ne pas confondre avec les primo-covoitureurs.",
+  },
+  equilibre: {
+    source: "behaviour",
+    label: "Passagers par conducteur",
+    format: "d2",
+    threshold: 0.05,
+    neutral: true,
+    help: "Passagers actifs du mois pour un conducteur actif. Au-dessus de 1, l’offre de places manque ; en dessous, ce sont les passagers.",
   },
 };
 
@@ -147,8 +129,6 @@ export const indicatorValues = (kf: KeyFiguresDataInterface): IndicatorValues =>
     personnesVehicule: n(kf.occupation_rate),
     // new_users absent (API antérieure) : la somme compte deux fois un primo conducteur et passager.
     primoCovoitureurs: kf.new_users == null ? n(kf.new_drivers) + n(kf.new_passengers) : n(kf.new_users),
-    primoConducteurs: n(kf.new_drivers),
-    primoPassagers: n(kf.new_passengers),
     distance: passengers ? Math.round(n(kf.distance) / passengers) : undefined,
     duree: passengers ? Math.round(n(kf.duration) / passengers) : undefined,
     interne: journeys ? Math.round((n(kf.intra_journeys) / journeys) * 1000) / 10 : undefined,
@@ -161,6 +141,12 @@ const orUndefined = (v: number | string | null | undefined) => (v == null ? unde
 const percent = (part: number | undefined, total: number) =>
   part === undefined || !total ? undefined : Math.round((part / total) * 1000) / 10;
 
+/** Passagers actifs par conducteur actif ; absent sans conducteur. Les actifs restent publiés sous le secret statistique. */
+export const rolesBalance = (rows: BehaviourDataInterface[] | undefined): number | undefined => {
+  const active = (role: string) => Number(rows?.find((r) => r.role === role)?.active_users ?? 0);
+  return active("driver") ? Math.round((active("passenger") / active("driver")) * 100) / 100 : undefined;
+};
+
 /** Commune sous 10 actifs pour un des rôles : l'API ne garde qu'actifs, primo et trajets. */
 export const isMasked = (b: BehaviourDataInterface) => b.regular_users == null;
 
@@ -170,11 +156,7 @@ export const behaviourIndicatorValues = (b: BehaviourDataInterface): IndicatorVa
   const retention = orUndefined(b.retention_3m);
   return {
     actifs: n(b.active_users),
-    reguliers: orUndefined(b.regular_users),
     partReguliers: percent(orUndefined(b.regular_users), n(b.active_users)),
-    partTrajetsReguliers: percent(orUndefined(b.regular_carpools), n(b.carpools)),
-    trajetsMedians: orUndefined(b.carpools_median),
-    ancienneteMediane: orUndefined(b.seniority_median_months),
     retention3m: retention === undefined ? undefined : Math.round(retention * 1000) / 10,
     primoCovoitureurs: n(b.new_users),
     nouveauxTerritoire: orUndefined(b.new_territory_users),

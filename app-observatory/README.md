@@ -57,15 +57,17 @@ src/
 
 ### Tableau de bord territorial
 
-Page `/observatoire/territoire/` en six vues (menu latéral) : Photo du mois, Chiffres par période, Territoire & flux, Comportements, Incitations, Données & méthode.
+Page `/observatoire/territoire/` en six vues (menu latéral) : Vue d'ensemble, Trajets, Territoire & flux, Usagers, Incitations, Données & méthode. Identifiants d'URL inchangés (`mois`, `chiffres`, `flux`, `comportements`, …) pour garder les liens partagés.
 
 - Périmètres : national, régional, départemental, EPCI, AOM, communal, territoires personnalisés
 - État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoryUrl.ts`
 - Chaque indicateur porte sa variation par rapport à la période précédente ou à la même période n ans avant (deux appels `keyfigures`, écart calculé côté navigateur) ; comparaison par défaut propre à la vue (un an avant pour Comportements, saisonnière) ; couleur verte / rouge sauf pour les indicateurs sans sens bon ou mauvais (`neutral` dans `src/helpers/indicators.ts`)
 - Dernier mois affiché : publié 2 jours après sa fin (même règle que `period.published_until` d'api-datalake), ramené au dernier mois de `last-record` (national) si le pipeline a du retard
 - Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
-- Cartes : flux, densité, taux d'occupation, aires de covoiturage
-- Comportements (mois seulement, filtre conducteurs / passagers / tous) : actifs, réguliers, trajets médians, ancienneté, primo-covoitureurs (premier trajet dans le registre) et nouveaux sur le territoire (attractivité) via `behaviour` ; évolution sur 24 mois arrêtée au mois choisi via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà, axe en mois réels) via `cohorts` ; ancienneté en parts des actifs ; détail masqué à la commune sous 10 actifs, signalé sur les tuiles et le graphe
+- Vue d'ensemble (un mois) : covoitureurs actifs, passagers, primo-covoitureurs, part de réguliers, durée moyenne, CO₂ économisé (tuiles `keyfigures` + `behaviour`, sources fusionnées dans `KeyFigures`) ; une courbe sur 24 mois dont on choisit l'indicateur
+- Trajets (mois, trimestre, semestre, année) : passagers, personnes par véhicule, distance, part interne ; horaires, distances, top 10 ; le top 10 des communes ouvre la page de chaque commune
+- Cartes : flux (sauf au national), densité, taux d'occupation, aires de covoiturage ; maille par défaut EPCI pour la France et une région, commune en dessous (`defaultMesh`), remise à ce défaut quand on change de territoire
+- Usagers (mois seulement, filtre conducteurs / passagers / tous) : actifs, part de réguliers, rétention, primo-covoitureurs (premier trajet dans le registre), nouveaux sur le territoire (attractivité) et passagers par conducteur via `behaviour` ; évolution sur 24 mois arrêtée au mois choisi via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà, axe en mois réels) via `cohorts` ; ancienneté en parts des actifs ; détail masqué à la commune sous 10 actifs, signalé sur les tuiles et le graphe
 - Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau
 
 ### Cartographie avancée

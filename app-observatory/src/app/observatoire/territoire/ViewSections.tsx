@@ -6,7 +6,9 @@ import { Comparison, Filters } from "@/helpers/territoryUrl";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { fr } from "@codegouvfr/react-dsfr";
 import Accordion from "@codegouvfr/react-dsfr/Accordion";
-import DistanceGraph from "./graphs/DistanceGraph";
+import { SegmentedControl, SegmentedControlProps } from "@codegouvfr/react-dsfr/SegmentedControl";
+import { useState } from "react";
+import BehaviourSeriesGraph from "./graphs/BehaviourSeriesGraph";
 import FluxGraph from "./graphs/FluxGraph";
 import OccupationGraph from "./graphs/OccupationGraph";
 import DistanceDistributionGraph from "./graphs/DistanceDistributionGraph";
@@ -26,17 +28,66 @@ export interface ViewProps {
   code: string;
   type: PerimeterType;
   yearMonth: string;
-  /** Mois, ou trimestre / semestre / année pour la vue Chiffres par période. */
+  /** Mois, ou trimestre / semestre / année pour la vue Trajets. */
   periodKey: string;
   comparison: Comparison | undefined;
   filters: Filters;
   /** Tableau tiré de la page CMS du glossaire ; absent si le CMS n'a pas répondu au build. */
   glossary?: DataTable;
+  /** Lien vers la page d'un autre territoire, même vue et même période (descente d'échelle). */
+  territoryLink: (code: string, type: PerimeterType) => string;
 }
 
 export const ViewBlock = ({ children }: { children: React.ReactNode }) => (
   <div className={styles.block}>{children}</div>
 );
+
+type Curve = "passagers" | "actifs" | "partReguliers" | "personnesVehicule";
+
+const CURVES: { id: Curve; label: string }[] = [
+  { id: "passagers", label: "Passagers" },
+  { id: "actifs", label: "Covoitureurs actifs" },
+  { id: "partReguliers", label: "Part de réguliers" },
+  { id: "personnesVehicule", label: "Personnes par véhicule" },
+];
+
+/** Une seule courbe sur 24 mois, dont on choisit l'indicateur. */
+function OverviewCurve(props: ViewProps) {
+  const [curve, setCurve] = useState<Curve>("passagers");
+  const until = props.yearMonth;
+  const markers = evolutionMarkers(until);
+  return (
+    <>
+      <SegmentedControl
+        legend="Évolution sur 24 mois"
+        small
+        segments={
+          CURVES.map(
+            (c): SegmentedControlProps.SegmentWithoutIcon => ({
+              label: c.label,
+              nativeInputProps: { value: c.id, checked: curve === c.id, onChange: () => setCurve(c.id) },
+            }),
+          ) as SegmentedControlProps.Segments
+        }
+      />
+      <div className={fr.cx("fr-mt-2w")}>
+        {curve === "passagers" && (
+          <FluxGraph title="Passagers transportés sur 24 mois" indic="passengers" until={until} markers={markers} />
+        )}
+        {curve === "actifs" && <BehaviourSeriesGraph {...props} series="active" />}
+        {curve === "partReguliers" && <BehaviourSeriesGraph {...props} series="regularShare" />}
+        {curve === "personnesVehicule" && (
+          <OccupationGraph
+            title="Personnes par véhicule sur 24 mois"
+            indic="occupation_rate"
+            until={until}
+            markers={markers}
+          />
+        )}
+      </div>
+    </>
+  );
+}
 
 export function MonthSnapshot(props: ViewProps) {
   return (
@@ -46,30 +97,10 @@ export function MonthSnapshot(props: ViewProps) {
         type={props.type}
         periodKey={props.yearMonth}
         comparison={props.comparison}
-        groups={[{ ids: ["passagers", "personnesVehicule", "primoCovoitureurs"] }]}
+        groups={[{ ids: ["actifs", "passagers", "primoCovoitureurs", "partReguliers", "duree", "co2"] }]}
       />
       <ViewBlock>
-        <FluxGraph
-          title="Évolution des trajets sur 24 mois"
-          indic="journeys"
-          until={props.yearMonth}
-          markers={evolutionMarkers(props.yearMonth)}
-        />
-      </ViewBlock>
-      <ViewBlock>
-        <DistanceGraph
-          title="Évolution de la distance moyenne des trajets (en km)"
-          until={props.yearMonth}
-          markers={evolutionMarkers(props.yearMonth)}
-        />
-      </ViewBlock>
-      <ViewBlock>
-        <OccupationGraph
-          title="Évolution du taux d’occupation"
-          indic="occupation_rate"
-          until={props.yearMonth}
-          markers={evolutionMarkers(props.yearMonth)}
-        />
+        <OverviewCurve {...props} />
       </ViewBlock>
     </>
   );
@@ -84,9 +115,8 @@ export function FiguresView(props: ViewProps) {
         periodKey={props.periodKey}
         comparison={props.comparison}
         groups={[
-          { title: "Volume", ids: ["passagers", "personnesVehicule", "co2"] },
-          { title: "Usagers", ids: ["primoCovoitureurs", "primoConducteurs", "primoPassagers"] },
-          { title: "Trajet type", ids: ["distance", "duree", "interne"] },
+          { title: "Volume", ids: ["passagers", "personnesVehicule"] },
+          { title: "Trajet type", ids: ["distance", "interne"] },
         ]}
       />
       <ViewBlock>
@@ -103,7 +133,11 @@ export function FiguresView(props: ViewProps) {
           {/* Une commune ne contient pas d'autres communes : l'API répond 400. */}
           {props.type !== "com" && (
             <div className={fr.cx("fr-col-12", "fr-col-lg-6")}>
-              <BestTerritoriesTable title="Top 10 des communes (sur l’année civile)" limit={10} />
+              <BestTerritoriesTable
+                title="Top 10 des communes (sur l’année civile)"
+                limit={10}
+                link={(code) => props.territoryLink(code, "com")}
+              />
             </div>
           )}
         </div>
@@ -121,10 +155,20 @@ const MAPS: [string, (props: { title: string }) => React.ReactNode][] = [
   ["Aires de covoiturage", AiresCovoiturageMap],
 ];
 
-export function Flux() {
+// Au national, les flux entre territoires ne montrent qu'une partie du covoiturage (18 % entre
+// départements, octobre 2026) et dessinent des trajets de centre à centre qui n'existent pas.
+const mapsFor = (type: PerimeterType) => (type === "country" ? MAPS.filter(([, m]) => m !== FluxMap) : MAPS);
+
+export function Flux(props: ViewProps) {
   return (
     <>
-      {MAPS.map(([title, MapComponent], i) => (
+      {props.type === "country" && (
+        <p className={fr.cx("fr-text--sm")}>
+          Pas de carte des flux à l’échelle nationale : la plupart des trajets restent à l’intérieur d’un
+          département et n’y apparaîtraient pas. Choisissez une région ou un département pour voir ses flux.
+        </p>
+      )}
+      {mapsFor(props.type).map(([title, MapComponent], i) => (
         <div key={title} className={i > 0 ? styles.block : undefined}>
           <DeferredLoading title={title}>
             <MapComponent title={title} />
@@ -149,6 +193,14 @@ export function DataView(props: ViewProps) {
         </Accordion>
         <Accordion label="Données réactualisées après exclusion des trajets anormaux ou frauduleux">
           Un léger écart avec des analyses réalisées par le passé peut donc être constaté.
+        </Accordion>
+        <Accordion label="Seuils de diffusion">
+          Les flux de moins de 10 passagers ne sont pas affichés. À la commune, quand un public compte moins de 10
+          covoitureurs actifs dans le mois, seuls les actifs, les primo-covoitureurs et les trajets sont publiés.
+        </Accordion>
+        <Accordion label="Émissions de CO₂ évitées">
+          Estimation à 195 g de CO₂ par kilomètre parcouru par un passager, en supposant qu’il aurait sinon roulé
+          seul : c’est un ordre de grandeur, pas une mesure.
         </Accordion>
         <Accordion label="Fraîcheur">
           Les plateformes transmettent leurs trajets avec quelques semaines de délai ; un mois est publié une fois

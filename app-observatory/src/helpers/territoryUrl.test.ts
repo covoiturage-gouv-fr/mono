@@ -16,10 +16,12 @@ import {
   territoryHref,
   resolveComparison,
   earliestMonth,
+  defaultMesh,
 } from "./territoryUrl";
 
+// France par défaut : maille EPCI.
 const defaultFilterValues = {
-  maille: "com",
+  maille: "epci",
   public: "any",
 };
 
@@ -53,7 +55,7 @@ describe("parseTerritoireUrl", () => {
         view: "flux",
         comparison: "1an",
         yearMonth: "2026-09",
-        filters: defaultFilterValues,
+        filters: { ...defaultFilterValues, maille: "com" },
       });
   });
 
@@ -130,7 +132,7 @@ describe("territoireHref", () => {
   });
 
   test("la maille de la vue Territoire & flux suit le territoire", () => {
-    expect(parse("vue=flux&maille=h3").filters.maille).toBe("com");
+    expect(parse("vue=flux&maille=h3").filters.maille).toBe("epci");
   });
 
   test("change un filtre", () => {
@@ -406,9 +408,41 @@ describe("maillesPour", () => {
     expect(meshLevelsFor("com")).toEqual(["com", "epci"]);
   });
 
-  test("une maille de l'URL hors de la liste retombe sur les communes", () => {
+  test("une maille de l'URL hors de la liste retombe sur la maille par défaut", () => {
     expect(parse("type=dep&vue=flux&maille=reg").filters.maille).toBe("com");
     expect(parse("type=country&vue=flux&maille=reg").filters.maille).toBe("reg");
+  });
+});
+
+describe("maille par défaut", () => {
+  test("EPCI pour la France et une région, commune en dessous", () => {
+    expect(defaultMesh("country")).toBe("epci");
+    expect(defaultMesh("reg")).toBe("epci");
+    expect(defaultMesh("dep")).toBe("com");
+    expect(defaultMesh("epci")).toBe("com");
+    expect(defaultMesh("com")).toBe("com");
+    expect(defaultMesh("custom")).toBe("com");
+  });
+
+  test("lue selon le territoire quand l'URL n'en donne pas", () => {
+    expect(parse("type=reg&code=84&vue=flux").filters.maille).toBe("epci");
+    expect(parse("type=dep&code=38&vue=flux").filters.maille).toBe("com");
+  });
+
+  test("omise de l'URL quand c'est celle du territoire", () => {
+    const base = "/t/";
+    expect(territoryHref(base, parse("type=reg&code=84&vue=flux"))).toBe(`${base}?code=84&type=reg&vue=flux`);
+    expect(territoryHref(base, parse("type=reg&code=84&vue=flux&maille=com"))).toBe(
+      `${base}?code=84&type=reg&vue=flux&maille=com`,
+    );
+  });
+
+  test("changer de territoire repart de sa maille par défaut", () => {
+    const base = "/t/";
+    const dep = parse("type=dep&code=38&vue=flux");
+    expect(territoryHref(base, dep, { code: "84", type: "reg" })).toBe(`${base}?code=84&type=reg&vue=flux`);
+    const regCom = parse("type=reg&code=84&vue=flux&maille=com");
+    expect(territoryHref(base, regCom, { code: "38", type: "dep" })).toBe(`${base}?code=38&type=dep&vue=flux`);
   });
 });
 

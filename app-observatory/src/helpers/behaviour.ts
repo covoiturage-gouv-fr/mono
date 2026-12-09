@@ -109,6 +109,7 @@ export interface BehaviourEvolution {
   labels: string[];
   retention: number[];
   regularShare: number[];
+  active: number[];
 }
 
 /** Série du plus ancien au plus récent, arrêtée au mois affiché. */
@@ -120,6 +121,7 @@ export const behaviourEvolution = (rows: BehaviourEvolDataInterface[], yearMonth
   return {
     labels: kept.map((r) => monthLabel(toMonth(ymIndex(Number(r.year), Number(r.month))))),
     retention: kept.map((r) => percentOf(r.retention_3m)),
+    active: kept.map((r) => Number(r.active_users)),
     regularShare: kept.map((r) =>
       r.regular_users != null && Number(r.active_users)
         ? Math.round((Number(r.regular_users) / Number(r.active_users)) * 1000) / 10
