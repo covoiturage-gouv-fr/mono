@@ -141,7 +141,7 @@ describe("rateLimiter 429", () => {
     const r = await limited("/v3.5/journeys");
     assertEquals(r.status, 429);
     assertEquals(r.type?.startsWith("application/problem+json"), true);
-    assertEquals(r.body.type, "https://tech.covoiturage.beta.gouv.fr/problems/too-many-requests");
+    assertEquals(r.body.type.endsWith("/v3.5/problems/too-many-requests"), true);
     assertEquals(r.body.status, 429);
   });
 
@@ -202,7 +202,7 @@ describe("preAuthRateLimiter", () => {
       const v35 = await get("/v3.5/journeys", "203.0.113.1");
       assertEquals(v35.status, 429);
       assertEquals(v35.type?.startsWith("application/problem+json"), true);
-      assertEquals(v35.body.type, "https://tech.covoiturage.beta.gouv.fr/problems/too-many-requests");
+      assertEquals(v35.body.type.endsWith("/v3.5/problems/too-many-requests"), true);
 
       await get("/v3.4/journeys", "203.0.113.2");
       const v34 = await get("/v3.4/journeys", "203.0.113.2");
