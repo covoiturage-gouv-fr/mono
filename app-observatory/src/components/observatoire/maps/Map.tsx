@@ -1,23 +1,21 @@
 'use client';
-import { Config } from '@/config';
-import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
-import { MapInterface } from '@/interfaces/observatoire/componentsInterfaces';
+import { fitBounds } from '@/helpers/map';
+import { MapInterface, ViewInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Map, { FullscreenControl, MapRef, NavigationControl } from 'react-map-gl/maplibre';
-import Frame from '../Frame';
-import { Legends } from './Legend';
-import style from './Legend.module.scss';
+import Legend from './Legend';
 
 const AppMap = (props: MapInterface) => {
   const mapRef = useRef<MapRef>(null);
-  // Recadre quand la bbox change de valeur, pas à chaque rendu (les cartes la recalculent à chaque fois).
-  const framedBounds = useRef(JSON.stringify(props.bounds));
+  const defaultView: ViewInterface = {
+    latitude: 46.9,
+    longitude: 1.7,
+    zoom: 5,
+  };
+  
   useEffect(() => {
-    const boundsKey = JSON.stringify(props.bounds);
-    if (boundsKey === framedBounds.current) return;
-    framedBounds.current = boundsKey;
     fitBounds(mapRef.current, props.bounds);
   }, [props.bounds]);
   
@@ -31,46 +29,47 @@ const AppMap = (props: MapInterface) => {
   const sidebarClass = props.sidebarWidth && inRange(props.sidebarWidth,1,12) ? `fr-col-md-${Math.trunc(props.sidebarWidth)}` as FrCxArg : undefined;
   const mapClass = props.sidebarWidth && inRange(props.sidebarWidth,1,12) ? `fr-col-md-${12 - Math.trunc(props.sidebarWidth)}` as FrCxArg : undefined;
   
-  // Plein écran sur carte + légendes : sinon la légende, hors de la carte, disparaît en plein écran.
-  const containerId = `carte-${useId().replace(/:/g, '')}`;
-
   return (
-    <Frame title={props.title} state={props.state} table={props.table} download={props.download} fullWidth>
+    <div className='fr-callout'>
+      <h3 className='fr-callout__title'>
+        {props.title}
+        { props.download &&
+          <span className={fr.cx('fr-ml-5v')}>{props.download}</span>
+        }
+      </h3>
       <div className={fr.cx('fr-grid-row','fr-grid-row--gutters')}>
         {props.sidebar && props.sidebarPosition == 'left' &&
           <div className={fr.cx('fr-col-12', sidebarClass)}>
             {props.sidebar}
           </div>
         }
-        <div className={fr.cx('fr-col-12', mapClass)}>
-          <div id={containerId} className={style.container}>
-            <div className={style.map}>
-              <Map
-                ref={mapRef}
-                initialViewState={initialViewFor(props.bounds, props.initialView)}
-                style={{
-                  width: props.width ?? '100%',
-                  height: props.height ?? '60vh',
-                }}
-                mapStyle={props.mapStyle}
-                locale={mapLocale(props.title)}
-                attributionControl={{ customAttribution: Config.get<string>('observatoire.mapAttribution') }}
-                workerUrl="/maplibre-gl-worker.mjs"
-                scrollZoom={props.scrollZoom}
-                cursor={props.cursor === undefined || props.cursor === '' ? cursor : props.cursor}
-                onMouseEnter={props.onMouseEnter ?? defaultOnMouseEnter}
-                onMouseLeave={props.onMouseLeave ?? defaultOnMouseLeave}
-                onMouseMove={props.onMouseMove}
-                onClick={props.onClick}
-                interactiveLayerIds={props.interactiveLayerIds}
-              >
-                <NavigationControl />
-                <FullscreenControl containerId={containerId} />
-                {props.children}
-              </Map>
-            </div>
-            <Legends legend={props.legend} />
-          </div>
+        <div className={fr.cx('fr-col-12', mapClass)} tabIndex={0}>
+          <Map
+            ref={mapRef}
+            initialViewState={props.initialView ?? defaultView}
+            style={{
+              width: props.width ?? '100%',
+              height: props.height ?? '60vh',
+            }}
+            mapStyle={props.mapStyle}
+            workerUrl="/maplibre-gl-worker.mjs"
+            onLoad={() => fitBounds(mapRef.current, props.bounds)}
+            scrollZoom={props.scrollZoom}
+            cursor={props.cursor === undefined || props.cursor === '' ? cursor : props.cursor}
+            onMouseEnter={props.onMouseEnter ?? defaultOnMouseEnter}
+            onMouseLeave={props.onMouseLeave ?? defaultOnMouseLeave}
+            onMouseMove={props.onMouseMove}
+            onClick={props.onClick}
+            interactiveLayerIds={props.interactiveLayerIds}
+          >
+            <NavigationControl />
+            <FullscreenControl />
+            {props.legend?.map((l,i) =>
+                <Legend key={i} title={l.title} type={l.type} classes={l.classes} order={l.order} />
+              )
+            }
+            {props.children}
+          </Map>
         </div>
         {props.sidebar && props.sidebarPosition == 'right' &&
           <div className={fr.cx('fr-col-12', sidebarClass)}>
@@ -78,7 +77,7 @@ const AppMap = (props: MapInterface) => {
           </div>
         }
       </div>
-    </Frame>
+    </div>
   );
 };
 

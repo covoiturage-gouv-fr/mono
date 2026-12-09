@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { classColor, classWidth, getLegendClasses, jenks } from "./analysis";
-import type { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
+import { classColor, classWidth, getLegendClasses, jenks } from "./analyse";
+import type { AnalyseInterface } from "@/interfaces/observatoire/helpersInterfaces";
 
-const classes: AnalysisInterface[] = [
+const classes: AnalyseInterface[] = [
   { val: 1, max: 9, color: [1, 1, 1], width: 1 },
   { val: 10, max: 29, color: [2, 2, 2], width: 2 },
   { val: 30, max: 1250, color: [3, 3, 3], width: 3 },
@@ -11,8 +11,8 @@ const classes: AnalysisInterface[] = [
 describe("jenks", () => {
   test("garde les bornes réelles de chaque classe", () => {
     const data = [1, 2, 3, 50, 60, 70, 900, 1000].map((count) => ({ count }));
-    const analysis = jenks(data, "count", ["#000001", "#000002", "#000003"], [1, 1, 1]);
-    expect(analysis.map((c) => [c.val, c.max])).toEqual([[1, 3], [50, 70], [900, 1000]]);
+    const analyse = jenks(data, "count", ["#000001", "#000002", "#000003"], [1, 1, 1]);
+    expect(analyse.map((c) => [c.val, c.max])).toEqual([[1, 3], [50, 70], [900, 1000]]);
   });
 });
 
@@ -37,7 +37,7 @@ describe("getLegendClasses", () => {
   });
 
   test("affiche une seule valeur quand la classe n'en contient qu'une", () => {
-    const single: AnalysisInterface[] = [
+    const single: AnalyseInterface[] = [
       { val: 5, max: 5, color: [1, 1, 1], width: 1 },
       { val: 6, max: 8, color: [2, 2, 2], width: 1 },
     ];
@@ -45,7 +45,7 @@ describe("getLegendClasses", () => {
   });
 
   test("sans borne haute connue, garde les seuils successifs", () => {
-    const thresholds: AnalysisInterface[] = [
+    const thresholds: AnalyseInterface[] = [
       { val: 0, color: [1, 1, 1], width: 1 },
       { val: 50, color: [2, 2, 2], width: 1 },
     ];

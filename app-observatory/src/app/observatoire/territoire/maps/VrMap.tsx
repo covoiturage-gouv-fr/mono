@@ -1,7 +1,6 @@
-import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
-import { LayerProps, Layer, Source } from 'react-map-gl/maplibre';
+import { LayerProps, Layer, Source, Popup } from 'react-map-gl/maplibre';
 import { LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl';
 import { useJson } from '@/hooks/useJson';
 import { Feature, FeatureCollection, Geometry } from 'geojson';
@@ -11,6 +10,7 @@ import Table from '@codegouvfr/react-dsfr/Table';
 import SelectInList from '@/components/common/SelectInList';
 import Link from 'next/link';
 import bbox from '@turf/bbox';
+import DownloadButton from '@/components/observatoire/DownloadButton';
 
 export default function VrMap({ title}: { title: string }) {
   const mapTitle = title;
@@ -98,13 +98,24 @@ export default function VrMap({ title}: { title: string }) {
         cursor={cursor}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        download={{ data: geojson as FeatureCollection, filename: "voies_reservees_covoiturage", type: "geojson" }}
+        download={
+          <DownloadButton 
+            title={'Télécharger les données de la carte'}
+            data={geojson as FeatureCollection}
+            type={'geojson'}
+            filename='voies_reservees_covoiturage'
+          />
+        }
       >
         <Source id='vr' type='geojson' data={geojson}>
           <Layer {...layer} />
-          {hoverInfo?.properties.name && (
-            <MaplibreTooltip longitude={hoverInfo.longitude} latitude={hoverInfo.latitude} title={hoverInfo.properties.name} />
-          )}
+          <Popup longitude={hoverInfo ? hoverInfo.longitude : 0} latitude={hoverInfo ? hoverInfo.latitude : 0} closeButton={false}>
+              {hoverInfo && 
+                <div>
+                  {hoverInfo.properties.name && <p><b>nom : </b>{hoverInfo.properties.name}</p>}
+                </div>
+              }
+            </Popup>
         </Source>
       </AppMap>
     </>

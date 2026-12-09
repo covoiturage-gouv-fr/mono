@@ -40,19 +40,19 @@ export function pointsToGeoJSON(points: BarometerPoint[]): FeatureCollection<Poi
   };
 }
 
-const DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
 // Dates ISO sans heure : lues et formatées en UTC pour ne pas glisser d'un jour.
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const format = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   utc(iso).toLocaleDateString("fr-FR", { timeZone: "UTC", ...opts });
 
-export function periodLabel(start: string, end: string): string {
-  if (start === end) return format(start, { day: "numeric", month: "long", year: "numeric" });
-  const d = utc(start);
+export function periodLabel(debut: string, fin: string): string {
+  if (debut === fin) return format(debut, { day: "numeric", month: "long", year: "numeric" });
+  const d = utc(debut);
   const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
-  if (d.getUTCDate() === 1 && end === lastDay) return format(start, { month: "long", year: "numeric" });
-  return `du ${format(start, {})} au ${format(end, {})}`;
+  if (d.getUTCDate() === 1 && fin === lastDay) return format(debut, { month: "long", year: "numeric" });
+  return `du ${format(debut, {})} au ${format(fin, {})}`;
 }
 
 const sortedUnique = <T>(values: T[], compare: (a: T, b: T) => number) =>
@@ -120,7 +120,7 @@ export function chartsOf(measures: BarometerMeasure[]): BarometerChart[] {
           byHour,
           labels,
           (m) => `${m.heure}h`,
-          (m) => (m.jour ? `${period(m)} (${DAYS[m.jour - 1]})` : period(m)),
+          (m) => (m.jour ? `${period(m)} (${JOURS[m.jour - 1]})` : period(m)),
           metric.valueOf,
         ),
       });
@@ -130,7 +130,7 @@ export function chartsOf(measures: BarometerMeasure[]): BarometerChart[] {
   const byDay = measures.filter((m) => m.heure === null && m.jour !== null);
   if (byDay.length) {
     const days = sortedUnique(byDay.map((m) => m.jour!), (a, b) => a - b);
-    const labels = days.map((d) => DAYS[d - 1]);
+    const labels = days.map((d) => JOURS[d - 1]);
     for (const metric of METRICS) {
       charts.push({
         key: `${metric.key}-jour`,
@@ -138,7 +138,7 @@ export function chartsOf(measures: BarometerMeasure[]): BarometerChart[] {
         kind: metric.line ? "line" : "bar",
         unit: metric.unit,
         labels,
-        series: seriesByPeriod(byDay, labels, (m) => DAYS[(m.jour!) - 1], period, metric.valueOf),
+        series: seriesByPeriod(byDay, labels, (m) => JOURS[(m.jour!) - 1], period, metric.valueOf),
       });
     }
   }

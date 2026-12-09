@@ -10,12 +10,12 @@ export const yearList = [
 
 // Dernier millésime du référentiel géo. Au-delà, l'API territoires sert `is_latest`
 // (le millésime courant peut être en avance sur les données réellement chargées).
-export const latestVintage = Math.max(...yearList.map((y) => y.id));
+export const latestMillesime = Math.max(...yearList.map((y) => y.id));
 
 // Millésime à demander à l'API territoires pour une année de dashboard :
 // l'année elle-même si elle est antérieure au dernier millésime, sinon `undefined`
 // (l'API sert alors `is_latest`).
-export const targetVintage = (year: number) => year < latestVintage ? year : undefined;
+export const targetMillesime = (year: number) => year < latestMillesime ? year : undefined;
 
 export const monthList = [
   { id: 1, name: "Janvier" },

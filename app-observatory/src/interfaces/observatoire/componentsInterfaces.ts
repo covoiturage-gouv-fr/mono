@@ -1,4 +1,3 @@
-import type { FrameState, DataTableSource, Download } from "@/components/observatoire/Frame";
 import { FrCxArg } from "@codegouvfr/react-dsfr";
 import type { LayersList, PickingInfo } from "@deck.gl/core";
 import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
@@ -37,10 +36,7 @@ export interface MapInterface {
   mapStyle?: string;
   scrollZoom?: boolean;
   bounds?: LngLatBoundsLike;
-  download?: Download;
-  /** Équivalent texte de la carte (RGAA 1.x). */
-  table?: DataTableSource;
-  state?: FrameState;
+  download?: ReactNode;
   children?: ReactNode;
   legend?: LegendInterface[];
   sidebar?: ReactNode;
@@ -95,7 +91,7 @@ export interface IndicatorProps {
   md?: 3 | 4 | 6;
 }
 
-export interface AnalysisProps {
+export interface AnalyseProps {
   title?: string;
   content: string;
   link?: {

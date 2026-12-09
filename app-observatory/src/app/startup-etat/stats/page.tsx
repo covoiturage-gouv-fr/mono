@@ -95,7 +95,6 @@ export default function StatsPage() {
 
         <Chart
           title="Coût unitaire d'un trajet validé par covoiturage.beta.gouv.fr"
-          axe="Année"
           kind="line"
           unit="€"
           labels={COUT_UNITAIRE_TRAJET.map((p) => p.x)}

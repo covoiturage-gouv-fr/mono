@@ -1,5 +1,5 @@
 'use client'
-//import DensiteMap from '@/app/observatoire/territoire/maps/DensityMap';
+//import DensiteMap from '@/app/observatoire/territoire/maps/DensiteMap';
 //import FluxMap from '@/app/observatoire/territoire/maps/FluxMap';
 import OccupationMap from '@/app/observatoire/territoire/maps/OccupationMap';
 import AiresCovoiturageMap from '@/app/observatoire/territoire/maps/AiresMap';
