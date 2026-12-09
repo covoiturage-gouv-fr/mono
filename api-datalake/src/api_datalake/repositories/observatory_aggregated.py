@@ -380,9 +380,13 @@ def build_behaviour(type_: str, code: str, year: int, month: int) -> tuple[str, 
 
 
 def build_evol_behaviour(type_: str, code: str, role: str, past: int = 2,
-                         max_ym: int | None = None) -> tuple[str, dict]:
-    """Série mensuelle (past années + 1 mois) d'un rôle, bornée par la publication."""
+                         max_ym: int | None = None,
+                         until_ym: int | None = None) -> tuple[str, dict]:
+    """Série mensuelle (past années + 1 mois) d'un rôle, arrêtée au mois choisi
+    (until_ym) sans dépasser la publication (max_ym)."""
     type_ = check_territory_param(type_)
+    if until_ym is not None:
+        max_ym = until_ym if max_ym is None else min(until_ym, max_ym)
     params = {"type": type_, "code": code, "role": role, "limit": past * 12 + 1}
     published = ""
     if max_ym is not None:

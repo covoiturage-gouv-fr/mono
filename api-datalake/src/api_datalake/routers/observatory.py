@@ -3,7 +3,7 @@
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from psycopg.errors import QueryCanceled
 
 from ..cache import (
@@ -433,13 +433,20 @@ async def evol_behaviour(
     type: str = Query(...),
     role: Role = Query("any"),
     past: int = Query(2, ge=1, le=5),
+    year: int | None = Query(None, ge=2020, le=2100),
+    month: int | None = Query(None, ge=1, le=12),
     acquire=Depends(get_conn),
     redis=Depends(get_redis),
 ):
-    """Série mensuelle des indicateurs usager (rétention, réguliers…) d'un rôle."""
+    """Série mensuelle des indicateurs usager (rétention, réguliers…) d'un rôle,
+    arrêtée au mois choisi (year, month) ou au dernier mois publié."""
     check_code_param(code)
-    sql, sp = agg.build_evol_behaviour(type, code, role, past, _published_max_ym())
-    params = {"code": code, "type": check_territory_param(type), "role": role, "past": past}
+    if (year is None) != (month is None):
+        raise HTTPException(422, "year et month vont ensemble")
+    until_ym = year * 12 + month if year is not None and month is not None else None
+    sql, sp = agg.build_evol_behaviour(type, code, role, past, _published_max_ym(), until_ym)
+    params = {"code": code, "type": check_territory_param(type), "role": role, "past": past,
+              "year": year, "month": month}
     return await _serve_rows(redis, "/observatory/evol-behaviour", params, sql, sp, acquire)
 
 
