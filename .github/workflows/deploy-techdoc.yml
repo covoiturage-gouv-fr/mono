@@ -9,13 +9,19 @@ concurrency:
 
 on:
   workflow_dispatch:
+    inputs:
+      cible:
+        description: "stable (v3.3, v3.4) ou recette (v3.5-beta, v3.6-alpha)"
+        type: choice
+        options: [stable, recette]
+        default: stable
   release:
     types: [published]
 
 jobs:
   deploy:
     name: Deploy API documentation
-    if: ${{ !github.event.release.prerelease }}
+    if: ${{ github.event_name == 'release' && !github.event.release.prerelease || github.event_name == 'workflow_dispatch' && inputs.cible == 'stable' }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -48,7 +54,7 @@ jobs:
   # Prérelease (rc) : les versions en recette partent sur des branches bump.sh dédiées (publiques).
   deploy-next:
     name: Deploy API documentation (${{ matrix.branch }})
-    if: ${{ github.event.release.prerelease }}
+    if: ${{ github.event_name == 'release' && github.event.release.prerelease || github.event_name == 'workflow_dispatch' && inputs.cible == 'recette' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
