@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: edge_flows_map
+    description: >
+      Carte publiée des flux par tronçon (sens cumulés) pour l'observatoire : tronçons
+      au-dessus du seuil d'anonymisation, classés, fusionnés par classe et simplifiés.
+      Lue par api-datalake (/observatory/edge-flows/{z}/{x}/{y}.mvt).
+    columns:
+      - name: year
+        data_type: integer
+      - name: month
+        data_type: integer
+        description: NULL pour l'année complète.
+      - name: flow_class
+        data_type: integer
+        description: >
+          Classe de trajets, 1 à 6 selon les bornes basses de la var edge_flows_classes
+          (10, 30, 100, 300, 1 000, 3 000).
+      - name: geom
+        data_type: geometry
+        description: Ligne en EPSG:3857, simplifiée à 30 m.
+
+unit_tests:
+  - name: edge_flows_map_thresholds_classes_and_merges
+    model: edge_flows_map
+    description: >
+      Deux tronçons contigus de même classe fusionnent en une ligne ; un tronçon sous le
+      seuil de trajets ou de paires disparaît ; la classe suit les bornes ; l'année
+      (month vide) est une carte à part ; une période hors fenêtre est ignorée.
+    overrides:
+      macros:
+        is_incremental: false
+      vars:
+        routing_from: "2026-01-01"
+        routing_to: "2027-01-01"
+        edge_flows_classes: [10, 30, 100, 300, 1000, 3000]
+        edge_flows_min_pairs: 5
+    given:
+      - input: ref('edge_flows')
+        rows:
+          - {year: 2026, month: 10, node_a: 1, node_b: 2, journeys: 40, pairs: 5, top_pair_journeys: 10}
+          - {year: 2026, month: 10, node_a: 2, node_b: 3, journeys: 35, pairs: 6, top_pair_journeys: 10}
+          # 3 000 trajets et plus : classe 6
+          - {year: 2026, month: 10, node_a: 3, node_b: 4, journeys: 3000, pairs: 50, top_pair_journeys: 900}
+          # sous le seuil de trajets, puis sous le seuil de paires
+          - {year: 2026, month: 10, node_a: 4, node_b: 5, journeys: 9, pairs: 9, top_pair_journeys: 2}
+          - {year: 2026, month: 10, node_a: 5, node_b: 6, journeys: 500, pairs: 4, top_pair_journeys: 300}
+          - {year: 2026, month: null, node_a: 1, node_b: 2, journeys: 10, pairs: 5, top_pair_journeys: 3}
+          # hors fenêtre
+          - {year: 2025, month: 10, node_a: 1, node_b: 2, journeys: 40, pairs: 5, top_pair_journeys: 10}
+      - input: ref('edge_geom')
+        format: sql
+        rows: |
+          SELECT 1::bigint AS node_a, 2::bigint AS node_b, st_geomfromtext('LINESTRING(0 0, 0 0.01)', 4326) AS geom
+          UNION ALL
+          SELECT 2::bigint, 3::bigint, st_geomfromtext('LINESTRING(0 0.01, 0 0.02)', 4326)
+          UNION ALL
+          SELECT 3::bigint, 4::bigint, st_geomfromtext('LINESTRING(0 0.02, 0 0.03)', 4326)
+          UNION ALL
+          SELECT 4::bigint, 5::bigint, st_geomfromtext('LINESTRING(0 0.03, 0 0.04)', 4326)
+          UNION ALL
+          SELECT 5::bigint, 6::bigint, st_geomfromtext('LINESTRING(0 0.04, 0 0.05)', 4326)
+    expect:
+      format: sql
+      rows: |
+        SELECT 2026 AS year, 10 AS month, 2 AS flow_class, st_transform(st_geomfromtext('LINESTRING(0 0, 0 0.02)', 4326), 3857) AS geom
+        UNION ALL
+        SELECT 2026, 10, 6, st_transform(st_geomfromtext('LINESTRING(0 0.02, 0 0.03)', 4326), 3857)
+        UNION ALL
+        SELECT 2026, NULL, 1, st_transform(st_geomfromtext('LINESTRING(0 0, 0 0.01)', 4326), 3857)

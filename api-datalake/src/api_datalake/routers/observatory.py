@@ -1,9 +1,10 @@
 """Endpoints publics de l'observatoire."""
 
+import gzip
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from psycopg.errors import QueryCanceled
 
 from ..cache import (
@@ -19,7 +20,7 @@ from ..config import settings
 from ..db import connection
 from ..errors import unavailable_response
 from ..helpers import check_code_param, check_observe_param, check_territory_param
-from ..period import is_published, last_record_cutoff
+from ..period import is_published, last_record_cutoff, published_until
 from ..repositories import observatory as repo
 from ..repositories import observatory_aggregated as agg
 
@@ -28,6 +29,7 @@ logger = logging.getLogger("api_datalake")
 router = APIRouter(prefix="/observatory", tags=["observatory"])
 
 Direction = Literal["from", "to", "both"]
+Role = Literal["driver", "passenger", "any"]
 
 
 def get_conn():
@@ -63,7 +65,7 @@ async def _serve_cached(redis, route: str, params: dict, produce, acquire,
     `ttl` : durée de vie en cache (défaut `cache_ttl_seconds`). Un endpoint à
     espace de clés large (texte libre) passe un TTL plus court.
     """
-    cutoff = settings.app_observatory_published_until
+    cutoff = published_until()
     key = None
     if redis is not None:
         version = await publication_version(redis, cutoff)
@@ -100,7 +102,7 @@ async def last_record(
 ):
     """Dernier mois disponible pour un territoire, borné par le cutoff de publication."""
     check_code_param(code)
-    cutoff = last_record_cutoff(settings.app_observatory_published_until)
+    cutoff = last_record_cutoff(published_until())
     max_ym = cutoff[0] * 100 + cutoff[1] if cutoff else None
     async with acquire() as conn:
         return await repo.get_last_record(conn, type, code, max_ym)
@@ -121,7 +123,7 @@ async def location(
     """Heatmap de densité (H3) d'un territoire. Binning en SQL, réponse gzip cachée."""
     check_code_param(code)
     # Fenêtre de publication : période non publiée -> heatmap vide.
-    if not is_published(settings.app_observatory_published_until, year, month, trimester, semester):
+    if not is_published(published_until(), year, month, trimester, semester):
         return _gzip_json(gzip_payload([]), "BYPASS")
 
     # `type` normalisé (allowlist) dans la clé pour éviter des entrées dupliquées
@@ -402,6 +404,94 @@ async def keyfigures(
     return await _serve_rows(redis, "/observatory/keyfigures", params, sql, sp, acquire)
 
 
+def _published_max_ym() -> int | None:
+    """year * 12 + month du dernier mois publié, ou None sans cutoff."""
+    cutoff = last_record_cutoff(published_until())
+    return cutoff[0] * 12 + cutoff[1] if cutoff else None
+
+
+@router.get("/behaviour")
+async def behaviour(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    year: int = Query(..., ge=2020, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Indicateurs usager du mois (vue Comportements), une ligne par rôle."""
+    check_code_param(code)
+    if not is_published(published_until(), year, month):
+        return _gzip_json(gzip_payload([]), "BYPASS")
+    sql, sp = agg.build_behaviour(type, code, year, month)
+    params = {"code": code, "type": check_territory_param(type), "year": year, "month": month}
+    return await _serve_rows(redis, "/observatory/behaviour", params, sql, sp, acquire)
+
+
+@router.get("/evol-behaviour")
+async def evol_behaviour(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    role: Role = Query("any"),
+    past: int = Query(2, ge=1, le=5),
+    year: int | None = Query(None, ge=2020, le=2100),
+    month: int | None = Query(None, ge=1, le=12),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Série mensuelle des indicateurs usager (rétention, réguliers…) d'un rôle,
+    arrêtée au mois choisi (year, month) ou au dernier mois publié."""
+    check_code_param(code)
+    if (year is None) != (month is None):
+        raise HTTPException(422, "year et month vont ensemble")
+    until_ym = year * 12 + month if year is not None and month is not None else None
+    sql, sp = agg.build_evol_behaviour(type, code, role, past, _published_max_ym(), until_ym)
+    params = {"code": code, "type": check_territory_param(type), "role": role, "past": past,
+              "year": year, "month": month}
+    return await _serve_rows(redis, "/observatory/evol-behaviour", params, sql, sp, acquire)
+
+
+@router.get("/cohorts")
+async def cohorts(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    year: int = Query(..., ge=2020, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    role: Role = Query("any"),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Cohortes des 12 mois avant le mois choisi (EPCI et au-delà), k = 1, 3, 6, 12."""
+    check_code_param(code)
+    sql, sp = agg.build_cohorts(type, code, role, year, month, _published_max_ym())
+    params = {"code": code, "type": check_territory_param(type), "role": role,
+              "year": year, "month": month}
+    return await _serve_rows(redis, "/observatory/cohorts", params, sql, sp, acquire)
+
+
+@router.get("/territory")
+async def territory(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Libellé, population, surface et parents (EPCI, AOM, département, région,
+    pays) d'un territoire, au dernier millésime. 404 si le territoire est inconnu."""
+    check_code_param(code)
+    type_ = check_territory_param(type)
+    sql, sp = agg.build_territory(type_, code)
+
+    async def produce(conn):
+        found = agg.summarize_territory(type_, code, await agg.fetch(conn, sql, sp))
+        if found is None:
+            raise HTTPException(404, "territoire inconnu")
+        return found
+
+    return await _serve_cached(redis, "/observatory/territory", {"code": code, "type": type_},
+                               produce, acquire)
+
+
 @router.get("/aires-covoiturage")
 async def aires_covoiturage(
     type: str = Query("com"),
@@ -415,3 +505,55 @@ async def aires_covoiturage(
     sql, sp = agg.build_aires_covoiturage(type, code)
     params = {"type": check_territory_param(type), "code": code}
     return await _serve_rows(redis, "/observatory/aires-covoiturage", params, sql, sp, acquire)
+
+
+MVT_MEDIA_TYPE = "application/vnd.mapbox-vector-tile"
+
+
+def _gzip_tile(blob: bytes, cache_state: str) -> Response:
+    headers = {"Content-Encoding": "gzip", "Vary": "Accept-Encoding", "X-Cache": cache_state,
+               "Cache-Control": "public, max-age=3600"}
+    return Response(content=blob, media_type=MVT_MEDIA_TYPE, headers=headers)
+
+
+@router.get("/edge-flows/{z}/{x}/{y}.mvt")
+async def edge_flows_tile(
+    z: int = Path(..., ge=0, le=14),
+    x: int = Path(..., ge=0),
+    y: int = Path(..., ge=0),
+    year: int = Query(..., ge=2020, le=2100),
+    month: int | None = Query(None, ge=1, le=12),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Tuile vectorielle de la carte des flux par tronçon (sens cumulés).
+
+    Zoom plafonné à 14 : le client sur-zoome au-delà.
+    """
+    if x >= 2 ** z or y >= 2 ** z:
+        raise HTTPException(status_code=404, detail="tuile hors grille")
+    # Tuile vide plutôt qu'une erreur : la carte reste affichable.
+    if not is_published(published_until(), year, month):
+        return _gzip_tile(gzip.compress(b""), "BYPASS")
+
+    route = "/observatory/edge-flows"
+    params = {"z": z, "x": x, "y": y, "year": year, "month": month}
+    key = None
+    if redis is not None:
+        key = build_cache_key(await publication_version(redis, published_until()), route, params)
+    hit, ok = await cache_get(redis, key)
+    if hit is not None:
+        return _gzip_tile(hit, "HIT")
+
+    sql, sp = agg.build_edge_tile(z, x, y, year, month)
+    try:
+        async with acquire() as conn:
+            rows = await agg.fetch(conn, sql, sp)
+    except QueryCanceled:
+        return unavailable_response(route)
+    tile = rows[0]["tile"] if rows and rows[0]["tile"] is not None else b""
+    blob = gzip.compress(bytes(tile), compresslevel=3)
+    # Tuiles vides (mer, étranger) hors cache : leur énumération remplirait Redis.
+    if ok and tile:
+        await cache_set(redis, key, blob, settings.cache_ttl_seconds)
+    return _gzip_tile(blob, "MISS" if ok else "BYPASS")

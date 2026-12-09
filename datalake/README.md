@@ -101,13 +101,18 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 │  └────────────────────────────────────────────────────────────────┘     │
 │                                                                         │
 │  ┌────────────────────────────────────────────────────────────────┐     │
-│  │  Users · 12 modèles                                            │     │
+│  │  Users · 15 modèles                                            │     │
 │  │  users              user_id · 1re/dernière date conducteur     │     │
 │  │                     et passager · geo_code de 1re activité     │     │
 │  │  user_od_month      trajets par user/rôle/paire d'arr. et mois │     │
 │  │                     + masque des jours actifs (user_presence)  │     │
-│  │  user_od_day        activité journalière par rôle              │     │
-│  │                     avec métriques OD (distance, revenus, CI…) │     │
+│  │  user_territory_presence  présence par territoire (types       │     │
+│  │                     observatoire), fenêtre de calcul seule     │     │
+│  │  user_territory_first  1er mois par user/territoire/rôle       │     │
+│  │  territory_users_month  actifs, primo, réguliers (≥ 4 jours),  │     │
+│  │                     trajets/usager, ancienneté par territoire  │     │
+│  │  territory_cohorts_month  cohortes territoriales, retenus      │     │
+│  │                     à M+1…M+12                                 │     │
 │  │  user_<aom|aomreg>_<day|month>  carpools par user/rôle/        │     │
 │  │                     territoire (grain day ou month)            │     │
 │  │  user_arr_month     présence mensuelle par arrondissement      │     │
@@ -121,9 +126,9 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
                                 │  dbt run --select exposed.*
                                 ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│  ZONE EXPOSED  (zone_exposed)  — 22 modèles                             │
+│  ZONE EXPOSED  (zone_exposed)  — 24 modèles                             │
 │                                                                         │
-│  Observatory · 20 modèles  (4 grains : mois/trimestre/semestre/année)   │
+│  Observatory · 22 modèles  (4 grains : mois/trimestre/semestre/année)   │
 │  ┌────────────────────────────────────────────────────────────────┐     │
 │  │  od_*          flux OD entre territoires                       │     │
 │  │                journeys, passengers, distance, duration        │     │
@@ -148,6 +153,12 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 │  │  users_*       conducteurs et passagers actifs par territoire  │     │
 │  │                unique_drivers, new_drivers                     │     │
 │  │                unique_passengers, new_passengers               │     │
+│  └────────────────────────────────────────────────────────────────┘     │
+│  ┌────────────────────────────────────────────────────────────────┐     │
+│  │  behaviour_month  vue Comportements, par rôle (mois seulement) │     │
+│  │                   actifs, primo, réguliers, médiane, ancienneté│     │
+│  │                   rétention à 3 mois                           │     │
+│  │  cohorts_month    cohortes EPCI et +, k = 1, 3, 6, 12          │     │
 │  └────────────────────────────────────────────────────────────────┘     │
 │                                                                         │
 │  Export · 2 modèles  (vues, filtré sur valid_acquisition_status)        │
@@ -258,7 +269,6 @@ Injectées dans les SELECT via `{{ macro_name() }}`.
 | `od_agg_columns()`        | carpools, trips, unique/new drivers & passengers, revenue, contribution, distance, duration, OI×3, CI, hours_distribution[24], oc_distribution[A/B/C] |
 | `territory_agg_columns()` | idem OD + intra_carpools, passenger_over_18, passenger_seats, dist_distribution[17 tranches 0-5km…80+]                                                |
 | `fraud_agg_columns()`     | carpools, carpools_valid, carpools_invalid, carpools_fraud, carpools_anomaly, carpools_terms_violation                                                |
-| `user_agg_columns()`      | carpools, trips, distance, duration, revenue, contribution, OI×3, CI, hours_distribution[24], oc_distribution[A/B/C]                                  |
 
 ### Macros filtres et helpers
 
@@ -274,7 +284,9 @@ Injectées dans les SELECT via `{{ macro_name() }}`.
 
 **`delete_window(path_prefix, start, end)`** — supprime les données d'une fenêtre temporelle dans tous les modèles incrémentiaux d'un répertoire. Invoqué par `just dbt-recompute` avant de relancer les modèles.
 
-**`user_presence(perim, direction, where)`** — projette `user_od_month` sur un périmètre avec les règles de `filtered_carpools(strict=true)` (aom sans les AOM régionales, aomreg sans les trajets internes à une AOM, millésime et versions custom à la date) : une ligne par code × usager × rôle × mois, `sum(carpools)` et `bit_or(active_days)`. `both` = union des codes départ et arrivée, une paire interne n'est comptée qu'une fois. `active_days` : bit n = jour n+1 du mois, jours actifs `bit_count(active_days::bit(32))`.
+**`user_presence(perim, direction, where)`** — projette `user_od_month` sur un périmètre avec les règles de `filtered_carpools(strict=true)` (aom sans les AOM régionales, aomreg sans les trajets internes à une AOM, millésime et versions custom à la date) : une ligne par code × usager × rôle × mois, `sum(carpools)` et `bit_or(active_days)`. `both` = union des codes départ et arrivée, une paire interne n'est comptée qu'une fois. `active_days` : bit n = jour n+1 du mois. Agrégats SQL (migration 0011), `bit_or` inclus : `active_days_list(active_days)` → jours actifs (`402653184` → `{28,29}`), `active_days_count(active_days)` → nombre de jours. Grouper par mois : le même bit vaut le même jour quel que soit le mois.
+
+**`user_territory_presence` → `user_territory_first`, `territory_users_month`, `territory_cohorts_month`** — indicateurs usager par territoire (vue Comportements). `user_territory_presence` applique `user_presence` (both) aux types de l'observatoire (com = arr + plm) sur la seule fenêtre de calcul (mois courant et précédent, ou `[start, end)`). `user_territory_first` est remplie par anti-jointure, fenêtre après fenêtre : remplissage initial et reconstruction par `backfill-batch` mensuel depuis le début, dans l'ordre chronologique, table vidée avant. Primo national = même règle que `new_drivers` (roule sur le territoire le jour de son premier trajet) ; régulier = au moins 4 jours actifs dans le mois ; rétention à 3 mois = `retained_users / cohort_size` pour `k = 3` (cohortes calculées pour k = 1, 3, 6, 12, hors com).
 
 **`carpools_perim_join()`** — fragment SQL de double LEFT JOIN sur `perimeters` (start et end) avec filtre `valid_from`/`valid_until`, réutilisé dans `filtered_carpools`.
 
@@ -430,6 +442,7 @@ sur de vraies données.
 4. `edge_flows` (trajets, nombre de paires de cellules et trajets de la paire dominante par tronçon `(node_a, node_b)` et par période, sens cumulés), un mois à la fois (`routing_grain: month`) ;
 5. pour chaque année **entièrement** couverte : `edge_flows_year_part` groupe de paires par groupe (`routing_bucket` de 0 à `routing_buckets` − 1, 12 par défaut, variable d'environnement `ROUTING_BUCKETS`), puis `edge_flows` en `routing_grain: year` recombine l'année (trajets et paires sommés, paire dominante = maximum : les groupes de paires sont disjoints) ;
 6. `edge_geom` : géométrie de chaque tronçon, une ligne toutes périodes confondues.
+7. `edge_flows_map` (`zone_exposed`) : carte publiée, lue par api-datalake pour les tuiles vectorielles. Tronçons d'au moins `edge_flows_classes[0]` trajets et `edge_flows_min_pairs` paires de cellules (anonymisation), classe `flow_class` de 1 à 6 selon les bornes de `edge_flows_classes`, tronçons contigus d'une même classe fusionnés (par carré de 0,5°) et simplifiés à 30 m, en EPSG:3857.
 
 `edge_flows` a une ligne par période : `year` + `month` pour chaque mois, `year` + `month` vide pour chaque année complète. Un passage remplace les périodes de sa fenêtre et garde les autres. Mois et groupes sont découpés parce qu'une requête sur une année entière dépasse les ~3 h au bout desquelles la connexion à l'instance est coupée (un mois ≈ 20 min). Un `--full-refresh` d'`edge_flows` ne garde que la fenêtre courante : les autres périodes sont à recalculer (depuis le cache, sans nouveau routage). Seul le cache OSRM coûte cher à reconstruire : la première année route la plupart des paires, les suivantes seulement les nouvelles.
 
@@ -455,7 +468,7 @@ Variables : `OSRM_URL` (dans le cluster `http://osrm.extension-osrm.svc.cluster.
 
 ```bash
 docker compose up -d postgres   # image docker/postgres : postgis + h3 + contrib (unaccent, pg_trgm) déjà présents
-just migrate                     # crée les objets DB non gérés par dbt : fonctions (ts_ceil, immutable_unaccent) + extensions (h3, unaccent, pg_trgm)
+just migrate                     # crée les objets DB non gérés par dbt : fonctions (ts_ceil, immutable_unaccent, active_days_list/count) + extensions (h3, unaccent, pg_trgm)
 ```
 
 `just migrate` est idempotent et rejouable ; à relancer après chaque nouvelle migration ajoutée sous `migrations/`. Voir [Étape 0 — Migrations](#étape-0--migrations-fonctions--extensions).

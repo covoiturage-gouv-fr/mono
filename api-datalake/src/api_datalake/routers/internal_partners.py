@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Requ
 from starlette.responses import Response
 
 from ..cache import build_partners_key, cache_get, cache_set, get_redis, publication_version
+from ..period import published_until
 from ..config import Settings
 from ..errors import unavailable_not_ready_response
 from ..db import partners_connection
@@ -70,7 +71,7 @@ async def _serve(
 ) -> Response:
     key = None
     if redis is not None:
-        version = await publication_version(redis, settings.app_observatory_published_until)
+        version = await publication_version(redis, published_until())
         key = build_partners_key(version, route, params)
     blob, ok = await cache_get(redis, key)
     if blob is None:

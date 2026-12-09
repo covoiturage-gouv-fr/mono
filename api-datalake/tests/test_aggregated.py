@@ -22,6 +22,10 @@ ALL_BUILDERS = [
     ("build_journeys_by_distances", agg.build_journeys_by_distances, ("reg", "11", 2022, "both", 6, None, None)),
     ("build_keyfigures", agg.build_keyfigures, ("reg", "11", 2022, 6, None, None)),
     ("build_aires_covoiturage", agg.build_aires_covoiturage, ("dep", "33")),
+    ("build_behaviour", agg.build_behaviour, ("dep", "38", 2026, 10)),
+    ("build_evol_behaviour", agg.build_evol_behaviour, ("dep", "38", "any", 2, None)),
+    ("build_cohorts", agg.build_cohorts, ("dep", "38", "any", 2026, 10)),
+    ("build_edge_tile", agg.build_edge_tile, (8, 130, 90, 2026, 10)),
 ]
 
 

@@ -16,7 +16,8 @@ Différences structurelles avec le legacy, assumées et documentées :
 
 from ..helpers import check_observe_param, check_territory_param
 from ..observatory_sql import (
-    IN_PERIMETER, perimeter_codes_cte, perimeter_in_subquery, resolve_grain,
+    CUSTOM_PERIMETERS_TABLE, IN_PERIMETER, PERIMETERS_TABLE, perimeter_codes_cte,
+    perimeter_in_subquery, resolve_grain,
 )
 
 # indics interpolés (noms de colonnes) -> allowlist par famille, fallback legacy.
@@ -286,12 +287,22 @@ def build_incentive(type_: str, code: str, year: int,
 # KEYFIGURES (recomposition, direction=both)
 # --------------------------------------------------------------------------- #
 
+# Mois de la période (behaviour_month n'existe qu'au mois).
+_MONTHS_OF_PERIOD = {
+    "month": "AND month = %(tval)s",
+    "quarter": "AND (month - 1) / 3 + 1 = %(tval)s",
+    "semester": "AND (month - 1) / 6 + 1 = %(tval)s",
+}
+
+
 def build_keyfigures(type_: str, code: str, year: int,
                      month=None, trimester=None, semester=None) -> tuple[str, dict]:
     """Chiffres clés d'un territoire (recomposition — pas de modèle exposé dédié).
 
     Compose od_* (passengers/distance/duration sommés + intra), occupation_*
-    (journeys, occupation_rate, has_incentive) et users_* (new_drivers/passengers).
+    (journeys, occupation_rate, has_incentive), users_* (new_drivers/passengers) et
+    behaviour_month : `new_users` = primo tous rôles, sans double compte d'un usager
+    primo conducteur et passager. Il s'additionne : somme des mois de la période.
     Direction `both` uniquement (modèles exposés sans dimension direction).
     """
     type_ = check_territory_param(type_)
@@ -300,6 +311,7 @@ def build_keyfigures(type_: str, code: str, year: int,
     od_time = f"AND {tcol} = %(tval)s" if tcol else ""
     occ_time = f"AND o.{tcol} = %(tval)s" if tcol else ""
     users_join_time = f"AND u.{tcol} = o.{tcol}" if tcol else ""
+    behaviour_time = _MONTHS_OF_PERIOD[tcol] if tcol else ""
     params = {"year": year, "type": type_, "code": code}
     if tcol:
         params["tval"] = tval
@@ -319,6 +331,12 @@ def build_keyfigures(type_: str, code: str, year: int,
         FROM zone_exposed.od_{suffix}
         WHERE type = %(type)s AND year = %(year)s {od_time}
           AND territory_1 = %(code)s AND territory_2 = %(code)s
+      ),
+      behaviour AS (
+        SELECT sum(new_users)::int AS new_users
+        FROM zone_exposed.behaviour_month
+        WHERE type = %(type)s AND code = %(code)s AND role = 'any'
+          AND year = %(year)s {behaviour_time}
       )
       SELECT
         o.code, o.libelle, 'both'::text AS direction,
@@ -328,15 +346,174 @@ def build_keyfigures(type_: str, code: str, year: int,
         o.has_incentive::int AS has_incentive,
         o.occupation_rate::float AS occupation_rate,
         u.new_drivers::int AS new_drivers,
-        u.new_passengers::int AS new_passengers
+        u.new_passengers::int AS new_passengers,
+        behaviour.new_users
       FROM zone_exposed.occupation_{suffix} o
       LEFT JOIN zone_exposed.users_{suffix} u
         ON u.type = o.type AND u.year = o.year AND u.code = o.code {users_join_time}
       CROSS JOIN od_agg
       CROSS JOIN intra
+      CROSS JOIN behaviour
       WHERE o.type = %(type)s AND o.code = %(code)s AND o.year = %(year)s {occ_time}
     """
     return sql, params
+
+
+# --------------------------------------------------------------------------- #
+# COMPORTEMENTS (behaviour_month, cohorts_month) — grain mois seulement
+# --------------------------------------------------------------------------- #
+
+def build_behaviour(type_: str, code: str, year: int, month: int) -> tuple[str, dict]:
+    """Indicateurs usager du mois, une ligne par rôle (driver, passenger, any)."""
+    type_ = check_territory_param(type_)
+    sql = """
+      SELECT year, month, type, code, libelle, role, active_users, new_users,
+        new_territory_users, regular_users, carpools, regular_carpools,
+        carpools_q1, carpools_median, carpools_q3, seniority_median_months,
+        seniority_lt_3m, seniority_3_6m, seniority_6_12m, seniority_12_24m,
+        seniority_24m_plus, cohort_3m_size, cohort_3m_retained, retention_3m
+      FROM zone_exposed.behaviour_month
+      WHERE type = %(type)s AND code = %(code)s
+        AND year = %(year)s AND month = %(month)s
+      ORDER BY role
+    """
+    return sql, {"type": type_, "code": code, "year": year, "month": month}
+
+
+def build_evol_behaviour(type_: str, code: str, role: str, past: int = 2,
+                         max_ym: int | None = None,
+                         until_ym: int | None = None) -> tuple[str, dict]:
+    """Série mensuelle (past années + 1 mois) d'un rôle, arrêtée au mois choisi
+    (until_ym) sans dépasser la publication (max_ym)."""
+    type_ = check_territory_param(type_)
+    if until_ym is not None:
+        max_ym = until_ym if max_ym is None else min(until_ym, max_ym)
+    params = {"type": type_, "code": code, "role": role, "limit": past * 12 + 1}
+    published = ""
+    if max_ym is not None:
+        published = "AND year * 12 + month <= %(max_ym)s"
+        params["max_ym"] = max_ym
+    sql = f"""
+      SELECT year, month, active_users, new_users, new_territory_users,
+        regular_users, carpools, regular_carpools, carpools_median,
+        seniority_median_months, retention_3m
+      FROM zone_exposed.behaviour_month
+      WHERE type = %(type)s AND code = %(code)s AND role = %(role)s {published}
+      ORDER BY year DESC, month DESC
+      LIMIT %(limit)s
+    """
+    return sql, params
+
+
+def build_cohorts(type_: str, code: str, role: str, year: int, month: int,
+                  max_ym: int | None = None) -> tuple[str, dict]:
+    """Cohortes arrivées dans les 12 mois avant (year, month), points k = 1, 3, 6, 12
+    observés jusqu'à ce mois, sans dépasser la publication. EPCI et au-delà."""
+    type_ = check_territory_param(type_)
+    until = year * 12 + month
+    if max_ym is not None:
+        until = min(until, max_ym)
+    sql = """
+      SELECT cohort_year, cohort_month, k, year, month,
+        cohort_size, retained_users, retention
+      FROM zone_exposed.cohorts_month
+      WHERE type = %(type)s AND code = %(code)s AND role = %(role)s
+        AND cohort_year * 12 + cohort_month >= %(until_ym)s - 12
+        AND year * 12 + month <= %(until_ym)s
+      ORDER BY cohort_year, cohort_month, k
+    """
+    return sql, {"type": type_, "code": code, "role": role, "until_ym": until}
+
+
+# --------------------------------------------------------------------------- #
+# TERRITOIRE (parents, population, surface)
+# --------------------------------------------------------------------------- #
+
+# Échelons supérieurs d'un territoire, du plus proche au plus large. L'AOM
+# n'englobe pas l'EPCI : elle n'est le parent que d'une commune.
+TERRITORY_PARENTS = {
+    "com": ("epci", "aom", "dep", "reg", "country"),
+    "epci": ("dep", "reg", "country"),
+    "aom": ("dep", "reg", "country"),
+    "dep": ("reg", "country"),
+    "reg": ("country",),
+    "country": (),
+    "custom": (),
+}
+
+_TERRITORY_LEVELS = ("arr", "com", "epci", "aom", "dep", "reg", "country")
+
+
+def build_territory(type_: str, code: str) -> tuple[str, dict]:
+    """Population, surface et libellés par échelon des communes du territoire,
+    au dernier millésime. Une ligne par (échelon, code)."""
+    type_ = check_territory_param(type_)
+    if type_ == "custom":
+        match = f"""p.arr IN (
+          SELECT arr FROM {CUSTOM_PERIMETERS_TABLE}
+          WHERE year = v.year AND code = %(code)s
+        )"""
+    elif type_ == "com":
+        match = "(p.arr = %(code)s OR p.com = %(code)s)"
+    else:
+        match = f"p.{type_} = %(code)s"
+    levels = ",\n          ".join(f"('{lv}', c.{lv}, c.l_{lv})" for lv in _TERRITORY_LEVELS)
+    sql = f"""
+      WITH v AS (SELECT max(year) AS year FROM {PERIMETERS_TABLE}),
+      -- Paris, Lyon, Marseille : la ligne commune double ses arrondissements.
+      with_arr AS (
+        SELECT DISTINCT p2.com FROM {PERIMETERS_TABLE} AS p2, v
+        WHERE p2.year = v.year AND p2.arr <> p2.com
+      ),
+      communes AS (
+        SELECT p.*
+        FROM {PERIMETERS_TABLE} AS p, v
+        WHERE p.year = v.year AND {match}
+          AND p.arr NOT IN (SELECT com FROM with_arr)
+      )
+      SELECT l.level, l.code, l.libelle, sum(c.pop) AS pop, sum(c.surface) AS surface
+      FROM communes AS c
+      CROSS JOIN LATERAL (VALUES
+          {levels}
+      ) AS l(level, code, libelle)
+      GROUP BY l.level, l.code, l.libelle
+    """
+    return sql, {"code": code}
+
+
+def summarize_territory(type_: str, code: str, rows: list[dict]) -> dict | None:
+    """Territoire, sa population, sa surface et ses parents ; parent = code le plus
+    peuplé de l'échelon (un EPCI peut couvrir deux départements)."""
+    if not rows:
+        return None
+    by_level: dict[str, list[dict]] = {}
+    for r in rows:
+        by_level.setdefault(r["level"], []).append(r)
+    # Toutes les communes ont un pays : ses lignes couvrent tout le territoire.
+    total = by_level.get("country", rows)
+    own = next(
+        (r for lv in (type_, "arr") for r in by_level.get(lv, []) if r["code"] == code),
+        None,
+    )
+    parents = []
+    for level in TERRITORY_PARENTS.get(type_, ()):
+        candidates = [r for r in by_level.get(level, []) if r["code"] is not None and r["code"] != code]
+        if candidates:
+            top = max(candidates, key=lambda r: float(r["pop"] or 0))
+            parents.append({"type": level, "code": top["code"], "libelle": top["libelle"]})
+    # Un arrondissement a sa commune pour premier parent.
+    if type_ == "com" and own is not None and own["level"] == "arr":
+        com = next((r for r in by_level.get("com", []) if r["code"] != code), None)
+        if com is not None:
+            parents.insert(0, {"type": "com", "code": com["code"], "libelle": com["libelle"]})
+    return {
+        "type": type_,
+        "code": code,
+        "libelle": own["libelle"] if own else None,
+        "pop": sum(int(r["pop"] or 0) for r in total),
+        "surface": sum(float(r["surface"] or 0) for r in total),
+        "parents": parents,
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -369,4 +546,59 @@ def build_aires_covoiturage(type_: str, code: str | None = None) -> tuple[str, d
       FROM zone_exposed.aires_covoiturage
       WHERE {' AND '.join(where)}
     """
+    return sql, params
+
+
+# --------------------------------------------------------------------------- #
+# CARTE DES FLUX PAR TRONÇON (tuiles vectorielles)
+# --------------------------------------------------------------------------- #
+
+EDGE_FLOWS_TABLE = "zone_exposed.edge_flows_map"
+TILE_EXTENT = 4096
+# Demi-circonférence de l'équateur en EPSG:3857.
+_MERCATOR_HALF = 20037508.342789244
+
+
+def edge_min_class(z: int) -> int:
+    """Classe minimale affichée : aux petits zooms, seuls les tronçons chargés.
+
+    Classes de edge_flows_map : 1 (10 trajets) … 6 (3 000 et plus).
+    """
+    if z <= 5:
+        return 4
+    if z <= 7:
+        return 3
+    if z <= 9:
+        return 2
+    return 1
+
+
+def build_edge_tile(z: int, x: int, y: int, year: int, month: int | None) -> tuple[str, dict]:
+    """Tuile MVT (couche edge_flows, attribut flow_class) d'une période.
+
+    Géométrie simplifiée au pixel de la tuile avant ST_AsMVTGeom, qui découpe et
+    quantifie. Année complète : month NULL dans edge_flows_map.
+    """
+    pixel = 2 * _MERCATOR_HALF / (2 ** z) / TILE_EXTENT
+    period = "f.month = %(month)s" if month is not None else "f.month IS NULL"
+    sql = f"""
+        WITH bounds AS (
+          SELECT ST_TileEnvelope(%(z)s, %(x)s, %(y)s) AS env
+        ),
+        mvt AS (
+          SELECT
+            f.flow_class,
+            ST_AsMVTGeom(ST_Simplify(f.geom, %(pixel)s), b.env, {TILE_EXTENT}, 64) AS geom
+          FROM {EDGE_FLOWS_TABLE} AS f
+          CROSS JOIN bounds AS b
+          WHERE f.year = %(year)s AND {period}
+            AND f.flow_class >= %(min_class)s
+            AND f.geom && b.env
+        )
+        SELECT ST_AsMVT(mvt, 'edge_flows', {TILE_EXTENT}, 'geom') AS tile
+        FROM mvt
+        WHERE geom IS NOT NULL
+    """
+    params = {"z": z, "x": x, "y": y, "year": year, "month": month,
+              "pixel": pixel, "min_class": edge_min_class(z)}
     return sql, params

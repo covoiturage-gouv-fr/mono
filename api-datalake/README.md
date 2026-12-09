@@ -28,15 +28,17 @@ datalake_production  ·  zone_exposed.{od,incentive,distribution,occupation,loca
 
 - **Cache** : payload **gzippé** stocké tel quel dans Redis et servi en
   `Content-Encoding: gzip`. Clé = route + params + version de publication
-  (cutoff `APP_OBSERVATORY_PUBLISHED_UNTIL` + compteur `obs:cache:version` que le
+  (cutoff de publication + compteur `obs:cache:version` que le
   pipeline dbt incrémente à chaque publication).
   Chaque MISS écrit aussi une **copie de secours** indexée par le cutoff mais pas par
   le compteur (`obs:stale:<cutoff>:*`, TTL `CACHE_STALE_TTL_SECONDS`, 7 j), hors
   endpoint de recherche. Si la requête SQL dépasse `DB_STATEMENT_TIMEOUT_MS`, la copie
   est servie (`X-Cache: STALE`, `Cache-Control: no-store`) ; sans copie, réponse 503 +
   `Retry-After: 120`.
-- **Fenêtre de publication** : `APP_OBSERVATORY_PUBLISHED_UNTIL` (borne supérieure
-  exclusive, `YYYY-MM-DD`), portée depuis `helpers/publishedDate.ts`.
+- **Fenêtre de publication** : un mois est publié 2 jours après sa fin
+  (`period.published_until`, borne supérieure exclusive `YYYY-MM-DD`). Le mois en cours
+  n'est jamais servi ; le cutoff change le 3 de chaque mois, ce qui renouvelle les clés
+  de cache.
 
 ## Versioning
 
@@ -141,6 +143,17 @@ just test              # pytest
       `occupation`, `best-territories`, `evol-occupation`, `journeys-by-hours`,
       `journeys-by-distances`, `keyfigures`, `aires-covoiturage`
       (code + tests ; validation données au fil de la matérialisation de l'exposé)
+- [x] **Comportements** (vue Territoire V2, grain mois) : `behaviour` (indicateurs du mois,
+      une ligne par rôle), `evol-behaviour` (série mensuelle d'un rôle, arrêtée au mois
+      choisi `year`/`month` et bornée par la publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
+      k = 1, 3, 6, 12) sur
+      `zone_exposed.{behaviour,cohorts}_month`
+- [x] **Carte des flux par tronçon** : `edge-flows/{z}/{x}/{y}.mvt?year&month` (month absent =
+      année), tuile vectorielle gzippée (couche `edge_flows`, attribut `flow_class` de 1 à 6)
+      générée par PostGIS sur `zone_exposed.edge_flows_map`. Classe minimale selon le zoom
+      (4 jusqu'au z5, 3 aux z6-7, 2 aux z8-9, toutes au-delà), géométrie simplifiée au pixel.
+      Cache Redis versionné sans copie STALE, tuiles vides non cachées ; période non publiée ->
+      tuile vide ; zoom 0 à 14.
 - [ ] Repointage `app-observatory` puis décommission du service Deno
       (sélection de territoire repointée sur `/observatory/territories/search` ;
       la recherche de contenu du `SearchBar` reste sur Meilisearch, cf. #3358)
@@ -155,8 +168,12 @@ just test              # pytest
 - **`direction`** : les modèles exposés `occupation`/`incentive`/`users` viennent de
   `territory_month_*_both` → **direction `both` uniquement**. Le filtre `direction=from|to`
   du legacy est ignoré (émis en dur `both`). `distribution` a bien la dimension direction.
-- **`keyfigures`** : recomposition (od + occupation + users), direction `both` — pas de
-  modèle exposé dédié.
+- **`keyfigures`** : recomposition (od + occupation + users + behaviour), direction `both` —
+  pas de modèle exposé dédié. `new_users` = primo tous rôles (somme des mois de la période,
+  sans double compte conducteur + passager).
+- **Comportements** : grain mois seulement (pas de trimestre ni d'année) ; pas de cohortes
+  pour les communes ; secret statistique à la commune seulement (dès qu'un rôle compte moins de
+  10 usagers actifs, le détail par usager est `null` pour les trois rôles), aucun à partir de l'EPCI (décision du 2026-12-08).
 - **`evol-flux` indic `has_incentive`** : absent de `od_*` → retombe sur `journeys`.
 - **Libellés EPCI/AOM** : forme IGN 2025 abrégée, différente du legacy (décision équipe en
   cours) — voir la tâche Notion dédiée.

@@ -1,0 +1,20 @@
+version: 2
+models:
+  - name: user_territory_first
+    description: >
+      Premier mois de chaque usager sur chaque territoire, par rôle. Sert au primo
+      territorial, aux cohortes et à l'ancienneté. Remplie fenêtre après fenêtre : remplissage
+      initial et reconstruction par backfill mensuel chronologique depuis le début, table
+      vidée avant. Trace par usager : usage interne, jamais exposée.
+    columns:
+      - name: type
+        data_type: text
+      - name: code
+        data_type: text
+      - name: user_id
+        data_type: text
+      - name: role
+        data_type: text
+        description: driver, passenger ou any.
+      - name: first_month
+        data_type: date
