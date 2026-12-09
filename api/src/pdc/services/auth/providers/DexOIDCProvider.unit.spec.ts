@@ -2,7 +2,7 @@ import { assertEquals, assertInstanceOf, assertStrictEquals, assertThrows } from
 import { describe, it } from "dep:testing-bdd";
 import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
 import { errors } from "dep:jose";
-import { parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
+import { DexOIDCProvider, parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
 
 const {
   JWKSNoMatchingKey,
@@ -72,4 +72,51 @@ describe("DexOIDCProvider.parseTokenSubject", () => {
       assertThrows(() => parseTokenSubject(name), UnauthorizedException);
     });
   }
+});
+
+describe("DexOIDCProvider.recordUse", () => {
+  class Exposed extends DexOIDCProvider {
+    use(tokenId: string, operatorId: number) {
+      this.recordUse(tokenId, operatorId);
+    }
+  }
+
+  function setup(set: () => Promise<string | null>, touch = async () => {}) {
+    const touched: string[] = [];
+    const redis = { getClient: () => ({ set }) };
+    const credentials = {
+      touch: async (id: string, op: number) => {
+        await touch();
+        touched.push(`${id}:${op}`);
+      },
+    };
+    // deno-lint-ignore no-explicit-any
+    const provider = new Exposed({} as any, {} as any, credentials as any, redis as any);
+    return { provider, touched };
+  }
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it("touches the key when the hourly mark is newly set", async () => {
+    const { provider, touched } = setup(async () => "OK");
+    provider.use("key-1", 7);
+    await flush();
+    assertEquals(touched, ["key-1:7"]);
+  });
+
+  it("does not touch the key when already marked this hour", async () => {
+    const { provider, touched } = setup(async () => null);
+    provider.use("key-1", 7);
+    await flush();
+    assertEquals(touched, []);
+  });
+
+  it("never throws when Redis or Postgres fail", async () => {
+    setup(async () => {
+      throw new Error("redis down");
+    }).provider.use("key-1", 7);
+    setup(async () => "OK", async () => {
+      throw new Error("pg down");
+    }).provider.use("key-1", 7);
+    await flush();
+  });
 });

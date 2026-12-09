@@ -1,5 +1,5 @@
 import { handler } from "@/ilos/common/Decorators.ts";
-import { NotFoundException } from "@/ilos/common/index.ts";
+import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
 import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
@@ -29,11 +29,17 @@ export class CreateCredentialsAction extends AbstractAction {
     super();
   }
 
-  protected override async handle(params: CreateCredentialsParams): Promise<CreateCredentialsResult> {
+  protected override async handle(
+    params: CreateCredentialsParams,
+    context: ContextType,
+  ): Promise<CreateCredentialsResult> {
     if (!params.operator_id || !(await this.operatorRepository.exists(params.operator_id, { active: true }))) {
       throw new NotFoundException(`Operator with ID ${params.operator_id} does not exist`);
     }
 
-    return this.dexClient.createForOperator(params.operator_id);
+    return this.dexClient.createForOperator(params.operator_id, {
+      label: params.label ?? null,
+      created_by: context.call?.user?._id ?? null,
+    });
   }
 }

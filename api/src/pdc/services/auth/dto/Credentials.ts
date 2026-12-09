@@ -1,4 +1,4 @@
-import { array, enums, Infer, object, optional, string } from "@/lib/superstruct/index.ts";
+import { array, coerce, enums, Infer, nullable, object, optional, size, string } from "@/lib/superstruct/index.ts";
 import { Id } from "@/pdc/providers/superstruct/shared/index.ts";
 /**
  * Definitions:
@@ -9,6 +9,8 @@ import { Id } from "@/pdc/providers/superstruct/shared/index.ts";
  * -  `operator_id`: The ID of the operator associated with the access token.
  * -  `token_id`: The unique identifier for the access token used for retrieval.
  * -  `role`: The role associated with the access token, typically "application".
+ * -  `label`, `created_at`, `last_used_at`, `created_by`: metadata kept in `auth.credentials`;
+ *    null for keys created before the table or never used.
  */
 
 export const CredentialsPair = object({
@@ -27,6 +29,15 @@ export const Credentials = object({
 });
 export type Credentials = Infer<typeof Credentials>;
 
+export const CredentialsWithMeta = object({
+  ...Credentials.schema,
+  label: nullable(string()),
+  created_at: nullable(string()),
+  last_used_at: nullable(string()),
+  created_by: nullable(object({ firstname: nullable(string()), lastname: nullable(string()) })),
+});
+export type CredentialsWithMeta = Infer<typeof CredentialsWithMeta>;
+
 // CRUD: DexClient
 export type DexClientReadResult = Array<Credentials>;
 export type DexClientCreateResult = CredentialsPair;
@@ -37,8 +48,11 @@ export type DexClientDeleteResult = void;
  */
 
 // Create
+const Label = coerce(nullable(size(string(), 1, 100)), string(), (v) => v.trim() || null);
+
 export const CreateCredentialsParams = object({
   operator_id: Id,
+  label: optional(Label),
 });
 export type CreateCredentialsParams = Infer<typeof CreateCredentialsParams>;
 
@@ -51,7 +65,7 @@ export const ReadCredentialsParams = object({
 });
 export type ReadCredentialsParams = Infer<typeof ReadCredentialsParams>;
 
-export const ReadCredentialsResult = array(Credentials);
+export const ReadCredentialsResult = array(CredentialsWithMeta);
 export type ReadCredentialsResult = Infer<typeof ReadCredentialsResult>;
 
 //  Delete

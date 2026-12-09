@@ -5,7 +5,9 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@/ilos/common/index.ts";
+import { RedisConnection } from "@/ilos/connection-redis/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { CredentialsRepository } from "@/pdc/services/auth/providers/CredentialsRepository.ts";
 import {
   keyRef,
   REVOCATION_TTL_SECONDS,
@@ -15,6 +17,8 @@ import { encodeBase64 } from "dep:encoding";
 import { createRemoteJWKSet, errors, jwtVerify } from "dep:jose";
 
 const dexLog = taggedLogger("[dex]");
+
+const USED_TTL_SECONDS = 3600;
 
 const { JOSEError, JWKSTimeout } = errors;
 
@@ -57,6 +61,8 @@ export class DexOIDCProvider implements InitHookInterface {
   constructor(
     protected config: ConfigInterfaceResolver,
     protected revoked: RevokedCredentialsRepository,
+    protected credentials: CredentialsRepository,
+    protected redis: RedisConnection,
   ) {}
 
   async init(): Promise<void> {
@@ -101,6 +107,8 @@ export class DexOIDCProvider implements InitHookInterface {
         throw new UnauthorizedException("Revoked credentials");
       }
 
+      this.recordUse(payload.email, operator_id);
+
       return {
         operator_id,
         role,
@@ -120,6 +128,13 @@ export class DexOIDCProvider implements InitHookInterface {
 
       throw toVerificationError(err);
     }
+  }
+
+  // Fire-and-forget, at most once an hour per key: auth never waits on or fails for it
+  protected recordUse(token_id: string, operator_id: number): void {
+    this.redis.getClient().set(`auth:used:${token_id}`, "1", "EX", USED_TTL_SECONDS, "NX")
+      .then((set) => set ? this.credentials.touch(token_id, operator_id) : undefined)
+      .catch((e) => dexLog.warn("last use not recorded", { key: keyRef(token_id), error: errorCode(e) }));
   }
 
   async getToken(access_key: string, secret_key: string): Promise<string> {
