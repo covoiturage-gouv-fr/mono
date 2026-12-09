@@ -9,9 +9,9 @@ import { isAfter, isBefore } from "dep:date-fns";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
 import { alias, v3_5alias } from "../contracts/list.schema.ts";
 
-const MAX_LIMIT = 100;
+const MAX_LIMIT = 1000;
 
-// La v3.5 refuse limit > 100 à la validation ; les versions antérieures sont écrêtées sans erreur.
+// La v3.5 refuse limit > 100 à la validation ; les versions antérieures sont écrêtées à 1000 sans erreur.
 export function listLimit(limit?: number): number {
   return Math.min(limit || 50, MAX_LIMIT);
 }
