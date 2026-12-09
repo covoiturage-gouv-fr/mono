@@ -1,7 +1,8 @@
 import { handler } from "@/ilos/common/Decorators.ts";
-import { NotFoundException } from "@/ilos/common/index.ts";
+import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
+import { credentialsActor } from "../helpers/credentialsAudit.ts";
 import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
 import { DeleteCredentialsParams, DeleteCredentialsResult } from "../dto/Credentials.ts";
 import { OperatorRepository } from "../providers/OperatorRepository.ts";
@@ -29,11 +30,17 @@ export class DeleteCredentialsAction extends AbstractAction {
     super();
   }
 
-  protected override async handle(params: DeleteCredentialsParams): Promise<DeleteCredentialsResult> {
+  protected override async handle(
+    params: DeleteCredentialsParams,
+    context: ContextType,
+  ): Promise<DeleteCredentialsResult> {
     if (!params.operator_id || !(await this.operatorRepository.exists(params.operator_id))) {
       throw new NotFoundException(`Operator with ID ${params.operator_id} does not exist`);
     }
 
-    return this.dexClient.deleteByOperator(params.operator_id, params.token_id);
+    return this.dexClient.deleteByOperator(params.operator_id, params.token_id, {
+      actor: credentialsActor(context),
+      reason: "user",
+    });
   }
 }

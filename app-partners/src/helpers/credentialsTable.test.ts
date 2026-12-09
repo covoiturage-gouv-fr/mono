@@ -57,18 +57,22 @@ describe("formatLastUsed", () => {
 
 describe("creatorName", () => {
   it("assemble prénom et nom", () => {
-    expect(creatorName({ firstname: "Ada", lastname: "Lovelace" })).toBe("Ada Lovelace");
+    expect(creatorName({ firstname: "Ada", lastname: "Lovelace", rpc_team: false })).toBe("Ada Lovelace");
   });
 
   it("garde le seul champ renseigné", () => {
-    expect(creatorName({ firstname: "Ada", lastname: null })).toBe("Ada");
-    expect(creatorName({ firstname: null, lastname: "Lovelace" })).toBe("Lovelace");
+    expect(creatorName({ firstname: "Ada", lastname: null, rpc_team: false })).toBe("Ada");
+    expect(creatorName({ firstname: null, lastname: "Lovelace", rpc_team: false })).toBe("Lovelace");
+  });
+
+  it("rend « Équipe RPC » pour un créateur du registre, sans nom", () => {
+    expect(creatorName({ firstname: null, lastname: null, rpc_team: true })).toBe("Équipe RPC");
   });
 
   it("rend « Inconnu » si null ou vide", () => {
     expect(creatorName(null)).toBe("Inconnu");
     expect(creatorName(undefined)).toBe("Inconnu");
-    expect(creatorName({ firstname: null, lastname: null })).toBe("Inconnu");
-    expect(creatorName({ firstname: " ", lastname: "" })).toBe("Inconnu");
+    expect(creatorName({ firstname: null, lastname: null, rpc_team: false })).toBe("Inconnu");
+    expect(creatorName({ firstname: " ", lastname: "", rpc_team: false })).toBe("Inconnu");
   });
 });

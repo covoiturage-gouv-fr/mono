@@ -369,6 +369,12 @@ paths:
                           type: string
                           nullable: true
                           example: Lovelace
+                        rpc_team:
+                          type: boolean
+                          description: >-
+                            `true` si la clé a été créée par l'équipe du registre ;
+                            prénom et nom sont alors masqués
+                          example: false
         "401":
           $ref: "#/components/responses/http_401_rpc"
         "503":

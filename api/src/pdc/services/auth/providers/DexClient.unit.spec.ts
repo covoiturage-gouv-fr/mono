@@ -1,5 +1,7 @@
-import { assertEquals, assertRejects } from "dep:assert";
+import { assertEquals, assertMatch, assertRejects, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
+import { stub } from "dep:testing-mock";
+import { logger } from "@/lib/logger/index.ts";
 import { ConflictException } from "@/ilos/common/index.ts";
 import { DexClient, MAX_KEYS_PER_OPERATOR } from "./DexClient.ts";
 import { ConfigStore } from "@/ilos/core/extensions/Config.ts";
@@ -51,6 +53,19 @@ function setup(
   return { calls, client: new TestDexClient({} as any, revoked as any, credentials as any) };
 }
 
+const audit = { actor: { user_id: 9, role: "operator.admin" }, reason: "user" as const };
+
+// Capture les lignes d'audit "[credentials] event", tous niveaux confondus
+async function auditLines(fn: () => Promise<unknown>): Promise<string[]> {
+  const lines: string[] = [];
+  const push = ((line: string) => void (line.startsWith("[credentials] event") && lines.push(line))) as never;
+  using _info = stub(logger, "info", push);
+  using _warn = stub(logger, "warn", push);
+  using _error = stub(logger, "error", push);
+  await fn().catch(() => {});
+  return lines;
+}
+
 const passwords = [
   { email: "k1", username: "operator.application:7" },
   { email: "k2", username: "operator.application:7" },
@@ -60,13 +75,13 @@ const passwords = [
 describe("DexClient", () => {
   it("revokes a key before deleting it, expires the mark after", async () => {
     const { calls, client } = setup(passwords);
-    await client.deleteByOperator(7, "k2");
+    await client.deleteByOperator(7, "k2", audit);
     assertEquals(calls, ["revoke:k2", "delete:k2", "meta-delete:k2", "expire:k2"]);
   });
 
   it("deletes every key of an operator, and only those", async () => {
     const { calls, client } = setup(passwords);
-    await client.deleteAllByOperator(7);
+    await client.deleteAllByOperator(7, audit);
     assertEquals(calls, [
       "revoke:k1,k2",
       "delete:k1",
@@ -80,13 +95,13 @@ describe("DexClient", () => {
 
   it("keeps a permanent revocation when Dex fails", async () => {
     const { calls, client } = setup(passwords, true);
-    await assertRejects(() => client.deleteAllByOperator(7), Error, "dex down");
+    await assertRejects(() => client.deleteAllByOperator(7, audit), Error, "dex down");
     assertEquals(calls, ["revoke:k1,k2"]);
   });
 
   it("goes on when the metadata row cannot be deleted", async () => {
     const { calls, client } = setup(passwords, false, false, true);
-    await client.deleteByOperator(7, "k2");
+    await client.deleteByOperator(7, "k2", audit);
     assertEquals(calls, ["revoke:k2", "delete:k2", "expire:k2"]);
   });
 
@@ -121,13 +136,31 @@ describe("DexClient", () => {
     assertEquals(k1.label, "Prod");
     assertEquals(k1.created_at, "2026-12-01T10:00:00.000Z");
     assertEquals(k1.last_used_at, null);
-    assertEquals(k1.created_by, { firstname: "Ada", lastname: "Lovelace" });
+    assertEquals(k1.created_by, { firstname: "Ada", lastname: "Lovelace", rpc_team: false });
     assertEquals([k2.label, k2.created_at, k2.created_by], [null, null, null]);
+  });
+
+  it("masque le nom d'un créateur du registre et signale l'équipe RPC", async () => {
+    const { client } = setup(passwords);
+    // deno-lint-ignore no-explicit-any
+    (client as any).credentials.findByTokenIds = async () =>
+      new Map([["k1", {
+        label: null,
+        created_at: new Date("2026-12-01T10:00:00Z"),
+        last_used_at: null,
+        created_by_firstname: "Grace",
+        created_by_lastname: "Hopper",
+        created_by_role: "registry.admin",
+      }]]);
+
+    const [k1] = await client.readWithMeta(7);
+
+    assertEquals(k1.created_by, { firstname: null, lastname: null, rpc_team: true });
   });
 
   it("goes on when the mark cannot be expired once the key is gone", async () => {
     const { calls, client } = setup(passwords, false, true);
-    await client.deleteAllByOperator(7);
+    await client.deleteAllByOperator(7, audit);
     assertEquals(calls, ["revoke:k1,k2", "delete:k1", "meta-delete:k1", "delete:k2", "meta-delete:k2"]);
   });
 });
@@ -152,6 +185,91 @@ describe("DexClient: clés par opérateur", () => {
     const { calls, client } = setup(keys(MAX_KEYS_PER_OPERATOR, 8));
     await client.createForOperator(7);
     assertEquals(calls.length, 2);
+  });
+});
+
+describe("DexClient: journal d'audit", () => {
+  it("journalise une création réussie sans le libellé ni la clé entière", async () => {
+    const { client } = setup(passwords);
+    let access_key = "";
+    const lines = await auditLines(async () => {
+      ({ access_key } = await client.createForOperator(7, { label: "Secret label", created_by: 9 }, audit.actor));
+    });
+    assertEquals(lines, [
+      `[credentials] event action=create outcome=success operator_id=7 key=${
+        access_key.slice(0, 8)
+      } user_id=9 role=operator.admin`,
+    ]);
+    assertEquals(lines.join().includes("Secret"), false);
+    assertEquals(lines.join().includes(access_key), false);
+  });
+
+  it("journalise le refus du plafond sans clé", async () => {
+    const full = Array.from({ length: MAX_KEYS_PER_OPERATOR }, (_, i) => ({
+      email: `k${i}`,
+      username: "operator.application:7",
+    }));
+    const { client } = setup(full);
+    const lines = await auditLines(() => client.createForOperator(7, { label: null, created_by: 9 }, audit.actor));
+    assertEquals(lines, [
+      "[credentials] event action=create outcome=failure operator_id=7 user_id=9 role=operator.admin error=ConflictException:-32509",
+    ]);
+  });
+
+  it("journalise l'échec de Dex à la création avec la clé", async () => {
+    const { client } = setup(passwords, false, false, false, true);
+    const lines = await auditLines(() => client.createForOperator(7, { label: null, created_by: 9 }, audit.actor));
+    assertEquals(lines.length, 1);
+    assertMatch(
+      lines[0],
+      /^\[credentials\] event action=create outcome=failure operator_id=7 key=[0-9a-f]{8} user_id=9 role=operator\.admin error=Error$/,
+    );
+  });
+
+  it("journalise l'échec de la ligne de métadonnées à la création", async () => {
+    const { client } = setup(passwords);
+    // deno-lint-ignore no-explicit-any
+    (client as any).credentials.create = async () => {
+      throw new Error("pg down");
+    };
+    const lines = await auditLines(() => client.createForOperator(7, { label: null, created_by: 9 }, audit.actor));
+    assertEquals(lines.length, 1);
+    assertStringIncludes(lines[0], "outcome=failure");
+  });
+
+  it("journalise chaque suppression réussie avec son motif", async () => {
+    const { client } = setup(passwords);
+    const lines = await auditLines(() =>
+      client.deleteAllByOperator(7, { actor: { role: "registry.admin" }, reason: "operator_deleted" })
+    );
+    assertEquals(lines, [
+      "[credentials] event action=delete outcome=success operator_id=7 key=k1 role=registry.admin reason=operator_deleted",
+      "[credentials] event action=delete outcome=success operator_id=7 key=k2 role=registry.admin reason=operator_deleted",
+    ]);
+  });
+
+  it("journalise une suppression par l'utilisateur", async () => {
+    const { client } = setup(passwords);
+    const lines = await auditLines(() => client.deleteByOperator(7, "k2", audit));
+    assertEquals(lines, [
+      "[credentials] event action=delete outcome=success operator_id=7 key=k2 user_id=9 role=operator.admin reason=user",
+    ]);
+  });
+
+  it("journalise l'échec de Dex à la suppression avec le nombre de clés restantes", async () => {
+    const { client } = setup(passwords, true);
+    const lines = await auditLines(() => client.deleteAllByOperator(7, audit));
+    assertEquals(lines, [
+      "[credentials] event action=delete outcome=failure operator_id=7 key=k1 user_id=9 role=operator.admin reason=user error=Error remaining=2",
+    ]);
+  });
+
+  it("journalise une clé inconnue de l'opérateur", async () => {
+    const { client } = setup(passwords);
+    const lines = await auditLines(() => client.deleteByOperator(7, "k3", audit));
+    assertEquals(lines, [
+      "[credentials] event action=delete outcome=failure operator_id=7 key=k3 user_id=9 role=operator.admin reason=user error=NotFoundException:-32504",
+    ]);
   });
 });
 
