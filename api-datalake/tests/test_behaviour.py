@@ -29,6 +29,45 @@ def test_evol_behaviour_without_cutoff_has_no_bound():
     assert "max_ym" not in sql and "max_ym" not in p
 
 
+def test_evol_behaviour_ends_at_chosen_month():
+    sql, p = agg.build_evol_behaviour("reg", "84", "any", past=2,
+                                      max_ym=2026 * 12 + 10, until_ym=2025 * 12 + 6)
+    assert "year * 12 + month <= %(max_ym)s" in sql
+    assert p["max_ym"] == 2025 * 12 + 6
+    assert p["limit"] == 25
+
+
+def test_evol_behaviour_chosen_month_never_passes_publication():
+    _, p = agg.build_evol_behaviour("reg", "84", "any", past=2,
+                                    max_ym=2026 * 12 + 10, until_ym=2026 * 12 + 12)
+    assert p["max_ym"] == 2026 * 12 + 10
+
+
+def test_evol_behaviour_chosen_month_without_cutoff():
+    sql, p = agg.build_evol_behaviour("reg", "84", "any", past=2,
+                                      max_ym=None, until_ym=2025 * 12 + 6)
+    assert "year * 12 + month <= %(max_ym)s" in sql
+    assert p["max_ym"] == 2025 * 12 + 6
+
+
+def test_evol_behaviour_endpoint_passes_chosen_month():
+    r = client([]).get("/observatory/evol-behaviour",
+                       params={"code": "38", "type": "dep", "year": 2025, "month": 6})
+    assert r.status_code == 200
+
+
+def test_evol_behaviour_month_needs_year():
+    r = client([]).get("/observatory/evol-behaviour",
+                       params={"code": "38", "type": "dep", "month": 6})
+    assert r.status_code == 422
+
+
+def test_evol_behaviour_year_needs_month():
+    r = client([]).get("/observatory/evol-behaviour",
+                       params={"code": "38", "type": "dep", "year": 2025})
+    assert r.status_code == 422
+
+
 def test_cohorts_window_is_twelve_months_before_chosen_month():
     sql, p = agg.build_cohorts("dep", "38", "passenger", 2026, 10)
     assert "zone_exposed.cohorts_month" in sql

@@ -136,8 +136,8 @@ just test              # pytest
       `journeys-by-distances`, `keyfigures`, `aires-covoiturage`
       (code + tests ; validation données au fil de la matérialisation de l'exposé)
 - [x] **Comportements** (vue Territoire V2, grain mois) : `behaviour` (indicateurs du mois,
-      une ligne par rôle), `evol-behaviour` (série mensuelle d'un rôle, bornée par la
-      publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
+      une ligne par rôle), `evol-behaviour` (série mensuelle d'un rôle, arrêtée au mois
+      choisi `year`/`month` et bornée par la publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
       k = 1, 3, 6, 12) sur
       `zone_exposed.{behaviour,cohorts}_month`
 - [ ] Repointage `app-observatory` puis décommission du service Deno
