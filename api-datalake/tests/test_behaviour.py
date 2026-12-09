@@ -62,6 +62,12 @@ def test_evol_behaviour_month_needs_year():
     assert r.status_code == 422
 
 
+def test_evol_behaviour_year_needs_month():
+    r = client([]).get("/observatory/evol-behaviour",
+                       params={"code": "38", "type": "dep", "year": 2025})
+    assert r.status_code == 422
+
+
 def test_cohorts_window_is_twelve_months_before_chosen_month():
     sql, p = agg.build_cohorts("dep", "38", "passenger", 2026, 10)
     assert "zone_exposed.cohorts_month" in sql
