@@ -1,4 +1,15 @@
-import { array, coerce, enums, Infer, nullable, object, optional, size, string } from "@/lib/superstruct/index.ts";
+import {
+  array,
+  coerce,
+  enums,
+  Infer,
+  nullable,
+  object,
+  optional,
+  pattern,
+  size,
+  string,
+} from "@/lib/superstruct/index.ts";
 import { Id } from "@/pdc/providers/superstruct/shared/index.ts";
 /**
  * Definitions:
@@ -48,7 +59,9 @@ export type DexClientDeleteResult = void;
  */
 
 // Create
-const Label = coerce(nullable(size(string(), 1, 100)), string(), (v) => v.trim() || null);
+// Bidi overrides would let a label render misleadingly in the dashboard
+const PRINTABLE = /^[^\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]*$/;
+const Label = coerce(nullable(pattern(size(string(), 1, 100), PRINTABLE)), string(), (v) => v.trim() || null);
 
 export const CreateCredentialsParams = object({
   operator_id: Id,

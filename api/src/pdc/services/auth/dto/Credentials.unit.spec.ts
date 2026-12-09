@@ -23,4 +23,11 @@ describe("CreateCredentialsParams.label", () => {
   });
 
   it("rejects a non-string", () => assertEquals(label(42)[0] === undefined, false));
+
+  it("rejects control and bidi characters", () => {
+    for (const c of ["\u0000", "\n", "\u007F", "‮", "⁦"]) {
+      assertEquals(label(`a${c}b`)[0] === undefined, false, JSON.stringify(c));
+    }
+    assertEquals(label("Clé « prod » — 2026")[0], undefined);
+  });
 });
