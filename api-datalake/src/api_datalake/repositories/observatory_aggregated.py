@@ -16,7 +16,8 @@ Différences structurelles avec le legacy, assumées et documentées :
 
 from ..helpers import check_observe_param, check_territory_param
 from ..observatory_sql import (
-    IN_PERIMETER, perimeter_codes_cte, perimeter_in_subquery, resolve_grain,
+    CUSTOM_PERIMETERS_TABLE, IN_PERIMETER, PERIMETERS_TABLE, perimeter_codes_cte,
+    perimeter_in_subquery, resolve_grain,
 )
 
 # indics interpolés (noms de colonnes) -> allowlist par famille, fallback legacy.
@@ -422,6 +423,97 @@ def build_cohorts(type_: str, code: str, role: str, year: int, month: int,
       ORDER BY cohort_year, cohort_month, k
     """
     return sql, {"type": type_, "code": code, "role": role, "until_ym": until}
+
+
+# --------------------------------------------------------------------------- #
+# TERRITOIRE (parents, population, surface)
+# --------------------------------------------------------------------------- #
+
+# Échelons supérieurs d'un territoire, du plus proche au plus large. L'AOM
+# n'englobe pas l'EPCI : elle n'est le parent que d'une commune.
+TERRITORY_PARENTS = {
+    "com": ("epci", "aom", "dep", "reg", "country"),
+    "epci": ("dep", "reg", "country"),
+    "aom": ("dep", "reg", "country"),
+    "dep": ("reg", "country"),
+    "reg": ("country",),
+    "country": (),
+    "custom": (),
+}
+
+_TERRITORY_LEVELS = ("arr", "com", "epci", "aom", "dep", "reg", "country")
+
+
+def build_territory(type_: str, code: str) -> tuple[str, dict]:
+    """Population, surface et libellés par échelon des communes du territoire,
+    au dernier millésime. Une ligne par (échelon, code)."""
+    type_ = check_territory_param(type_)
+    if type_ == "custom":
+        match = f"""p.arr IN (
+          SELECT arr FROM {CUSTOM_PERIMETERS_TABLE}
+          WHERE year = v.year AND code = %(code)s
+        )"""
+    elif type_ == "com":
+        match = "(p.arr = %(code)s OR p.com = %(code)s)"
+    else:
+        match = f"p.{type_} = %(code)s"
+    levels = ",\n          ".join(f"('{lv}', c.{lv}, c.l_{lv})" for lv in _TERRITORY_LEVELS)
+    sql = f"""
+      WITH v AS (SELECT max(year) AS year FROM {PERIMETERS_TABLE}),
+      -- Paris, Lyon, Marseille : la ligne commune double ses arrondissements.
+      with_arr AS (
+        SELECT DISTINCT p2.com FROM {PERIMETERS_TABLE} AS p2, v
+        WHERE p2.year = v.year AND p2.arr <> p2.com
+      ),
+      communes AS (
+        SELECT p.*
+        FROM {PERIMETERS_TABLE} AS p, v
+        WHERE p.year = v.year AND {match}
+          AND p.arr NOT IN (SELECT com FROM with_arr)
+      )
+      SELECT l.level, l.code, l.libelle, sum(c.pop) AS pop, sum(c.surface) AS surface
+      FROM communes AS c
+      CROSS JOIN LATERAL (VALUES
+          {levels}
+      ) AS l(level, code, libelle)
+      GROUP BY l.level, l.code, l.libelle
+    """
+    return sql, {"code": code}
+
+
+def summarize_territory(type_: str, code: str, rows: list[dict]) -> dict | None:
+    """Territoire, sa population, sa surface et ses parents ; parent = code le plus
+    peuplé de l'échelon (un EPCI peut couvrir deux départements)."""
+    if not rows:
+        return None
+    by_level: dict[str, list[dict]] = {}
+    for r in rows:
+        by_level.setdefault(r["level"], []).append(r)
+    # Toutes les communes ont un pays : ses lignes couvrent tout le territoire.
+    total = by_level.get("country", rows)
+    own = next(
+        (r for lv in (type_, "arr") for r in by_level.get(lv, []) if r["code"] == code),
+        None,
+    )
+    parents = []
+    for level in TERRITORY_PARENTS.get(type_, ()):
+        candidates = [r for r in by_level.get(level, []) if r["code"] is not None and r["code"] != code]
+        if candidates:
+            top = max(candidates, key=lambda r: float(r["pop"] or 0))
+            parents.append({"type": level, "code": top["code"], "libelle": top["libelle"]})
+    # Un arrondissement a sa commune pour premier parent.
+    if type_ == "com" and own is not None and own["level"] == "arr":
+        com = next((r for r in by_level.get("com", []) if r["code"] != code), None)
+        if com is not None:
+            parents.insert(0, {"type": "com", "code": com["code"], "libelle": com["libelle"]})
+    return {
+        "type": type_,
+        "code": code,
+        "libelle": own["libelle"] if own else None,
+        "pop": sum(int(r["pop"] or 0) for r in total),
+        "surface": sum(float(r["surface"] or 0) for r in total),
+        "parents": parents,
+    }
 
 
 # --------------------------------------------------------------------------- #

@@ -469,6 +469,29 @@ async def cohorts(
     return await _serve_rows(redis, "/observatory/cohorts", params, sql, sp, acquire)
 
 
+@router.get("/territory")
+async def territory(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Libellé, population, surface et parents (EPCI, AOM, département, région,
+    pays) d'un territoire, au dernier millésime. 404 si le territoire est inconnu."""
+    check_code_param(code)
+    type_ = check_territory_param(type)
+    sql, sp = agg.build_territory(type_, code)
+
+    async def produce(conn):
+        found = agg.summarize_territory(type_, code, await agg.fetch(conn, sql, sp))
+        if found is None:
+            raise HTTPException(404, "territoire inconnu")
+        return found
+
+    return await _serve_cached(redis, "/observatory/territory", {"code": code, "type": type_},
+                               produce, acquire)
+
+
 @router.get("/aires-covoiturage")
 async def aires_covoiturage(
     type: str = Query("com"),
