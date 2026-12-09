@@ -1,9 +1,12 @@
 "use client";
 import { useDashboardContext } from "@/context/DashboardProvider";
+import { OBSERVATORY_API_URL } from "@/helpers/api";
+import { useApi } from "@/hooks/useApi";
 import {
   comparisonLabel,
-  comparisonOptions,
+  earliestMonth,
   lastConsolidatedMonth,
+  resolveComparison,
   parsePeriod,
   apiPeriod,
   PeriodKind,
@@ -36,6 +39,8 @@ const viewContents: Record<VueId, (props: ViewProps) => React.ReactNode> = {
 
 const BASE = "/observatoire/territoire/";
 
+const LAST_RECORD_URL = `${OBSERVATORY_API_URL}/last-record?code=XXXXX&type=country`;
+
 const periodTypes: Record<PeriodKind, PeriodType> = {
   mois: "month",
   trimestre: "trimester",
@@ -51,7 +56,14 @@ export default function Dashboard({ glossary }: { glossary?: DataTable }) {
     () => parseTerritoryUrl(new URLSearchParams(searchParams.toString())),
     [searchParams],
   );
-  const lastMonth = useMemo(() => lastConsolidatedMonth(), []);
+  // Règle de publication de l'API (2 jours après la fin du mois), ramenée au dernier mois
+  // chargé si le pipeline a du retard.
+  const lastRecord = useApi<{ year: number; month: number } | null>(LAST_RECORD_URL);
+  const lastMonth = useMemo(() => {
+    const r = lastRecord.data;
+    const loaded = r ? `${r.year}-${String(r.month).padStart(2, "0")}` : undefined;
+    return earliestMonth(lastConsolidatedMonth(), loaded);
+  }, [lastRecord.data]);
   const view = viewById(state.view);
   const nextPeriod = nextView(state.view);
   const yearMonth = view.filters ? (state.yearMonth ?? lastMonth) : lastMonth;
@@ -66,10 +78,10 @@ export default function Dashboard({ glossary }: { glossary?: DataTable }) {
   }, [state.code, state.type]);
 
   const periodKey = viewsWithPeriods.includes(state.view) && state.periodKey ? state.periodKey : yearMonth;
-  // La Photo du mois compare toujours au mois précédent ; sinon, repli sur la première comparaison disponible.
-  const requested = view.filters ? state.comparison : "precedente";
-  const available = comparisonOptions(periodKey).map((o) => o.value);
-  const comparison = !view.comparison ? undefined : available.includes(requested) ? requested : available[0];
+  // La Photo du mois n'a pas de liste « Comparer à » : toujours son défaut.
+  const comparison = view.comparison
+    ? resolveComparison(view.filters ? state.comparison : undefined, view.defaultComparison, periodKey)
+    : undefined;
 
   // Les graphes existants lisent leur période et leur maille dans DashboardProvider.
   const api = apiPeriod(periodKey);
@@ -84,7 +96,8 @@ export default function Dashboard({ glossary }: { glossary?: DataTable }) {
   // Seul le territoire conditionne l'affichage. Changer de période ou de maille ne démonte pas la vue
   // (sinon toutes les cartes se rechargent) : chaque composant garde son URL jusqu'à la
   // resynchronisation des paramètres, puis ne recharge que ce qui en dépend.
-  const ready = !dashboard.loading && params.code === state.code && params.type === state.type;
+  const ready =
+    !lastRecord.loading && !dashboard.loading && params.code === state.code && params.type === state.type;
   const ViewContent = viewContents[state.view];
 
   const name = dashboard.params.name;

@@ -8,6 +8,8 @@ import {
   indicators,
   IndicatorValues,
   indicatorValues,
+  isMasked,
+  tileSeverity,
   variation,
 } from "@/helpers/indicators";
 import {
@@ -41,19 +43,24 @@ export type FiguresSource = { kind: "keyfigures" } | { kind: "behaviour"; role: 
 const sourceUrl = (source: FiguresSource, code: string, type: PerimeterType, periodKey: string | undefined) =>
   source.kind === "keyfigures" ? keyfiguresUrl(code, type, periodKey) : behaviourUrl(code, type, periodKey);
 
-const toValues = (source: FiguresSource, data: unknown[] | undefined): IndicatorValues | undefined => {
+const toValues = (
+  source: FiguresSource,
+  data: unknown[] | undefined,
+): { values?: IndicatorValues; masked: boolean } => {
   if (source.kind === "keyfigures") {
     const kf = data?.[0] as KeyFiguresDataInterface | undefined;
-    return kf ? indicatorValues(kf) : undefined;
+    return { values: kf ? indicatorValues(kf) : undefined, masked: false };
   }
   const row = roleRow(data as BehaviourDataInterface[] | undefined, source.role);
-  return row ? behaviourIndicatorValues(row) : undefined;
+  return { values: row ? behaviourIndicatorValues(row) : undefined, masked: row ? isMasked(row) : false };
 };
 
 const useIndicatorValues = (source: FiguresSource, url: string | null) => {
   const { data, error, loading } = useApi<unknown[]>(url);
-  return { valeurs: toValues(source, data), error, loading };
+  return { ...toValues(source, data), error, loading };
 };
+
+export const MASKED_TEXT = "Masqué : moins de 10 covoitureurs actifs sur la commune (secret statistique).";
 
 // Balisage DSFR écrit à la main : le composant Tooltip impose le libellé « Information contextuelle »
 // à tous les boutons, indistinguables pour un lecteur d'écran (RGAA 11.9).
@@ -77,14 +84,18 @@ function Definition(props: { label: string; help: string }) {
   );
 }
 
-function KeyFigureTile(props: { id: IndicatorId; indicatorValuesById: IndicatorValues; reference?: IndicatorValues }) {
+function KeyFigureTile(props: {
+  id: IndicatorId;
+  indicatorValuesById: IndicatorValues;
+  reference?: IndicatorValues;
+  masked: boolean;
+}) {
   const { id, indicatorValuesById, reference } = props;
   const def = indicators[id];
   const indicatorValue = indicatorValuesById[id];
   const v = reference ? variation(id, indicatorValue, reference[id]) : undefined;
   const referenceValue = reference?.[id];
-  const severity =
-    v?.significant && !def.unit ? (v.direction === "up" ? "success" : "error") : undefined;
+  const severity = tileSeverity(id, v);
   return (
     <div className={styles.kpi}>
       <span className={styles.kpiHelp}>
@@ -97,6 +108,9 @@ function KeyFigureTile(props: { id: IndicatorId; indicatorValuesById: IndicatorV
       <p className={styles.kpiLabel}>
         {def.label}
       </p>
+      {indicatorValue === undefined && props.masked && (
+        <p className={fr.cx("fr-text--xs", "fr-mb-0")}>{MASKED_TEXT}</p>
+      )}
       {v && (
         <p className={fr.cx("fr-text--sm", "fr-mb-0")}>
           <Badge as="span" small noIcon severity={severity}>
@@ -150,7 +164,7 @@ export default function KeyFigures(props: {
       </div>
     );
   }
-  if (!currentValue.valeurs) {
+  if (!currentValue.values) {
     return (
       <div className={fr.cx("fr-callout")}>
         <p className={fr.cx("fr-callout__text")}>Pas de données pour : {periodLabel(props.periodKey).toLowerCase()}.</p>
@@ -159,6 +173,9 @@ export default function KeyFigures(props: {
   }
   return (
     <>
+      {reference.error && (
+        <p className={fr.cx("fr-text--sm", "fr-mb-0")}>Comparaison indisponible : {reference.error}</p>
+      )}
       {props.groups.map((g, i) => (
         <section key={g.title ?? i} aria-label={g.title}>
           {g.title && <h3 className={fr.cx("fr-text--bold", "fr-text--md", "fr-mb-1w", "fr-mt-3w")}>{g.title}</h3>}
@@ -167,8 +184,9 @@ export default function KeyFigures(props: {
               <KeyFigureTile
                 key={id}
                 id={id}
-                indicatorValuesById={currentValue.valeurs!}
-                reference={reference.valeurs}
+                indicatorValuesById={currentValue.values!}
+                reference={reference.values}
+                masked={currentValue.masked}
               />
             ))}
           </div>

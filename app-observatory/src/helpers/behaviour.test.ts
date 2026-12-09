@@ -1,6 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { BehaviourEvolDataInterface, CohortDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { behaviourEvolution, behaviourUrl, cohortCurves, cohortsUrl, hasCohorts } from "./behaviour";
+import {
+  behaviourEvolution,
+  behaviourUrl,
+  COHORT_MONTHS,
+  cohortCurves,
+  cohortsUrl,
+  evolBehaviourUrl,
+  formatPercent,
+  hasCohorts,
+  seniorityShares,
+} from "./behaviour";
+import { BehaviourDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 
 describe("URLs", () => {
   test("behaviour : année et mois du mois affiché", () => {
@@ -10,6 +21,12 @@ describe("URLs", () => {
 
   test("cohorts : rôle et mois affiché", () => {
     expect(cohortsUrl("38", "dep", "driver", "2026-01")).toMatch(/cohorts\?code=38&type=dep&role=driver&year=2026&month=1$/);
+  });
+
+  test("evol-behaviour : série arrêtée au mois affiché", () => {
+    expect(evolBehaviourUrl("38", "dep", "driver", "2025-06")).toMatch(
+      /evol-behaviour\?code=38&type=dep&role=driver&past=2&year=2025&month=6$/,
+    );
   });
 
   test("pas de cohortes pour une commune", () => {
@@ -30,6 +47,10 @@ const point = (cohort_year: number, cohort_month: number, k: number, retention: 
 });
 
 describe("cohortCurves", () => {
+  test("axe en mois réels : 1 à 12 mois après l'arrivée", () => {
+    expect(COHORT_MONTHS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
   test("cohortes arrivées 12, 9, 6 et 3 mois avant, points absents en NaN", () => {
     const rows = [
       point(2025, 10, 1, "0.5000"),
@@ -42,9 +63,11 @@ describe("cohortCurves", () => {
     ];
     const curves = cohortCurves(rows, "2026-10");
     expect(curves.map((c) => c.label)).toEqual(["Arrivés en octobre 2025", "Arrivés en juillet 2026"]);
-    expect(curves[0].data).toEqual([50, 40, 30, 20]);
-    expect(curves[1].data.slice(0, 2)).toEqual([55, 45]);
-    expect(curves[1].data.slice(2).every(Number.isNaN)).toBe(true);
+    const at = (data: number[], k: number) => data[k - 1];
+    expect([1, 3, 6, 12].map((k) => at(curves[0].data, k))).toEqual([50, 40, 30, 20]);
+    expect(at(curves[0].data, 2)).toBeNaN();
+    expect([1, 3].map((k) => at(curves[1].data, k))).toEqual([55, 45]);
+    expect(curves[1].data.slice(3).every(Number.isNaN)).toBe(true);
     expect(curves[0].size).toBe(200);
   });
 
@@ -74,5 +97,30 @@ describe("behaviourEvolution", () => {
     expect(evol.retention[0]).toBeNaN();
     expect(evol.retention[1]).toBe(30);
     expect(evol.regularShare).toEqual([40, 50]);
+  });
+});
+
+describe("formatPercent", () => {
+  test("une décimale, tiret pour une valeur absente", () => {
+    expect(formatPercent(35.25)).toBe("35,3 %");
+    expect(formatPercent(Number.NaN)).toBe("—");
+  });
+});
+
+describe("seniorityShares", () => {
+  const b = {
+    seniority_lt_3m: 200,
+    seniority_3_6m: 150,
+    seniority_6_12m: 200,
+    seniority_12_24m: 250,
+    seniority_24m_plus: 200,
+  } as BehaviourDataInterface;
+
+  test("parts des actifs par tranche d'ancienneté", () => {
+    expect(seniorityShares(b)).toEqual([20, 15, 20, 25, 20]);
+  });
+
+  test("masqué : vide", () => {
+    expect(seniorityShares({ ...b, seniority_3_6m: null })).toEqual([]);
   });
 });

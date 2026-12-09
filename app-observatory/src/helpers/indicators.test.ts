@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { behaviourIndicatorValues, indicatorValues, variation } from "./indicators";
+import { behaviourIndicatorValues, indicatorValues, isMasked, tileSeverity, variation } from "./indicators";
 
 const kf: KeyFiguresDataInterface = {
   territory: "35238",
@@ -21,7 +21,7 @@ describe("valeursIndicateurs", () => {
     expect(indicatorValues(kf)).toEqual({
       passagers: 6259,
       personnesVehicule: 2.19,
-      nouveaux: 333,
+      primoCovoitureurs: 333,
       primoConducteurs: 140,
       primoPassagers: 193,
       distance: 20,
@@ -33,7 +33,7 @@ describe("valeursIndicateurs", () => {
 
   test("l'API renvoie parfois des nombres en chaîne", () => {
     const raw = { ...kf, new_drivers: "140", new_passengers: "193" } as unknown as KeyFiguresDataInterface;
-    expect(indicatorValues(raw).nouveaux).toBe(333);
+    expect(indicatorValues(raw).primoCovoitureurs).toBe(333);
   });
 
   test("aucun passager : moyennes absentes plutôt que NaN", () => {
@@ -57,7 +57,7 @@ describe("variation", () => {
   });
 
   test("comptage : multiplicateur au-delà de +100 %, la référence est affichée à part", () => {
-    expect(variation("nouveaux", 333, 97)?.text).toBe("×3,4");
+    expect(variation("primoCovoitureurs", 333, 97)?.text).toBe("×3,4");
   });
 
   test("part en % : écart en points", () => {
@@ -84,13 +84,37 @@ describe("variation", () => {
 });
 
 
-describe("nouveaux covoitureurs", () => {
+describe("primo-covoitureurs", () => {
   test("lit new_users, sans double compte conducteur + passager", () => {
-    expect(indicatorValues({ ...kf, new_users: 300 }).nouveaux).toBe(300);
+    expect(indicatorValues({ ...kf, new_users: 300 }).primoCovoitureurs).toBe(300);
   });
 
   test("API sans new_users : somme conducteurs + passagers", () => {
-    expect(indicatorValues({ ...kf, new_users: null }).nouveaux).toBe(333);
+    expect(indicatorValues({ ...kf, new_users: null }).primoCovoitureurs).toBe(333);
+  });
+});
+
+describe("tileSeverity", () => {
+  test("hausse significative en vert, baisse en rouge", () => {
+    expect(tileSeverity("passagers", variation("passagers", 6259, 4716))).toBe("success");
+    expect(tileSeverity("passagers", variation("passagers", 4000, 5000))).toBe("error");
+  });
+
+  test("les parts et la rétention sont colorées aussi", () => {
+    expect(tileSeverity("partReguliers", variation("partReguliers", 56, 50))).toBe("success");
+    expect(tileSeverity("retention3m", variation("retention3m", 30, 35))).toBe("error");
+  });
+
+  test("variation faible ou stable : neutre", () => {
+    expect(tileSeverity("passagers", variation("passagers", 1030, 1000))).toBeUndefined();
+    expect(tileSeverity("partReguliers", variation("partReguliers", 51, 50))).toBeUndefined();
+  });
+
+  test("indicateurs sans sens bon ou mauvais : jamais colorés", () => {
+    expect(tileSeverity("distance", variation("distance", 20, 30))).toBeUndefined();
+    expect(tileSeverity("interne", variation("interne", 20, 10))).toBeUndefined();
+    expect(tileSeverity("ancienneteMediane", variation("ancienneteMediane", 20, 10))).toBeUndefined();
+    expect(tileSeverity("trajetsMedians", variation("trajetsMedians", 3, 2))).toBeUndefined();
   });
 });
 
@@ -152,6 +176,11 @@ describe("behaviourIndicatorValues", () => {
     expect(v.partReguliers).toBeUndefined();
     expect(v.partTrajetsReguliers).toBeUndefined();
     expect(v.nouveauxTerritoire).toBeUndefined();
+  });
+
+  test("masqué : détail nul sous le secret statistique", () => {
+    expect(isMasked(b)).toBe(false);
+    expect(isMasked({ ...b, regular_users: null })).toBe(true);
   });
 
   test("commune : pas de rétention, valeur absente", () => {

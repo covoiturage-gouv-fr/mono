@@ -69,6 +69,8 @@ export interface ChartProps {
   goalLabel?: string;
   /** Affiche la valeur au-dessus de chaque barre (séries courtes uniquement). */
   showValues?: boolean;
+  /** Relie les points d'une ligne par-dessus les valeurs absentes (NaN). */
+  spanGaps?: boolean;
   /** Traits verticaux sur des abscisses (mois comparés), avec leur légende. */
   markers?: Marker[];
   /** Nom de la première colonne du tableau de données (heures, mois, catégories…). */
@@ -107,6 +109,7 @@ export default function Chart({
   goalLabel,
   showValues = false,
   markers = [],
+  spanGaps = false,
   axe = "Catégorie",
   download,
   srIntro,
@@ -176,6 +179,7 @@ export default function Chart({
             : color,
       fill,
       tension: 0.1,
+      spanGaps,
       datalabels:
         s.datalabels ??
         (showValues
@@ -195,7 +199,10 @@ export default function Chart({
   const table = {
     // Série unique sans libellé : la colonne prend l'unité.
     headers: [axe, ...series.map((sr) => (sr.label !== "" ? sr.label : (unit ?? "Valeur")))],
-    rows: labels.map((label, j) => [label, ...series.map((sr) => format(sr.data[j]))]),
+    rows: labels
+      .map((label, j) => ({ label, values: series.map((sr) => sr.data[j]) }))
+      .filter(({ values }) => !values.every(Number.isNaN))
+      .map(({ label, values }) => [label, ...values.map(format)]),
   };
 
   return (

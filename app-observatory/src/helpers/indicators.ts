@@ -3,7 +3,6 @@ import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/ob
 export type IndicatorId =
   | "passagers"
   | "personnesVehicule"
-  | "nouveaux"
   | "primoConducteurs"
   | "primoPassagers"
   | "distance"
@@ -28,6 +27,8 @@ export interface IndicatorSpec {
   format: Format;
   /** Écart absolu sous lequel la valeur est « stable » ; absent = écart relatif. */
   threshold?: number;
+  /** Ni la hausse ni la baisse ne sont un progrès : variation jamais colorée. */
+  neutral?: true;
   help: string;
 }
 
@@ -43,11 +44,6 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     threshold: 0.05,
     help: "Nombre moyen d’occupants d’une voiture covoiturée, conducteur compris.",
   },
-  nouveaux: {
-    label: "Nouveaux covoitureurs",
-    format: "int",
-    help: "Personnes ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire. Une personne primo-conductrice et primo-passagère compte une fois.",
-  },
   primoConducteurs: {
     label: "Primo-conducteurs",
     format: "int",
@@ -62,18 +58,21 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     label: "Distance moyenne",
     unit: "km",
     format: "int",
+    neutral: true,
     help: "Distance moyenne parcourue par passager transporté.",
   },
   duree: {
     label: "Durée moyenne",
     unit: "min",
     format: "int",
+    neutral: true,
     help: "Durée moyenne d’un trajet par passager transporté.",
   },
   interne: {
     label: "Trajets internes au territoire",
     unit: "%",
     format: "d1",
+    neutral: true,
     help: "Part des trajets dont l’origine et la destination sont dans le territoire.",
   },
   co2: {
@@ -107,12 +106,15 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     label: "Trajets par covoitureur (médiane)",
     format: "int",
     threshold: 1,
+    // Médiane entière, souvent 2 ou 3 : un trajet d'écart n'est pas un signal.
+    neutral: true,
     help: "La moitié des covoitureurs actifs a fait moins de trajets que ce nombre dans le mois, l’autre moitié plus.",
   },
   ancienneteMediane: {
     label: "Ancienneté médiane",
     unit: "mois",
     format: "int",
+    neutral: true,
     help: "Mois écoulés depuis le premier mois de covoiturage sur le territoire, médiane des covoitureurs actifs.",
   },
   retention3m: {
@@ -124,7 +126,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
   primoCovoitureurs: {
     label: "Primo-covoitureurs",
     format: "int",
-    help: "Personnes ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire.",
+    help: "Personnes ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire. Une personne primo-conductrice et primo-passagère compte une fois.",
   },
   nouveauxTerritoire: {
     label: "Nouveaux sur le territoire",
@@ -144,7 +146,7 @@ export const indicatorValues = (kf: KeyFiguresDataInterface): IndicatorValues =>
     passagers: passengers,
     personnesVehicule: n(kf.occupation_rate),
     // new_users absent (API antérieure) : la somme compte deux fois un primo conducteur et passager.
-    nouveaux: kf.new_users == null ? n(kf.new_drivers) + n(kf.new_passengers) : n(kf.new_users),
+    primoCovoitureurs: kf.new_users == null ? n(kf.new_drivers) + n(kf.new_passengers) : n(kf.new_users),
     primoConducteurs: n(kf.new_drivers),
     primoPassagers: n(kf.new_passengers),
     distance: passengers ? Math.round(n(kf.distance) / passengers) : undefined,
@@ -158,6 +160,9 @@ const orUndefined = (v: number | string | null | undefined) => (v == null ? unde
 
 const percent = (part: number | undefined, total: number) =>
   part === undefined || !total ? undefined : Math.round((part / total) * 1000) / 10;
+
+/** Commune sous 10 actifs pour un des rôles : l'API ne garde qu'actifs, primo et trajets. */
+export const isMasked = (b: BehaviourDataInterface) => b.regular_users == null;
 
 // null = masqué par le secret statistique (commune sous 10 actifs) : la tuile affiche « — ».
 export const behaviourIndicatorValues = (b: BehaviourDataInterface): IndicatorValues => {
@@ -175,6 +180,9 @@ export const behaviourIndicatorValues = (b: BehaviourDataInterface): IndicatorVa
     nouveauxTerritoire: orUndefined(b.new_territory_users),
   };
 };
+
+export const tileSeverity = (id: IndicatorId, v: Variation | undefined): "success" | "error" | undefined =>
+  v?.significant && !indicators[id].neutral ? (v.direction === "up" ? "success" : "error") : undefined;
 
 const digits: Record<Format, number> = { int: 0, d1: 1, d2: 2 };
 

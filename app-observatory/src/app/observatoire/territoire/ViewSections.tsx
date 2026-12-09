@@ -34,7 +34,7 @@ export interface ViewProps {
   glossary?: DataTable;
 }
 
-const ViewBlock = ({ children }: { children: React.ReactNode }) => (
+export const ViewBlock = ({ children }: { children: React.ReactNode }) => (
   <div className={styles.block}>{children}</div>
 );
 
@@ -46,7 +46,7 @@ export function MonthSnapshot(props: ViewProps) {
         type={props.type}
         periodKey={props.yearMonth}
         comparison={props.comparison}
-        groups={[{ ids: ["passagers", "personnesVehicule", "nouveaux"] }]}
+        groups={[{ ids: ["passagers", "personnesVehicule", "primoCovoitureurs"] }]}
       />
       <ViewBlock>
         <FluxGraph
@@ -85,7 +85,7 @@ export function FiguresView(props: ViewProps) {
         comparison={props.comparison}
         groups={[
           { title: "Volume", ids: ["passagers", "personnesVehicule", "co2"] },
-          { title: "Usagers", ids: ["primoConducteurs", "primoPassagers"] },
+          { title: "Usagers", ids: ["primoCovoitureurs", "primoConducteurs", "primoPassagers"] },
           { title: "Trajet type", ids: ["distance", "duree", "interne"] },
         ]}
       />

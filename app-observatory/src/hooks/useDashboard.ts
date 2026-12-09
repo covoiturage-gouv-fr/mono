@@ -10,8 +10,9 @@ import { PeriodType } from "../interfaces/observatoire/componentsInterfaces";
 export const useDashboard = () => {
   const lastDataDate = () => {
     const now = new Date();
-    const lastWeek = new Date(now.setDate(now.getDate() - 7));
-    return new Date(lastWeek.setMonth(lastWeek.getMonth()));
+    // Un mois est publié 2 jours après sa fin (period.published_until côté API).
+    const publication = new Date(now.setDate(now.getDate() - 2));
+    return new Date(publication.setMonth(publication.getMonth()));
   };
   const month = new Date(lastDataDate()).getMonth() > 0 ? new Date(lastDataDate()).getMonth() : 12;
   const year = new Date(lastDataDate()).getMonth() > 0

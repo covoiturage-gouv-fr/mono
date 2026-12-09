@@ -14,6 +14,8 @@ import {
   referencePeriod,
   parseTerritoryUrl,
   territoryHref,
+  resolveComparison,
+  earliestMonth,
 } from "./territoryUrl";
 
 const defaultFilterValues = {
@@ -29,7 +31,7 @@ describe("parseTerritoireUrl", () => {
       code: "XXXXX",
       type: "country",
       view: "mois",
-      comparison: "precedente",
+      comparison: undefined,
       yearMonth: undefined,
       filters: defaultFilterValues,
     });
@@ -64,8 +66,9 @@ describe("parseTerritoireUrl", () => {
 
   test("comparaison : période précédente ou n ans avant", () => {
     expect(parse("comparaison=3ans").comparison).toBe("3ans");
-    expect(parse("comparaison=annee").comparison).toBe("precedente");
-    expect(parse("comparaison=0an").comparison).toBe("precedente");
+    expect(parse("comparaison=precedente").comparison).toBe("precedente");
+    expect(parse("comparaison=annee").comparison).toBeUndefined();
+    expect(parse("comparaison=0an").comparison).toBeUndefined();
   });
 
   test("valeurs inconnues ou mal formées : retombe sur les défauts", () => {
@@ -74,7 +77,7 @@ describe("parseTerritoireUrl", () => {
         code: "XXXXX",
         type: "country",
         view: "mois",
-        comparison: "precedente",
+        comparison: undefined,
         yearMonth: undefined,
         filters: defaultFilterValues,
       });
@@ -101,6 +104,12 @@ describe("territoireHref", () => {
   test("omet les valeurs par défaut", () => {
     expect(territoryHref(base, parse("code=35238&type=com"))).toBe(
       `${base}?code=35238&type=com`,
+    );
+  });
+
+  test("garde une comparaison choisie explicitement, même la période précédente", () => {
+    expect(territoryHref(base, parse("code=35238&type=com&vue=comportements&comparaison=precedente"))).toBe(
+      `${base}?code=35238&type=com&vue=comportements&comparaison=precedente`,
     );
   });
 
@@ -136,18 +145,42 @@ describe("territoireHref", () => {
   });
 });
 
+describe("resolveComparison", () => {
+  test("sans choix : défaut de la vue", () => {
+    expect(resolveComparison(undefined, "1an", "2026-10")).toBe("1an");
+    expect(resolveComparison(undefined, "precedente", "2026-10")).toBe("precedente");
+  });
+
+  test("le choix de l'URL l'emporte sur le défaut", () => {
+    expect(resolveComparison("precedente", "1an", "2026-10")).toBe("precedente");
+  });
+
+  test("comparaison indisponible : première disponible", () => {
+    expect(resolveComparison("1an", "1an", "2020-03")).toBe(comparisonOptions("2020-03")[0].value);
+  });
+});
+
+describe("earliestMonth", () => {
+  test("garde le plus ancien des deux mois", () => {
+    expect(earliestMonth("2026-11", "2026-12")).toBe("2026-11");
+    expect(earliestMonth("2026-11", "2026-09")).toBe("2026-09");
+    expect(earliestMonth("2026-11", undefined)).toBe("2026-11");
+  });
+});
+
 describe("lastConsolidatedMonth", () => {
-  test("mois précédent une fois la première semaine passée", () => {
+  test("mois précédent publié 2 jours après sa fin, comme l'API", () => {
+    expect(lastConsolidatedMonth(new Date(2026, 11, 3))).toBe("2026-11");
     expect(lastConsolidatedMonth(new Date(2026, 10, 24))).toBe("2026-10");
   });
 
-  test("deux mois en arrière pendant la première semaine", () => {
-    expect(lastConsolidatedMonth(new Date(2026, 10, 5))).toBe("2026-09");
+  test("deux mois en arrière les 2 premiers jours", () => {
+    expect(lastConsolidatedMonth(new Date(2026, 11, 2))).toBe("2026-10");
   });
 
   test("passage d'année", () => {
-    expect(lastConsolidatedMonth(new Date(2027, 0, 3))).toBe("2026-11");
-    expect(lastConsolidatedMonth(new Date(2027, 0, 20))).toBe("2026-12");
+    expect(lastConsolidatedMonth(new Date(2027, 0, 2))).toBe("2026-11");
+    expect(lastConsolidatedMonth(new Date(2027, 0, 3))).toBe("2026-12");
   });
 });
 
