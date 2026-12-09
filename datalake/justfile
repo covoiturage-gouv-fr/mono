@@ -111,7 +111,8 @@ route-od *args:
 
 # Carte des flux par tronçon (models/routing) pour les trajets de [from, to), débuts de mois
 # (ex: just pipeline-routing 2025-01-01 2026-01-01) : paires à router, routage OSRM, coupe
-# des routes, puis une carte par mois et par année complète. Mois un par un et années par
+# des routes, une carte par mois et par année complète, puis la carte publiée
+# (edge_flows_map). Mois un par un et années par
 # groupe de paires (routing_buckets) : une requête sur une année entière dépasse les ~3 h
 # au bout desquelles l'instance coupe la connexion.
 # PGOPTIONS : le keepalive serveur par défaut (2 h) laisse le réseau couper une requête longue.
@@ -141,6 +142,7 @@ pipeline-routing from to:
     just dbt run --select edge_flows --vars "$(window $y-01-01 $((y + 1))-01-01 year)"
   done
   just dbt run --select edge_geom
+  just dbt run --select edge_flows_map --vars "$(window $from $to both)"
 
 # Rafraîchit les stats locales des tables distantes (FDW, schema dlk_import).
 # Autovacuum n'analyse JAMAIS les foreign tables : sans ce pas, `reltuples = -1`
