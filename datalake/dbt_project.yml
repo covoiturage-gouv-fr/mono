@@ -95,7 +95,6 @@ vars:
   routing_buckets: 12
   # Carte publiée (edge_flows_map) : bornes basses des classes de trajets par
   # tronçon, la première sert de seuil ; nombre minimal de paires de cellules.
-  # Valeurs prototypées, à faire valider par la DPO.
   edge_flows_classes: [10, 30, 100, 300, 1000, 3000]
   edge_flows_min_pairs: 5
   dbt-osmosis:
