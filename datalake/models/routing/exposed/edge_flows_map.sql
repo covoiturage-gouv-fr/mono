@@ -1,4 +1,12 @@
-{% set classes = var('edge_flows_classes') %}
+{% set classes = var('edge_flows_classes') | map('int') | list %}
+{# Seuil d'anonymisation : une var mal tapée vaudrait 0 et publierait tout. #}
+{% set ordered = classes | sort | unique | list %}
+{% set min_pairs = var('edge_flows_min_pairs') | int %}
+{% if not classes or classes[0] < 1 or classes != ordered or min_pairs < 1 %}
+  {{ exceptions.raise_compiler_error(
+    "edge_flows_classes : entiers >= 1 strictement croissants ; edge_flows_min_pairs >= 1"
+  ) }}
+{% endif %}
 
 {{ config(
   materialized='incremental',
@@ -46,7 +54,7 @@ edges AS (
     ON f.node_a = g.node_a AND f.node_b = g.node_b
   WHERE
     f.journeys >= {{ classes[0] | int }}
-    AND f.pairs >= {{ var('edge_flows_min_pairs') | int }}
+    AND f.pairs >= {{ min_pairs }}
 ),
 
 merged AS (
