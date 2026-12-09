@@ -455,3 +455,58 @@ def build_aires_covoiturage(type_: str, code: str | None = None) -> tuple[str, d
       WHERE {' AND '.join(where)}
     """
     return sql, params
+
+
+# --------------------------------------------------------------------------- #
+# CARTE DES FLUX PAR TRONÇON (tuiles vectorielles)
+# --------------------------------------------------------------------------- #
+
+EDGE_FLOWS_TABLE = "zone_exposed.edge_flows_map"
+TILE_EXTENT = 4096
+# Demi-circonférence de l'équateur en EPSG:3857.
+_MERCATOR_HALF = 20037508.342789244
+
+
+def edge_min_class(z: int) -> int:
+    """Classe minimale affichée : aux petits zooms, seuls les tronçons chargés.
+
+    Classes de edge_flows_map : 1 (10 trajets) … 6 (3 000 et plus).
+    """
+    if z <= 5:
+        return 4
+    if z <= 7:
+        return 3
+    if z <= 9:
+        return 2
+    return 1
+
+
+def build_edge_tile(z: int, x: int, y: int, year: int, month: int | None) -> tuple[str, dict]:
+    """Tuile MVT (couche edge_flows, attribut flow_class) d'une période.
+
+    Géométrie simplifiée au pixel de la tuile avant ST_AsMVTGeom, qui découpe et
+    quantifie. Année complète : month NULL dans edge_flows_map.
+    """
+    pixel = 2 * _MERCATOR_HALF / (2 ** z) / TILE_EXTENT
+    period = "f.month = %(month)s" if month is not None else "f.month IS NULL"
+    sql = f"""
+        WITH bounds AS (
+          SELECT ST_TileEnvelope(%(z)s, %(x)s, %(y)s) AS env
+        ),
+        mvt AS (
+          SELECT
+            f.flow_class,
+            ST_AsMVTGeom(ST_Simplify(f.geom, %(pixel)s), b.env, {TILE_EXTENT}, 64) AS geom
+          FROM {EDGE_FLOWS_TABLE} AS f
+          CROSS JOIN bounds AS b
+          WHERE f.year = %(year)s AND {period}
+            AND f.flow_class >= %(min_class)s
+            AND f.geom && b.env
+        )
+        SELECT ST_AsMVT(mvt, 'edge_flows', {TILE_EXTENT}, 'geom') AS tile
+        FROM mvt
+        WHERE geom IS NOT NULL
+    """
+    params = {"z": z, "x": x, "y": y, "year": year, "month": month,
+              "pixel": pixel, "min_class": edge_min_class(z)}
+    return sql, params

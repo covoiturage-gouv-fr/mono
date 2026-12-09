@@ -142,6 +142,11 @@ just test              # pytest
       choisi `year`/`month` et bornée par la publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
       k = 1, 3, 6, 12) sur
       `zone_exposed.{behaviour,cohorts}_month`
+- [x] **Carte des flux par tronçon** : `edge-flows/{z}/{x}/{y}.mvt?year&month` (month absent =
+      année), tuile vectorielle gzippée (couche `edge_flows`, attribut `flow_class` de 1 à 6)
+      générée par PostGIS sur `zone_exposed.edge_flows_map`. Classe minimale selon le zoom
+      (4 jusqu'au z5, 3 aux z6-7, 2 aux z8-9, toutes au-delà), géométrie simplifiée au pixel.
+      Cache Redis versionné sans copie STALE ; période non publiée -> tuile vide.
 - [ ] Repointage `app-observatory` puis décommission du service Deno
       (sélection de territoire repointée sur `/observatory/territories/search` ;
       la recherche de contenu du `SearchBar` reste sur Meilisearch, cf. #3358)
