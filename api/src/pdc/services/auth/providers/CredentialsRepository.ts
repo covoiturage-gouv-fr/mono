@@ -8,6 +8,7 @@ export type CredentialsMeta = {
   last_used_at: Date | null;
   created_by_firstname: string | null;
   created_by_lastname: string | null;
+  created_by_role: string | null;
 };
 
 @provider()
@@ -27,7 +28,8 @@ export class CredentialsRepository {
     if (!ids.length) return new Map();
     const rows = await this.connection.query<CredentialsMeta & { token_id: string }>(sql`
       SELECT c.token_id, c.label, c.created_at, c.last_used_at,
-        u.firstname AS created_by_firstname, u.lastname AS created_by_lastname
+        u.firstname AS created_by_firstname, u.lastname AS created_by_lastname,
+        u.role AS created_by_role
       FROM auth.credentials c
       LEFT JOIN auth.users u ON u._id = c.created_by
       WHERE c.token_id = ANY(${ids}::varchar[])

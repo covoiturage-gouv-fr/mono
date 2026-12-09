@@ -23,7 +23,9 @@ export const formatLastUsed = (iso: string | null, now: Date): string => {
 };
 
 export const creatorName = (creator: OperatorTokenInterface["created_by"] | undefined): string =>
-  [creator?.firstname, creator?.lastname]
-    .map((s) => s?.trim())
-    .filter(Boolean)
-    .join(" ") || "Inconnu";
+  creator?.rpc_team
+    ? "Équipe RPC"
+    : [creator?.firstname, creator?.lastname]
+      .map((s) => s?.trim())
+      .filter(Boolean)
+      .join(" ") || "Inconnu";

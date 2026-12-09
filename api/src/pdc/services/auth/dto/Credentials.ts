@@ -1,5 +1,6 @@
 import {
   array,
+  boolean,
   coerce,
   enums,
   Infer,
@@ -21,7 +22,8 @@ import { Id } from "@/pdc/providers/superstruct/shared/index.ts";
  * -  `token_id`: The unique identifier for the access token used for retrieval.
  * -  `role`: The role associated with the access token, typically "application".
  * -  `label`, `created_at`, `last_used_at`, `created_by`: metadata kept in `auth.credentials`;
- *    null for keys created before the table or never used.
+ *    null for keys created before the table or never used. `created_by.rpc_team` is true when a registry
+ *    agent created the key: their name is then withheld.
  */
 
 export const CredentialsPair = object({
@@ -45,7 +47,7 @@ export const CredentialsWithMeta = object({
   label: nullable(string()),
   created_at: nullable(string()),
   last_used_at: nullable(string()),
-  created_by: nullable(object({ firstname: nullable(string()), lastname: nullable(string()) })),
+  created_by: nullable(object({ firstname: nullable(string()), lastname: nullable(string()), rpc_team: boolean() })),
 });
 export type CredentialsWithMeta = Infer<typeof CredentialsWithMeta>;
 
@@ -60,6 +62,7 @@ export type DexClientDeleteResult = void;
 
 // Create
 // Bidi overrides would let a label render misleadingly in the dashboard
+// deno-lint-ignore no-control-regex
 const PRINTABLE = /^[^\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]*$/;
 const Label = coerce(nullable(pattern(size(string(), 1, 100), PRINTABLE)), string(), (v) => v.trim() || null);
 

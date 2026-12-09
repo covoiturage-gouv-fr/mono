@@ -83,7 +83,7 @@ export interface OperatorTokenInterface extends Record<string, unknown> {
   created_at: string | null;
   // null = jamais vue ; mis à jour au plus une fois par heure
   last_used_at: string | null;
-  created_by: { firstname: string | null; lastname: string | null } | null;
+  created_by: { firstname: string | null; lastname: string | null; rpc_team: boolean } | null;
 }
 
 export interface CreateTokenResponseInterface {

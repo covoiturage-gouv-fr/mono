@@ -2,6 +2,7 @@ import { handler } from "@/ilos/common/Decorators.ts";
 import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
+import { credentialsActor } from "../helpers/credentialsAudit.ts";
 import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
 import { CreateCredentialsParams, CreateCredentialsResult } from "../dto/Credentials.ts";
 import { OperatorRepository } from "../providers/OperatorRepository.ts";
@@ -40,6 +41,6 @@ export class CreateCredentialsAction extends AbstractAction {
     return this.dexClient.createForOperator(params.operator_id, {
       label: params.label ?? null,
       created_by: context.call?.user?._id ?? null,
-    });
+    }, credentialsActor(context));
   }
 }

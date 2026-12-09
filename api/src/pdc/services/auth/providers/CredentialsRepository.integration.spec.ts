@@ -11,10 +11,10 @@ describe("CredentialsRepository", () => {
   let repository: CredentialsRepository;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  async function createUser(): Promise<number> {
+  async function createUser(role = "operator.admin"): Promise<number> {
     const rows = await db.connection.query<{ _id: number }>(sql`
       INSERT INTO auth.users (email, firstname, lastname, role)
-      VALUES (${`cred-${crypto.randomUUID()}@example.com`}::varchar, 'Ada'::varchar, 'Lovelace'::varchar, 'operator.admin'::varchar)
+      VALUES (${`cred-${crypto.randomUUID()}@example.com`}::varchar, 'Ada'::varchar, 'Lovelace'::varchar, ${role}::varchar)
       RETURNING _id
     `);
     return rows[0]._id;
@@ -39,8 +39,18 @@ describe("CredentialsRepository", () => {
     assertEquals(meta.label, "Prod");
     assertEquals(meta.created_by_firstname, "Ada");
     assertEquals(meta.created_by_lastname, "Lovelace");
+    assertEquals(meta.created_by_role, "operator.admin");
     assertExists(meta.created_at);
     assertEquals(meta.last_used_at, null);
+  });
+
+  it("exposes the creator role so a registry agent can be told apart", async () => {
+    const userId = await createUser("registry.admin");
+    await repository.create({ token_id: "t-registry", operator_id: 1, label: null, created_by: userId });
+
+    const meta = (await repository.findByTokenIds(["t-registry"])).get("t-registry");
+
+    assertEquals(meta?.created_by_role, "registry.admin");
   });
 
   it("returns an empty map for no ids and omits unknown keys", async () => {
