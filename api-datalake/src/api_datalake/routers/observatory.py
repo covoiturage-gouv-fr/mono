@@ -507,8 +507,8 @@ async def edge_flows_tile(
 
     Zoom plafonné à 14 : le client sur-zoome au-delà.
     """
-    if not settings.edge_flows_enabled or x >= 2 ** z or y >= 2 ** z:
-        raise HTTPException(status_code=404, detail="tuile indisponible")
+    if x >= 2 ** z or y >= 2 ** z:
+        raise HTTPException(status_code=404, detail="tuile hors grille")
     # Tuile vide plutôt qu'une erreur : la carte reste affichable.
     if not is_published(published_until(), year, month):
         return _gzip_tile(gzip.compress(b""), "BYPASS")

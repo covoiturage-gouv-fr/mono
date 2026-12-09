@@ -1,17 +1,8 @@
 from api_datalake.repositories import observatory_aggregated as agg
 
-import pytest
-
-from api_datalake.config import settings
-
 from .test_aggregated import client
 
 URL = "/observatory/edge-flows/8/130/90.mvt"
-
-
-@pytest.fixture(autouse=True)
-def enabled(monkeypatch):
-    monkeypatch.setattr(settings, "edge_flows_enabled", True)
 
 
 def test_low_zooms_keep_only_loaded_edges():
@@ -63,12 +54,6 @@ def test_tile_outside_the_grid_is_404():
 
 def test_year_is_required():
     assert client([]).get(URL).status_code == 422
-
-
-def test_disabled_until_dpo_validation(monkeypatch):
-    monkeypatch.setattr(settings, "edge_flows_enabled", False)
-    r = client([{"tile": b"x"}]).get(URL, params={"year": 2026, "month": 10})
-    assert r.status_code == 404
 
 
 def test_zoom_is_capped_at_14():
