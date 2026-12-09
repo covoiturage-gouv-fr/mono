@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     # TTL dédié aux endpoints à espace de clés large (recherche texte libre) :
     # borne la croissance mémoire Redis sur les termes tapés une seule fois.
     search_cache_ttl_seconds: int = 3600
+    # Carte des flux par tronçon : fermée (404) tant que la DPO n'a pas validé seuil et classes.
+    edge_flows_enabled: bool = False
 
     # CORS (origines autorisées, séparées par des virgules)
     cors_origins: str = "*"

@@ -1,8 +1,17 @@
 from api_datalake.repositories import observatory_aggregated as agg
 
+import pytest
+
+from api_datalake.config import settings
+
 from .test_aggregated import client
 
 URL = "/observatory/edge-flows/8/130/90.mvt"
+
+
+@pytest.fixture(autouse=True)
+def enabled(monkeypatch):
+    monkeypatch.setattr(settings, "edge_flows_enabled", True)
 
 
 def test_low_zooms_keep_only_loaded_edges():
@@ -54,3 +63,47 @@ def test_tile_outside_the_grid_is_404():
 
 def test_year_is_required():
     assert client([]).get(URL).status_code == 422
+
+
+def test_disabled_until_dpo_validation(monkeypatch):
+    monkeypatch.setattr(settings, "edge_flows_enabled", False)
+    r = client([{"tile": b"x"}]).get(URL, params={"year": 2026, "month": 10})
+    assert r.status_code == 404
+
+
+def test_zoom_is_capped_at_14():
+    assert client([]).get("/observatory/edge-flows/15/0/0.mvt", params={"year": 2026}).status_code == 422
+
+
+class FakeRedis:
+    def __init__(self):
+        self.store = {}
+
+    async def get(self, key):
+        return self.store.get(key)
+
+    async def set(self, key, value, ex=None):
+        self.store[key] = value
+
+
+def redis_client(rows, redis):
+    from api_datalake.cache import get_redis
+
+    c = client(rows)
+    c.app.dependency_overrides[get_redis] = lambda: redis
+    return c
+
+
+def test_empty_tiles_are_not_cached():
+    redis = FakeRedis()
+    redis_client([{"tile": None}], redis).get(URL, params={"year": 2026, "month": 10})
+    assert redis.store == {}
+
+
+def test_tiles_are_cached_then_served_from_cache():
+    redis = FakeRedis()
+    c = redis_client([{"tile": b"\x1a\x02ab"}], redis)
+    assert c.get(URL, params={"year": 2026, "month": 10}).headers["x-cache"] == "MISS"
+    r = c.get(URL, params={"year": 2026, "month": 10})
+    assert r.headers["x-cache"] == "HIT"
+    assert r.content == b"\x1a\x02ab"

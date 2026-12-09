@@ -488,13 +488,14 @@ MVT_MEDIA_TYPE = "application/vnd.mapbox-vector-tile"
 
 
 def _gzip_tile(blob: bytes, cache_state: str) -> Response:
-    return Response(content=blob, media_type=MVT_MEDIA_TYPE,
-                    headers={"Content-Encoding": "gzip", "X-Cache": cache_state})
+    headers = {"Content-Encoding": "gzip", "Vary": "Accept-Encoding", "X-Cache": cache_state,
+               "Cache-Control": "public, max-age=3600"}
+    return Response(content=blob, media_type=MVT_MEDIA_TYPE, headers=headers)
 
 
 @router.get("/edge-flows/{z}/{x}/{y}.mvt")
 async def edge_flows_tile(
-    z: int = Path(..., ge=0, le=16),
+    z: int = Path(..., ge=0, le=14),
     x: int = Path(..., ge=0),
     y: int = Path(..., ge=0),
     year: int = Query(..., ge=2020, le=2100),
@@ -502,9 +503,12 @@ async def edge_flows_tile(
     acquire=Depends(get_conn),
     redis=Depends(get_redis),
 ):
-    """Tuile vectorielle de la carte des flux par tronçon (sens cumulés)."""
-    if x >= 2 ** z or y >= 2 ** z:
-        raise HTTPException(status_code=404, detail="tuile hors grille")
+    """Tuile vectorielle de la carte des flux par tronçon (sens cumulés).
+
+    Zoom plafonné à 14 : le client sur-zoome au-delà.
+    """
+    if not settings.edge_flows_enabled or x >= 2 ** z or y >= 2 ** z:
+        raise HTTPException(status_code=404, detail="tuile indisponible")
     # Tuile vide plutôt qu'une erreur : la carte reste affichable.
     if not is_published(published_until(), year, month):
         return _gzip_tile(gzip.compress(b""), "BYPASS")
@@ -526,6 +530,7 @@ async def edge_flows_tile(
         return unavailable_response(route)
     tile = rows[0]["tile"] if rows and rows[0]["tile"] is not None else b""
     blob = gzip.compress(bytes(tile), compresslevel=3)
-    if ok:
+    # Tuiles vides (mer, étranger) hors cache : leur énumération remplirait Redis.
+    if ok and tile:
         await cache_set(redis, key, blob, settings.cache_ttl_seconds)
     return _gzip_tile(blob, "MISS" if ok else "BYPASS")
