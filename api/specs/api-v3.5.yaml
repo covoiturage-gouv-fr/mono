@@ -1954,6 +1954,249 @@ x-topics:
       - `X-RateLimit-Reset` : date de réinitialisation du quota (timestamp Unix, en secondes).
 
       Une réponse `429` porte en plus l'en-tête `Retry-After` : nombre de secondes avant la réinitialisation du quota.
+  - title: Migration
+    content: |
+      Ce guide s'adresse aux opérateurs qui envoient aujourd'hui leurs trajets en
+      **v3.3** ou en **v3.4** et préparent le passage en **v3.5**.
+
+      La v3.3 et la v3.4 restent servies avec le même contrat : rien ne change
+      tant que vous ne modifiez pas le préfixe d'URL (`/v3.3`, `/v3.4`, `/v3.5`).
+      Seul le préfixe `/v3.5` active les règles décrites ici ; un préfixe large
+      comme `/v3` garde le comportement v3.3/v3.4. La v3.5 retire des champs
+      facultatifs devenus inutiles (minimisation des données, article 5 du RGPD),
+      contrôle plus strictement les identifiants et les dates, et uniformise les
+      réponses. L'authentification et les identifiants d'API sont inchangés.
+
+      ### Résumé des changements
+
+      | Domaine | v3.3 / v3.4 | v3.5 |
+      | ------- | ----------- | ---- |
+      | Champs facultatifs | acceptés | retirés, **refusés** (`400`) |
+      | Identifiants opérateur | forme libre | motif `^[A-Za-z0-9_][A-Za-z0-9_-]{0,255}$` |
+      | `start.datetime`, `end.datetime` | séparateur `T` ou espace | RFC 3339 strict (séparateur `T`) |
+      | `PATCH /journeys/{id}` | peu de contrôles | identifiants interdits dans le corps, dates cohérentes, `409` si annulé |
+      | Réponses de succès | enveloppe JSON-RPC (`POST`, `cancel`) | corps brut, sans enveloppe |
+      | Erreurs | JSON-RPC | `application/problem+json` (RFC 9457) |
+      | `GET /journeys`, `limit` | plafonné à 1000 | `400` au-delà de 100 |
+
+      ### Changements des requêtes
+
+      #### Champs retirés de `POST /journeys`
+
+      Ces champs sont **refusés** (`400`), pas ignorés. Tous les objets sont fermés :
+      tout champ inconnu est rejeté.
+
+      - racine : `licence_plate`, `incentive_counterparts` ;
+      - `passenger.payments` ;
+      - dans `identity` (conducteur et passager) : `phone`, `firstname`,
+        `lastname`, `email`, `company`, `travel_pass`, `over_18`.
+
+      `identity.phone_trunc` devient le seul moyen de transmettre le téléphone. Il est
+      obligatoire pour le conducteur et le passager, au format `^\+[0-9]{8,12}$`
+      (numéro E.164 tronqué des deux derniers chiffres). `identity.identity_key` doit
+      être une chaîne de 64 caractères hexadécimaux **minuscules**. `passenger.seats`
+      est conservé. Le passager est toujours enregistré comme majeur.
+
+      ```diff
+       {
+         "operator_journey_id": "<identifiant>",
+      -  "licence_plate": "AB-123-CD",
+      -  "incentive_counterparts": [],
+         "driver": {
+           "identity": {
+      -      "identity_key": "0B6C3F6E…",
+      +      "identity_key": "0b6c3f6e…",
+             "operator_user_id": "<identifiant>",
+      -      "phone": "+33601020304",
+      -      "firstname": "…", "lastname": "…", "email": "…"
+      +      "phone_trunc": "+336010203"
+           }
+         },
+         "passenger": {
+      -    "payments": [{ "index": 0, "siret": "<siret>", "type": "titre-mobilite", "amount": 100 }],
+           "seats": 1
+         }
+       }
+      ```
+
+      #### Identifiants opérateur
+
+      `operator_journey_id`, `operator_trip_id` et `identity.operator_user_id`
+      doivent respecter `^[A-Za-z0-9_][A-Za-z0-9_-]{0,255}$` : 1 à 256 caractères,
+      lettres non accentuées, chiffres, `_` et `-` (pas de `-` en premier, pas de
+      point, d'espace, de `/` ni d'accent). Les UUID et le base64url conviennent.
+      Le motif s'applique aussi à l'identifiant **dans le chemin** de `GET`, `PATCH`
+      et `/cancel` : pour un trajet déjà envoyé avec un identifiant hors motif,
+      restez sur `/v3.4` (ou `/v3.3`).
+
+      #### Dates
+
+      `start.datetime` et `end.datetime` suivent la RFC 3339 : séparateur `T`,
+      décalage `Z` ou `±hh:mm` obligatoire, fractions de seconde facultatives.
+      Une fin dans le futur ou un départ postérieur à l'arrivée renvoie `400`
+      (`validation-error`).
+
+      ```diff
+      -"start": { "datetime": "2026-12-08 07:30:00Z", "lat": 48.8566, "lon": 2.3522 }
+      +"start": { "datetime": "2026-12-08T07:30:00Z", "lat": 48.8566, "lon": 2.3522 }
+      ```
+
+      #### `PATCH /journeys/{operator_journey_id}`
+
+      - `operator_journey_id` et `operator_id` ne doivent pas figurer dans le
+        corps (`400`) : l'identifiant du trajet est celui du chemin ;
+      - les dates sont contrôlées comme pour `POST` : fin non future, départ avant
+        l'arrivée (`400`) ;
+      - un départ de plus de 24 h est refusé (`422`, `journey-expired`) ;
+      - un trajet annulé n'est plus modifiable (`409`, `journey-canceled`).
+
+      ```diff
+       PATCH /v3.5/journeys/<identifiant>
+       {
+      -  "operator_journey_id": "<identifiant>",
+      -  "operator_id": 42,
+         "operator_class": "C",
+         "incentives": [],
+         "start": { "datetime": "2026-12-08T07:30:00Z", "lat": 48.8566, "lon": 2.3522 },
+         "end": { "datetime": "2026-12-08T08:00:00Z", "lat": 48.9, "lon": 2.4 },
+         "distance": 12500
+       }
+      ```
+
+      #### `GET /journeys` : paramètre `limit`
+
+      `limit` vaut 50 par défaut et ne peut pas dépasser **100** : au-delà, la
+      réponse est un `400` `validation-error` (`/limit`). `limit` et `offset`
+      doivent être des entiers positifs ou nuls.
+
+      ### Changements des réponses
+
+      **Plus d'enveloppe JSON-RPC.** Une réponse réussie est le résultat brut, sans
+      `jsonrpc`, `result`, `meta` ni `data`.
+
+      | Appel | v3.5 |
+      | ----- | ---- |
+      | `POST /journeys` | `201`, corps `{ "operator_journey_id", "created_at" }` |
+      | `PATCH /journeys/{id}` | `200`, corps vide |
+      | `POST /journeys/{id}/cancel` | `200`, corps vide |
+      | `GET /journeys/{id}` | `200`, objet `{ "operator_journey_id", "status", "created_at", "fraud_error_labels", "anomaly_error_details", "terms_violation_details", "journey_id" }` |
+      | `GET /journeys` | `200`, tableau JSON brut d'objets `{ "operator_journey_id" }` |
+
+      `journey_id` est une **chaîne** de chiffres. `created_at` est une date ISO 8601
+      en UTC avec millisecondes (`2026-12-08T08:15:02.123Z`).
+
+      ```json
+      // v3.4 : POST /journeys → 201
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "meta": null,
+          "data": { "operator_journey_id": "<identifiant>", "created_at": "2026-12-08T08:15:02.123Z" }
+        }
+      }
+      ```
+
+      ```json
+      // v3.5 : POST /journeys → 201
+      { "operator_journey_id": "<identifiant>", "created_at": "2026-12-08T08:15:02.123Z" }
+      ```
+
+      ### Changements des erreurs
+
+      Toutes les erreurs de la v3.5 (validation, authentification, limite de débit,
+      route inconnue, corps illisible ou trop gros, erreur interne) ont le type de
+      contenu `application/problem+json` ; les codes JSON-RPC disparaissent.
+
+      ```json
+      // v3.4 : 400 sur un champ hors schéma
+      { "jsonrpc": "2.0", "id": 1, "error": { "data": ["/driver/identity: must NOT have additional properties"], "code": -32602, "message": "Invalid params" } }
+      ```
+
+      ```json
+      // v3.5 : 409 sur un trajet déjà enregistré
+      {
+        "type": "https://api.covoiturage.beta.gouv.fr/v3.5/problems/journey-already-exists",
+        "title": "Trajet déjà enregistré",
+        "status": 409,
+        "detail": "Ce trajet est déjà enregistré (reçu le 2026-12-09T15:41:35.846Z)."
+      }
+      ```
+
+      - `type` a la forme `<racine de l'API>/v3.5/problems/<slug>`. L'URL se résout :
+        `GET /v3.5/problems/{slug}` (sans authentification) renvoie une fiche JSON
+        avec la description, l'action attendue et le lien vers la rubrique
+        correspondante de la section « Erreurs ».
+      - **Comparez sur le `slug`** (dernier segment) et sur le statut HTTP, pas sur
+        l'URL complète, qui dépend de l'environnement. `title` est fixe pour un
+        `type` ; `detail` décrit le cas précis, en français, et peut évoluer : ne
+        l'analysez pas.
+      - Une erreur interne (`500`) a pour `type` `about:blank` et ne contient aucun
+        détail technique.
+      - Une version non servie répond `404` sans corps.
+
+      Pour les erreurs de validation, `errors[]` liste des
+      `{ "field": "<pointeur JSON>", "message": "…" }`. `field` est un pointeur JSON
+      (`/limit`, `/start/datetime`) ; pour une propriété manquante, il désigne
+      l'objet parent, et vaut `""` à la racine. Le nom de la propriété figure alors
+      dans `message`.
+
+      ```json
+      {
+        "type": "https://api.covoiturage.beta.gouv.fr/v3.5/problems/validation-error",
+        "title": "Erreur de validation",
+        "status": 400,
+        "detail": "Les paramètres de la requête sont invalides.",
+        "errors": [
+          { "field": "", "message": "La propriété « operator_trip_id » est obligatoire." },
+          { "field": "/distance", "message": "La valeur doit être un entier." }
+        ]
+      }
+      ```
+
+      Le catalogue complet des types, avec l'action attendue pour chacun, est dans
+      la section [Erreurs](#problem-invalid-request). Par exemple, un trajet
+      non conforme aux règles d'enregistrement renvoie
+      [`terms-violation`](#problem-terms-violation) (`422`), avec
+      `terms_violation_labels` et `terms_violation_error_details` à la racine.
+
+      ### Limites de débit
+
+      Les limites ne changent pas. Chaque réponse d'une route limitée porte les
+      en-têtes `X-RateLimit-Limit`, `X-RateLimit-Remaining` et `X-RateLimit-Reset`
+      (timestamp Unix en secondes). Une réponse `429` porte en plus `Retry-After`
+      (secondes avant le renouvellement du quota), tout comme un `503` (service
+      d'authentification momentanément indisponible). Voir la rubrique « Rate limiting ».
+
+      ### Ce qui change aussi en v3.3 et v3.4
+
+      Quelques corrections s'appliquent à toutes les versions :
+
+      - un corps JSON illisible, ou qui n'est ni un objet ni un tableau, renvoie
+        `400` au lieu de `500` ;
+      - une route inconnue renvoie un `404` JSON au lieu d'une page HTML ;
+      - sur `GET /journeys`, `limit` est ramené à 1000 au maximum, sans erreur.
+
+      ### Liste de contrôle
+
+      1. Vérifier vos identifiants (`operator_journey_id`, `operator_trip_id`,
+         `operator_user_id`) contre le motif.
+      2. Sérialiser les dates en RFC 3339, avec `T` et un décalage.
+      3. Pour chaque usager, n'envoyer que `identity_key` (minuscules),
+         `operator_user_id` et `phone_trunc`.
+      4. Supprimer `licence_plate`, `incentive_counterparts`, `passenger.payments`
+         et les champs d'identité retirés.
+      5. Retirer `operator_journey_id` et `operator_id` du corps des `PATCH` ; ne pas
+         corriger un trajet annulé ni parti depuis plus de 24 h.
+      6. Demander au plus 100 résultats par appel à `GET /journeys`.
+      7. Ne plus chercher `result`, `error.code` ni `error.message` : lire le corps
+         brut en cas de succès, et aiguiller les erreurs sur le statut HTTP et le
+         `slug` de `type`.
+      8. Traiter `400` (corriger la requête, ne pas la rejouer telle quelle), `409`
+         (déjà enregistré ou annulé), `422` (règle d'enregistrement ou délai),
+         `429` (attendre `Retry-After`) et `503` (réessayer après `Retry-After`).
+      9. Changer le préfixe d'URL de `/v3.3` ou `/v3.4` vers `/v3.5`.
+
   - title: Export de trajets
     content: |
       ## Schema d'export des trajets v3.4
