@@ -57,6 +57,14 @@ export const meshLevelsFor = (type: PerimeterType): Filters["maille"][] => {
   }
 };
 
+/** Maille des flux et de l'occupation à l'ouverture : l'EPCI au-dessus du département
+ * (des dizaines de milliers de flux entre communes), la commune en dessous. */
+export const defaultMesh = (type: PerimeterType): Filters["maille"] =>
+  type === "country" || type === "reg" ? "epci" : "com";
+
+const defaultFilter = <K extends FilterId>(id: K, type: PerimeterType): Filters[K] =>
+  (id === "maille" ? defaultMesh(type) : filterValues[id][0]) as Filters[K];
+
 export interface TerritoryUrlState {
   code: INSEECode;
   type: PerimeterType;
@@ -99,9 +107,9 @@ export const parseTerritoryUrl = (params: URLSearchParams): TerritoryUrlState =>
 
 const readFilters = (params: URLSearchParams, type: PerimeterType): Filters => {
   const filters = Object.fromEntries(
-    filterIds.map((id) => [id, oneOf<string>(filterValues[id], params.get(id), filterValues[id][0])]),
+    filterIds.map((id) => [id, oneOf<string>(filterValues[id], params.get(id), defaultFilter(id, type))]),
   ) as Filters;
-  return { ...filters, maille: oneOf(meshLevelsFor(type), filters.maille, "com") };
+  return { ...filters, maille: oneOf(meshLevelsFor(type), filters.maille, defaultMesh(type)) };
 };
 
 export const territoryHref = (
@@ -110,13 +118,16 @@ export const territoryHref = (
   change: Partial<TerritoryUrlState> = {},
 ): string => {
   const next = { ...state, ...change };
+  // Autre territoire : sa propre maille par défaut, sauf maille demandée explicitement.
+  const otherTerritory = (change.code ?? state.code) !== state.code || (change.type ?? state.type) !== state.type;
+  if (otherTerritory && !change.filters) next.filters = { ...next.filters, maille: defaultMesh(next.type) };
   const params = new URLSearchParams({ code: next.code, type: next.type });
   if (next.view !== defaults.view) params.set("vue", next.view);
   if (next.yearMonth) params.set("mois", next.yearMonth);
   if (next.comparison) params.set("comparaison", next.comparison);
   if (viewsWithPeriods.includes(next.view) && next.periodKey) params.set("periode", next.periodKey);
   for (const id of filtersByView[next.view]) {
-    if (next.filters[id] !== filterValues[id][0]) params.set(id, next.filters[id]);
+    if (next.filters[id] !== defaultFilter(id, next.type)) params.set(id, next.filters[id]);
   }
   return `${base}?${params}`;
 };

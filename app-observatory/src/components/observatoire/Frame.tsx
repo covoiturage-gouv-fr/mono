@@ -2,13 +2,20 @@
 import { downloadData } from "@/helpers/map";
 import { FeatureCollection } from "geojson";
 import { fr } from "@codegouvfr/react-dsfr";
+import Link from "next/link";
 import { ReactNode, useId, useMemo, useState } from "react";
 import styles from "./Frame.module.scss";
+
+/** Cellule liée : ouvre la page d'un territoire du tableau (descente d'échelle). */
+export interface LinkCell {
+  label: string;
+  href: string;
+}
 
 export interface DataTable {
   headers: string[];
   /** Première cellule de chaque ligne = en-tête de ligne. */
-  rows: (string | number)[][];
+  rows: (string | number | LinkCell)[][];
 }
 
 /** Une fonction : le tableau n'est calculé qu'au dépliage (cartes à plusieurs milliers de lignes). */
@@ -29,7 +36,16 @@ const MESSAGES = {
 // Lignes par page des tableaux dépliables (cartes : plusieurs milliers de lignes).
 const ROWS_PER_PAGE = 20;
 
-const cell = (v: string | number) => (typeof v === "number" ? v.toLocaleString("fr-FR") : v);
+const cell = (v: string | number | LinkCell) =>
+  typeof v === "number" ? (
+    v.toLocaleString("fr-FR")
+  ) : typeof v === "string" ? (
+    v
+  ) : (
+    <Link href={v.href} scroll={false}>
+      {v.label}
+    </Link>
+  );
 
 /** Cadre commun des graphiques, cartes et tableaux de l'observatoire (maquette GEN-846). */
 export type FrameState = keyof typeof MESSAGES;

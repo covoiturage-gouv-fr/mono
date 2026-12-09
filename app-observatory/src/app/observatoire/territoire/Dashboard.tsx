@@ -78,9 +78,8 @@ export default function Dashboard({ glossary }: { glossary?: DataTable }) {
   }, [state.code, state.type]);
 
   const periodKey = viewsWithPeriods.includes(state.view) && state.periodKey ? state.periodKey : yearMonth;
-  // La Photo du mois n'a pas de liste « Comparer à » : toujours son défaut.
   const comparison = view.comparison
-    ? resolveComparison(view.filters ? state.comparison : undefined, view.defaultComparison, periodKey)
+    ? resolveComparison(state.comparison, view.defaultComparison, periodKey)
     : undefined;
 
   // Les graphes existants lisent leur période et leur maille dans DashboardProvider.
@@ -182,6 +181,7 @@ export default function Dashboard({ glossary }: { glossary?: DataTable }) {
                 comparison={comparison}
                 filters={state.filters}
                 glossary={glossary}
+                territoryLink={(code, type) => href({ code, type })}
               />
             ) : (
               <p className={fr.cx("fr-text--sm")}>Chargement…</p>
