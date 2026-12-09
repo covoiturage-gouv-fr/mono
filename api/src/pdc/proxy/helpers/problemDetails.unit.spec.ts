@@ -22,6 +22,7 @@ import {
   sendProblem,
   wantsProblem,
 } from "./problemDetails.ts";
+import { frenchDetail } from "./frenchMessages.ts";
 
 const req = (originalUrl?: string) => ({ originalUrl }) as Request;
 const T = "https://tech.covoiturage.beta.gouv.fr/problems/";
@@ -127,6 +128,36 @@ describe("problemFromError", () => {
       { field: "/distance", message: "La valeur doit être supérieure ou égale à 0." },
       { field: "/a", message: "La valeur est invalide." },
     ]);
+  });
+
+  it("détails des bornes de dates et des identifiants en français, dates conservées", () => {
+    const cases: [string, string][] = [
+      ["Start should be before end", "Le début doit être antérieur à la fin."],
+      ["End should be before now", "La fin ne peut pas être dans le futur."],
+      ["Start should be after 2026-09-10T00:00:00.000Z", "Le début doit être après le 2026-09-10T00:00:00.000Z."],
+      ["End should be before Wed Dec 09 2026", "La fin doit être avant le Wed Dec 09 2026."],
+      ["driver.identity should have a phone or phone_trunc", "driver.identity doit avoir un phone ou un phone_trunc."],
+      ["territory not found (42)", "Territoire introuvable (42)."],
+      [
+        "Operator ID mismatch: expected 1, got 2",
+        "L'identifiant de l'opérateur ne correspond pas à celui de votre compte.",
+      ],
+      ["Service is not reachable from proxy", "Ce service n'est pas accessible depuis ce canal."],
+      ["No permissions defined", "Aucun droit n'est défini pour cette ressource."],
+    ];
+    for (const [en, fr] of cases) assertEquals(frenchDetail(en), fr);
+    assertEquals(
+      problemFromError(new InvalidParamsException("Start should be before end")).detail,
+      "Le début doit être antérieur à la fin.",
+    );
+  });
+
+  it("détail déjà en français ou inconnu conservé", () => {
+    assertEquals(frenchDetail("Campagne introuvable"), "Campagne introuvable");
+    assertEquals(
+      frenchDetail("La fin du trajet ne peut pas être dans le futur"),
+      "La fin du trajet ne peut pas être dans le futur",
+    );
   });
 
   it("détails anglais : 401 sans message de bibliothèque, 403 et 404 en français", () => {

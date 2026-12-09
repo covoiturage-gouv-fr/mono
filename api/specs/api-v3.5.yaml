@@ -137,7 +137,10 @@ info:
       "title": "Erreur de validation",
       "status": 400,
       "detail": "Les paramètres de la requête sont invalides.",
-      "errors": [{ "field": "/start/datetime", "message": "est obligatoire" }]
+      "errors": [
+        { "field": "", "message": "La propriété « status » est obligatoire." },
+        { "field": "/limit", "message": "La valeur doit être inférieure ou égale à 100." }
+      ]
     }
     ```
 
@@ -438,7 +441,7 @@ paths:
             application/json:
               example:
                 operator_journey_id: cb82956e-3a43-4925-9891-47d9b2ba0186
-                created_at: "2021-01-01T00:00:00+0100"
+                created_at: "2026-12-09T15:41:32.863Z"
         "400":
           $ref: "#/components/responses/http_400_rpc"
         "401":
@@ -597,8 +600,11 @@ paths:
                     $ref: "#/components/schemas/operator_journey_id"
                   journey_id:
                     description: |
-                      Identifiant RPC du trajet enregistré dans le RPC. Utilisé pour les exports
-                    type: integer
+                      Identifiant RPC du trajet enregistré dans le RPC. Utilisé pour les exports.
+                      Chaîne de chiffres (par exemple `"29860"`), pas un entier JSON.
+                    type: string
+                    pattern: "^[0-9]+$"
+                    example: "29860"
                   created_at:
                     description: "la date d'enregistrement du trajet ou à défaut d'enregistrement, la date de l'erreur d'enregistrement"
                     type: string
