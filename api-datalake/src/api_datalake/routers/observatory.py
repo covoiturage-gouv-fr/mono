@@ -1,9 +1,10 @@
 """Endpoints publics de l'observatoire."""
 
+import gzip
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from psycopg.errors import QueryCanceled
 
 from ..cache import (
@@ -504,3 +505,55 @@ async def aires_covoiturage(
     sql, sp = agg.build_aires_covoiturage(type, code)
     params = {"type": check_territory_param(type), "code": code}
     return await _serve_rows(redis, "/observatory/aires-covoiturage", params, sql, sp, acquire)
+
+
+MVT_MEDIA_TYPE = "application/vnd.mapbox-vector-tile"
+
+
+def _gzip_tile(blob: bytes, cache_state: str) -> Response:
+    headers = {"Content-Encoding": "gzip", "Vary": "Accept-Encoding", "X-Cache": cache_state,
+               "Cache-Control": "public, max-age=3600"}
+    return Response(content=blob, media_type=MVT_MEDIA_TYPE, headers=headers)
+
+
+@router.get("/edge-flows/{z}/{x}/{y}.mvt")
+async def edge_flows_tile(
+    z: int = Path(..., ge=0, le=14),
+    x: int = Path(..., ge=0),
+    y: int = Path(..., ge=0),
+    year: int = Query(..., ge=2020, le=2100),
+    month: int | None = Query(None, ge=1, le=12),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Tuile vectorielle de la carte des flux par tronçon (sens cumulés).
+
+    Zoom plafonné à 14 : le client sur-zoome au-delà.
+    """
+    if x >= 2 ** z or y >= 2 ** z:
+        raise HTTPException(status_code=404, detail="tuile hors grille")
+    # Tuile vide plutôt qu'une erreur : la carte reste affichable.
+    if not is_published(published_until(), year, month):
+        return _gzip_tile(gzip.compress(b""), "BYPASS")
+
+    route = "/observatory/edge-flows"
+    params = {"z": z, "x": x, "y": y, "year": year, "month": month}
+    key = None
+    if redis is not None:
+        key = build_cache_key(await publication_version(redis, published_until()), route, params)
+    hit, ok = await cache_get(redis, key)
+    if hit is not None:
+        return _gzip_tile(hit, "HIT")
+
+    sql, sp = agg.build_edge_tile(z, x, y, year, month)
+    try:
+        async with acquire() as conn:
+            rows = await agg.fetch(conn, sql, sp)
+    except QueryCanceled:
+        return unavailable_response(route)
+    tile = rows[0]["tile"] if rows and rows[0]["tile"] is not None else b""
+    blob = gzip.compress(bytes(tile), compresslevel=3)
+    # Tuiles vides (mer, étranger) hors cache : leur énumération remplirait Redis.
+    if ok and tile:
+        await cache_set(redis, key, blob, settings.cache_ttl_seconds)
+    return _gzip_tile(blob, "MISS" if ok else "BYPASS")
