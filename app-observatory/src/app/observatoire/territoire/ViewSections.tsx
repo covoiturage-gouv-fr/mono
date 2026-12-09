@@ -16,6 +16,7 @@ import HourlyDistributionGraph from "./graphs/HourlyDistributionGraph";
 import AiresCovoiturageMap from "./maps/AiresMap";
 import DensityMap from "./maps/DensityMap";
 import FluxMap from "./maps/FluxMap";
+import EdgeFlowsMap from "./maps/EdgeFlowsMap";
 import OccupationMap from "./maps/OccupationMap";
 import BestFluxTable from "./tables/BestFluxTable";
 import BestTerritoriesTable from "./tables/BestTerritoriesTable";
@@ -155,17 +156,25 @@ const MAPS: [string, (props: { title: string }) => React.ReactNode][] = [
   ["Aires de covoiturage", AiresCovoiturageMap],
 ];
 
+const EDGE_MAP: (typeof MAPS)[number] = ["Trafic covoituré par tronçon de route", EdgeFlowsMap];
+
 // Au national, les flux entre territoires ne montrent qu'une partie du covoiturage (18 % entre
-// départements, octobre 2026) et dessinent des trajets de centre à centre qui n'existent pas.
-const mapsFor = (type: PerimeterType) => (type === "country" ? MAPS.filter(([, m]) => m !== FluxMap) : MAPS);
+// départements, octobre 2026) et dessinent des trajets de centre à centre qui n'existent pas :
+// la carte des tronçons les remplace. Pour une région, elle passe devant ; ailleurs, après les flux.
+const mapsFor = (type: PerimeterType) => {
+  if (type === "country") return [EDGE_MAP, ...MAPS.filter(([, m]) => m !== FluxMap)];
+  if (type === "reg") return [EDGE_MAP, ...MAPS];
+  return [MAPS[0], EDGE_MAP, ...MAPS.slice(1)];
+};
 
 export function Flux(props: ViewProps) {
   return (
     <>
       {props.type === "country" && (
         <p className={fr.cx("fr-text--sm")}>
-          Pas de carte des flux à l’échelle nationale : la plupart des trajets restent à l’intérieur d’un
-          département et n’y apparaîtraient pas. Choisissez une région ou un département pour voir ses flux.
+          Pas de carte des flux entre territoires à l’échelle nationale : la plupart des trajets restent à
+          l’intérieur d’un département et n’y apparaîtraient pas. La carte des tronçons montre les routes
+          empruntées ; choisissez une région ou un département pour voir ses flux.
         </p>
       )}
       {mapsFor(props.type).map(([title, MapComponent], i) => (
