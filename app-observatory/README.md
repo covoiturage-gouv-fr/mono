@@ -57,13 +57,14 @@ src/
 
 ### Tableau de bord territorial
 
-Page `/observatoire/territoire/` en cinq vues (menu latéral) : Photo du mois, Chiffres par période, Territoire & flux, Incitations, Données & méthode.
+Page `/observatoire/territoire/` en six vues (menu latéral) : Photo du mois, Chiffres par période, Territoire & flux, Comportements, Incitations, Données & méthode.
 
 - Périmètres : national, régional, départemental, EPCI, AOM, communal, territoires personnalisés
 - État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoryUrl.ts`
 - Chaque indicateur porte sa variation par rapport à la période précédente ou à la même période n ans avant (deux appels `keyfigures`, écart calculé côté navigateur)
 - Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
 - Cartes : flux, densité, taux d'occupation, aires de covoiturage
+- Comportements (mois seulement, filtre conducteurs / passagers / tous) : actifs, réguliers, trajets médians, ancienneté, primo-covoitureurs (premier trajet dans le registre) et nouveaux sur le territoire (attractivité) via `behaviour` ; évolution sur 24 mois via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà) via `cohorts`
 - Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau
 
 ### Cartographie avancée

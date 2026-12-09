@@ -18,6 +18,7 @@ import {
 
 const defaultFilterValues = {
   maille: "com",
+  public: "any",
 };
 
 const parse = (qs: string) => parseTerritoryUrl(new URLSearchParams(qs));
@@ -54,8 +55,11 @@ describe("parseTerritoireUrl", () => {
       });
   });
 
-  test("l'ancienne vue Comportements retombe sur la Photo du mois", () => {
-    expect(parse("vue=comportements").view).toBe("mois");
+  test("vue Comportements et son filtre de public", () => {
+    const state = parse("vue=comportements&public=driver");
+    expect(state.view).toBe("comportements");
+    expect(state.filters.public).toBe("driver");
+    expect(parse("vue=comportements&public=pietons").filters.public).toBe("any");
   });
 
   test("comparaison : période précédente ou n ans avant", () => {
@@ -372,5 +376,15 @@ describe("maillesPour", () => {
   test("une maille de l'URL hors de la liste retombe sur les communes", () => {
     expect(parse("type=dep&vue=flux&maille=reg").filters.maille).toBe("com");
     expect(parse("type=country&vue=flux&maille=reg").filters.maille).toBe("reg");
+  });
+});
+
+describe("territoireHref : filtre de public", () => {
+  const base = "/observatoire/territoire/";
+
+  test("garde le public sur la vue Comportements, pas ailleurs", () => {
+    const state = parse("code=200040715&type=epci&vue=comportements&public=passenger");
+    expect(territoryHref(base, state)).toBe(`${base}?code=200040715&type=epci&vue=comportements&public=passenger`);
+    expect(territoryHref(base, state, { view: "flux" })).toBe(`${base}?code=200040715&type=epci&vue=flux`);
   });
 });

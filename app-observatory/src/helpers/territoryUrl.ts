@@ -5,6 +5,7 @@ export const viewIds = [
   "mois",
   "chiffres",
   "flux",
+  "comportements",
   "incitations",
   "donnees",
 ] as const;
@@ -23,6 +24,7 @@ const yearsBefore = (c: Comparison): number => (c === "precedente" ? 0 : parseIn
 /** Filtres propres à certaines vues ; la première valeur est le défaut. */
 export const filterValues = {
   maille: ["com", "epci", "aom", "dep", "reg"],
+  public: ["any", "driver", "passenger"],
 } as const;
 export type FilterId = keyof typeof filterValues;
 export type Filters = { [K in FilterId]: (typeof filterValues)[K][number] };
@@ -34,6 +36,7 @@ export const filtersByView: Record<ViewId, FilterId[]> = {
   mois: [],
   chiffres: [],
   flux: ["maille"],
+  comportements: ["public"],
   incitations: [],
   donnees: [],
 };

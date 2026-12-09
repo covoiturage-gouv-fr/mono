@@ -1,4 +1,4 @@
-import { KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
+import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 
 export type IndicatorId =
   | "passagers"
@@ -9,13 +9,22 @@ export type IndicatorId =
   | "distance"
   | "duree"
   | "interne"
-  | "co2";
+  | "co2"
+  | "actifs"
+  | "reguliers"
+  | "partReguliers"
+  | "partTrajetsReguliers"
+  | "trajetsMedians"
+  | "ancienneteMediane"
+  | "retention3m"
+  | "primoCovoitureurs"
+  | "nouveauxTerritoire";
 
 type Format = "int" | "d1" | "d2";
 
 export interface IndicatorSpec {
   label: string;
-  unit?: "%" | "km" | "min";
+  unit?: "%" | "km" | "min" | "mois";
   format: Format;
   /** Écart absolu sous lequel la valeur est « stable » ; absent = écart relatif. */
   threshold?: number;
@@ -37,17 +46,17 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
   nouveaux: {
     label: "Nouveaux covoitureurs",
     format: "int",
-    help: "Primo-conducteurs et primo-passagers : premier trajet covoituré sur le territoire ce mois-ci.",
+    help: "Personnes ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire. Une personne primo-conductrice et primo-passagère compte une fois.",
   },
   primoConducteurs: {
     label: "Primo-conducteurs",
     format: "int",
-    help: "Conducteurs ayant fait leur premier trajet covoituré sur le territoire ce mois-ci.",
+    help: "Conducteurs ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire.",
   },
   primoPassagers: {
     label: "Primo-passagers",
     format: "int",
-    help: "Passagers ayant fait leur premier trajet covoituré sur le territoire ce mois-ci.",
+    help: "Passagers ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire.",
   },
   distance: {
     label: "Distance moyenne",
@@ -72,9 +81,59 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     format: "int",
     help: "Estimation à 195 g de CO₂ par kilomètre-passager.",
   },
+  actifs: {
+    label: "Covoitureurs actifs",
+    format: "int",
+    help: "Personnes ayant fait au moins un trajet covoituré sur le territoire dans le mois.",
+  },
+  reguliers: {
+    label: "Covoitureurs réguliers",
+    format: "int",
+    help: "Covoitureurs actifs au moins 4 jours différents dans le mois sur le territoire.",
+  },
+  partReguliers: {
+    label: "Part de réguliers",
+    unit: "%",
+    format: "d1",
+    help: "Part des covoitureurs actifs qui sont réguliers (au moins 4 jours actifs dans le mois).",
+  },
+  partTrajetsReguliers: {
+    label: "Trajets faits par les réguliers",
+    unit: "%",
+    format: "d1",
+    help: "Part des trajets du territoire faits par les covoitureurs réguliers.",
+  },
+  trajetsMedians: {
+    label: "Trajets par covoitureur (médiane)",
+    format: "int",
+    threshold: 1,
+    help: "La moitié des covoitureurs actifs a fait moins de trajets que ce nombre dans le mois, l’autre moitié plus.",
+  },
+  ancienneteMediane: {
+    label: "Ancienneté médiane",
+    unit: "mois",
+    format: "int",
+    help: "Mois écoulés depuis le premier mois de covoiturage sur le territoire, médiane des covoitureurs actifs.",
+  },
+  retention3m: {
+    label: "Rétention à 3 mois",
+    unit: "%",
+    format: "d1",
+    help: "Part des covoitureurs arrivés sur le territoire 3 mois plus tôt qui y ont encore fait au moins un trajet ce mois-ci.",
+  },
+  primoCovoitureurs: {
+    label: "Primo-covoitureurs",
+    format: "int",
+    help: "Personnes ayant fait leur tout premier trajet covoituré, tous territoires confondus, sur un trajet qui touche le territoire.",
+  },
+  nouveauxTerritoire: {
+    label: "Nouveaux sur le territoire",
+    format: "int",
+    help: "Personnes dont c’est le premier mois de covoiturage sur le territoire, y compris celles qui covoituraient déjà ailleurs. Mesure l’attractivité du territoire ; à ne pas confondre avec les primo-covoitureurs.",
+  },
 };
 
-export type IndicatorValues = Record<IndicatorId, number | undefined>;
+export type IndicatorValues = Partial<Record<IndicatorId, number>>;
 
 export const indicatorValues = (kf: KeyFiguresDataInterface): IndicatorValues => {
   // L'API renvoie certaines valeurs en chaîne.
@@ -84,13 +143,36 @@ export const indicatorValues = (kf: KeyFiguresDataInterface): IndicatorValues =>
   return {
     passagers: passengers,
     personnesVehicule: n(kf.occupation_rate),
-    nouveaux: n(kf.new_drivers) + n(kf.new_passengers),
+    // new_users absent (API antérieure) : la somme compte deux fois un primo conducteur et passager.
+    nouveaux: kf.new_users == null ? n(kf.new_drivers) + n(kf.new_passengers) : n(kf.new_users),
     primoConducteurs: n(kf.new_drivers),
     primoPassagers: n(kf.new_passengers),
     distance: passengers ? Math.round(n(kf.distance) / passengers) : undefined,
     duree: passengers ? Math.round(n(kf.duration) / passengers) : undefined,
     interne: journeys ? Math.round((n(kf.intra_journeys) / journeys) * 1000) / 10 : undefined,
     co2: Math.round(n(kf.distance) * 0.000195),
+  };
+};
+
+const orUndefined = (v: number | string | null | undefined) => (v == null ? undefined : Number(v));
+
+const percent = (part: number | undefined, total: number) =>
+  part === undefined || !total ? undefined : Math.round((part / total) * 1000) / 10;
+
+// null = masqué par le secret statistique (commune sous 10 actifs) : la tuile affiche « — ».
+export const behaviourIndicatorValues = (b: BehaviourDataInterface): IndicatorValues => {
+  const n = (v: unknown) => Number(v);
+  const retention = orUndefined(b.retention_3m);
+  return {
+    actifs: n(b.active_users),
+    reguliers: orUndefined(b.regular_users),
+    partReguliers: percent(orUndefined(b.regular_users), n(b.active_users)),
+    partTrajetsReguliers: percent(orUndefined(b.regular_carpools), n(b.carpools)),
+    trajetsMedians: orUndefined(b.carpools_median),
+    ancienneteMediane: orUndefined(b.seniority_median_months),
+    retention3m: retention === undefined ? undefined : Math.round(retention * 1000) / 10,
+    primoCovoitureurs: n(b.new_users),
+    nouveauxTerritoire: orUndefined(b.new_territory_users),
   };
 };
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
-import { indicatorValues, variation } from "./indicators";
+import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
+import { behaviourIndicatorValues, indicatorValues, variation } from "./indicators";
 
 const kf: KeyFiguresDataInterface = {
   territory: "35238",
@@ -83,3 +83,79 @@ describe("variation", () => {
   });
 });
 
+
+describe("nouveaux covoitureurs", () => {
+  test("lit new_users, sans double compte conducteur + passager", () => {
+    expect(indicatorValues({ ...kf, new_users: 300 }).nouveaux).toBe(300);
+  });
+
+  test("API sans new_users : somme conducteurs + passagers", () => {
+    expect(indicatorValues({ ...kf, new_users: null }).nouveaux).toBe(333);
+  });
+});
+
+describe("behaviourIndicatorValues", () => {
+  const b: BehaviourDataInterface = {
+    year: 2026,
+    month: 10,
+    type: "epci",
+    code: "200040715",
+    libelle: "Grenoble-Alpes-Métropole",
+    role: "any",
+    active_users: 1000,
+    new_users: 80,
+    new_territory_users: 105,
+    regular_users: 560,
+    carpools: 9000,
+    regular_carpools: 8010,
+    carpools_q1: 2,
+    carpools_median: 6,
+    carpools_q3: 14,
+    seniority_median_months: 11,
+    seniority_lt_3m: 200,
+    seniority_3_6m: 150,
+    seniority_6_12m: 200,
+    seniority_12_24m: 250,
+    seniority_24m_plus: 200,
+    cohort_3m_size: 120,
+    cohort_3m_retained: 42,
+    retention_3m: "0.3500",
+  };
+
+  test("dérive les indicateurs de la réponse behaviour", () => {
+    expect(behaviourIndicatorValues(b)).toEqual({
+      actifs: 1000,
+      reguliers: 560,
+      partReguliers: 56,
+      partTrajetsReguliers: 89,
+      trajetsMedians: 6,
+      ancienneteMediane: 11,
+      retention3m: 35,
+      primoCovoitureurs: 80,
+      nouveauxTerritoire: 105,
+    });
+  });
+
+  test("commune sous le seuil : détail masqué, actifs et primo gardés", () => {
+    const v = behaviourIndicatorValues({
+      ...b,
+      active_users: 4,
+      new_territory_users: null,
+      regular_users: null,
+      regular_carpools: null,
+      carpools_median: null,
+      seniority_median_months: null,
+    });
+    expect(v.actifs).toBe(4);
+    expect(v.primoCovoitureurs).toBe(80);
+    expect(v.reguliers).toBeUndefined();
+    expect(v.partReguliers).toBeUndefined();
+    expect(v.partTrajetsReguliers).toBeUndefined();
+    expect(v.nouveauxTerritoire).toBeUndefined();
+  });
+
+  test("commune : pas de rétention, valeur absente", () => {
+    const v = behaviourIndicatorValues({ ...b, cohort_3m_size: null, cohort_3m_retained: null, retention_3m: null });
+    expect(v.retention3m).toBeUndefined();
+  });
+});
