@@ -55,3 +55,6 @@ BEGIN
   ALTER TABLE geo_export.perimeters SET SCHEMA geo;
 END;
 $$;
+
+-- Table de recherche de territoires de l'API : reconstruite sur le nouveau millésime dans la même transaction.
+SELECT geo.refresh_territory_search();

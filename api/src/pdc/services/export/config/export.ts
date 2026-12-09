@@ -30,3 +30,14 @@ export const maxEndDefault = env_or_int(
  * @see https://www.postgresql.org/docs/current/datatype-datetime.html#DATATYPE-INTERVAL-INPUT
  */
 export const staleDelay = env_or_default("APP_EXPORT_STALE_DELAY", "4 hours");
+
+/**
+ * Exports en attente ou en cours par utilisateur.
+ * @default 3
+ */
+export const maxActivePerUser = env_or_int("APP_EXPORT_MAX_ACTIVE_PER_USER", 3);
+
+/**
+ * Nombre d'exports renvoyés par la liste (les plus récents).
+ */
+export const listLimit = 100;

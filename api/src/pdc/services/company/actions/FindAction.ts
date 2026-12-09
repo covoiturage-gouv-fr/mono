@@ -61,7 +61,7 @@ export class FindAction extends AbstractAction {
     await this.kernel.call(fetchSignature, siret, {
       call: {
         user: {
-          permissions: ["common.company.fetch"],
+          permissions: ["registry.company.fetch"],
         },
       },
       channel: {

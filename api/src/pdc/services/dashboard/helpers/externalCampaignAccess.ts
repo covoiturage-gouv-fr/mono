@@ -1,5 +1,11 @@
-import { ContextType, ForbiddenException } from "@/ilos/common/index.ts";
-import type { ResolvedTerritory } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { ConflictException, ContextType, ForbiddenException } from "@/ilos/common/index.ts";
+import type {
+  ExternalCampaignActor,
+  ExternalCampaignStatus,
+  ResolvedTerritory,
+} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+
+export const PUBLISHED_MESSAGE = "Campagne publiée : contactez l'équipe RPC pour la modifier";
 
 export type Caller = {
   registry: boolean;
@@ -14,6 +20,7 @@ type Owned = {
   operator_ids: number[];
   created_by_operator_id: number | null;
   created_by_territory_id: number | null;
+  status: ExternalCampaignStatus;
 };
 
 // L'équipe RPC se reconnaît à sa permission, pas à l'absence d'operator_id (mode simulation).
@@ -32,6 +39,25 @@ export function callerOf(
     territory: null,
   };
 }
+
+// Utilisateur de la session (absent pour une clé d'API) et son périmètre ; l'équipe RPC n'a ni opérateur ni territoire.
+const userIdOf = (context: Pick<ContextType, "call">): number | null => {
+  const id = context?.call?.user?._id;
+  return typeof id === "number" ? id : null;
+};
+
+export const actorOf = (context: Pick<ContextType, "call">, caller: Caller): ExternalCampaignActor => ({
+  user_id: userIdOf(context),
+  operator_id: caller.registry ? null : caller.operator_id,
+  territory_id: caller.registry ? null : caller.territory_id,
+});
+
+// Validation, refus et publication : équipe RPC seule, sans périmètre.
+export const registryActorOf = (context: Pick<ContextType, "call">): ExternalCampaignActor => ({
+  user_id: userIdOf(context),
+  operator_id: null,
+  territory_id: null,
+});
 
 export const withTerritory = (caller: Caller, resolved: ResolvedTerritory | null): Caller => ({
   ...caller,
@@ -78,5 +104,6 @@ export function assertCanWrite(existing: Owned, nextOperatorIds: number[] | null
     ? territoryOwns(existing, caller)
     : existing.created_by_operator_id === caller.operator_id && isOnly(existing.operator_ids, caller.operator_id);
   if (!owns) throw new ForbiddenException("Campagne en lecture seule : contactez l'équipe RPC");
+  if (existing.status === "published") throw new ConflictException(PUBLISHED_MESSAGE);
   if (nextOperatorIds) assertCanCreate(nextOperatorIds, caller);
 }

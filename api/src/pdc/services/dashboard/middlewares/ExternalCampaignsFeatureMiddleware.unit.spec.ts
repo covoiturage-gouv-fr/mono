@@ -25,4 +25,33 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
     Deno.env.set(KEY, "true");
     assertEquals(await middleware.process({}, ctx, next, undefined), "next() called");
   });
+
+  describe("clé d'API opérateur", () => {
+    const apiKey = (api_version_range: string) =>
+      ({
+        call: { user: { role: "operator.application" }, api_version_range },
+        channel: { service: "proxy" },
+      }) as ContextType;
+    const session = (api_version_range: string) =>
+      ({ call: { user: { role: "operator.admin" }, api_version_range }, channel: { service: "proxy" } }) as ContextType;
+
+    it("passe en v3.6", async () => {
+      Deno.env.set(KEY, "true");
+      for (const v of ["3.6", "3.6.0", "v3.6"]) {
+        assertEquals(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
+      }
+    });
+
+    it("404 avant la v3.6, même flag allumé", async () => {
+      Deno.env.set(KEY, "true");
+      for (const v of ["3", "3.3", "3.4", "3.5", "v3.5", "3.x", "", "*"]) {
+        await assertRejects(() => middleware.process({}, apiKey(v), next, undefined), NotFoundException, undefined, v);
+      }
+    });
+
+    it("l'espace partenaires (session) reste en /v3", async () => {
+      Deno.env.set(KEY, "true");
+      assertEquals(await middleware.process({}, session("3"), next, undefined), "next() called");
+    });
+  });
 });

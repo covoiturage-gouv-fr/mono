@@ -3,6 +3,7 @@ import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
 import { classColor, getLegendClasses, jenks } from '@/helpers/analyse';
+import { escapeHtml } from '@/helpers/text';
 import { useApi } from '@/hooks/useApi';
 import type { DensiteDataInterface } from '@/interfaces/observatoire/dataInterfaces';
 import { fr } from '@codegouvfr/react-dsfr';
@@ -73,7 +74,7 @@ export default function DensiteMap({ title }: { title: string }) {
   };
   const tooltip = ({ object }: PickingInfo<DensiteDataInterface>) =>
     object ? {
-      html: `<div><b>${object.count.toLocaleString('fr-FR')}</b> ${object.count > 1 ? 'départs ou arrivées' : 'départ ou arrivée'} de covoiturage dans cette maille</div>`,
+      html: `<div><b>${escapeHtml(object.count.toLocaleString('fr-FR'))}</b> ${object.count > 1 ? 'départs ou arrivées' : 'départ ou arrivée'} de covoiturage dans cette maille</div>`,
       className: 'fr-callout',
       style: {
         color: '#000',

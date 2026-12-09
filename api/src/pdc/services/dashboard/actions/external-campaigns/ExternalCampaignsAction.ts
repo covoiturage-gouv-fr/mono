@@ -1,7 +1,7 @@
 import { ContextType, ForbiddenException, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { ExternalCampaigns } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { ExternalCampaigns, LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import { Caller, callerOf, viewedAs } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
 import { withCallerTerritory } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
@@ -23,7 +23,7 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
     }),
   ],
   apiRoute: {
-    path: "/dashboard/external-campaigns",
+    path: "/external-campaigns",
     action: "dashboard:externalCampaigns",
     method: "GET",
   },
@@ -45,14 +45,16 @@ export class ExternalCampaignsAction extends AbstractAction {
   }
 
   private async rowsFor(params: ExternalCampaigns, caller: Caller): Promise<ExternalCampaignRow[]> {
-    if (caller.registry) return this.repository.list({ id: params.id });
+    const page = { limit: params.limit ?? LIMITS.liste, offset: params.offset ?? 0 };
+    if (caller.registry) return this.repository.list({ uuid: params.uuid, ...page });
     if (caller.territory_id !== null) {
       return this.repository.list({
-        id: params.id,
+        uuid: params.uuid,
         territory: { id: caller.territory_id, resolved: caller.territory },
+        ...page,
       });
     }
     if (caller.operator_id === null) throw new ForbiddenException("Invalid permissions");
-    return this.repository.list({ id: params.id, operator_id: caller.operator_id });
+    return this.repository.list({ uuid: params.uuid, operator_id: caller.operator_id, ...page });
   }
 }

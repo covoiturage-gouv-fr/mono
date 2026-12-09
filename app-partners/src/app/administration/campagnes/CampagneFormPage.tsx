@@ -6,14 +6,14 @@ import { fr } from "@codegouvfr/react-dsfr";
 import Alert from "@codegouvfr/react-dsfr/Alert";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import ActionErrorAlert from "./ActionErrorAlert";
+import ActionErrorAlert from "@/components/common/ActionErrorAlert";
 import ExternalCampaignForm from "./ExternalCampaignForm";
 import { useCampaignContext } from "./useCampaignContext";
 
 export const CAMPAGNES_URL = "/administration/campagnes/";
 
-// id : null = déclaration, sinon modification de la campagne.
-export default function CampagneFormPage({ id }: { id: number | null }) {
+// uuid : null = déclaration, sinon modification de la campagne.
+export default function CampagneFormPage({ uuid }: { uuid: string | null }) {
   const { user, simulatedRole } = useCampaignContext();
   if (!user) return null;
   const scope = campaignListScope(user, simulatedRole);
@@ -25,24 +25,29 @@ export default function CampagneFormPage({ id }: { id: number | null }) {
       </p>
     );
   }
-  return <CampagneForm id={id} params={scope.params} />;
+  return <CampagneForm uuid={uuid} params={scope.params} />;
 }
 
-function CampagneForm({ id, params }: { id: number | null; params: { operator_id?: number; territory_id?: number } }) {
+function CampagneForm({
+  uuid,
+  params,
+}: {
+  uuid: string | null;
+  params: { operator_id?: number; territory_id?: number } }) {
   const router = useRouter();
   const { registry, operatorId, simulatingTerritory, territoryId, territoryLabel } = useCampaignContext();
-  // Sans id, la requête liste tout : seule la modification s'en sert.
-  const { rows, error: loadError, loading } = useExternalCampaigns(id === null ? params : { ...params, id });
+  // Sans uuid, la requête liste tout : seule la modification s'en sert.
+  const { rows, error: loadError, loading } = useExternalCampaigns(uuid === null ? params : { ...params, uuid });
   const { data: operatorsData } = useOperatorsList({ limit: 1000 });
   const operators = (operatorsData?.data ?? []).filter((o): o is { id: number; name: string; siret: string } => !!o.id);
   const [actionError, setActionError] = useState<string>();
 
-  if (id !== null) {
+  if (uuid !== null) {
     if (loadError) return <Alert severity="error" small description={loadError.message} />;
     if (loading) return <p>Chargement…</p>;
   }
-  const current = id === null ? undefined : rows.find((r) => r.id === id);
-  if (id !== null && !current) return <Alert severity="error" small description="Campagne introuvable." />;
+  const current = uuid === null ? undefined : rows.find((r) => r.uuid === uuid);
+  if (uuid !== null && !current) return <Alert severity="error" small description="Campagne introuvable." />;
 
   const initial = current ?? {
     ...emptyExternalCampaign(),
@@ -60,6 +65,15 @@ function CampagneForm({ id, params }: { id: number | null; params: { operator_id
         <div className={fr.cx("fr-col-12", "fr-col-lg-8")}>
           <h3 className={fr.cx("fr-callout__title")}>{current ? "Modifier la campagne" : "Déclarer une campagne"}</h3>
           {!current && <DeclarationIntro />}
+          {current?.status === "rejected" && current.rejection_reason && (
+            <Alert
+              className={fr.cx("fr-mb-3w")}
+              severity="warning"
+              small
+              title="Campagne refusée"
+              description={`Motif : ${current.rejection_reason}. Corrigez-la puis enregistrez : elle repasse en brouillon et l'équipe RPC l'examine de nouveau.`}
+            />
+          )}
           {current?.status === "validated" && (
             <p className={fr.cx("fr-text--sm")}>
               Cette campagne est validée : toute modification la repasse en brouillon jusqu&apos;à sa revalidation.
@@ -75,7 +89,7 @@ function CampagneForm({ id, params }: { id: number | null; params: { operator_id
               setActionError(undefined);
               saveExternalCampaign(
                 values,
-                current?.id ?? null,
+                current?.uuid ?? null,
                 simulatingTerritory ? (territoryId ?? undefined) : undefined,
               )
                 .then(() => router.push(`${CAMPAGNES_URL}?ok=enregistree`))

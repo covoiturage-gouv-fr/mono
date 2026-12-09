@@ -10,7 +10,7 @@ import { alias } from "../contracts/fetch.schema.ts";
 
 @handler({
   ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("common.company.fetch"), [
+  middlewares: [hasPermissionMiddleware("registry.company.fetch"), [
     "validate",
     alias,
   ]],

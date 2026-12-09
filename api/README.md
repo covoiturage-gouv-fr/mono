@@ -82,7 +82,6 @@ just migrate
 # (deux territoires : Ile-De-France-Mobilité et Metropole de Lyon ;
 #  multi-territory@example.com porte les deux, pour tester le multi-périmètre)
 just seed
-just seed-local-users
 
 # Lancer le serveur API
 just serve              # Production
@@ -120,6 +119,7 @@ Commandes principales :
 | `just api campaign:apply` | Appliquer les règles de campagne |
 | `just api campaign:finalize` | Finaliser les règles stateful |
 | `just api campaign:sync` | Synchroniser les sommes d'incitation |
+| `just api campaign:compact-metas [--horizon-days 31 \| --before YYYY-MM-DD] [--policy ID] [--dry-run]` | Compacter `policy.policy_metas` (versions intermédiaires, jours clos) |
 | `just api campaign:stats` | Générer les stats de campagne |
 | `just api apdf:export` | Exporter les APDF |
 | `just api territory:perimeter <action> -t <territory_id> [type:code...]` | Périmètre versionné d'un territoire (voir ci-dessous) |
@@ -198,7 +198,8 @@ Copier `.env.example` vers `.env` et configurer les valeurs.
 | `APP_MAINTENANCE` | Non | `false` | Active le mode maintenance (HTTP 503 sur toutes les requêtes du port public ; les sondes de `HEALTH_PORT` restent à 200) |
 | `PORT` | Non | `8080` | Port du serveur HTTP |
 | `HEALTH_PORT` | Non | `8081` | Port interne des sondes Kubernetes, à ne jamais exposer (Service, HTTPRoute). Seul accès à la santé : `PORT` ne sert plus `/health` |
-| `APP_FEATURE_EXTERNAL_CAMPAIGNS` | Non | `false` | Active les campagnes déclarées (`/dashboard/external-campaign(s)`, 5 routes). Éteint : 404 « Fonctionnalité indisponible » avant tout accès base |
+| `APP_FEATURE_EXTERNAL_CAMPAIGNS` | Non | `false` | Active les campagnes déclarées (`/external-campaign(s)`, 7 routes : liste, création, modification, suppression, validation, refus, publication). Éteint : 404 « Fonctionnalité indisponible » avant tout accès base. Clé d'API opérateur : seulement en `/v3.6` et après (404 sinon) ; l'espace partenaires reste en `/v3` |
+| `APP_API_VERSIONS` | Non | `3.3.0,3.4.0` | Versions d'API servies, séparées par des virgules. Ouvre les versions en recette (démo : `3.3.0,3.4.0,3.5.0,3.6.0`). Les durcissements des trajets de la v3.5 valent aussi pour la v3.6 |
 | `APP_VERSION` | Non | ISO timestamp | Version de l'application, utilisée dans les tags Sentry et les logs de démarrage |
 | `APP_LOG_LEVEL` | Non | `INFO` | Niveau de log (`DEBUG`, `INFO`, `WARN`, `ERROR`). Les écritures passant par le Kernel sont tracées en `INFO` avec le préfixe `[audit]` (identifiants pseudonymes de l'acteur et des ressources uniquement, ni e-mail, ni nom, ni téléphone) |
 
@@ -232,8 +233,8 @@ Sondes (`src/pdc/proxy/helpers/healthServer.ts`) : serveur HTTP nu sur `HEALTH_P
 | `APP_POSTGRES_URL` | **Oui** | `postgresql://postgres:postgres@postgres:5432/local` | Connection string PostgreSQL |
 | `APP_REDIS_URL` | **Oui** | `redis://redis:6379` | Connection string Redis (sessions, rate limiting, cache) |
 
-> TLS optionnel via `APP_POSTGRES_CA`, `APP_POSTGRES_CERT`, `APP_POSTGRES_KEY` (et équivalents `_PATH`).
-> Idem pour Redis avec `APP_REDIS_CA`, `APP_REDIS_CERT`, `APP_REDIS_KEY`.
+> PostgreSQL : TLS via `APP_POSTGRES_CA` (ou `APP_POSTGRES_CA_PATH`), vérification complète (CA + IP/nom de l'hôte, `sslmode` du DSN ignoré). Sans CA, un `sslmode` dans le DSN vérifie contre les racines système et `DENO_CERT` (migrateur) ; sans CA, `sslmode` ni `APP_POSTGRES_INSECURE`, refus de démarrer. `APP_POSTGRES_INSECURE=true` est réservé au dev (défaut de la stack compose, retombe en clair si Postgres n'a pas TLS) et refusé en production/démo.
+> Redis : `APP_REDIS_CA`, `APP_REDIS_CERT`, `APP_REDIS_KEY` (et équivalents `_PATH`). Une URL `rediss://` sans CA empêche le démarrage.
 
 #### Email (SMTP / Nodemailer)
 
@@ -304,6 +305,7 @@ Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le d
 | --- | --- | --- | --- |
 | `APP_EXPORT_MIN_START` | Non | `63072000000` (3 ans) | Ancienneté max des données exportables (ms depuis maintenant) |
 | `APP_EXPORT_MAX_END` | Non | `432000000` (5 jours) | Délai min avant export des données récentes (ms depuis maintenant) |
+| `APP_EXPORT_MAX_ACTIVE_PER_USER` | Non | `3` | Exports en attente ou en cours par utilisateur, au-delà la création répond 429 |
 
 #### ProConnect (SSO gouvernemental)
 
@@ -326,6 +328,10 @@ Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le d
 | `DEX_BASE_URL` | **Oui** | — | URL du serveur Dex pour la découverte OIDC |
 | `DEX_GRPC_HOST` | **Oui** | — | Hostname du serveur gRPC Dex |
 | `DEX_GRPC_PORT` | Non | `5557` | Port du serveur gRPC Dex |
+| `DEX_GRPC_TLS` | Non | `false` | `true` active TLS sur le gRPC Dex ; le nom de `DEX_GRPC_HOST` est vérifié contre le certificat (SAN). `false` : connexion en clair (dev local, e2e) |
+| `DEX_GRPC_CA` / `DEX_GRPC_CA_PATH` | Non | racines système | CA (PEM en ligne, ou chemin du fichier ; le fichier l'emporte) qui signe le certificat de Dex. Sans CA, TLS utilise les racines système |
+| `DEX_GRPC_CERT` / `DEX_GRPC_CERT_PATH` | Non | — | Certificat client (mTLS), PEM ou chemin. À fournir avec la clé |
+| `DEX_GRPC_KEY` / `DEX_GRPC_KEY_PATH` | Non | — | Clé privée client (mTLS), PEM ou chemin. Cert sans clé (ou l'inverse), fichier vide ou illisible : erreur au démarrage |
 
 #### Contact
 

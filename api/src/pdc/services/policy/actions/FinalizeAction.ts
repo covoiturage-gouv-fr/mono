@@ -182,7 +182,7 @@ export class FinalizeAction extends AbstractAction {
 
     // 5. Persist meta
     log.debug("finalize store metadata");
-    await store.store(MetadataLifetime.Day);
+    await store.store(MetadataLifetime.Carpool);
     log.debug("finalize store metadata done");
   }
 }

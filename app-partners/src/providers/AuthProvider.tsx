@@ -1,5 +1,6 @@
 "use client";
 import { activeScopeLabel, getActiveScope, getUserSession, postAuthContext } from "@/helpers/auth";
+import Loading from "@/components/layout/Loading";
 import { AUTH_UNAUTHORIZED_EVENT, toUserError } from "@/hooks/useApi";
 import { type AuthContextProps, type UserInterface } from "@/interfaces/auth";
 import { fr } from "@codegouvfr/react-dsfr";
@@ -24,6 +25,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<Error>();
   const [switchToast, setSwitchToast] = useState<{ severity: "success" | "error"; description: string }>();
   const formEditingRef = useRef(false);
+  // Passe à vrai quand une session authentifiée disparaît : la redirection porte alors le message d'expiration.
+  const sessionLostRef = useRef(false);
   // checkAuth tourne depuis des effets figés : le mode simulate est lu via une ref, jamais périmé.
   const simulateRef = useRef(simulate);
   useEffect(() => {
@@ -53,6 +56,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const isAuthRef = useRef(isAuth);
+  useEffect(() => {
+    isAuthRef.current = isAuth;
+  }, [isAuth]);
+  const markSessionLost = () => {
+    if (isAuthRef.current) sessionLostRef.current = true;
+  };
+
   const checkAuth = async () => {
     let data: UserInterface | undefined;
     try {
@@ -79,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sessionStorage.removeItem(TOAST_KEY);
       }
     } else {
+      markSessionLost();
       setIsAuth(false);
       setUser(data);
     }
@@ -104,7 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!loading && !authError) {
       if (!isAuth) {
         // Déjà sur l'accueil : ne pas re-pousser, cela effacerait ?error=… avant l'affichage de l'alerte.
-        if (pathname !== "/") router.push("/");
+        if (pathname !== "/") router.push(sessionLostRef.current ? "/?error=session_expired" : "/");
+        sessionLostRef.current = false;
       } else if (isAuth && pathname === "/") {
         router.push("/activite");
       }
@@ -119,6 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .then(async (data) => {
           // Session perdue pendant l'absence : déconnexion, la redirection suit via l'effet isAuth.
           if (!data?.role || data.role === "anonymous") {
+            markSessionLost();
             setIsAuth(false);
             setUser(undefined);
             return;
@@ -262,13 +276,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           />
         </div>
       )}
-      {authError ? (
+      {loading && !authError ? (
+        <Loading />
+      ) : authError ? (
         <div className={fr.cx("fr-container", "fr-my-7w")}>
           <Alert severity="error" title="Une erreur s'est produite" description={authError.message} />
           <Button
             className={fr.cx("fr-mt-3w")}
             iconId="fr-icon-refresh-line"
             onClick={() => {
+              setAuthError(undefined);
               setLoading(true);
               void checkAuth();
             }}
@@ -279,7 +296,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ) : (
         // Anonyme hors accueil : rien tant que la redirection n'a pas eu lieu (sinon les pages protégées
         // se rendent avec un user sans rôle et plantent).
-        !loading && (isAuth || pathname === "/") && children
+        (isAuth || pathname === "/") && children
       )}
     </AuthContext.Provider>
   );

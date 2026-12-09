@@ -1,3 +1,4 @@
+import { assertRedisCa } from "@/ilos/connection-redis/assertRedisCa.ts";
 import { env, env_or_fail } from "@/lib/env/index.ts";
 import { stripIpv6Brackets } from "@/lib/net/index.ts";
 import { readFileSync } from "dep:fs";
@@ -41,23 +42,13 @@ const redisTls = {
   ...tlsSetup("key", "APP_REDIS_KEY"),
 };
 
+assertRedisCa(env_or_fail("APP_REDIS_URL"), redisTls.ca);
+
 export const redis = {
   ...(Object.keys(redisTls).length ? { tls: redisTls } : {}),
   ...unnestRedisConnectionString(env_or_fail("APP_REDIS_URL")),
 };
 
-const postgresTls = {
-  ...tlsSetup("ca", "APP_POSTGRES_CA"),
-  ...tlsSetup("cert", "APP_POSTGRES_CERT"),
-  ...tlsSetup("key", "APP_POSTGRES_KEY"),
-};
-
-const connectionString = env_or_fail("APP_POSTGRES_URL");
-const sslHost = stripIpv6Brackets(new URL(connectionString).hostname);
-
 export const postgres = {
-  connectionString,
-  // FIXME: add host is a workaround to fix this issue
-  // https://github.com/brianc/node-postgres/issues/2263
-  ...(Object.keys(postgresTls).length ? { ssl: { ...postgresTls, host: sslHost } } : {}),
+  connectionString: env_or_fail("APP_POSTGRES_URL"),
 };

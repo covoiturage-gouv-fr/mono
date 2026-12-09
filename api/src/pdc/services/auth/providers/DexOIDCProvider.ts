@@ -1,4 +1,10 @@
-import { ConfigInterfaceResolver, InitHookInterface, provider, UnauthorizedException } from "@/ilos/common/index.ts";
+import {
+  ConfigInterfaceResolver,
+  InitHookInterface,
+  provider,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from "@/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import {
   keyRef,
@@ -14,14 +20,13 @@ const { JOSEError, JWKSTimeout } = errors;
 
 /**
  * Translate a token-verification failure into the right HTTP semantics:
- * - a JWKS timeout means OUR auth backend (Dex) is unreachable → keep it as-is
- *   so it surfaces as a 500 (server error, retryable);
+ * - a JWKS timeout means OUR auth backend (Dex) is unreachable → 503 (retryable);
  * - any other jose error means the client's token cannot be trusted → 401;
  * - anything else (non-jose) is left untouched.
  */
 export function toVerificationError(err: unknown): unknown {
   if (err instanceof JWKSTimeout) {
-    return err;
+    return new ServiceUnavailableException();
   }
   if (err instanceof JOSEError) {
     return new UnauthorizedException(err.message);
@@ -104,7 +109,9 @@ export class DexOIDCProvider implements InitHookInterface {
     } catch (err: unknown) {
       // Surface why verification failed (signature, issuer, expiry, ...) for
       // support without leaking it to the client, then translate the error.
-      if (err instanceof JOSEError && !(err instanceof JWKSTimeout)) {
+      if (err instanceof JWKSTimeout) {
+        dexLog.warn("jwks unavailable", { error: err.code });
+      } else if (err instanceof JOSEError) {
         dexLog.warn("token rejected", {
           error: err.code,
           claim: err instanceof errors.JWTClaimValidationFailed ? err.claim : undefined,

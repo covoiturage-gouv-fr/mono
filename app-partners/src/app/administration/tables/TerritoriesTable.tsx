@@ -1,10 +1,12 @@
 import AdminTable from "@/components/common/AdminTable";
 import AlertMessage from "@/components/common/AlertMessage";
+import LoadError from "@/components/common/LoadError";
 import { Modal } from "@/components/common/Modal";
 import Pagination from "@/components/common/Pagination";
 import { getApiUrl } from "@/helpers/api";
 import { formatErrors, FormValidationError, useActionsModal } from "@/hooks/useActionsModal";
-import { apiErrorMessage, parseBody, toUserError, useApi } from "@/hooks/useApi";
+import { send } from "@/hooks/send";
+import { errorKind, toUserError, useApi } from "@/hooks/useApi";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
 import { type AuthContextProps } from "@/interfaces/auth";
 import type { Company, TerritoriesInterface, TerritorySelectorsInterface } from "@/interfaces/dataInterface";
@@ -44,7 +46,7 @@ export default function TerritoriesTable(props: { title: string; id: number | nu
     }
     return urlObj.toString();
   }, [props.id, currentPage, debouncedSearch]);
-  const { data, refetch: refetchTerritories } = useApi<TerritoriesInterface>(url);
+  const { data, error: territoriesError, refetch: refetchTerritories } = useApi<TerritoriesInterface>(url);
   const totalPages = () => {
     if (data) {
       return Math.ceil(data.meta.pagination.total / data.meta.pagination.limit);
@@ -85,16 +87,14 @@ export default function TerritoriesTable(props: { title: string; id: number | nu
       .regex(/^[^<>]*$/, { message: "Les caractères < et > ne sont pas autorisés" }),
     siret: z.string().regex(/^\d{14}$/, { message: "Le SIRET doit contenir 14 chiffres" }),
   });
-  const fetchCompany = async (siret: string): Promise<Response> => {
-    return await fetch(getApiUrl("v3", "company/fetch"), {
-      credentials: "include",
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ siret }),
+  const fetchCompany = (siret: string) =>
+    send<Company>("POST", getApiUrl("v3", "company/fetch"), { siret }).catch((e: unknown) => {
+      const kind = errorKind(e);
+      if (kind === "server" || kind === "unavailable") {
+        throw new Error("La recherche d'entreprise est indisponible pour le moment. Réessayez plus tard.");
+      }
+      throw kind === "validation" || kind === "notFound" ? new Error("Aucune entreprise trouvée pour ce SIRET.") : e;
     });
-  };
 
   const findGeoBySiren = async (siret: string): Promise<Response> => {
     return await fetch(getApiUrl("v3", "territory/findGeoBySiren"), {
@@ -118,46 +118,12 @@ export default function TerritoriesTable(props: { title: string; id: number | nu
         throw new FormValidationError(errors);
       }
     }
-    const request = {
-      url: "",
-      params: {
-        method: "",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      } as RequestInit,
-    };
-    switch (modal.typeModal) {
-      case "delete":
-        request.url = getApiUrl("v3", `${url}/${modal.currentRow?._id as string}`);
-        request.params.method = "DELETE";
-        break;
-      case "create": {
-        const companyResponse: Response = await fetchCompany(modal.currentRow.siret as string);
-        if (companyResponse.status >= 500) {
-          throw new Error("La recherche d'entreprise est indisponible pour le moment. Réessayez plus tard.");
-        }
-        if (companyResponse.ok) {
-          const companyBody = (await companyResponse.json()) as Company;
-          request.url = getApiUrl("v3", url);
-          request.params.method = "POST";
-          request.params.body = JSON.stringify({
-            ...modal.currentRow,
-            company_id: companyBody._id,
-            selector: selector,
-          });
-        } else {
-          throw new Error("Aucune entreprise trouvée pour ce SIRET.");
-        }
-        break;
-      }
+    if (modal.typeModal === "delete") {
+      await send("DELETE", getApiUrl("v3", `${url}/${modal.currentRow?._id as string}`));
+    } else if (modal.typeModal === "create") {
+      const company = await fetchCompany(modal.currentRow.siret as string);
+      await send("POST", getApiUrl("v3", url), { ...modal.currentRow, company_id: company._id, selector });
     }
-    const response = await fetch(request.url, request.params);
-    if (!response.ok) {
-      throw new Error(apiErrorMessage(response.status, parseBody(await response.text())));
-    }
-    return;
   };
 
   // Recherche géo à la saisie du SIRET, en création seulement : en suppression, elle écrasait
@@ -211,14 +177,6 @@ export default function TerritoriesTable(props: { title: string; id: number | nu
           onClose={() => setAlert(undefined)}
         />
       )}
-      {alert === "error" && (
-        <AlertMessage
-          title="Une erreur s'est produite"
-          message={submitError?.message ?? Object.values(modal.errors ?? {}).join(" | ")}
-          typeAlert={alert}
-          onClose={() => setAlert(undefined)}
-        />
-      )}
       <h3 className={fr.cx("fr-callout__title")}>{props.title}</h3>
       {user?.role === "registry.admin" && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "1rem" }}>
@@ -248,11 +206,14 @@ export default function TerritoriesTable(props: { title: string; id: number | nu
           />
         </div>
       )}
+      {territoriesError && <LoadError error={territoriesError} onRetry={() => void refetchTerritories()} />}
       <AdminTable data={dataTable} headers={headers} />
       <Pagination count={totalPages()} defaultPage={currentPage} onChange={onChangePage} />
       <Modal
         open={modal.openModal}
         title={modal.modalTitle(modal.typeModal)}
+        error={submitError?.message}
+        onOpen={() => Promise.resolve(setSubmitError(undefined))}
         onClose={() => modal.setOpenModal(false)}
         onSubmit={async () => {
           try {
@@ -260,9 +221,9 @@ export default function TerritoriesTable(props: { title: string; id: number | nu
             await submitModal("dashboard/territory");
             setAlert(modal.typeModal);
           } catch (e) {
-            if (e instanceof FormValidationError) return false;
-            setSubmitError(toUserError(e));
-            setAlert("error");
+            // Champ invalide ou erreur API : la modale reste ouverte avec la saisie et l'erreur.
+            if (!(e instanceof FormValidationError)) setSubmitError(toUserError(e));
+            return false;
           }
           await refetchTerritories();
         }}

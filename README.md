@@ -51,8 +51,7 @@ direnv allow datalake
 # Préfixer avec `just dc run api` pour exécuter dans le container de l'API
 just migrate    # Migrer les schemas de données
 just source     # Migrer les données géographiques
-just seed       # Remplir la base de données avec des données de test
-just seed-local-users # Ajouter des utilisateurs pour les tests (NODE_ENV=local)
+just seed       # Remplir la base de données avec des données de test (dont les comptes de test)
 ```
 
 #### Contrôle des services
@@ -80,7 +79,6 @@ Les différents fichiers `docker-compose.*.yml` sont utilisés en _overlay_ pour
 - Se connecter à la DB avec pgcli: `just db`
 - Lancer un REPL avec le kernel de l'API: `just debug`
 - Ajouter la résolution des domaines `*.covoiturage.test` dans `/etc/hosts`: `just add-hosts`
-- Ajouter des utilisateurs pour les tests: `just seed-local-users`
 - Lister les variables d'environnement de l'application: `just env`
 - Lancer les tests de l'API en local: `just test`, `just test-integration`, `just test-unit`
 - Lancer la stack de tests d'intégration: `just ci_test_integration`

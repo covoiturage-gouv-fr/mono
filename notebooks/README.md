@@ -24,6 +24,9 @@ source ./.venv/bin/activate
 Copy the `.env.example` to `.env` and setup the required variables.
 It is loaded in scripts by `load_dotenv()` from `dotenv`.
 
+TLS: notebooks never force `sslmode`; libpq follows the DSN or `PGSSLMODE`/`PGSSLROOTCERT`.
+Outside local, use `sslmode=verify-full` with the CA, otherwise libpq falls back to `prefer` (unverified).
+
 ## Exit python virtual env
 
 ```bash

@@ -8,6 +8,8 @@ import {
   type UserInterface,
   type UserScope,
 } from "@/interfaces/auth";
+import { send } from "@/hooks/send";
+import { apiErrorMessage, requestSignal } from "@/hooks/useApi";
 import crypto from "crypto";
 
 const PROCONNECT_ACCOUNT_URL = "https://identite.proconnect.gouv.fr/personal-information";
@@ -105,28 +107,32 @@ export const labelType = (type: string) => {
   }
 };
 
+export const SERVICE_UNAVAILABLE_MESSAGE = "Le service est momentanément indisponible. Réessayez dans quelques instants.";
+
 // Session courante ; undefined sans session valide (401 : expirée ou compte supprimé).
+// Toute autre réponse que 200/401 lève une erreur : une panne ne doit pas passer pour une session perdue.
 export const getUserSession = async (): Promise<AuthContextProps["user"] | undefined> => {
   const response = await fetch(`${Config.get<string>("auth.domain")}/auth/me`, {
     credentials: "include",
+    signal: requestSignal(),
   });
-  if (!response.ok) return undefined;
-  return (await response.json()) as AuthContextProps["user"];
+  if (response.status === 401) return undefined;
+  if (!response.ok) throw new Error(SERVICE_UNAVAILABLE_MESSAGE);
+  try {
+    return (await response.json()) as AuthContextProps["user"];
+  } catch {
+    throw new Error(SERVICE_UNAVAILABLE_MESSAGE);
+  }
 };
 
 // Bascule le périmètre actif côté serveur ; renvoie le contexte confirmé.
-export const postAuthContext = async (territory_id: number) => {
-  const response = await fetch(`${Config.get<string>("auth.domain")}/auth/context`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ territory_id }),
-  });
-  if (!response.ok) {
-    throw new Error(response.status === 403 ? "Périmètre non autorisé" : "Bascule de périmètre impossible");
-  }
-  return (await response.json()) as { territory_id: number; label: string };
-};
+export const postAuthContext = (territory_id: number) =>
+  send<{ territory_id: number; label: string }>(
+    "POST",
+    `${Config.get<string>("auth.domain")}/auth/context`,
+    { territory_id },
+    (status, body) => (status === 403 ? "Périmètre non autorisé" : apiErrorMessage(status, body)),
+  );
 
 // Périmètre actif = scope dont l'id correspond au tuple actif de session.
 export const getActiveScope = (user?: UserInterface): UserScope | undefined => {

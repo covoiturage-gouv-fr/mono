@@ -146,7 +146,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     if (data.siret) {
       await this.kernel.call(companyFetchSignature, data.siret, {
         channel: { service: "operator" },
-        call: { user: { permissions: ["common.company.fetch"] } },
+        call: { user: { permissions: ["registry.company.fetch"] } },
       });
     }
 
@@ -256,7 +256,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     if (patch.siret) {
       await this.kernel.call(companyFetchSignature, patch.siret, {
         channel: { service: "operator" },
-        call: { user: { permissions: ["common.company.fetch"] } },
+        call: { user: { permissions: ["registry.company.fetch"] } },
       });
     }
     const connection = await this.connection.getClient().connect();

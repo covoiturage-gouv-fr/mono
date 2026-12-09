@@ -9,6 +9,7 @@
     "dep:inversify": "npm:inversify@6.2.2",
     "dep:http": "node:http",
     "dep:superstruct": "jsr:@superstruct/core@^2",
+    "dep:yaml": "jsr:@std/yaml@^1",
     "dep:buffer": "node:buffer",
     "dep:url": "node:url", // native -> remove dep
     "dep:zlib": "node:zlib",
@@ -45,7 +46,7 @@
     "dep:cors": "npm:cors@^2.8",
     "dep:mjml": "npm:mjml@^5.4.1",
     "dep:helmet": "npm:helmet@^8.3",
-    "dep:nodemailer": "npm:nodemailer@^6.9",
+    "dep:nodemailer": "npm:nodemailer@^10.0.6",
     "dep:semver": "jsr:@std/semver@^1",
     "dep:collections": "jsr:@std/collections@^1.4",
     "dep:crypto": "jsr:@std/crypto@^1.1",
@@ -59,7 +60,8 @@
     "dep:bcrypt": "https://deno.land/x/bcrypt@v0.4.1/mod.ts", // replace with @felix/bcrypt
     // worker.ts must be listed to be listed in deno.lock and cached
     "dep:bcrypt-worker": "https://deno.land/x/bcrypt@v0.4.1/src/worker.ts",
-    "dep:grpc": "https://deno.land/x/grpc_basic@0.4.7/client.ts",
+    "dep:grpc": "npm:@grpc/grpc-js@^1.14",
+    "dep:grpc-proto-loader": "npm:@grpc/proto-loader@^0.8",
     "dep:sinon": "npm:sinon@^22"
   },
   "compilerOptions": {

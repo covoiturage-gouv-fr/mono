@@ -1,7 +1,8 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { ContextType, ForbiddenException } from "@/ilos/common/index.ts";
-import { requireUserId } from "./ListAction.ts";
+import { ExportParams } from "../models/ExportParams.ts";
+import { listAction, requireUserId } from "./ListAction.ts";
 
 const ctx = (user: Record<string, unknown>): ContextType => ({
   call: { user },
@@ -29,5 +30,44 @@ describe("export: propriétaire obligatoire", () => {
 
   it("refuse un contexte sans utilisateur", () => {
     assertThrows(() => requireUserId({} as ContextType), ForbiddenException);
+  });
+});
+
+describe("export: liste", () => {
+  const exp = (uuid: string, geo_selector: Record<string, string[]>) => ({
+    uuid,
+    params: new ExportParams({ start_at: new Date("2026-01-01"), end_at: new Date("2026-02-01"), geo_selector }),
+    filename: null,
+    file_size: null,
+    status: "success",
+  });
+
+  it("résout une seule fois les noms d'un même périmètre", async () => {
+    const lookups: unknown[] = [];
+    const repository = {
+      list: () =>
+        Promise.resolve([
+          exp("a", { aom: ["217500016"] }),
+          exp("b", { aom: ["217500016"] }),
+          exp("c", { com: ["75056"] }),
+        ]),
+    };
+    const territoryService = {
+      getTerritoryNames: (selector: unknown) => {
+        lookups.push(selector);
+        return Promise.resolve([JSON.stringify(selector)]);
+      },
+    };
+    // deno-lint-ignore no-explicit-any
+    const action = new listAction(repository as any, territoryService as any);
+    // deno-lint-ignore no-explicit-any
+    const { data } = await (action as any).handle({}, ctx({ _id: 42 }));
+
+    assertEquals(lookups.length, 2);
+    assertEquals(data.map((d: { geo_selector: string[] }) => d.geo_selector), [
+      ['{"aom":["217500016"]}'],
+      ['{"aom":["217500016"]}'],
+      ['{"com":["75056"]}'],
+    ]);
   });
 });

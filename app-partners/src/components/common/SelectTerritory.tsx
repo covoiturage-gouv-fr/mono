@@ -1,4 +1,5 @@
 "use client";
+import LoadError from "@/components/common/LoadError";
 import TerritoryAutocomplete from "@/components/common/TerritoryAutocomplete";
 import type { TerritoryOption } from "@/helpers/api";
 import { useTerritoriesList } from "@/hooks/api";
@@ -17,7 +18,7 @@ export default function SelectTerritory(props: {
     setPrevDefaultValue(props.defaultValue);
     setId(props.defaultValue);
   }
-  const { data } = useTerritoriesList({ limit: 1, territory_id: id });
+  const { data, error, refetch } = useTerritoriesList({ limit: 1, territory_id: id });
 
   const fetched = data?.data[0];
   let value: TerritoryOption | null = null;
@@ -26,14 +27,17 @@ export default function SelectTerritory(props: {
     value = { _id: id, name: fetched.name, siret: fetched.siret };
 
   return (
-    <TerritoryAutocomplete
-      label="Territoire"
-      value={value}
-      onChange={(t) => {
-        setPicked(t);
-        setId(t?._id ?? null);
-        props.onChange(t?._id ?? null, t?.name);
-      }}
-    />
+    <>
+      <TerritoryAutocomplete
+        label="Territoire"
+        value={value}
+        onChange={(t) => {
+          setPicked(t);
+          setId(t?._id ?? null);
+          props.onChange(t?._id ?? null, t?.name);
+        }}
+      />
+      {error && <LoadError error={error} label="Le territoire n'a pas pu être chargé." onRetry={() => void refetch()} />}
+    </>
   );
 }

@@ -1,7 +1,15 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ForbiddenException } from "@/ilos/common/index.ts";
-import { assertCanCreate, assertCanWrite, callerOf, viewedAs, withTerritory } from "./externalCampaignAccess.ts";
+import { ConflictException, ForbiddenException } from "@/ilos/common/index.ts";
+import {
+  actorOf,
+  assertCanCreate,
+  assertCanWrite,
+  callerOf,
+  registryActorOf,
+  viewedAs,
+  withTerritory,
+} from "./externalCampaignAccess.ts";
 
 describe("externalCampaignAccess", () => {
   const registry = callerOf({
@@ -18,10 +26,34 @@ describe("externalCampaignAccess", () => {
   );
   const onAom7 = { territory_type: "aom", territory_code: "200046977" };
   const elsewhere = { territory_type: "aom", territory_code: "200067999" };
-  const mono = { ...elsewhere, operator_ids: [3], created_by_operator_id: 3, created_by_territory_id: null };
-  const multi = { ...elsewhere, operator_ids: [3, 5], created_by_operator_id: null, created_by_territory_id: null };
-  const byTerritory = { ...onAom7, operator_ids: [3, 5], created_by_operator_id: null, created_by_territory_id: 7 };
-  const byOperatorOnAom7 = { ...onAom7, operator_ids: [3], created_by_operator_id: 3, created_by_territory_id: null };
+  const mono = {
+    ...elsewhere,
+    operator_ids: [3],
+    created_by_operator_id: 3,
+    created_by_territory_id: null,
+    status: "draft" as const,
+  };
+  const multi = {
+    ...elsewhere,
+    operator_ids: [3, 5],
+    created_by_operator_id: null,
+    created_by_territory_id: null,
+    status: "draft" as const,
+  };
+  const byTerritory = {
+    ...onAom7,
+    operator_ids: [3, 5],
+    created_by_operator_id: null,
+    created_by_territory_id: 7,
+    status: "draft" as const,
+  };
+  const byOperatorOnAom7 = {
+    ...onAom7,
+    operator_ids: [3],
+    created_by_operator_id: 3,
+    created_by_territory_id: null,
+    status: "draft" as const,
+  };
 
   it("reconnaît l'équipe RPC par sa permission, même avec un operator_id en session", () => {
     assertEquals(registry, { registry: true, operator_id: 3, territory_id: null, territory: null });
@@ -69,7 +101,7 @@ describe("externalCampaignAccess", () => {
   });
 
   it("refuse à un opérateur une campagne mono-opérateur créée par l'équipe RPC", () => {
-    const byRegistry = { ...elsewhere, operator_ids: [3], created_by_operator_id: null, created_by_territory_id: null };
+    const byRegistry = { ...multi, operator_ids: [3] };
     assertThrows(() => assertCanWrite(byRegistry, [3], operator3), ForbiddenException);
   });
 
@@ -91,6 +123,26 @@ describe("externalCampaignAccess", () => {
 
   it("laisse l'équipe RPC tout modifier", () => {
     assertCanWrite(multi, [5], registry);
+  });
+
+  it("réserve une campagne publiée à l'équipe RPC : 409 pour l'auteur, opérateur ou territoire", () => {
+    const published = (row: Parameters<typeof assertCanWrite>[0]) => ({ ...row, status: "published" as const });
+    assertCanWrite(published(mono), [3], registry);
+    for (const [row, caller] of [[mono, operator3], [byTerritory, territory7]] as const) {
+      const error = assertThrows(() => assertCanWrite(published(row), null, caller), ConflictException);
+      assertEquals(error.message, "Conflict");
+      assertEquals(error.rpcError?.data, "Campagne publiée : contactez l'équipe RPC pour la modifier");
+    }
+    assertThrows(() => assertCanWrite(published(multi), null, operator3), ForbiddenException);
+  });
+
+  it("note l'auteur d'une action : utilisateur de la session, périmètre sauf pour l'équipe RPC", () => {
+    const user = (u: object) => ({ call: { user: u } });
+    assertEquals(actorOf(user({ _id: 9 }), operator3), { user_id: 9, operator_id: 3, territory_id: null });
+    assertEquals(actorOf(user({}), operator3), { user_id: null, operator_id: 3, territory_id: null });
+    assertEquals(actorOf(user({ _id: 9 }), territory7), { user_id: 9, operator_id: null, territory_id: 7 });
+    assertEquals(actorOf(user({ _id: 1 }), registry), { user_id: 1, operator_id: null, territory_id: null });
+    assertEquals(registryActorOf(user({ _id: 1 })), { user_id: 1, operator_id: null, territory_id: null });
   });
 
   it("liste pour l'équipe RPC en simulation comme l'opérateur ou le territoire simulé", () => {

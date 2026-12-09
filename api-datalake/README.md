@@ -111,6 +111,12 @@ Une ligne JSON par requête sur stdout, dans tous les environnements (sondes `/h
   déploiement avec le CIDR des pods Envoy Gateway. Défaut `127.0.0.1` : en-tête ignoré,
   `ip` = adresse du pair.
 
+## TLS
+
+Le serveur uvicorn lit ses options `UVICORN_*` (click `auto_envvar_prefix`) : TLS activable sans changer l'image via
+`UVICORN_SSL_CERTFILE` et `UVICORN_SSL_KEYFILE` ; mTLS en ajoutant `UVICORN_SSL_CA_CERTS` et `UVICORN_SSL_CERT_REQS`.
+Le code n'impose aucun TLS ni certificat client ; avec `UVICORN_SSL_CERT_REQS` (mTLS), les sondes `/health*` y sont soumises aussi.
+
 ## Développement
 
 ```bash

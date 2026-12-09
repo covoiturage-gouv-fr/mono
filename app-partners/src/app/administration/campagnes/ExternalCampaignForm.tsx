@@ -12,6 +12,7 @@ import {
   sensTrajets,
   sensTrajetsLabels,
   visibleErrors,
+  withoutStale,
 } from "@/helpers/externalCampaign";
 import { castPerimeterType } from "@/helpers/search";
 import Autocomplete from "@mui/material/Autocomplete";
@@ -55,7 +56,7 @@ export default function ExternalCampaignForm(props: {
   const touch = (k: Key) => setTouched((t) => (t.has(k) ? t : new Set(t).add(k)));
   // Cases, radios, selects et listes : touchés dès le changement.
   const set = <K extends Key>(k: K, v: Draft[K]) => {
-    setDraft((d) => ({ ...d, [k]: v }));
+    setDraft((d) => withoutStale({ ...d, [k]: v }));
     touch(k);
   };
   const setQuiet = <K extends Key>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -207,7 +208,7 @@ export default function ExternalCampaignForm(props: {
         {draft.passager_reduction_ticket && (
           <Row>
             {eligibilite("passager_eligibilite_reduction", "Qui bénéficie de la réduction ?")}
-            {field("passager_montant_ticket", "Montant de la réduction", "euros")}
+            {field("passager_montant_ticket", "Prix payé par le passager", "euros", "Prix du trajet après réduction")}
           </Row>
         )}
         {field("passager_trajets_max_par_mois", "Trajets maximum par mois", "entier")}
@@ -232,8 +233,8 @@ export default function ExternalCampaignForm(props: {
         {draft.zone_exclusion && field("zone_exclusion_liste", "Zones exclues", "texte", "Séparées par des virgules")}
         {field("autre_exclusion", "Autres exclusions", "texte")}
         <Row>
-          {field("trajet_longueur_min", "Longueur minimale", "km")}
-          {field("trajet_longueur_max", "Longueur maximale", "km")}
+          {field("trajet_distance_min", "Distance minimale", "km")}
+          {field("trajet_distance_max", "Distance maximale", "km")}
         </Row>
         <Checkbox
           legend="Classes de preuve acceptées"

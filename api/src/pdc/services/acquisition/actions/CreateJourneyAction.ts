@@ -2,7 +2,6 @@ import {
   ContextType,
   handler,
   InvalidRequestException,
-  ParseErrorException,
   UnprocessableRequestException,
   ValidatorInterfaceResolver,
 } from "@/ilos/common/index.ts";
@@ -13,7 +12,9 @@ import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, PayloadV3, ResultInterface } from "../contracts/create.contract.ts";
-import { v3alias } from "../contracts/create.schema.ts";
+import { v3_5alias, v3alias } from "../contracts/create.schema.ts";
+import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
+import { assertJourneyDates, assertJourneyDatesLegacy, termsProblem } from "../helpers/journeyDates.ts";
 
 const log = taggedLogger("[acquisition]");
 
@@ -47,7 +48,7 @@ export class CreateJourneyAction extends AbstractAction {
 
   protected override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {
     try {
-      await this.validateParams(params);
+      await this.validateParams(params, context);
       const request = this.convertPayloadToRequest(context, params);
       const results = await this.acquisitionService.registerRequest(request);
       this.validateResults(context, results);
@@ -67,16 +68,19 @@ export class CreateJourneyAction extends AbstractAction {
     }
   }
 
-  protected async validateParams(journey: ParamsInterface): Promise<void> {
-    await this.validator.validate(journey, v3alias);
+  protected schemaAlias(context: ContextType): string {
+    return isAtLeastV3_5(context.call?.api_version_range) ? v3_5alias : v3alias;
+  }
+
+  protected async validateParams(journey: ParamsInterface, context: ContextType): Promise<void> {
+    await this.validator.validate(journey, this.schemaAlias(context));
 
     const now = new Date();
     const start = get(journey, "start.datetime") as Date;
     const end = get(journey, "end.datetime") as Date;
 
-    if (end > now || start > end) {
-      throw new ParseErrorException("Journeys cannot happen in the future");
-    }
+    const check = isAtLeastV3_5(context.call?.api_version_range) ? assertJourneyDates : assertJourneyDatesLegacy;
+    check({ start, end, now });
 
     if (
       !journey.driver?.identity?.phone &&
@@ -97,7 +101,7 @@ export class CreateJourneyAction extends AbstractAction {
       throw new UnprocessableRequestException({
         terms_violation_labels: result.terms_violation_error_labels,
         terms_violation_error_details: result.terms_violation_error_details,
-      });
+      }, termsProblem(result.terms_violation_error_labels));
     }
   }
 

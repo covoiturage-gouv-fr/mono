@@ -1,6 +1,6 @@
 name: Deno dependencies
 
-# Dependabot ne gère pas api/deno.jsonc : rapport hebdomadaire dans une issue.
+# Dependabot ne gère pas api/deno.jsonc : veille hebdomadaire dans une issue (l'audit bloquant est dans quality.yml).
 
 on:
   schedule:

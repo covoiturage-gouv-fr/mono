@@ -15,7 +15,8 @@ const permissions = {
   "access_token.create": ["operator.application"],
 
   // Companies
-  "company.fetch": ["common"],
+  // Appelle l'INSEE : réservé à la création des territoires et opérateurs
+  "company.fetch": ["registry.admin"],
   "company.find": ["common"],
 
   // Honor certificates
@@ -46,15 +47,20 @@ const permissions = {
   "external_campaign.list": [
     "operator.user",
     "operator.admin",
+    "operator.application",
     "territory.user",
     "territory.admin",
     "registry.user",
     "registry.admin",
   ],
-  "external_campaign.create": ["operator.admin", "territory.admin", "registry.admin"],
-  "external_campaign.update": ["operator.admin", "territory.admin", "registry.admin"],
-  "external_campaign.delete": ["operator.admin", "territory.admin", "registry.admin"],
+  "external_campaign.create": ["operator.admin", "operator.application", "territory.admin", "registry.admin"],
+  "external_campaign.update": ["operator.admin", "operator.application", "territory.admin", "registry.admin"],
+  "external_campaign.delete": ["operator.admin", "operator.application", "territory.admin", "registry.admin"],
+  // Recherche du couple type/code d'un territoire à déclarer : mêmes rôles que la création
+  "external_campaign.territories": ["operator.admin", "operator.application", "territory.admin", "registry.admin"],
   "external_campaign.validate": ["registry.admin"],
+  "external_campaign.reject": ["registry.admin"],
+  "external_campaign.publish": ["registry.admin"],
 
   // Campaigns
   "policy.create": ["territory.admin", "registry.admin"],

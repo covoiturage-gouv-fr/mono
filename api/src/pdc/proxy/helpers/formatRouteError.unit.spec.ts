@@ -130,3 +130,50 @@ describe("formatRouteError", () => {
     assertEquals(violationMessages(undefined), undefined);
   });
 });
+
+describe("formatRouteError (v3.5+, problem+json)", () => {
+  it("404 : type not-found, détail relayé", () => {
+    const { status, body } = formatRouteError(new NotFoundException("Campagne introuvable"), true, true);
+    assertEquals(status, 404);
+    assertEquals(body, {
+      type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found",
+      title: "Ressource introuvable",
+      status: 404,
+      detail: "Campagne introuvable",
+    });
+  });
+
+  it("422 : motifs de refus gardés en extension", () => {
+    const data = {
+      terms_violation_labels: ["too_many_trips_by_day"],
+      terms_violation_error_details: [{ label: "too_many_trips_by_day" }],
+    };
+    const { status, body } = formatRouteError(new UnprocessableRequestException(data), true, true);
+    assertEquals(status, 422);
+    assertEquals(body, {
+      type: "https://tech.covoiturage.beta.gouv.fr/problems/terms-violation",
+      title: "Trajet non conforme",
+      status: 422,
+      detail: "Le trajet ne respecte pas les conditions d'enregistrement.",
+      ...data,
+    });
+  });
+
+  it("500 : about:blank sans détail interne", () => {
+    const { status, body } = formatRouteError(new Error("pg: password authentication failed"), true, true);
+    assertEquals(status, 500);
+    assertEquals(JSON.stringify(body).includes("password"), false);
+    assertEquals((body as { type: string }).type, "about:blank");
+  });
+
+  it("503 : service-unavailable", () => {
+    const { status } = formatRouteError({ httpCode: 503 }, false, true);
+    assertEquals(status, 503);
+  });
+
+  it("v3.4 : corps JSON-RPC et brut inchangés", () => {
+    const e = new NotFoundException("no such thing");
+    assertEquals(formatRouteError(e, true, false).body, { jsonrpc: "2.0", id: 1, error: e.rpcError });
+    assertEquals(formatRouteError(e, false, false).body, "no such thing");
+  });
+});

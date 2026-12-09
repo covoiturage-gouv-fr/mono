@@ -29,7 +29,6 @@ describe("campaignErrorMessage", () => {
         'date_debut : Expected a string matching `/^\\d{4}-\\d{2}-\\d{2}$/` but received "abc"',
         "date_debut : Date invalide",
         'territory_code : Expected a string matching `/^[0-9A-Za-z]{1,20}$/` but received ""',
-        "territory_label : Expected a string, but received: null",
       ]),
     ).toBe("Date de début : date attendue (AAAA-MM-JJ)\nTerritoire : format invalide");
   });
@@ -58,9 +57,43 @@ describe("campaignErrorMessage", () => {
     );
   });
 
-  it("reformule les règles croisées sans chemin", () => {
-    expect(campaignErrorMessage(400, [" : date_fin doit suivre date_debut"])).toBe(
-      "La date de fin doit être postérieure à la date de début.",
+  it("affiche une règle croisée rattachée à son champ", () => {
+    expect(
+      campaignErrorMessage(400, [
+        "date_fin : La date de fin doit suivre la date de début",
+        "conducteur_montant_max_par_passager : Renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
+      ]),
+    ).toBe(
+      [
+        "Date de fin : la date de fin doit suivre la date de début",
+        "Montant maximum par passager : renseignez au moins une incitation : montant conducteur, gratuité ou réduction du ticket",
+      ].join("\n"),
+    );
+  });
+
+  it("relaie les messages français de bornes, types, énumérations et références", () => {
+    expect(
+      campaignErrorMessage(400, [
+        "trajet_distance_max : Doit être compris entre 1 et 300",
+        "budget_incitations : Doit être compris entre 1 et 5000000000",
+        "conducteur_trajets_max_par_mois : Nombre entier attendu",
+        "zone_sens_des_trajets : Valeur attendue parmi : ET, OU, ET/OU",
+        "operator_ids : Opérateurs inconnus : 7, 9",
+        "territory_code : Code inconnu dans le référentiel géographique pour le type com",
+        "date_debut : Valeur requise",
+        "inconnu : Champ inconnu",
+      ]),
+    ).toBe(
+      [
+        "Distance maximale : doit être compris entre 1 et 300",
+        "Budget des incitations : nombre positif attendu",
+        "Trajets maximum par mois (conducteur) : nombre entier attendu",
+        "Sens des trajets : valeur attendue parmi : ET, OU, ET/OU",
+        "Opérateurs participants : opérateurs inconnus : 7, 9",
+        "Territoire : code inconnu dans le référentiel géographique pour le type com",
+        "Date de début : valeur requise",
+        "inconnu : champ inconnu",
+      ].join("\n"),
     );
   });
 
@@ -71,8 +104,16 @@ describe("campaignErrorMessage", () => {
   });
 
   it("relaie tel quel un message métier français (corps = chaîne)", () => {
-    const msg = "Une campagne existe déjà pour ce territoire à cette date de début";
-    expect(campaignErrorMessage(409, msg)).toBe(msg);
+    for (
+      const msg of [
+        "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début",
+        "Une campagne validée existe déjà pour ce territoire à cette date de début",
+        "Campagne publiée : contactez l'équipe RPC pour la modifier",
+      ]
+    ) {
+      expect(campaignErrorMessage(409, msg)).toBe(msg);
+    }
+    expect(campaignErrorMessage(404, "Campagne introuvable")).toBe("Campagne introuvable");
     const territoire =
       "Votre territoire n'a pas d'équivalent dans le datalake : contactez l'équipe RPC pour déclarer la campagne";
     expect(campaignErrorMessage(400, territoire)).toBe(territoire);
@@ -88,9 +129,10 @@ describe("campaignErrorMessage", () => {
   });
 
   it("garde le repli générique", () => {
-    expect(campaignErrorMessage(400, { error: "Bad" })).toBe("Bad");
-    expect(campaignErrorMessage(400, undefined)).toBe("La requête a été refusée (400).");
-    expect(campaignErrorMessage(400, ["texte libre sans chemin"])).toBe("texte libre sans chemin");
+    const fallback = "La demande n'a pas pu être traitée. Vérifiez les informations saisies.";
+    expect(campaignErrorMessage(400, { error: "Bad" })).toBe(fallback);
+    expect(campaignErrorMessage(400, undefined)).toBe(fallback);
+    expect(campaignErrorMessage(400, ["texte libre sans chemin"])).toBe(fallback);
   });
 
   it("met en forme un vrai corps 400 de l'API (dédoublonné par champ)", () => {

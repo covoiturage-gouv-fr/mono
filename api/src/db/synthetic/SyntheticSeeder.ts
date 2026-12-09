@@ -196,14 +196,13 @@ export class SyntheticSeeder {
     territories: Record<string, number>,
   ): Promise<void> {
     const rows = await this.connection.query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, status, role, login_siret)
+      INSERT INTO auth.users (email, firstname, lastname, role, login_siret)
       VALUES (
-        ${user.email}, ${user.firstname}, ${user.lastname}, 'active', ${user.role}, ${user.login_siret ?? null}
+        ${user.email}, ${user.firstname}, ${user.lastname}, ${user.role}, ${user.login_siret ?? null}
       )
       ON CONFLICT (email) DO UPDATE SET
         firstname = excluded.firstname,
         lastname = excluded.lastname,
-        status = excluded.status,
         role = excluded.role,
         login_siret = excluded.login_siret
       RETURNING _id

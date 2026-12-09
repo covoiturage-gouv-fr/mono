@@ -1,5 +1,6 @@
 import { KernelInterface } from "@/ilos/common/index.ts";
 import { NextFunction, Request as ExpressRequest, Response as ExpressResponse } from "dep:express";
+import { problem, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
 import { accessTokenMiddleware } from "./accessTokenMiddleware.ts";
 
 export function authGuard(kernel: KernelInterface) {
@@ -15,6 +16,7 @@ export function authGuard(kernel: KernelInterface) {
 export function requireUser() {
   return (req: ExpressRequest, res: ExpressResponse, next: NextFunction) => {
     if (req.session?.user || req.stateless?.user) return next();
+    if (wantsProblem(req)) return sendProblem(res, problem("unauthorized"));
     return res.status(401).json({
       id: 1,
       jsonrpc: "2.0",

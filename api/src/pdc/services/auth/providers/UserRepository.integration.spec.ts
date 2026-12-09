@@ -27,8 +27,8 @@ describe("UserRepository.authenticateByEmail", () => {
   async function createUser(loginSiren: string | null): Promise<{ id: number; email: string }> {
     const email = `auth-by-email-${++seq}@example.com`;
     const rows = await db.connection.query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, password, status, role, login_siren)
-      VALUES (${email}::varchar, 'U'::varchar, 'Auth'::varchar, 'x'::varchar, 'active'::auth.user_status_enum, 'territory.admin'::varchar, ${loginSiren}::varchar)
+      INSERT INTO auth.users (email, firstname, lastname, role, login_siren)
+      VALUES (${email}::varchar, 'U'::varchar, 'Auth'::varchar, 'territory.admin'::varchar, ${loginSiren}::varchar)
       RETURNING _id
     `);
     return { id: rows[0]._id, email };
@@ -119,8 +119,8 @@ describe("UserRepository.findById", () => {
   it("returns the identity of an existing user and null once deleted", async () => {
     const email = "find-by-id@example.com";
     const rows = await db.connection.query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, password, status, role)
-      VALUES (${email}::varchar, 'U'::varchar, 'Find'::varchar, 'x'::varchar, 'active'::auth.user_status_enum, 'territory.admin'::varchar)
+      INSERT INTO auth.users (email, firstname, lastname, role)
+      VALUES (${email}::varchar, 'U'::varchar, 'Find'::varchar, 'territory.admin'::varchar)
       RETURNING _id
     `);
     const id = rows[0]._id;

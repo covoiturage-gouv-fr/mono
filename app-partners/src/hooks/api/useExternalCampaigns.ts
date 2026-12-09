@@ -6,13 +6,13 @@ import {
   fromApiRow,
   toApiPayload,
 } from "@/helpers/externalCampaign";
-import { parseBody, signalUnauthorized, toUserError } from "@/hooks/useApi";
+import { send } from "@/hooks/send";
 import { useMemo } from "react";
 import { useRestQuery } from "./useRestQuery";
 
-export function useExternalCampaigns(params: { id?: number; operator_id?: number; territory_id?: number } = {}) {
-  const query = useRestQuery<ExternalCampaignApiRow[]>("v3", "dashboard/external-campaigns", params, {}, [
-    params.id,
+export function useExternalCampaigns(params: { uuid?: string; operator_id?: number; territory_id?: number } = {}) {
+  const query = useRestQuery<ExternalCampaignApiRow[]>("v3", "external-campaigns", params, {}, [
+    params.uuid,
     params.operator_id,
     params.territory_id,
   ]);
@@ -20,29 +20,25 @@ export function useExternalCampaigns(params: { id?: number; operator_id?: number
   return { ...query, rows };
 }
 
-async function send(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<void> {
-  try {
-    const response = await fetch(getApiUrl("v3", path), {
-      method,
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!response.ok) {
-      if (response.status === 401) signalUnauthorized();
-      throw new Error(campaignErrorMessage(response.status, parseBody(await response.text())));
-    }
-  } catch (e) {
-    throw toUserError(e);
-  }
-}
+const sendCampaign = async (method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<void> => {
+  await send(method, getApiUrl("v3", path), body, campaignErrorMessage);
+};
 
 // territoryId : territoire simulé par l'équipe RPC, à la création seulement.
-export const saveExternalCampaign = (form: ExternalCampaignForm, id: number | null, territoryId?: number) =>
-  id === null
-    ? send("POST", "dashboard/external-campaign", { ...toApiPayload(form), territory_id: territoryId })
-    : send("PUT", "dashboard/external-campaign", { ...toApiPayload(form), id });
+export const saveExternalCampaign = (form: ExternalCampaignForm, uuid: string | null, territoryId?: number) =>
+  uuid === null
+    ? sendCampaign("POST", "external-campaign", { ...toApiPayload(form), territory_id: territoryId })
+    : sendCampaign("PUT", "external-campaign", { ...toApiPayload(form), uuid });
 
-export const validateExternalCampaign = (id: number) => send("POST", "dashboard/external-campaign/validate", { id });
+// updated_at : valeur lue avec la campagne, l'API refuse si elle a changé depuis.
+export const validateExternalCampaign = (uuid: string, updated_at: string) =>
+  sendCampaign("POST", "external-campaign/validate", { uuid, updated_at });
 
-export const deleteExternalCampaign = (id: number) => send("DELETE", `dashboard/external-campaign/${id}`);
+// Mêmes règles que la validation : updated_at lu avec la campagne, motif d'une ligne pour le refus.
+export const rejectExternalCampaign = (uuid: string, updated_at: string, rejection_reason: string) =>
+  sendCampaign("POST", "external-campaign/reject", { uuid, updated_at, rejection_reason });
+
+export const publishExternalCampaign = (uuid: string, updated_at: string) =>
+  sendCampaign("POST", "external-campaign/publish", { uuid, updated_at });
+
+export const deleteExternalCampaign = (uuid: string) => sendCampaign("DELETE", `external-campaign/${uuid}`);

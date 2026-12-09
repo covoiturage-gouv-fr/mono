@@ -1,18 +1,13 @@
 import { CreateTerritoryGroupInterface, idfm, lyon } from "./territories.ts";
 import { maxiCovoit, Operator } from "./operators.ts";
 
-export const defaultStatus = "active";
-export const defaultPassword =
-  "$2a$10$iSm6l7.Yb9n.peL2Sgf8PumUujREjnwfCjL6orAcGN0Iowv4fqPeO";
 export const defaultRole = "admin";
 
 export interface User {
   email: string;
   firstname: string;
   lastname: string;
-  status: string;
   role: string;
-  password: string;
   territory?: CreateTerritoryGroupInterface;
   // Périmètres additionnels (non défaut) : fixture multi-territoire.
   extraTerritories?: CreateTerritoryGroupInterface[];
@@ -20,21 +15,14 @@ export interface User {
 }
 
 function makeUser(email: string, role: string, user: Partial<User> = {}): User {
-  const name =
-    (user.territory
-      ? user.territory.name
-      : user.operator
-      ? user.operator.name
-      : "registry")
-      .replace(" ", "")
-      .toLowerCase();
+  const name = (user.territory ? user.territory.name : user.operator ? user.operator.name : "registry")
+    .replace(" ", "")
+    .toLowerCase();
   return {
     email,
     role,
     firstname: "User",
     lastname: name,
-    status: defaultStatus,
-    password: defaultPassword,
     ...user,
   };
 }

@@ -3,7 +3,7 @@ export interface Violation {
   message: string;
 }
 
-// L'API sérialise chaque violation superstruct en « chemin : message » (ValidatorMiddleware) ; le chemin est vide pour une règle croisée.
+// L'API sérialise chaque violation superstruct en « chemin : message » (ValidatorMiddleware) ; le chemin est vide pour une violation de l'objet entier.
 const VIOLATION = /^([^:]*) : ([\s\S]+)$/;
 
 export const parseViolations = (body: unknown): Violation[] | undefined => {
@@ -15,9 +15,11 @@ export const parseViolations = (body: unknown): Violation[] | undefined => {
 
 const MAX_INT_BOUND = 2147483647;
 
-// Phrase lisible pour un message superstruct ; un message déjà en français est relayé.
+// Phrase lisible pour un message superstruct ; un message déjà en français (DTO des campagnes) est relayé, sa borne brute (centimes) mise à part.
 export const violationReason = (message: string): string => {
   if (/received: (null|undefined)$/.test(message)) return "valeur requise";
+  const frRange = /^Doit être compris entre (\d+) et (\d+)$/.exec(message);
+  if (frRange && Number(frRange[2]) >= MAX_INT_BOUND) return "nombre positif attendu";
   if (message.startsWith("Expected an integer")) return "nombre entier attendu";
   const range = /^Expected an? integer between `(\d+)` and `(\d+)`/.exec(message);
   if (range) {
@@ -34,4 +36,38 @@ export const violationReason = (message: string): string => {
   if (/^Expected an? string/.test(message)) return "texte attendu";
   if (message.startsWith("Expected ")) return "valeur invalide";
   return message.charAt(0).toLowerCase() + message.slice(1);
+};
+
+// Champs des formulaires d'administration (utilisateurs, territoires, opérateurs).
+export const COMMON_FIELD_LABELS: Record<string, string> = {
+  email: "Adresse mail",
+  firstname: "Prénom",
+  lastname: "Nom",
+  name: "Nom",
+  siret: "SIRET",
+  login_siret: "SIRET de connexion",
+  role: "Rôle",
+  operator_id: "Opérateur",
+  territory_id: "Territoire",
+  scopes: "Périmètres",
+};
+
+const MAX_LINES = 10;
+const MAX_LINE_LENGTH = 300;
+
+// Une ligne par champ (la première violation, la plus générale) ; `rules` traduit les règles croisées sans chemin.
+export const violationLines = (
+  violations: Violation[],
+  labels: Record<string, string>,
+  rules: Record<string, string> = {},
+): string[] => {
+  const lines = new Map<string, string>();
+  for (const { path, message } of violations) {
+    const [field] = path;
+    const label = field ? (labels[field] ?? field) : undefined;
+    const line = label ? `${label} : ${violationReason(message)}` : (rules[message] ?? violationReason(message));
+    const key = label ?? line;
+    if (!lines.has(key)) lines.set(key, line.slice(0, MAX_LINE_LENGTH));
+  }
+  return [...lines.values()].slice(0, MAX_LINES);
 };

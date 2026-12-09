@@ -1,0 +1,20 @@
+import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
+import { ProConnectOIDCProvider } from "@/pdc/services/auth/providers/ProConnectOIDCProvider.ts";
+import { newAttemptId, proconnectLog } from "@/pdc/services/auth/providers/proconnectLog.ts";
+import { Request, Response } from "dep:express";
+
+// Durée de la session anonyme le temps de l'aller-retour ProConnect ; le callback rend la durée normale.
+export const LOGIN_SESSION_MAX_AGE = 10 * 60 * 1000;
+
+export function loginRoute(provider: Pick<ProConnectOIDCProvider, "getLoginUrl">, requireMfa?: boolean) {
+  return asyncHandler(async (req: Request, res: Response) => {
+    const { redirectUrl, state, nonce } = await provider.getLoginUrl();
+    req.session = req.session || {};
+    if (req.session.cookie) req.session.cookie.maxAge = LOGIN_SESSION_MAX_AGE;
+    const attempt = newAttemptId();
+    req.session.auth = { state, nonce, attempt };
+    proconnectLog.info("login start", { attempt, mfa_required: requireMfa });
+
+    return res.redirect(redirectUrl);
+  });
+}

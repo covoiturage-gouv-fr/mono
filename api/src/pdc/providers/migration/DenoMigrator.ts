@@ -137,6 +137,7 @@ export class DenoMigrator {
     }
 
     await this.testConn.query(sql`SET session_replication_role = 'origin'`);
+    await this.testConn.query(sql`SELECT geo.refresh_territory_search()`);
     log.debug("seeding done");
   }
 
@@ -309,13 +310,11 @@ export class DenoMigrator {
     // DO UPDATE no-op : RETURNING doit renvoyer l'id même quand l'utilisateur existe déjà (re-seed).
     const rows = await this.testConn.query<{ _id: number }>(sql`
       INSERT INTO auth.users
-        (email, firstname, lastname, password, status, role)
+        (email, firstname, lastname, role)
       VALUES (
         ${user.email}::varchar,
         ${user.firstname}::varchar,
         ${user.lastname}::varchar,
-        ${user.password}::varchar,
-        ${user.status}::auth.user_status_enum,
         ${user.role}::varchar
       )
       ON CONFLICT (email) DO UPDATE SET email = excluded.email

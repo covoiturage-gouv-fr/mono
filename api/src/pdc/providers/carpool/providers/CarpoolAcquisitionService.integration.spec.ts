@@ -105,10 +105,11 @@ describe("CarpoolAcquisitionService", () => {
     const data = { ...insertableCarpool };
 
     // Act & Assert
-    await assertRejects(
+    const duplicate = await assertRejects(
       () => service.registerRequest({ ...data, api_version: "3" }),
       ConflictException,
     );
+    assertEquals(duplicate.problem?.type, "journey-already-exists");
 
     // Assert
     assert(carpoolRepositoryL.register.calledOnce);
@@ -204,6 +205,23 @@ describe("CarpoolAcquisitionService", () => {
       fraud_status: "pending",
       acquisition_status: "canceled",
     });
+  });
+
+  it("Should refuse to patch a canceled carpool when asked to", async () => {
+    const service = getService({});
+    const canceled = await assertRejects(
+      () =>
+        service.patchCarpool({
+          ...updatableCarpool,
+          api_version: "3.5",
+          operator_id: insertableCarpool.operator_id,
+          operator_journey_id: insertableCarpool.operator_journey_id,
+        }, { rejectCanceled: true }),
+      ConflictException,
+    );
+    assertEquals(canceled.problem?.type, "journey-canceled");
+    const r = await lookupRepository.findOne(insertableCarpool.operator_id, insertableCarpool.operator_journey_id);
+    assertEquals(r?.acquisition_status, "canceled");
   });
 
   it("Should rollback if something fails", async () => {

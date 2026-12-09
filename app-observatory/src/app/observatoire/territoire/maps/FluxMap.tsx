@@ -3,6 +3,7 @@ import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
 import { classWidth, getLegendClasses, jenks } from '@/helpers/analyse';
 import { GetApiUrl } from '@/helpers/api';
+import { escapeHtml } from '@/helpers/text';
 import { useApi } from '@/hooks/useApi';
 import type { FluxDataInterface } from '@/interfaces/observatoire/dataInterfaces';
 import { fr } from '@codegouvfr/react-dsfr';
@@ -65,9 +66,9 @@ export default function FluxMap({ title }: { title: string }) {
 
   const tooltip = ({ object }: PickingInfo<FluxDataInterface>) =>
     object ? {
-      html: `<div class="tooltip-title"><b>${object.ter_1} - ${object.ter_2}</b></div>
-    <div>${object.passengers} passagers transportés</div>
-    <div>${object.distance.toLocaleString()} Km parcourus</div>`,
+      html: `<div class="tooltip-title"><b>${escapeHtml(object.ter_1)} - ${escapeHtml(object.ter_2)}</b></div>
+    <div>${escapeHtml(object.passengers)} passagers transportés</div>
+    <div>${escapeHtml(object.distance.toLocaleString())} Km parcourus</div>`,
       className: 'fr-callout',
       style: {
         color: '#000',

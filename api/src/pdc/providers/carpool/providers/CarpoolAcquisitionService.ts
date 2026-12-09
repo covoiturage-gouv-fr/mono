@@ -124,7 +124,10 @@ export class CarpoolAcquisitionService {
         conn,
       );
       if (carpool.conflict) {
-        throw new ConflictException(`Carpool already registered at ${carpool.created_at}`);
+        throw new ConflictException(`Carpool already registered at ${carpool.created_at}`, {
+          type: "journey-already-exists",
+          detail: `Ce trajet est déjà enregistré (reçu le ${new Date(carpool.created_at).toISOString()}).`,
+        });
       }
       let terms_violation_error_details: TermsViolationErrorDetails = [];
       if (env_or_false("APP_DISABLE_TERMS_VALIDATION")) {
@@ -183,11 +186,22 @@ export class CarpoolAcquisitionService {
     }
   }
 
-  public async patchCarpool(data: PatchRequest): Promise<void> {
+  public async patchCarpool(data: PatchRequest, options: { rejectCanceled?: boolean } = {}): Promise<void> {
     const conn = await this.connection.getClient().connect();
     await conn.query("BEGIN");
     try {
       const { api_version, operator_id, operator_journey_id, ...carpoolData } = data;
+
+      // Sans ce contrôle, le PATCH repasse un trajet annulé en « updated » (conservé avant la v3.5) ; verrou contre un cancel simultané.
+      if (options.rejectCanceled) {
+        const current = await this.lookupRepository.findOneStatus(operator_id, operator_journey_id, conn, true);
+        if (current?.acquisition_status === CarpoolAcquisitionStatusEnum.Canceled) {
+          throw new ConflictException("Journey is canceled and cannot be updated", {
+            type: "journey-canceled",
+            detail: "Ce trajet est annulé et ne peut plus être modifié.",
+          });
+        }
+      }
 
       const carpool = await this.carpoolRepository.update(
         operator_id,

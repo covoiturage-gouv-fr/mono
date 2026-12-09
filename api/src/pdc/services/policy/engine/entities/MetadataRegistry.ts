@@ -1,3 +1,6 @@
+import { defaultTimezone } from "@/config/time.ts";
+import { toZonedTime } from "@/pdc/helpers/dates.helper.ts";
+import { Timezone } from "@/pdc/providers/validator/types.ts";
 import {
   MetadataLifetime,
   MetadataRegistryInterface,
@@ -5,11 +8,12 @@ import {
   SerializedMetadataVariableDefinitionInterface,
 } from "../../interfaces/index.ts";
 
-function getMetaKey(datetime: Date, metaDefinition: MetadataVariableDefinitionInterface): string {
+function getMetaKey(datetime: Date, tz: Timezone, metaDefinition: MetadataVariableDefinitionInterface): string {
   if (metaDefinition.key) {
     return metaDefinition.key;
   }
-  const date = typeof datetime.getMonth === "function" ? datetime : new Date(datetime);
+  // the process runs in UTC: periods must be read in the campaign timezone
+  const date = toZonedTime(datetime, tz);
   const [day, month, year] = [
     date.getDate(),
     date.getMonth(), // zero-based !
@@ -49,10 +53,11 @@ export class MetadataRegistry implements MetadataRegistryInterface {
     public readonly policy_id: number,
     public readonly datetime: Date,
     public readonly data: Map<string, MetadataVariableDefinitionInterface> = new Map(),
+    public readonly tz: Timezone = defaultTimezone,
   ) {}
 
-  static create(policy_id: number, datetime: Date): MetadataRegistry {
-    return new MetadataRegistry(policy_id, datetime);
+  static create(policy_id: number, datetime: Date, tz: Timezone = defaultTimezone): MetadataRegistry {
+    return new MetadataRegistry(policy_id, datetime, new Map(), tz);
   }
 
   static import(
@@ -75,7 +80,7 @@ export class MetadataRegistry implements MetadataRegistryInterface {
         uuid,
         lifetime,
         initialValue,
-        key: getMetaKey(this.datetime, d),
+        key: getMetaKey(this.datetime, this.tz, d),
         ...(carpoolValue ? { carpoolValue } : {}),
       };
     });

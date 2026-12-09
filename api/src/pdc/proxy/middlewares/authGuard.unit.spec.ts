@@ -11,6 +11,10 @@ function mockRes() {
       this.statusCode = code;
       return this;
     },
+    headers: {} as Record<string, string>,
+    set(k: string, v: string) {
+      this.headers[k] = v;
+    },
     json(payload: unknown) {
       this.body = payload;
       return this;
@@ -56,5 +60,28 @@ describe("requireUser", () => {
     const { res, nextCalled } = run({ headers: {}, stateless: { user: { operator_id: 1 } } });
     assertEquals(nextCalled, true);
     assertEquals(res.statusCode, 200);
+  });
+
+  it("401 problem+json à partir de la v3.5", () => {
+    for (const originalUrl of ["/v3.5/journeys", "/v3.6/external-campaigns"]) {
+      const { res } = run({ headers: {}, originalUrl });
+      assertEquals(res.statusCode, 401);
+      assertEquals(res.headers["Content-Type"], "application/problem+json");
+      assertEquals(res.body, {
+        type: "https://tech.covoiturage.beta.gouv.fr/problems/unauthorized",
+        title: "Authentification requise",
+        status: 401,
+        detail: "Authentification requise ou invalide.",
+      });
+    }
+  });
+
+  it("401 JSON-RPC inchangé en v3.4", () => {
+    const { res } = run({ headers: {}, originalUrl: "/v3.4/journeys" });
+    assertEquals(res.body, {
+      id: 1,
+      jsonrpc: "2.0",
+      error: { code: 401, data: "Error", message: "Unauthorized Error" },
+    });
   });
 });

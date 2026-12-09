@@ -7,15 +7,19 @@ import rateLimit, {
 } from "dep:express-rate-limit";
 import RateLimitRedisStore from "dep:rate-limit-redis";
 import { Redis as RedisClient } from "dep:redis";
+import { problem, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
 import { redis as redisConfig } from "@/config/connections.ts";
 
 const minute = 60000;
 
-// Jeton opérateur valide : compteur par opérateur. Sinon par IP, IPv6 regroupée en /56 (défaut de la lib).
+// IPv6 regroupée en /56 (défaut de la lib).
+export const ipRateLimitKey = (req: Request): string => ipKeyGenerator(req.ip ?? "", 56);
+
+// Jeton opérateur valide : compteur par opérateur. Sinon par IP.
 export function rateLimitKey(req: Request): string {
   const operatorId = Number(req.stateless?.user?.operator_id);
   if (Number.isSafeInteger(operatorId) && operatorId > 0) return `operator:${operatorId}`;
-  return ipKeyGenerator(req.ip ?? "", 56);
+  return ipRateLimitKey(req);
 }
 
 export function rateLimiter(
@@ -33,7 +37,8 @@ export function rateLimiter(
     windowMs: minute,
     max: 360,
     keyGenerator: rateLimitKey,
-    handler(_req: Request, res: Response) {
+    handler(req: Request, res: Response) {
+      if (wantsProblem(req)) return sendProblem(res, problem("too-many-requests"));
       res.status(429).json({
         error: { code: 429, message: "Too many requests" },
       });
@@ -63,6 +68,13 @@ export function authRateLimiter(
   opts: Partial<RateLimiterOptions> = {},
 ): RateLimitRequestHandler {
   return rateLimiter({ windowMs: 1 * minute, max: 100, ...opts }, "rl-auth", false);
+}
+
+// Avant l'authentification des routes privées : par IP, au-dessus du cumul des seaux de deux opérateurs.
+export function preAuthRateLimiter(
+  opts: Partial<RateLimiterOptions> = {},
+): RateLimitRequestHandler {
+  return rateLimiter({ windowMs: 1 * minute, max: 30_000, keyGenerator: ipRateLimitKey, ...opts }, "rl-preauth");
 }
 
 // shortcut for api routes

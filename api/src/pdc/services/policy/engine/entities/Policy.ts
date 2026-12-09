@@ -96,6 +96,7 @@ export class Policy implements PolicyInterface {
     const context: StatelessContextInterface = StatelessContext.fromCarpool(
       this._id,
       carpool,
+      this.tz,
     );
     context.policy_territory_selector = this.territory_selector;
     if (this.guard(carpool)) {

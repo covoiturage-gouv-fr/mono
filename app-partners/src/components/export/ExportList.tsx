@@ -1,5 +1,7 @@
+import LoadError from "@/components/common/LoadError";
 import Loading from "@/components/layout/Loading";
 import { useExportDownloadLink, useExportsList } from "@/hooks/api";
+import { toUserError } from "@/hooks/useApi";
 import { fr } from "@codegouvfr/react-dsfr";
 import Badge from "@codegouvfr/react-dsfr/Badge";
 import Download from "@codegouvfr/react-dsfr/Download";
@@ -66,7 +68,7 @@ interface ExportListProps {
 export default function ExportList({ refreshTrigger, days = 30, pageSize = 25 }: ExportListProps) {
   const [page, setPage] = useState(1);
   const [alert, setAlert] = useState<string | undefined>();
-  const { data: response, loading } = useExportsList({ days, refreshTrigger });
+  const { data: response, loading, error, refetch } = useExportsList({ days, refreshTrigger });
   const { downloadLink } = useExportDownloadLink();
 
   const allData = useMemo(() => {
@@ -81,8 +83,8 @@ export default function ExportList({ refreshTrigger, days = 30, pageSize = 25 }:
         download: filename,
         target: "_blank",
       }).click();
-    } catch {
-      setAlert("Erreur lors du téléchargement du fichier.");
+    } catch (e) {
+      setAlert(toUserError(e).message);
     }
   };
 
@@ -122,6 +124,14 @@ export default function ExportList({ refreshTrigger, days = 30, pageSize = 25 }:
 
   if (loading) {
     return <Loading />;
+  }
+
+  if (error) {
+    return (
+      <div className={fr.cx("fr-mt-4w")}>
+        <LoadError error={error} onRetry={() => void refetch()} />
+      </div>
+    );
   }
 
   if (dataTable.length === 0) {

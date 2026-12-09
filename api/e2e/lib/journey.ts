@@ -92,3 +92,18 @@ export const factory = async (override: Partial<JourneyType> = {}): Promise<Jour
 export const createOperatorJourney = async function (override: Partial<JourneyType> = {}): Promise<JourneyType> {
   return factory(override);
 };
+
+const V3_5_IDENTITY_KEYS = ["identity_key", "operator_user_id", "phone_trunc"];
+
+// La v3.5 refuse les champs facultatifs retirés (GEN-855).
+export function toV3_5(journey: JourneyType): Record<string, unknown> {
+  const { licence_plate: _l, ...rest } = journey;
+  const pick = (identity: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(identity).filter(([k]) => V3_5_IDENTITY_KEYS.includes(k)));
+  const { payments: _p, ...passenger } = rest.passenger;
+  return {
+    ...rest,
+    driver: { ...rest.driver, identity: pick(rest.driver.identity) },
+    passenger: { ...passenger, identity: pick(rest.passenger.identity) },
+  };
+}

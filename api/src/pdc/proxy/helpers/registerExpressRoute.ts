@@ -3,7 +3,9 @@ import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { formatRouteError } from "@/pdc/proxy/helpers/formatRouteError.ts";
 import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
 import { setSentryUser } from "@/pdc/proxy/helpers/setSentryUser.ts";
-import { rateLimiter } from "@/pdc/proxy/middlewares/rateLimiter.ts";
+import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
+import { Problem, sendProblem } from "@/pdc/proxy/helpers/problemDetails.ts";
+import { preAuthRateLimiter, rateLimiter } from "@/pdc/proxy/middlewares/rateLimiter.ts";
 import { express, NextFunction, Request, Response } from "dep:express";
 import { formatRange, parse, satisfies, tryParseRange } from "dep:semver";
 import { versions } from "../config/API_VERSION.ts";
@@ -20,22 +22,31 @@ const defaultParams: Required<Pick<RouteParams, "successHttpCode" | "rateLimiter
   },
 };
 
+// Une seule instance pour toutes les routes : un seul client Redis.
+let preAuth: express.RequestHandler | undefined;
+
+// Route privée : compteur par IP avant l'authentification (les 401 comptent), compteur de la route après.
+export function privateRouteGuards(
+  guards: { preAuth: express.RequestHandler; auth: express.RequestHandler[]; limiter: express.RequestHandler },
+): express.RequestHandler[] {
+  return [guards.preAuth, ...guards.auth, guards.limiter];
+}
+
 export function registerExpressRoute(
   app: express.Express,
   kernel: KernelInterface,
   params: Omit<RouteParams, "action"> & Required<Pick<RouteParams, "action">>,
 ) {
   const rateLimiterParams = params.rateLimiter || defaultParams.rateLimiter;
-  let middlewares: Array<express.RequestHandler> = [
-    rateLimiter({
-      windowMs: rateLimiterParams.windowMinute * 60_000,
-      max: rateLimiterParams.limit,
-    }, rateLimiterParams.key),
-  ];
-
-  if (!params.public) {
-    middlewares = [authGuard(kernel), requireUser(), ...middlewares];
-  }
+  const limiter = rateLimiter({
+    windowMs: rateLimiterParams.windowMinute * 60_000,
+    max: rateLimiterParams.limit,
+  }, rateLimiterParams.key);
+  const middlewares = params.public ? [limiter] : privateRouteGuards({
+    preAuth: preAuth ??= preAuthRateLimiter(),
+    auth: [authGuard(kernel), requireUser()],
+    limiter,
+  });
 
   const path = `/:api_version/${params.path}`.replaceAll("//", "/");
   app[params.method.toLocaleLowerCase()](path, [
@@ -52,6 +63,7 @@ export function registerExpressRoute(
       if (!SUPPORTED_VERSIONS.some((version) => satisfies(version, versionRange))) {
         return res.status(404).end();
       }
+      const rawAnswers = isAtLeast(formatRange(versionRange), "3.5.0");
       const p = params.actionParamsFn ? await params.actionParamsFn(req) : { ...req.query, ...req.body, ...rparams };
       const ctxt: ContextType = params.actionContextFn ? await params.actionContextFn(req) : {
         channel: {
@@ -65,27 +77,38 @@ export function registerExpressRoute(
           metadata: { session: req.session?.user ? await sessionRef(req.sessionID) : undefined },
         },
       };
-      try {
-        const response = await kernel.call(params.action, p, ctxt);
-        res.status(params.successHttpCode || defaultParams.successHttpCode);
-        if (params.responseFn) {
-          return await params.responseFn(res, response);
-        }
-        if (params.rpcAnswerOnSuccess) {
-          return res.json({
-            jsonrpc: "2.0",
-            id: 1,
-            result: response,
-          });
-        }
-        if (response) {
-          return res.json(response);
-        }
-        return res.end();
-      } catch (e) {
-        const { status, body } = formatRouteError(e, Boolean(params.rpcAnswerOnFailure));
-        return res.status(status).json(body);
-      }
+      return answer(res, params, () => kernel.call(params.action, p, ctxt), rawAnswers);
     }),
   ]);
+}
+
+// v3.5+ : réponse brute et erreurs RFC 9457 ; avant, l'enveloppe JSON-RPC suit les drapeaux rpcAnswer* de la route.
+export async function answer(
+  res: Response,
+  params: Pick<RouteParams, "successHttpCode" | "responseFn" | "rpcAnswerOnSuccess" | "rpcAnswerOnFailure">,
+  run: () => Promise<unknown>,
+  rawAnswers: boolean,
+) {
+  try {
+    const response = await run();
+    res.status(params.successHttpCode || defaultParams.successHttpCode);
+    if (params.responseFn) {
+      return await params.responseFn(res, response);
+    }
+    if (params.rpcAnswerOnSuccess && !rawAnswers) {
+      return res.json({
+        jsonrpc: "2.0",
+        id: 1,
+        result: response,
+      });
+    }
+    if (response) {
+      return res.json(response);
+    }
+    return res.end();
+  } catch (e) {
+    const { status, body } = formatRouteError(e, Boolean(params.rpcAnswerOnFailure), rawAnswers);
+    if (rawAnswers) return sendProblem(res, body as Problem);
+    return res.status(status).json(body);
+  }
 }

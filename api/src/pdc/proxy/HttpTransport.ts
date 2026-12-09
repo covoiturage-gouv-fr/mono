@@ -1,3 +1,4 @@
+import { problem, sendProblem, wantsProblem } from "./helpers/problemDetails.ts";
 import bodyParser from "dep:body-parser";
 import cors from "dep:cors";
 import express, { NextFunction, Request, Response } from "dep:express";
@@ -33,12 +34,15 @@ import { Sentry, SentryProvider } from "@/pdc/providers/sentry/index.ts";
 import { registerExpressRoute } from "@/pdc/proxy/helpers/registerExpressRoute.ts";
 import { asyncHandler } from "./helpers/asyncHandler.ts";
 import { createRPCPayload } from "./helpers/createRPCPayload.ts";
+import { problemDocHandler } from "./helpers/problemDocHandler.ts";
+import { versions } from "./config/API_VERSION.ts";
 import { startHealthServer } from "./helpers/healthServer.ts";
 import { injectContext } from "./helpers/injectContext.ts";
 import { mapStatusCode } from "./helpers/mapStatusCode.ts";
 import { accessLogMiddleware } from "./middlewares/accessLogMiddleware.ts";
 import { CacheMiddleware, cacheMiddleware } from "./middlewares/cacheMiddleware.ts";
 import { dataWrapMiddleware, errorHandlerMiddleware } from "./middlewares/index.ts";
+import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.ts";
 import {
   apiRateLimiter,
   authRateLimiter,
@@ -113,15 +117,22 @@ export class HttpTransport implements TransportInterface {
     this.registerSecurity();
     this.registerGlobalMiddlewares();
     this.registerCache();
+    this.registerProblemRoutes();
     this.registerNestedRoutes();
     this.registerHonorRoutes();
     this.registerCallHandler();
     this.registerAfterAllHandlers();
     this.registerStaticFolder();
+    this.app.use(notFoundMiddleware);
   }
 
   getApp(): express.Express {
     return this.app;
+  }
+
+  // Les types d'erreur v3.5+ se résolvent ici ; route publique, limiteur dédié comme les autres routes publiques.
+  private registerProblemRoutes(): void {
+    this.app.get("/:api_version/problems/:slug", rateLimiter({}, "rl-problems"), problemDocHandler(versions));
   }
 
   private registerNestedRoutes() {
@@ -216,8 +227,9 @@ export class HttpTransport implements TransportInterface {
     });
 
     // maintenance mode
-    this.app.use((_req: Request, res: Response, next: NextFunction) => {
+    this.app.use((req: Request, res: Response, next: NextFunction) => {
       if (env_or_false("APP_MAINTENANCE")) {
+        if (wantsProblem(req)) return sendProblem(res, problem("service-unavailable"));
         res.status(503).json({ code: 503, error: "Service Unavailable" });
         return;
       }

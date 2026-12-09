@@ -146,6 +146,7 @@ export class CarpoolStatusRepository {
         " OR ",
       )
     })
+      ORDER BY cc.start_datetime, cc._id
       LIMIT ${data.limit}
       OFFSET ${data.offset}
     `);

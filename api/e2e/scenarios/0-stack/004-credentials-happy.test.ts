@@ -5,7 +5,7 @@ import { API } from "../../lib/API.ts";
 import { regex_jwt } from "../../lib/regex.ts";
 
 /**
- * Based on registered user email/password in auth.users table
+ * Based on the operator credentials from the APIE2E_AUTH_* env vars (see e2e/config.ts)
  * Make sure creating credentials works for the operator.
  *
  * Credentials = access_key + secret_key

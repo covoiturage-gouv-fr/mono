@@ -1,10 +1,15 @@
-import { ConfigInterfaceResolver, InitHookInterface, NotFoundException, provider } from "@/ilos/common/index.ts";
+import {
+  ConfigInterfaceResolver,
+  ConflictException,
+  InitHookInterface,
+  NotFoundException,
+  provider,
+} from "@/ilos/common/index.ts";
 import { bcrypt_hash } from "@/lib/crypto/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { randomString, v4 } from "@/lib/uuid/index.ts";
-import { Dex } from "@/pdc/services/auth/dex/generated/api.ts";
-import { getDexClient } from "@/pdc/services/auth/dex/getDexClient.ts";
-import { GrpcClient } from "dep:grpc";
+import { dexCredentials } from "@/pdc/services/auth/dex/credentials.ts";
+import { DexGrpcClient, getDexClient } from "@/pdc/services/auth/dex/getDexClient.ts";
 import {
   CredentialsRole,
   DexClientCreateResult,
@@ -15,9 +20,11 @@ import { keyRef, RevokedCredentialsRepository } from "./RevokedCredentialsReposi
 
 const log = taggedLogger("[credentials]");
 
+export const MAX_KEYS_PER_OPERATOR = 20;
+
 @provider()
 export class DexClient implements InitHookInterface {
-  #client: (GrpcClient & Dex) | undefined;
+  #client: DexGrpcClient | undefined;
 
   constructor(
     protected config: ConfigInterfaceResolver,
@@ -35,7 +42,18 @@ export class DexClient implements InitHookInterface {
 
     const hostname = this.config.get("dex.grpc_host");
     const port = this.config.get("dex.grpc_port");
-    this.#client = await getDexClient({ hostname, port });
+    // optional keys need a fallback: config.get() throws on undefined
+    const opt = (key: string) => this.config.get(`dex.grpc_${key}`, "") || undefined;
+    const credentials = dexCredentials({
+      tls: this.config.get("dex.grpc_tls", false),
+      ca: opt("ca"),
+      ca_path: opt("ca_path"),
+      cert: opt("cert"),
+      cert_path: opt("cert_path"),
+      key: opt("key"),
+      key_path: opt("key_path"),
+    });
+    this.#client = getDexClient({ hostname, port, credentials });
 
     return this.#client;
   }
@@ -59,6 +77,10 @@ export class DexClient implements InitHookInterface {
   }
 
   async createForOperator(operator_id: number, role = "operator.application"): Promise<DexClientCreateResult> {
+    if ((await this.readByOperator(operator_id)).length >= MAX_KEYS_PER_OPERATOR) {
+      throw new ConflictException(`At most ${MAX_KEYS_PER_OPERATOR} API keys per operator`);
+    }
+
     const access_key = v4();
     const secret_key = randomString();
     const hash = new TextEncoder().encode(await bcrypt_hash(secret_key));
