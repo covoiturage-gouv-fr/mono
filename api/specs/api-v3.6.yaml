@@ -85,12 +85,15 @@ info:
 
     ```json
     {
-      "type": "https://tech.covoiturage.beta.gouv.fr/problems/journey-already-exists",
+      "type": "https://api.covoiturage.beta.gouv.fr/v3.6/problems/journey-already-exists",
       "title": "Trajet déjà enregistré",
       "status": 409,
       "detail": "Ce trajet est déjà enregistré (reçu le 2026-12-08T10:00:00.000Z)."
     }
     ```
+
+    Le `type` est une URL qui se résout sur l'API : `GET /problems/{slug}` (sans authentification) renvoie
+    une fiche JSON avec `description`, `action` et le lien `documentation` vers la rubrique correspondante ci-dessous.
 
     Identifiez l'erreur avec `type` (stable) et le statut HTTP. `title` est fixe pour un `type`, `detail` décrit
     le cas précis, en français, et peut évoluer : ne l'analysez pas. Une erreur interne (`500`) ne renvoie aucun
@@ -131,7 +134,7 @@ info:
 
     ```json
     {
-      "type": "https://tech.covoiturage.beta.gouv.fr/problems/validation-error",
+      "type": "https://api.covoiturage.beta.gouv.fr/v3.6/problems/validation-error",
       "title": "Erreur de validation",
       "status": 400,
       "detail": "Les paramètres de la requête sont invalides.",
@@ -147,7 +150,7 @@ info:
     Côté opérateur : demandez un nouveau jeton avec `POST /auth/access_token` puis rejouez la requête ; si les clés d'API sont refusées, vérifiez-les.
 
     ```json
-    { "type": "https://tech.covoiturage.beta.gouv.fr/problems/unauthorized", "title": "Authentification requise", "status": 401, "detail": "Authentification requise ou invalide." }
+    { "type": "https://api.covoiturage.beta.gouv.fr/v3.6/problems/unauthorized", "title": "Authentification requise", "status": 401, "detail": "Authentification requise ou invalide." }
     ```
 
     <a id="problem-forbidden"></a>
@@ -225,7 +228,7 @@ info:
     Côté opérateur : la limite se renouvelle chaque minute (voir la rubrique Rate limiting) ; attendez le délai indiqué par l'en-tête `Retry-After` (secondes jusqu'au renouvellement du quota) puis reprenez à un rythme plus faible.
 
     ```json
-    { "type": "https://tech.covoiturage.beta.gouv.fr/problems/too-many-requests", "title": "Trop de requêtes", "status": 429, "detail": "Trop de requêtes : réessayez dans quelques instants." }
+    { "type": "https://api.covoiturage.beta.gouv.fr/v3.6/problems/too-many-requests", "title": "Trop de requêtes", "status": 429, "detail": "Trop de requêtes : réessayez dans quelques instants." }
     ```
 
     <a id="problem-service-unavailable"></a>
@@ -236,7 +239,7 @@ info:
     Côté opérateur : réessayez après `Retry-After`, avec un délai croissant en cas d'échecs répétés.
 
     ```json
-    { "type": "https://tech.covoiturage.beta.gouv.fr/problems/service-unavailable", "title": "Service indisponible", "status": 503, "detail": "Le service est momentanément indisponible : réessayez dans quelques instants." }
+    { "type": "https://api.covoiturage.beta.gouv.fr/v3.6/problems/service-unavailable", "title": "Service indisponible", "status": 503, "detail": "Le service est momentanément indisponible : réessayez dans quelques instants." }
     ```
 
     Une réponse `500` n'a pas de type propre :
@@ -292,7 +295,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/unauthorized"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/unauthorized"
                 title: "Authentification requise"
                 status: 401
                 detail: "Invalid access key or secret key"
@@ -469,7 +472,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-already-exists"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/journey-already-exists"
                 title: "Trajet déjà enregistré"
                 status: 409
                 detail: "Ce trajet est déjà enregistré (reçu le 2026-12-08T10:00:00.000Z)."
@@ -489,7 +492,7 @@ paths:
               examples:
                 terms_violation:
                   value:
-                    type: "https://tech.covoiturage.beta.gouv.fr/problems/terms-violation"
+                    type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/terms-violation"
                     title: "Trajet non conforme"
                     status: 422
                     detail: "Le trajet ne respecte pas les conditions d'enregistrement."
@@ -499,7 +502,7 @@ paths:
                       - label: "too_many_trips_by_day"
                 expired:
                   value:
-                    type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-expired"
+                    type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/journey-expired"
                     title: "Trajet trop ancien"
                     status: 422
                     detail: "Le départ du trajet date de plus de 24 heures."
@@ -655,7 +658,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/not-found"
                 title: "Ressource introuvable"
                 status: 404
                 detail: "Le trajet n'a pas été trouvé."
@@ -721,7 +724,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/not-found"
                 title: "Ressource introuvable"
                 status: 404
                 detail: "Le trajet n'a pas été trouvé."
@@ -733,7 +736,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-canceled"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/journey-canceled"
                 title: "Trajet annulé"
                 status: 409
                 detail: "Ce trajet est annulé et ne peut plus être modifié."
@@ -748,7 +751,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TermsViolationProblem"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-expired"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/journey-expired"
                 title: "Trajet trop ancien"
                 status: 422
                 detail: "Le départ du trajet date de plus de 24 heures."
@@ -779,12 +782,12 @@ paths:
         concerné dès lors qu'il est déjà inscrit dans le RPC.
 
         Cette invalidation doit avoir lieu dès que l'opérateur a connaissance de
-        cette irrégularité, et ce à tout moment. 
+        cette irrégularité, et ce à tout moment.
 
         Les trajets concernés seront alors associés à un statut "canceled" et n'apparaitront pas
-        dans les données des fichiers d'export et dans l'observatoire. Ils seront en revanche 
-        comptabilisés dans les fichiers d'appel de fonds mensuel (fichiers dans lesquels sont recalculés 
-        les incitations dans le cas des campagnes suivies par le RPC sur demande de la dolletivité) si 
+        dans les données des fichiers d'export et dans l'observatoire. Ils seront en revanche
+        comptabilisés dans les fichiers d'appel de fonds mensuel (fichiers dans lesquels sont recalculés
+        les incitations dans le cas des campagnes suivies par le RPC sur demande de la dolletivité) si
         l'invalidation a été enregistrée APRES le 6 du mois suivant, date à laquelle sont générés ces fichiers.
 
         Le `code` est un champ libre de 32 caractères maximum. Obligatoire.
@@ -827,12 +830,78 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/not-found"
                 title: "Ressource introuvable"
                 status: 404
                 detail: "Le trajet n'a pas été trouvé."
       tags:
         - Trajets courte distance
+  /problems/{slug}:
+    get:
+      summary: Fiche d'un type d'erreur
+      description: |
+        Résolution des URL `type` des erreurs. Public, sans authentification ; la réponse est mise en cache 24 h
+        (`Cache-Control: public, max-age=86400`). Un type inconnu, ou absent de cette version, renvoie `404`
+        (`not-found`).
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Identifiant du type d'erreur, dernier segment de son `type` (par exemple `validation-error`).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    format: uri
+                  title:
+                    type: string
+                  status:
+                    type: integer
+                  description:
+                    type: string
+                    description: Quand l'erreur survient.
+                  action:
+                    type: string
+                    description: Ce que l'opérateur doit faire.
+                  documentation:
+                    type: string
+                    format: uri
+                required:
+                  - type
+                  - title
+                  - status
+                  - description
+                  - action
+                  - documentation
+              example:
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/journey-canceled"
+                title: "Trajet annulé"
+                status: 409
+                description: "`PATCH` d'un trajet annulé (`canceled`)."
+                action: "Un trajet annulé est définitif, ne le modifiez plus ; envoyez un nouveau trajet avec un autre `operator_journey_id` si besoin."
+                documentation: "https://tech.covoiturage.beta.gouv.fr/#problem-journey-canceled"
+        "404":
+          description: Type d'erreur inconnu ou absent de cette version.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+              example:
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/not-found"
+                title: "Ressource introuvable"
+                status: 404
+                detail: "Ce type d'erreur n'existe pas."
+      tags:
+        - Erreurs
   /geo/route:
     get:
       summary: Calcul théorique de la distance et de la durée
@@ -1287,7 +1356,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
               example:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/validation-error"
                 title: "Erreur de validation"
                 status: 400
                 detail: "Les paramètres de la requête sont invalides."
@@ -2304,7 +2373,7 @@ components:
           type: string
           format: uri
           description: Identifiant stable du type d'erreur (`about:blank` pour une erreur interne).
-          example: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+          example: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/not-found"
         title:
           type: string
           description: Titre fixe pour un type donné, en français.
@@ -2371,7 +2440,7 @@ components:
           examples:
             validation:
               value:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/validation-error"
                 title: "Erreur de validation"
                 status: 400
                 detail: "Les paramètres de la requête sont invalides."
@@ -2380,13 +2449,13 @@ components:
                     message: "La propriété « phone_trunc » est obligatoire."
             dates:
               value:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/validation-error"
                 title: "Erreur de validation"
                 status: 400
                 detail: "La fin du trajet ne peut pas être dans le futur"
             json_illisible:
               value:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/invalid-request"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/invalid-request"
                 title: "Requête invalide"
                 status: 400
                 detail: "La requête est illisible ou mal formée."
@@ -2399,7 +2468,7 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
           example:
-            type: "https://tech.covoiturage.beta.gouv.fr/problems/unauthorized"
+            type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/unauthorized"
             title: "Authentification requise"
             status: 401
             detail: "Authentification requise ou invalide."
@@ -2411,7 +2480,7 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
           example:
-            type: "https://tech.covoiturage.beta.gouv.fr/problems/payload-too-large"
+            type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/payload-too-large"
             title: "Requête trop volumineuse"
             status: 413
             detail: "Le corps de la requête dépasse la taille maximale autorisée."
@@ -2428,7 +2497,7 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
           example:
-            type: "https://tech.covoiturage.beta.gouv.fr/problems/service-unavailable"
+            type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/service-unavailable"
             title: "Service indisponible"
             status: 503
             detail: "Le service est momentanément indisponible : réessayez dans quelques instants."
@@ -2440,7 +2509,7 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
           example:
-            type: "https://tech.covoiturage.beta.gouv.fr/problems/forbidden"
+            type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/forbidden"
             title: "Accès refusé"
             status: 403
             detail: "Vous n'avez pas les droits pour cette ressource."
@@ -2463,7 +2532,7 @@ components:
           schema:
             $ref: "#/components/schemas/ValidationProblem"
           example:
-            type: "https://tech.covoiturage.beta.gouv.fr/problems/validation-error"
+            type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/validation-error"
             title: "Erreur de validation"
             status: 400
             detail: "Les paramètres de la requête sont invalides."
@@ -2483,7 +2552,7 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
           example:
-            type: "https://tech.covoiturage.beta.gouv.fr/problems/forbidden"
+            type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/forbidden"
             title: "Accès refusé"
             status: 403
             detail: "Une campagne multi-opérateurs est saisie par l'équipe RPC ou le territoire"
@@ -2495,7 +2564,7 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
           example:
-            type: "https://tech.covoiturage.beta.gouv.fr/problems/not-found"
+            type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/not-found"
             title: "Ressource introuvable"
             status: 404
             detail: "Campagne introuvable"
@@ -2515,13 +2584,13 @@ components:
           examples:
             doublon:
               value:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/campaign-conflict"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/campaign-conflict"
                 title: "Conflit sur la campagne"
                 status: 409
                 detail: "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début"
             quota:
               value:
-                type: "https://tech.covoiturage.beta.gouv.fr/problems/quota-reached"
+                type: "https://api.covoiturage.beta.gouv.fr/v3.6/problems/quota-reached"
                 title: "Quota atteint"
                 status: 409
                 detail: "Quota atteint : 200 campagnes non supprimées"
@@ -2635,6 +2704,9 @@ tags:
   - name: Géographie
     description: |
       Requêtes géographiques.
+  - name: Erreurs
+    description: |
+      Fiches des types d'erreur (RFC 9457) : voir la section « Erreurs ».
   - name: Campagnes d'incitation
     description: |
       L'API Campagnes d'incitation permet à un opérateur de déclarer les
@@ -3014,7 +3086,7 @@ x-topics:
       ## Schema commun à toutes les routes d'API
 
       Ce schéma représente le processus de authentification et d'autorisation des requêtes HTTP à l'API du Registre de
-      Preuve de Covoiturage.  
+      Preuve de Covoiturage.
       `ENDPOINT` correspond à la route de l'API appelée.
 
       ```mermaid
@@ -3041,7 +3113,7 @@ x-topics:
       sequenceDiagram
         participant O as Opérateur
         participant A as API
-        
+
         Note over O,A: 0h - 24h
         O->>A: envoi du trajet<br/>POST /journeys
         A-->>O: 200 Created
@@ -3113,7 +3185,7 @@ x-topics:
       sequenceDiagram
         participant O as Opérateur
         participant A as API
-        
+
         Note over O,A: 0h - 48h
         opt Invalidation du trajet<br>AVANT<br>calcul des incitations
           O->>A: POST /journeys/{operator_journey_id}/cancel
@@ -3132,4 +3204,3 @@ x-topics:
         end
 
       ```
-

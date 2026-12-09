@@ -11,7 +11,17 @@ import {
   UnprocessableRequestException,
 } from "@/ilos/common/index.ts";
 import { Request, Response } from "dep:express";
-import { problem, problemFromError, PROBLEMS, requestApiVersion, sendProblem, wantsProblem } from "./problemDetails.ts";
+import {
+  internalProblem,
+  problem,
+  problemDoc,
+  problemFromError,
+  PROBLEMS,
+  problemTypeUri,
+  requestApiVersion,
+  sendProblem,
+  wantsProblem,
+} from "./problemDetails.ts";
 
 const req = (originalUrl?: string) => ({ originalUrl }) as Request;
 const T = "https://tech.covoiturage.beta.gouv.fr/problems/";
@@ -217,5 +227,87 @@ describe("sendProblem", () => {
     const { res, headers } = mock();
     sendProblem(res, problem("service-unavailable"));
     assertEquals(headers["Retry-After"], "5");
+  });
+});
+
+describe("type résolvable (v3.5+)", () => {
+  const withApi = (url: string | undefined, fn: () => void) => {
+    const before = Deno.env.get("APP_API_URL");
+    if (url === undefined) Deno.env.delete("APP_API_URL");
+    else Deno.env.set("APP_API_URL", url);
+    try {
+      fn();
+    } finally {
+      if (before === undefined) Deno.env.delete("APP_API_URL");
+      else Deno.env.set("APP_API_URL", before);
+    }
+  };
+  const send = (originalUrl: string, body = problem("validation-error")) => {
+    let out: { type: string } | undefined;
+    const res = {
+      req: { originalUrl },
+      set: () => {},
+      status: () => ({ json: (b: { type: string }) => (out = b) }),
+    } as unknown as Response;
+    sendProblem(res, body);
+    return out?.type;
+  };
+
+  it("problemTypeUri : origine publique + version + slug, sans double barre", () => {
+    withApi("https://api.demo.covoiturage.beta.gouv.fr/", () =>
+      assertEquals(
+        problemTypeUri("v3.5", "validation-error"),
+        "https://api.demo.covoiturage.beta.gouv.fr/v3.5/problems/validation-error",
+      ));
+    withApi(
+      undefined,
+      () => assertEquals(problemTypeUri("v3.6", "not-found"), "http://localhost:8080/v3.6/problems/not-found"),
+    );
+  });
+
+  it("sendProblem réécrit le type avec la version de la requête", () => {
+    withApi("https://api.example.test", () => {
+      assertEquals(send("/v3.5/journeys"), "https://api.example.test/v3.5/problems/validation-error");
+      assertEquals(send("/v3.6/x?a=1"), "https://api.example.test/v3.6/problems/validation-error");
+    });
+  });
+
+  it("v3.3, v3.4, version anormale et about:blank restent inchangés", () => {
+    withApi("https://api.example.test", () => {
+      assertEquals(send("/v3.4/journeys"), `${T}validation-error`);
+      assertEquals(send("/v3.3/journeys"), `${T}validation-error`);
+      assertEquals(send("/v3.5%22x/journeys"), `${T}validation-error`);
+      assertEquals(send("/v3.5/journeys", internalProblem()), "about:blank");
+    });
+  });
+});
+
+describe("problemDoc", () => {
+  it("fiche complète en v3.5", () => {
+    assertEquals(problemDoc("v3.5", "journey-canceled"), {
+      type: "http://localhost:8080/v3.5/problems/journey-canceled",
+      title: "Trajet annulé",
+      status: 409,
+      description: PROBLEMS["journey-canceled"].description,
+      action: PROBLEMS["journey-canceled"].action,
+      documentation: "https://tech.covoiturage.beta.gouv.fr/#problem-journey-canceled",
+    });
+  });
+
+  it("quota-reached et campaign-conflict : v3.6 seulement", () => {
+    assertEquals(problemDoc("v3.5", "quota-reached"), undefined);
+    assertEquals(problemDoc("v3.5", "campaign-conflict"), undefined);
+    assertEquals(problemDoc("v3.6", "quota-reached")?.status, 409);
+  });
+
+  it("slug inconnu ou propriété héritée : rien", () => {
+    assertEquals(problemDoc("v3.5", "nope"), undefined);
+    assertEquals(problemDoc("v3.5", "constructor"), undefined);
+  });
+
+  it("chaque type a description et action non vides", () => {
+    for (const [slug, p] of Object.entries(PROBLEMS)) {
+      assertEquals(p.description.length > 0 && p.action.length > 0, true, slug);
+    }
   });
 });

@@ -34,6 +34,8 @@ import { Sentry, SentryProvider } from "@/pdc/providers/sentry/index.ts";
 import { registerExpressRoute } from "@/pdc/proxy/helpers/registerExpressRoute.ts";
 import { asyncHandler } from "./helpers/asyncHandler.ts";
 import { createRPCPayload } from "./helpers/createRPCPayload.ts";
+import { problemDocHandler } from "./helpers/problemDocHandler.ts";
+import { versions } from "./config/API_VERSION.ts";
 import { startHealthServer } from "./helpers/healthServer.ts";
 import { injectContext } from "./helpers/injectContext.ts";
 import { mapStatusCode } from "./helpers/mapStatusCode.ts";
@@ -115,6 +117,7 @@ export class HttpTransport implements TransportInterface {
     this.registerSecurity();
     this.registerGlobalMiddlewares();
     this.registerCache();
+    this.registerProblemRoutes();
     this.registerNestedRoutes();
     this.registerHonorRoutes();
     this.registerCallHandler();
@@ -125,6 +128,11 @@ export class HttpTransport implements TransportInterface {
 
   getApp(): express.Express {
     return this.app;
+  }
+
+  // Les types d'erreur v3.5+ se résolvent ici ; route publique, limiteur dédié comme les autres routes publiques.
+  private registerProblemRoutes(): void {
+    this.app.get("/:api_version/problems/:slug", rateLimiter({}, "rl-problems"), problemDocHandler(versions));
   }
 
   private registerNestedRoutes() {
