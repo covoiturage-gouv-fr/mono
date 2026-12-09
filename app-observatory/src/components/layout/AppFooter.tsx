@@ -31,8 +31,8 @@ export function AppFooter() {
               linkProps: {
                 href: 'https://doc.covoiturage.beta.gouv.fr/bienvenue/faq-foire-aux-questions',
                 target:'_blank',
-                title:'FAQ (foire aux questions) | nouvelle fenêtre',
-                "aria-label":'FAQ (foire aux questions) | nouvelle fenêtre'
+                title:'Foire aux questions | nouvelle fenêtre',
+                "aria-label":'Foire aux questions | nouvelle fenêtre'
               },
               text: 'FAQ'
             },
@@ -45,8 +45,8 @@ export function AppFooter() {
               linkProps: {
                 href: 'https://www.expertises-territoires.fr/',
                 target:'_blank',
-                title:'Expertises-territoires | nouvelle fenêtre',
-                "aria-label":'Expertises-territoires | nouvelle fenêtre'
+                title:'Expertise territoire | nouvelle fenêtre',
+                "aria-label":'Expertise territoire | nouvelle fenêtre'
               },
               text: 'Expertises-territoires'
             },
@@ -92,8 +92,8 @@ export function AppFooter() {
       }}
       accessibilityLinkProps={{
         href: '/accessibilite',
-        // Pas d'aria-label : le DSFR affiche « Accessibilité : partiellement conforme », qui doit rester le nom (RGAA 6.1).
         title: 'Accessibilité | Observatoire.covoiturage.gouv.fr',
+        "aria-label": 'Accessibilité'
       }}
       contentDescription='Le site officiel d’information sur le covoiturage de courte distance.
      Retrouvez toutes les informations et démarches administratives nécessaires au développement du covoiturage sur votre territoire.'
@@ -123,7 +123,7 @@ export function AppFooter() {
           <a href={'https://github.com/etalab/licence-ouverte/blob/master/LO.md'} 
             target="_blank" 
             title="licence etalab-2.0 | nouvelle fenêtre"
-            aria-label="licence etalab-2.0 | nouvelle fenêtre"
+            aria-label="licence etalab-2.0"
           >
             licence etalab-2.0
           </a> 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { latestVintage } from "../helpers/lists";
+import { latestMillesime } from "../helpers/lists";
 import { useDashboard } from "./useDashboard";
 
 // La résolution du libellé passe par la route datalake : on observe la requête
@@ -19,7 +19,7 @@ const territory = (id: string, l_territory: string) => ({
   territory: id.split("_")[0],
   l_territory,
   type: id.split("_")[1],
-  year: latestVintage,
+  year: latestMillesime,
 });
 
 const lastUrl = (spy: ReturnType<typeof respondWith>) =>
@@ -126,7 +126,7 @@ describe("onLoadTerritory", () => {
     const fetchSpy = respondWith([territory("69123_com", "Lyon")]);
     const { result } = renderHook(() => useDashboard());
 
-    act(() => result.current.onChangeYear(latestVintage));
+    act(() => result.current.onChangeYear(latestMillesime));
     await act(() => result.current.onLoadTerritory({ code: "69123", type: "com" }));
 
     expect(lastUrl(fetchSpy)).not.toContain("year=");
@@ -197,7 +197,7 @@ describe("setters de période et d'affichage", () => {
     const { result } = renderHook(() => useDashboard());
     const { month } = result.current.params;
 
-    act(() => result.current.getParams({ year: 2024 }));
+    act(() => result.current.getParams({ year: 2024 } as never));
 
     expect(result.current.params).toMatchObject({ year: 2024, month, code: "XXXXX" });
   });

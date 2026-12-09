@@ -67,8 +67,8 @@ export async function fetchTerritoryName(
 ): Promise<string> {
   if (value.code === FRANCE_CODE) return "France";
   const id = `${value.code}_${value.type}`;
-  const exact = async (vintage?: number) =>
-    (await searchTerritories(id, 1, vintage)).find((r) => r.id === id)?.l_territory;
+  const exact = async (millesime?: number) =>
+    (await searchTerritories(id, 1, millesime)).find((r) => r.id === id)?.l_territory;
 
   // Territoire absent du millésime demandé (commune nouvelle, fusion) : on retente
   // sur le dernier référentiel. Sans libellé, le code brut reste plus honnête que
