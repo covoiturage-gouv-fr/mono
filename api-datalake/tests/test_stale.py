@@ -9,6 +9,7 @@ from psycopg.errors import QueryCanceled
 import api_datalake.cache as cache_mod
 from api_datalake.cache import get_redis
 from api_datalake.config import settings
+from api_datalake.period import published_until
 from api_datalake.main import create_app
 from api_datalake.routers.observatory import get_conn
 
@@ -79,7 +80,7 @@ def timeout():
 
 
 def stale_key():
-    return cache_mod.build_stale_key(settings.app_observatory_published_until, ROUTE, STALE_PARAMS)
+    return cache_mod.build_stale_key(published_until(), ROUTE, STALE_PARAMS)
 
 
 def test_stale_key_is_version_independent_and_shares_digest():

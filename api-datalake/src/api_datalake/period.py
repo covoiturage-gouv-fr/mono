@@ -1,11 +1,13 @@
 """Fenêtre de publication de l'observatoire.
 
-Porté à l'identique de `api/src/pdc/services/observatory/helpers/publishedDate.ts`
-et de la logique de cutoff de `LastRecordAction`. Le cutoff (`APP_OBSERVATORY_PUBLISHED_UNTIL`,
-format `YYYY-MM-DD`) est une borne supérieure **exclusive**.
+Le cutoff (`YYYY-MM-DD`) est une borne supérieure **exclusive**, calculée par
+`published_until` : un mois est publié 2 jours après sa fin.
 """
 
-from datetime import date
+from datetime import date, timedelta
+
+# Un mois est publié 2 jours après sa fin.
+PUBLICATION_DELAY_DAYS = 2
 
 
 def get_period_start(year: int, month: int | None = None,
@@ -60,3 +62,10 @@ def last_record_cutoff(cutoff: str | None) -> tuple[int, int] | None:
     if month == 1:
         return year - 1, 12
     return year, month - 1
+
+
+def published_until(today: date | None = None) -> str:
+    """Borne exclusive (`YYYY-MM-DD`) : premier jour du mois de `today` moins le délai
+    de publication. Le mois en cours n'est jamais publié."""
+    day = (today or date.today()) - timedelta(days=PUBLICATION_DELAY_DAYS)
+    return day.replace(day=1).isoformat()

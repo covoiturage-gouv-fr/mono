@@ -19,7 +19,7 @@ from ..config import settings
 from ..db import connection
 from ..errors import unavailable_response
 from ..helpers import check_code_param, check_observe_param, check_territory_param
-from ..period import is_published, last_record_cutoff
+from ..period import is_published, last_record_cutoff, published_until
 from ..repositories import observatory as repo
 from ..repositories import observatory_aggregated as agg
 
@@ -64,7 +64,7 @@ async def _serve_cached(redis, route: str, params: dict, produce, acquire,
     `ttl` : durée de vie en cache (défaut `cache_ttl_seconds`). Un endpoint à
     espace de clés large (texte libre) passe un TTL plus court.
     """
-    cutoff = settings.app_observatory_published_until
+    cutoff = published_until()
     key = None
     if redis is not None:
         version = await publication_version(redis, cutoff)
@@ -101,7 +101,7 @@ async def last_record(
 ):
     """Dernier mois disponible pour un territoire, borné par le cutoff de publication."""
     check_code_param(code)
-    cutoff = last_record_cutoff(settings.app_observatory_published_until)
+    cutoff = last_record_cutoff(published_until())
     max_ym = cutoff[0] * 100 + cutoff[1] if cutoff else None
     async with acquire() as conn:
         return await repo.get_last_record(conn, type, code, max_ym)
@@ -122,7 +122,7 @@ async def location(
     """Heatmap de densité (H3) d'un territoire. Binning en SQL, réponse gzip cachée."""
     check_code_param(code)
     # Fenêtre de publication : période non publiée -> heatmap vide.
-    if not is_published(settings.app_observatory_published_until, year, month, trimester, semester):
+    if not is_published(published_until(), year, month, trimester, semester):
         return _gzip_json(gzip_payload([]), "BYPASS")
 
     # `type` normalisé (allowlist) dans la clé pour éviter des entrées dupliquées
@@ -405,7 +405,7 @@ async def keyfigures(
 
 def _published_max_ym() -> int | None:
     """year * 12 + month du dernier mois publié, ou None sans cutoff."""
-    cutoff = last_record_cutoff(settings.app_observatory_published_until)
+    cutoff = last_record_cutoff(published_until())
     return cutoff[0] * 12 + cutoff[1] if cutoff else None
 
 
@@ -420,7 +420,7 @@ async def behaviour(
 ):
     """Indicateurs usager du mois (vue Comportements), une ligne par rôle."""
     check_code_param(code)
-    if not is_published(settings.app_observatory_published_until, year, month):
+    if not is_published(published_until(), year, month):
         return _gzip_json(gzip_payload([]), "BYPASS")
     sql, sp = agg.build_behaviour(type, code, year, month)
     params = {"code": code, "type": check_territory_param(type), "year": year, "month": month}

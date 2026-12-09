@@ -1,6 +1,6 @@
 from datetime import date
 
-from api_datalake.period import get_period_start, is_published, last_record_cutoff
+from api_datalake.period import get_period_start, is_published, last_record_cutoff, published_until
 
 
 def test_period_start_by_grain():
@@ -36,3 +36,20 @@ def test_last_record_cutoff_is_exclusive_month():
 def test_last_record_cutoff_none_when_unset():
     assert last_record_cutoff(None) is None
     assert last_record_cutoff("bad") is None
+
+
+def test_month_published_two_days_after_its_end():
+    # 2 décembre : novembre n'a que 2 jours de recul -> octobre est le dernier mois publié
+    assert published_until(date(2026, 12, 2)) == "2026-11-01"
+    assert published_until(date(2026, 12, 3)) == "2026-12-01"
+    assert last_record_cutoff(published_until(date(2026, 12, 3))) == (2026, 11)
+
+
+def test_published_until_crosses_the_year():
+    assert published_until(date(2027, 1, 1)) == "2026-12-01"
+    assert published_until(date(2027, 1, 3)) == "2027-01-01"
+
+
+def test_current_month_never_published():
+    assert is_published(published_until(date(2026, 12, 9)), 2026, month=12) is False
+    assert is_published(published_until(date(2026, 12, 9)), 2026, month=11) is True
