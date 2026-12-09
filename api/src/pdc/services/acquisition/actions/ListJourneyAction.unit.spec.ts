@@ -8,13 +8,13 @@ describe("listLimit", () => {
     assertEquals(listLimit(0), 50);
   });
 
-  it("keeps a limit up to 100", () => {
+  it("keeps a limit up to 1000", () => {
     assertEquals(listLimit(1), 1);
-    assertEquals(listLimit(100), 100);
+    assertEquals(listLimit(1000), 1000);
   });
 
-  it("caps a larger limit at 100 (v3.4 and earlier)", () => {
-    assertEquals(listLimit(101), 100);
-    assertEquals(listLimit(100_000), 100);
+  it("caps a larger limit at 1000 (v3.4 and earlier)", () => {
+    assertEquals(listLimit(1001), 1000);
+    assertEquals(listLimit(100_000), 1000);
   });
 });
