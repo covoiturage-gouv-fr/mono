@@ -1,4 +1,6 @@
-import DownloadButton from '@/components/observatoire/DownloadButton';
+import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
+import { parkingAreasTable } from '@/helpers/mapTables';
+import Frame from '@/components/observatoire/Frame';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
@@ -13,7 +15,7 @@ import bbox from '@turf/bbox';
 import { feature, featureCollection } from '@turf/helpers';
 import { LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl';
 import { useCallback, useMemo, useState } from 'react';
-import { LayerProps, Layer, Popup, Source } from 'react-map-gl/maplibre';
+import { LayerProps, Layer, Source } from 'react-map-gl/maplibre';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 export default function AiresCovoiturageMap({ title }: { title: string }) {
@@ -34,6 +36,7 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
   const { switchFilters, onChangeSwitchFilter } = useSwitchFilters(defaultFilters);
 
   const { data, error, loading } = useApi<AiresCovoiturageDataInterface[]>(url);
+  const table = useCallback(() => parkingAreasTable(data ?? []), [data]);
 
   const geojson = useMemo(()=>{
     const features = data ? data.map((d) =>
@@ -114,23 +117,8 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
 
   return (
     <>
-      {loading && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>Chargement en cours...</div>
-        </div>
-      )}
-      {error && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>{`Un problème est survenu au chargement des données: ${error}`}</div>
-        </div>
-      )}
-      {!data || data.length == 0 && (
-        <div className={fr.cx('fr-callout')}>
-          <h3 className={fr.cx('fr-callout__title')}>{title}</h3>
-          <div>Pas de données disponibles pour cette carte...</div>
-        </div>
+      {(loading || error !== null || !data?.length) && (
+        <Frame title={title} state={loading ? "loading" : error !== null ? "error" : "empty"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <AppMap 
@@ -167,30 +155,26 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
           cursor={cursor}
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
-          download={
-            <DownloadButton 
-              title={'Télécharger les données de la carte'}
-              data={geojson}
-              type={'geojson'}
-              filename='aires_de_covoiturage'
-            />
-          }
+          download={{ data: geojson, filename: "aires_de_covoiturage", type: "geojson" }}
+          table={table}
         >
           <Source id='aires' type='geojson' data={geojson}>
             <Layer {...layer} />
-            <Popup longitude={hoverInfo ? hoverInfo.longitude : 0} latitude={hoverInfo ? hoverInfo.latitude : 0} closeButton={false}>
-              {hoverInfo && 
-                <div>
-                  {hoverInfo.properties.nom_lieu && <p><b>nom : </b>{hoverInfo.properties.nom_lieu}</p>}
-                  {hoverInfo.properties.com_lieu && <p><b>commune : </b>{hoverInfo.properties.com_lieu}</p>}
-                  {hoverInfo.properties.type && <p><b>type : </b>{hoverInfo.properties.type}</p>}
-                  {hoverInfo.properties.nbre_pl && <p><b>Places : </b>{hoverInfo.properties.nbre_pl}</p>}
-                  {hoverInfo.properties.nbre_pmr && <p><b>Places pmr : </b>{hoverInfo.properties.nbre_pmr}</p>}
-                  {hoverInfo.properties.horaires && <p><b>horaires : </b>{hoverInfo.properties.horaires}</p>}
-                  {hoverInfo.properties.date_maj && <p><b>Mise à jour : </b>{new Date(hoverInfo.properties.date_maj).toLocaleDateString('fr-FR')}</p>}
-                </div>
-              }
-            </Popup>
+            {hoverInfo && (
+              <MaplibreTooltip
+                longitude={hoverInfo.longitude}
+                latitude={hoverInfo.latitude}
+                title={hoverInfo.properties.nom_lieu ?? 'Aire sans nom'}
+                rows={[
+                  ['Commune', hoverInfo.properties.com_lieu],
+                  ['Type', hoverInfo.properties.type],
+                  ['Places', hoverInfo.properties.nbre_pl],
+                  ['Places PMR', hoverInfo.properties.nbre_pmr],
+                  ['Horaires', hoverInfo.properties.horaires],
+                  ['Mise à jour', hoverInfo.properties.date_maj && new Date(hoverInfo.properties.date_maj).toLocaleDateString('fr-FR')],
+                ]}
+              />
+            )}
           </Source>
         </AppMap>
       )}

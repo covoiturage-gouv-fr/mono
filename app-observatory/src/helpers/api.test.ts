@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { fetchTerritoryName, searchTerritories } from "./api";
-import { latestMillesime, targetMillesime } from "./lists";
+import { latestVintage, targetVintage } from "./lists";
 
 const respondWith = (status: number, body: unknown) =>
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -167,14 +167,14 @@ describe("fetchTerritoryName", () => {
 
 describe("targetMillesime", () => {
   test("cible l'année demandée quand elle précède le dernier millésime", () => {
-    expect(targetMillesime(latestMillesime - 1)).toBe(latestMillesime - 1);
+    expect(targetVintage(latestVintage - 1)).toBe(latestVintage - 1);
   });
 
   test("laisse l'API servir le dernier millésime pour l'année courante", () => {
-    expect(targetMillesime(latestMillesime)).toBeUndefined();
+    expect(targetVintage(latestVintage)).toBeUndefined();
   });
 
   test("laisse l'API servir le dernier millésime au-delà du référentiel", () => {
-    expect(targetMillesime(latestMillesime + 1)).toBeUndefined();
+    expect(targetVintage(latestVintage + 1)).toBeUndefined();
   });
 });

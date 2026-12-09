@@ -24,7 +24,7 @@ export interface DashboardContextType {
     params: DashboardParams;
     lastPeriod: number;
     loading: boolean;
-    getParams: (params: Params) => void;
+    getParams: (params: Partial<DashboardParams>) => void;
     onLoadTerritory: (value?: { code: INSEECode; type: PerimeterType }) => void;
     onChangeTerritory: (value: TerritoryListInterface) => void;
     onChangePeriod: (value: PeriodType) => void;
