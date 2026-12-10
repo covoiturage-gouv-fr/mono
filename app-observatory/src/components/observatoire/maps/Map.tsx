@@ -1,11 +1,12 @@
 'use client';
 import { Config } from '@/config';
+import { CONTOUR_COLOR, CONTOUR_WIDTH } from '@/helpers/contour';
 import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { MapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import Map, { FullscreenControl, MapRef, NavigationControl } from 'react-map-gl/maplibre';
+import Map, { FullscreenControl, Layer, MapRef, NavigationControl, Source } from 'react-map-gl/maplibre';
 import Frame from '../Frame';
 import { Legends } from './Legend';
 import style from './Legend.module.scss';
@@ -67,6 +68,11 @@ const AppMap = (props: MapInterface) => {
                 <NavigationControl />
                 <FullscreenControl containerId={containerId} />
                 {props.children}
+                {props.contour && (
+                  <Source id="contour" type="geojson" data={props.contour}>
+                    <Layer id="contour" type="line" paint={{ 'line-color': CONTOUR_COLOR, 'line-width': CONTOUR_WIDTH }} />
+                  </Source>
+                )}
               </Map>
             </div>
             <Legends legend={props.legend} />

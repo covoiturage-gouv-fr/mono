@@ -1,3 +1,4 @@
+import type { TerritoryMapProps } from "@/interfaces/observatoire/componentsInterfaces";
 import MaplibreTooltip from "@/components/observatoire/maps/MaplibreTooltip";
 import { occupationTable } from '@/helpers/mapTables';
 import Frame from '@/components/observatoire/Frame';
@@ -16,7 +17,7 @@ import { useCallback, useMemo, useState } from "react";
 import { LayerProps, Layer, Source } from "react-map-gl/maplibre";
 import { useDashboardContext } from "../../../../context/DashboardProvider";
 
-export default function OccupationMap({ title }: { title: string }) {
+export default function OccupationMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
   const mapTitle = title;
   const params = [
@@ -132,6 +133,7 @@ export default function OccupationMap({ title }: { title: string }) {
       )}
       {!loading && !error && data && data.length > 0 && (
         <AppMap
+          contour={contour}
           title={mapTitle}
           mapStyle={mapStyle}
           bounds={bounds}

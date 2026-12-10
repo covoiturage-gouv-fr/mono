@@ -4,6 +4,10 @@ import Link from "next/link";
 import { evolutionMarkers } from "@/helpers/graph";
 import { Comparison, Filters } from "@/helpers/territoryUrl";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
+import type { TerritoryMapProps } from "@/interfaces/observatoire/componentsInterfaces";
+import { contourUrl } from "@/helpers/contour";
+import { useApi } from "@/hooks/useApi";
+import type { Geometry } from "geojson";
 import { fr } from "@codegouvfr/react-dsfr";
 import Accordion from "@codegouvfr/react-dsfr/Accordion";
 import { SegmentedControl, SegmentedControlProps } from "@codegouvfr/react-dsfr/SegmentedControl";
@@ -149,7 +153,7 @@ export function FiguresView(props: ViewProps) {
 
 // Toutes les cartes l'une sous l'autre ; la maille s'applique aux flux et à l'occupation.
 // Chargées à l'approche de l'écran : quatre cartes MapLibre et leurs appels d'API d'un coup pèsent trop.
-const MAPS: [string, (props: { title: string }) => React.ReactNode][] = [
+const MAPS: [string, (props: TerritoryMapProps) => React.ReactNode][] = [
   ["Flux de covoiturage", FluxMap],
   ["Densité des départs et arrivées", DensityMap],
   ["Taux d’occupation et nombre de véhicules partagés", OccupationMap],
@@ -168,12 +172,13 @@ const mapsFor = (type: PerimeterType) => {
 };
 
 export function Flux(props: ViewProps) {
+  const contour = useApi<Geometry>(contourUrl(props.code, props.type)).data;
   return (
     <>
       {mapsFor(props.type).map(([title, MapComponent], i) => (
         <div key={title} className={i > 0 ? styles.block : undefined}>
           <DeferredLoading title={title}>
-            <MapComponent title={title} />
+            <MapComponent title={title} contour={contour} />
           </DeferredLoading>
         </div>
       ))}

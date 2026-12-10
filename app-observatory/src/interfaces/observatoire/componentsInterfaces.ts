@@ -1,3 +1,4 @@
+import type { Geometry } from "geojson";
 import type { FrameState, DataTableSource, Download } from "@/components/observatoire/Frame";
 import { FrCxArg } from "@codegouvfr/react-dsfr";
 import type { LayersList, PickingInfo } from "@deck.gl/core";
@@ -31,6 +32,8 @@ export interface ClasseInterface {
 
 export interface MapInterface {
   title?: string;
+  /** Contour du territoire étudié, tracé au-dessus des données. */
+  contour?: Geometry | null;
   height?: string | number;
   width?: string | number;
   initialView?: ViewInterface;
@@ -52,6 +55,12 @@ export interface MapInterface {
   onMouseMove?: (e: MapLayerMouseEvent) => void;
   onClick?: (e: MapLayerMouseEvent) => void;
   interactiveLayerIds?: string[];
+}
+
+/** Carte de la vue « Où covoiture-t-on ? » : le contour est chargé une fois pour toutes les cartes. */
+export interface TerritoryMapProps {
+  title: string;
+  contour?: Geometry | null;
 }
 
 export interface DeckMapInterface extends MapInterface {

@@ -1,3 +1,4 @@
+import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
 import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
 import { parkingAreasTable } from '@/helpers/mapTables';
 import Frame from '@/components/observatoire/Frame';
@@ -18,7 +19,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { LayerProps, Layer, Source } from 'react-map-gl/maplibre';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
-export default function AiresCovoiturageMap({ title }: { title: string }) {
+export default function AiresCovoiturageMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
   const mapTitle = title;
   const url = `${OBSERVATORY_API_URL}/aires-covoiturage?code=${dashboard.params.code}&type=${dashboard.params.type}`;
@@ -122,6 +123,7 @@ export default function AiresCovoiturageMap({ title }: { title: string }) {
       )}
       {!loading && !error && data && data.length > 0 && (
         <AppMap 
+          contour={contour}
           title={mapTitle} 
           mapStyle={mapStyle} 
           bounds={bounds} 

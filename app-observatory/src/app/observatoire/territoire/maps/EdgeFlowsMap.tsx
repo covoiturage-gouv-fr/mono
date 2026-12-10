@@ -1,3 +1,4 @@
+import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
 import Frame from '@/components/observatoire/Frame';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
@@ -25,7 +26,7 @@ const LIMITS =
   'sans la portion à l’intérieur de ces deux communes : le trafic interne à une commune n’apparaît pas. ' +
   'Réseau OpenStreetMap de décembre 2023, coupé à la frontière. Tronçons d’au moins 10 trajets.';
 
-export default function EdgeFlowsMap({ title }: { title: string }) {
+export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
   const { code, type, year, month, period } = dashboard.params;
   const tiles = edgeTilesUrl(period, year, month);
@@ -78,6 +79,7 @@ export default function EdgeFlowsMap({ title }: { title: string }) {
 
   return (
     <DeckMap
+      contour={contour}
       title={title}
       tooltip={tooltip}
       mapStyle={mapStyle}
