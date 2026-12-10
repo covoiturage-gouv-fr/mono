@@ -4,7 +4,7 @@ import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
-import { EDGE_CLASSES, edgeClass, edgeTilesUrl } from '@/helpers/edgeFlows';
+import { EDGE_CLASSES, EDGE_HALO, edgeClass, edgeTilesUrl } from '@/helpers/edgeFlows';
 import { hexagonsExtent } from '@/helpers/map';
 import { useApi } from '@/hooks/useApi';
 import type { DensityDataInterface } from '@/interfaces/observatoire/dataInterfaces';
@@ -53,18 +53,29 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
   }
   if (location.loading) return <Frame title={title} state="loading" />;
 
-  const layer = new MVTLayer<EdgeFeature['properties']>({
-    id: 'troncons-layer',
+  const common = {
     data: tiles,
     minZoom: 0,
     maxZoom: 14,
     // Entités GeoJSON plutôt que binaires : les accesseurs lisent flow_class dans properties.
     binary: false,
-    pickable: true,
-    lineWidthUnits: 'pixels',
+    lineWidthUnits: 'pixels' as const,
     lineCapRounded: true,
     lineJointRounded: true,
-    getLineColor: (f: EdgeFeature) => [...edgeClass(f.properties.flow_class).color, 230] as [number, number, number, number],
+  };
+  const halo = new MVTLayer<EdgeFeature['properties']>({
+    ...common,
+    id: 'troncons-halo',
+    pickable: false,
+    getLineColor: [255, 255, 255, 255],
+    getLineWidth: (f: EdgeFeature) => edgeClass(f.properties.flow_class).width + EDGE_HALO,
+    updateTriggers: { getLineWidth: [tiles] },
+  });
+  const layer = new MVTLayer<EdgeFeature['properties']>({
+    ...common,
+    id: 'troncons-layer',
+    pickable: true,
+    getLineColor: (f: EdgeFeature) => [...edgeClass(f.properties.flow_class).color, 255] as [number, number, number, number],
     getLineWidth: (f: EdgeFeature) => edgeClass(f.properties.flow_class).width,
     updateTriggers: { getLineColor: [tiles], getLineWidth: [tiles] },
   });
@@ -83,12 +94,12 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
       title={title}
       tooltip={tooltip}
       mapStyle={mapStyle}
-      layers={[layer]}
+      layers={[halo, layer]}
       bounds={bounds}
       scrollZoom={false}
       table={{
         headers: ['Trajets covoiturés sur la période', 'Couleur et épaisseur'],
-        rows: EDGE_CLASSES.map((c, i) => [c.label, `classe ${i + 1} sur ${EDGE_CLASSES.length}, de la plus claire et fine à la plus foncée et épaisse`]),
+        rows: EDGE_CLASSES.map((c, i) => [c.label, `classe ${i + 1} sur ${EDGE_CLASSES.length}, du rouge tuile et fin au violet foncé et épais`]),
       }}
       legend={[
         {

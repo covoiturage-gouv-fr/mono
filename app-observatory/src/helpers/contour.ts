@@ -1,9 +1,12 @@
 import { OBSERVATORY_API_URL } from "@/helpers/api";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 
-/** Trait du contour : gris foncé, distinct des données (bleues) qu'il entoure. */
-export const CONTOUR_COLOR = "#3a3a3a";
-export const CONTOUR_WIDTH = 2;
+/** Trait noir sur halo blanc : se détache des limites et autoroutes grises du fond IGN
+ * comme des données (bleues, orange) qu'il entoure. */
+export const CONTOUR_COLOR = "#161616";
+export const CONTOUR_WIDTH = 3;
+export const CONTOUR_HALO_COLOR = "#ffffff";
+export const CONTOUR_HALO_WIDTH = 7;
 
 export const contourUrl = (code: string, type: PerimeterType): string | null =>
   type === "country" ? null : `${OBSERVATORY_API_URL}/territory/contour?${new URLSearchParams({ code, type })}`;

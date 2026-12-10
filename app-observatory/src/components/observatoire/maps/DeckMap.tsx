@@ -1,11 +1,12 @@
 'use client';
 import { Config } from '@/config';
-import { CONTOUR_COLOR, CONTOUR_WIDTH } from '@/helpers/contour';
+import { CONTOUR_COLOR, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
 import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { DeckMapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import type { PickingInfo } from '@deck.gl/core';
 import { GeoJsonLayer } from '@deck.gl/layers';
+import type { Geometry } from 'geojson';
 import { MapboxOverlay, MapboxOverlayProps } from '@deck.gl/mapbox';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
@@ -29,6 +30,17 @@ const hexToRgb = (hex: string): [number, number, number] => [
   parseInt(hex.slice(3, 5), 16),
   parseInt(hex.slice(5, 7), 16),
 ];
+
+const contourLayer = (id: string, color: string, width: number, contour: Geometry) =>
+  new GeoJsonLayer({
+    id,
+    data: contour,
+    filled: false,
+    getLineColor: hexToRgb(color),
+    lineWidthUnits: 'pixels',
+    getLineWidth: width,
+    pickable: false,
+  });
 
 const DeckMap = (props: DeckMapInterface) => {
   const mapRef = useRef<MapRef>(null);
@@ -83,15 +95,8 @@ const DeckMap = (props: DeckMapInterface) => {
       contour
         ? [
             ...(layers ?? []),
-            new GeoJsonLayer({
-              id: 'contour',
-              data: contour,
-              filled: false,
-              getLineColor: hexToRgb(CONTOUR_COLOR),
-              lineWidthUnits: 'pixels',
-              getLineWidth: CONTOUR_WIDTH,
-              pickable: false,
-            }),
+            contourLayer('contour-halo', CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, contour),
+            contourLayer('contour', CONTOUR_COLOR, CONTOUR_WIDTH, contour),
           ]
         : layers,
     [layers, contour],
