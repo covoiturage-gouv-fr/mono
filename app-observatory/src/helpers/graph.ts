@@ -1,6 +1,6 @@
 import { PeriodType } from "../interfaces/observatoire/componentsInterfaces";
 import { monthList, semesterList, trimesterList, yearList } from "./lists";
-import { monthLabel } from "./territoryUrl";
+import { monthLabel, referencePeriod } from "./territoryUrl";
 
 const getPeriodName = (
   periodList: { id: number; name: string }[],
@@ -55,10 +55,14 @@ const shortMonth = (yearMonth: string) => {
   return new Date(year, month - 1, 1).toLocaleDateString("fr-FR", { month: "short", year: "numeric" });
 };
 
-/** Repère de la courbe sur 24 mois : le mois affiché. */
-export const evolutionMarkers = (yearMonth: string): Marker[] => [
-  { label: monthLabel(yearMonth), caption: shortMonth(yearMonth), legend: "Mois affiché", color: "#000091", dashed: false },
-];
+/** Repères de la courbe sur 24 mois (maquette GEN-846) : le mois affiché et le même mois un an avant. */
+export const evolutionMarkers = (yearMonth: string): Marker[] => {
+  const previous = referencePeriod(yearMonth, "1an");
+  return [
+    { label: monthLabel(previous), caption: shortMonth(previous), legend: "Même mois l’an dernier", color: "#6a6af4", dashed: true },
+    { label: monthLabel(yearMonth), caption: shortMonth(yearMonth), legend: "Mois affiché", color: "#000091", dashed: false },
+  ];
+};
 
 /** Lignes mensuelles de l'API jusqu'au mois `mois` inclus (YYYY-MM) : écarte le mois en cours, incomplet. */
 export const untilMonth = <T extends Record<string, number>>(data: T[], yearMonth: string): T[] => {
