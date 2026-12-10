@@ -2,15 +2,14 @@ import { describe, expect, test } from "vitest";
 import { untilMonth, evolutionMarkers } from "./graph";
 
 describe("reperesEvolution", () => {
-  test("mois affiché en trait plein, même mois un an avant en pointillé", () => {
+  test("seul le mois affiché est repéré, en trait plein", () => {
     expect(evolutionMarkers("2026-09")).toEqual([
-      { label: "Septembre 2025", caption: "sept. 2025", legend: "Même mois l’an dernier", color: "#6a6af4", dashed: true },
       { label: "Septembre 2026", caption: "sept. 2026", legend: "Mois affiché", color: "#000091", dashed: false },
     ]);
   });
 
   test("abréviations françaises", () => {
-    expect(evolutionMarkers("2026-07").map((r) => r.caption)).toEqual(["juil. 2025", "juil. 2026"]);
+    expect(evolutionMarkers("2026-07").map((r) => r.caption)).toEqual(["juil. 2026"]);
   });
 });
 
