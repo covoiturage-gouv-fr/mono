@@ -148,7 +148,8 @@ export default function Chart({
       kind === "doughnut"
         ? undefined
         : {
-            x: { grid: { display: false } },
+            // Avec des repères, marge en bout d'axe : le mois affiché est souvent le dernier point.
+            x: { grid: { display: false }, offset: kind === "bar" || drawn.length > 0 },
             y: {
               ...(goal && { suggestedMax: goal * 1.05 }),
               ...(unitOnAxis && {
@@ -179,6 +180,7 @@ export default function Chart({
             : color,
       fill,
       tension: 0.1,
+      pointRadius: s.data.map((_, j) => (drawn.some((r) => r.index === j) ? 5 : 3)),
       spanGaps,
       datalabels:
         s.datalabels ??
