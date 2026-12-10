@@ -1,0 +1,100 @@
+name: "Quality Landing"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  # Veille : l'audit tourne aussi sans PR (avis publiés après la fusion).
+  schedule:
+    - cron: "17 5 * * 1"
+  pull_request:
+    branches:
+      - main
+      - next
+      - "deps/**"
+    paths:
+      - "landing/**"
+      - "docker/landing-rpc/**"
+      - ".github/workflows/quality-landing.yml"
+
+jobs:
+  dependency-audit:
+    name: "(landing) audit des dépendances"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # `uv audit` est encore expérimental : version d'uv figée pour ce job.
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+      # Exception éventuelle : --ignore <ID>  # raison, date de revue
+      - name: Audit des dépendances Python
+        working-directory: landing
+        run: uv audit --frozen --preview-features audit-command
+
+  tests:
+    name: "(landing) tests"
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SECRET_KEY: ci
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        working-directory: landing
+        run: uv sync --locked
+      - name: Django checks
+        working-directory: landing
+        run: |
+          uv run python manage.py check
+          uv run python manage.py makemigrations --check --dry-run
+      - name: Django tests
+        working-directory: landing
+        run: uv run python manage.py test
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.1"
+      - name: JS tests
+        working-directory: landing/rpc/static/rpc/js
+        run: node --test 'tests/*.test.js'
+
+  image:
+    name: "(landing) build de l'image"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -f docker/landing-rpc/Dockerfile ./landing

@@ -1,0 +1,87 @@
+name: "Deploy Landing RPC"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# Numérotation propre au site, indépendante des releases de l'API :
+# la version vient de landing/pyproject.toml.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - next
+    paths:
+      - "landing/**"
+      - "docker/landing-rpc/**"
+      - ".github/workflows/deploy-landing-rpc.yml"
+
+jobs:
+  tag:
+    name: Set deployment tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      value: ${{ steps.set_tag.outputs.value }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: set_tag
+        shell: bash
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/landing-rpc
+          RUN_NUMBER: ${{ github.run_number }}
+        # main : vX.Y.Z, publiée une seule fois. Ailleurs : vX.Y.Z-rc.N, N = numéro d'exécution (croissant).
+        run: |
+          version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' landing/pyproject.toml)
+          if [ -z "$version" ]; then
+            echo "Version X.Y.Z introuvable dans landing/pyproject.toml"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            tag="v${version}"
+            if docker buildx imagetools inspect "$IMAGE:$tag" > /dev/null 2>&1; then
+              echo "$IMAGE:$tag existe déjà : incrémenter la version dans landing/pyproject.toml"
+              exit 1
+            fi
+          else
+            tag="v${version}-rc.${RUN_NUMBER}"
+          fi
+          echo "value=$tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build and Push Landing RPC Docker Image
+    needs: tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and Push Landing RPC Docker Image
+        uses: $/.github/actions/build-image
+        with:
+          name: landing-rpc
+          context: ./landing
+          tag: ${{ needs.tag.outputs.value }}
+          dockerfile: ./docker/landing-rpc/Dockerfile
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

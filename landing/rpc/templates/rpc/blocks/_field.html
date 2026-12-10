@@ -1,0 +1,19 @@
+<div class="fr-input-group">
+  <label class="fr-label" for="{{ id_prefix }}{{ name }}">
+    <span{% if text_key %} data-text="{{ text_key }}"{% endif %}>{{ label }}</span>
+    {% if required %}<span class="fr-text-default--error" aria-hidden="true">*</span>{% endif %}
+    {% if hint %}<span class="fr-hint-text">{{ hint }}</span>{% endif %}
+  </label>
+  <input class="fr-input"
+         type="text"
+         id="{{ id_prefix }}{{ name }}"
+         name="{{ name }}"
+         aria-describedby="{{ id_prefix }}{{ name }}-error"
+         aria-invalid="false"
+         {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
+         {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+         {% if address %}data-address{% endif %}
+         {% if required %}required{% endif %}>
+  <p class="fr-error-text fr-hidden" id="{{ id_prefix }}{{ name }}-error" data-error-for="{{ name }}"></p>
+</div>

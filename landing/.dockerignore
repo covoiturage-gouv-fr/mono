@@ -1,0 +1,6 @@
+.venv/
+.env
+staticfiles/
+medias/
+**/__pycache__/
+rpc/static/rpc/js/tests/

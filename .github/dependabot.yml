@@ -48,6 +48,7 @@ updates:
     directories:
       - /api-datalake
       - /datalake
+      - /landing
     target-branch: next
     schedule:
       interval: weekly
@@ -67,6 +68,7 @@ updates:
       - /docker/datalake/prod
       - /docker/datalake-api/prod
       - /docker/geo-import/prod
+      - /docker/landing-rpc
       - /docker/postgres
       - /docker/redis
     target-branch: next
