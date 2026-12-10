@@ -267,11 +267,13 @@ async def evol_flux(
     """Évolution temporelle d'un indicateur de flux, arrêtée au mois `until`
     (YYYY-MM, grain mois) sans dépasser la publication."""
     check_code_param(code)
-    sql, sp = agg.build_evol_flux(type, code, indic, past, month, trimester, semester, _until_ym(until))
+    # Borne effective (grain mois, plafonnée) : la clé de cache aussi, sinon un mois futur en crée une par valeur.
+    until_ym = _until_ym(until) if month is not None else None
+    sql, sp = agg.build_evol_flux(type, code, indic, past, month, trimester, semester, until_ym)
     params = {"code": code, "type": check_territory_param(type),
               "indic": agg.normalize_flux_indic(indic),
               "past": past, "month": month, "trimester": trimester, "semester": semester,
-              "until": until}
+              "until_ym": until_ym}
     return await _serve_rows(redis, "/observatory/evol-flux", params, sql, sp, acquire)
 
 
@@ -354,11 +356,13 @@ async def evol_occupation(
     """Évolution temporelle d'un indicateur d'occupation, arrêtée au mois `until`
     (YYYY-MM, grain mois) sans dépasser la publication."""
     check_code_param(code)
-    sql, sp = agg.build_evol_occupation(type, code, indic, past, month, trimester, semester, _until_ym(until))
+    # Borne effective (grain mois, plafonnée) : la clé de cache aussi, sinon un mois futur en crée une par valeur.
+    until_ym = _until_ym(until) if month is not None else None
+    sql, sp = agg.build_evol_occupation(type, code, indic, past, month, trimester, semester, until_ym)
     params = {"code": code, "type": check_territory_param(type),
               "indic": agg.normalize_occupation_indic(indic),
               "past": past, "month": month, "trimester": trimester, "semester": semester,
-              "until": until}
+              "until_ym": until_ym}
     return await _serve_rows(redis, "/observatory/evol-occupation", params, sql, sp, acquire)
 
 
