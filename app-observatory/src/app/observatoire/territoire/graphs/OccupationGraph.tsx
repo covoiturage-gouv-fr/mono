@@ -17,7 +17,7 @@ export default function OccupationGraph({
 }) {
   const { data, error, loading, period } = useObservatoryData<
     Record<string, number>[]
-  >("evol-occupation", [`indic=${indic}`]);
+  >("evol-occupation", [`indic=${indic}`, ...(until ? [`until=${until}`] : [])]);
 
   const rows = until ? untilMonth(data ?? [], until) : (data ?? []);
   const values = rows.map((d) => d[indic]).reverse();

@@ -75,8 +75,8 @@ function OverviewCurve(props: ViewProps) {
         {curve === "passagers" && (
           <FluxGraph title="Passagers transportés sur 24 mois" indic="passengers" until={until} markers={markers} />
         )}
-        {curve === "actifs" && <BehaviourSeriesGraph {...props} series="active" />}
-        {curve === "partReguliers" && <BehaviourSeriesGraph {...props} series="regularShare" />}
+        {curve === "actifs" && <BehaviourSeriesGraph {...props} series="active" markers={markers} />}
+        {curve === "partReguliers" && <BehaviourSeriesGraph {...props} series="regularShare" markers={markers} />}
         {curve === "personnesVehicule" && (
           <OccupationGraph
             title="Personnes par véhicule sur 24 mois"
