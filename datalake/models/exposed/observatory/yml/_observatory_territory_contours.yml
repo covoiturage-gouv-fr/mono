@@ -1,0 +1,15 @@
+version: 2
+models:
+  - name: observatory_territory_contours
+    description: >
+      Contour de chaque territoire par millésime (perimeters_agg et custom_perimeters_agg),
+      lu par la route /observatory/territory/contour de l'API. L'API ne lit que la zone exposée.
+    columns:
+      - name: year
+        data_type: integer
+      - name: type
+        data_type: text
+      - name: code
+        data_type: character varying
+      - name: geom
+        data_type: geometry
