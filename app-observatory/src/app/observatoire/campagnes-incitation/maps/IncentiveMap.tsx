@@ -9,6 +9,7 @@ import { ReactNode, useCallback, useMemo, useState } from "react";
 import { LayerProps, Layer, Source } from "react-map-gl/maplibre";
 
 import { getUrl } from "@/helpers/search";
+import { DSFR_BLUE_FRANCE } from "@/helpers/palettes";
 import type { CampaignPropertiesInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { INSEECode, PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { useRouter } from "next/navigation";
@@ -32,7 +33,7 @@ export default function IncentiveMap({
     source: "campaigns",
     type: "fill",
     paint: {
-      "fill-color": "#020C7C",
+      "fill-color": DSFR_BLUE_FRANCE,
       "fill-opacity": 0.6,
     },
     filter: ["all", ["==", "type", "country"]],
@@ -42,7 +43,7 @@ export default function IncentiveMap({
     source: "campaigns",
     type: "fill",
     paint: {
-      "fill-color": "#020C7C",
+      "fill-color": DSFR_BLUE_FRANCE,
       "fill-opacity": 0.6,
     },
     filter: ["all", ["==", "type", "reg"]],
@@ -52,7 +53,7 @@ export default function IncentiveMap({
     source: "campaigns",
     type: "fill",
     paint: {
-      "fill-color": "#020C7C",
+      "fill-color": DSFR_BLUE_FRANCE,
       "fill-opacity": 0.6,
     },
     filter: ["all", ["==", "type", "dep"]],
@@ -62,7 +63,7 @@ export default function IncentiveMap({
     source: "campaigns",
     type: "fill",
     paint: {
-      "fill-color": "#020C7C",
+      "fill-color": DSFR_BLUE_FRANCE,
       "fill-opacity": 0.6,
     },
     filter: ["all", ["==", "type", "aom"]],
@@ -72,7 +73,7 @@ export default function IncentiveMap({
     source: "campaigns",
     type: "fill",
     paint: {
-      "fill-color": "#020C7C",
+      "fill-color": DSFR_BLUE_FRANCE,
       "fill-opacity": 0.6,
     },
     filter: ["all", ["==", "type", "epci"]],

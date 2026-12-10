@@ -4,7 +4,7 @@ import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
-import { EDGE_CLASSES, EDGE_HALO, edgeClass, edgeTilesUrl } from '@/helpers/edgeFlows';
+import { EDGE_CLASSES, EDGE_HALO, EDGE_HALO_COLOR, edgeClass, edgeTilesUrl } from '@/helpers/edgeFlows';
 import { hexagonsExtent } from '@/helpers/map';
 import { useApi } from '@/hooks/useApi';
 import type { DensityDataInterface } from '@/interfaces/observatoire/dataInterfaces';
@@ -67,7 +67,7 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
     ...common,
     id: 'troncons-halo',
     pickable: false,
-    getLineColor: [255, 255, 255, 255],
+    getLineColor: EDGE_HALO_COLOR,
     getLineWidth: (f: EdgeFeature) => edgeClass(f.properties.flow_class).width + EDGE_HALO,
     updateTriggers: { getLineWidth: [tiles] },
   });
@@ -99,7 +99,7 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
       scrollZoom={false}
       table={{
         headers: ['Trajets covoiturés sur la période', 'Couleur et épaisseur'],
-        rows: EDGE_CLASSES.map((c, i) => [c.label, `classe ${i + 1} sur ${EDGE_CLASSES.length}, du rouge tuile et fin au violet foncé et épais`]),
+        rows: EDGE_CLASSES.map((c, i) => [c.label, `classe ${i + 1} sur ${EDGE_CLASSES.length}, du bleu clair et fin au bleu foncé et épais`]),
       }}
       legend={[
         {

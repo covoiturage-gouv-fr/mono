@@ -101,6 +101,7 @@ void sendEvent({ category: "campagne", action: "Consultation" });
 
 ### Conventions
 
+- Map/legend colors: colorblind-safe palettes from `app-observatory/src/helpers/palettes.ts` (`MAP_SEQUENTIAL` = single-hue blue France ramp, even lightness steps, 5 classes by default; `MAP_CATEGORICAL` = Paul Tol muted, `MAP_OTHER` light grey); DSFR palette lacks mid tones for 5 classes. Single-color maps, simple charts and line charts: DSFR colors. Derive legend RGB with `hexToRgb` from the same constant
 - Components: PascalCase (`AuthButton.tsx`)
 - Hooks: camelCase with `use` prefix (`useCampaignList.ts`)
 - Interfaces: PascalCase with `Interface` suffix

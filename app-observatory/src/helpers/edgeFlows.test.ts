@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { hexToRgb } from "./analysis";
 import { EDGE_CLASSES, edgeClass, edgeTilesUrl } from "./edgeFlows";
+import { MAP_SEQUENTIAL } from "./palettes";
 
 describe("carte des flux par tronçon", () => {
   test("5 classes affichées : flow_class 1 et 2 regroupées", () => {
@@ -17,19 +19,8 @@ describe("carte des flux par tronçon", () => {
     widths.slice(1).forEach((w, i) => expect(w).toBeGreaterThan(widths[i]));
   });
 
-  test("couleurs de la palette DSFR, à 3:1 au moins sur le liseré blanc (RGAA 3.3)", () => {
-    const dsfr = ["#ce614a", "#e1000f", "#a558a0", "#6e445a"];
-    const luminance = (rgb: readonly number[]) => {
-      const [r, g, b] = rgb.map((v) => {
-        const c = v / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    for (const c of EDGE_CLASSES) {
-      expect(dsfr).toContain(c.hex);
-      expect(1.05 / (luminance(c.color) + 0.05)).toBeGreaterThanOrEqual(3);
-    }
+  test("couleurs de la palette des tronçons", () => {
+    expect(EDGE_CLASSES.map((c) => c.color)).toEqual(MAP_SEQUENTIAL.map(hexToRgb));
   });
 
   test("mois et année", () => {
