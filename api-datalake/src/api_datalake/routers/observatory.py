@@ -94,6 +94,18 @@ async def _serve_cached(redis, route: str, params: dict, produce, acquire,
     return _gzip_json(blob, "MISS" if ok else "BYPASS")
 
 
+UNTIL_PATTERN = r"^20\d{2}-(0[1-9]|1[0-2])$"
+
+
+def _until_ym(until: str | None) -> int | None:
+    """year * 12 + month du mois `until` (YYYY-MM), plafonné au dernier mois publié."""
+    if until is None:
+        return None
+    year, month = map(int, until.split("-"))
+    published = _published_max_ym()
+    return year * 12 + month if published is None else min(year * 12 + month, published)
+
+
 @router.get("/last-record")
 async def last_record(
     code: str = Query(...),
@@ -248,15 +260,20 @@ async def evol_flux(
     month: int | None = Query(None, ge=1, le=12),
     trimester: int | None = Query(None, ge=1, le=4),
     semester: int | None = Query(None, ge=1, le=2),
+    until: str | None = Query(None, pattern=UNTIL_PATTERN),
     acquire=Depends(get_conn),
     redis=Depends(get_redis),
 ):
-    """Évolution temporelle d'un indicateur de flux."""
+    """Évolution temporelle d'un indicateur de flux, arrêtée au mois `until`
+    (YYYY-MM, grain mois) sans dépasser la publication."""
     check_code_param(code)
-    sql, sp = agg.build_evol_flux(type, code, indic, past, month, trimester, semester)
+    # Borne effective (grain mois, plafonnée) : la clé de cache aussi, sinon un mois futur en crée une par valeur.
+    until_ym = _until_ym(until) if month is not None else None
+    sql, sp = agg.build_evol_flux(type, code, indic, past, month, trimester, semester, until_ym)
     params = {"code": code, "type": check_territory_param(type),
               "indic": agg.normalize_flux_indic(indic),
-              "past": past, "month": month, "trimester": trimester, "semester": semester}
+              "past": past, "month": month, "trimester": trimester, "semester": semester,
+              "until_ym": until_ym}
     return await _serve_rows(redis, "/observatory/evol-flux", params, sql, sp, acquire)
 
 
@@ -332,15 +349,20 @@ async def evol_occupation(
     month: int | None = Query(None, ge=1, le=12),
     trimester: int | None = Query(None, ge=1, le=4),
     semester: int | None = Query(None, ge=1, le=2),
+    until: str | None = Query(None, pattern=UNTIL_PATTERN),
     acquire=Depends(get_conn),
     redis=Depends(get_redis),
 ):
-    """Évolution temporelle d'un indicateur d'occupation."""
+    """Évolution temporelle d'un indicateur d'occupation, arrêtée au mois `until`
+    (YYYY-MM, grain mois) sans dépasser la publication."""
     check_code_param(code)
-    sql, sp = agg.build_evol_occupation(type, code, indic, past, month, trimester, semester)
+    # Borne effective (grain mois, plafonnée) : la clé de cache aussi, sinon un mois futur en crée une par valeur.
+    until_ym = _until_ym(until) if month is not None else None
+    sql, sp = agg.build_evol_occupation(type, code, indic, past, month, trimester, semester, until_ym)
     params = {"code": code, "type": check_territory_param(type),
               "indic": agg.normalize_occupation_indic(indic),
-              "past": past, "month": month, "trimester": trimester, "semester": semester}
+              "past": past, "month": month, "trimester": trimester, "semester": semester,
+              "until_ym": until_ym}
     return await _serve_rows(redis, "/observatory/evol-occupation", params, sql, sp, acquire)
 
 

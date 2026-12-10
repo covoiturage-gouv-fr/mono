@@ -2,6 +2,7 @@ import gzip
 import json
 from contextlib import asynccontextmanager
 
+import pytest
 from fastapi.testclient import TestClient
 
 from api_datalake.cache import get_redis
@@ -246,4 +247,38 @@ def test_journeys_by_distances_requires_direction():
 def test_invalid_code_returns_422():
     c = client([])
     r = c.get("/observatory/flux", params={"code": "bad!code", "type": "reg", "observe": "reg", "year": 2022})
+    assert r.status_code == 422
+
+
+@pytest.mark.parametrize("builder", [agg.build_evol_flux, agg.build_evol_occupation])
+def test_evol_series_stop_at_until_month(builder):
+    sql, p = builder("reg", "11", "journeys", 2, 9, None, None, until_ym=2026 * 12 + 9)
+    assert "year * 12 + month <= %(until_ym)s" in sql
+    assert p["until_ym"] == 2026 * 12 + 9
+
+
+@pytest.mark.parametrize("builder", [agg.build_evol_flux, agg.build_evol_occupation])
+def test_evol_series_unbounded_without_until(builder):
+    sql, p = builder("reg", "11", "journeys", 2, 9, None, None)
+    assert "until_ym" not in sql and "until_ym" not in p
+
+
+@pytest.mark.parametrize("builder", [agg.build_evol_flux, agg.build_evol_occupation])
+def test_evol_series_until_ignored_outside_month_grain(builder):
+    sql, p = builder("reg", "11", "journeys", 2, None, 2, None, until_ym=2026 * 12 + 9)
+    assert "until_ym" not in sql and "until_ym" not in p
+
+
+@pytest.mark.parametrize("route", ["evol-flux", "evol-occupation"])
+def test_evol_series_endpoint_accepts_until(route):
+    r = client([]).get(f"/observatory/{route}",
+                       params={"code": "38", "type": "dep", "indic": "journeys", "month": 9,
+                               "until": "2025-09"})
+    assert r.status_code == 200
+
+
+@pytest.mark.parametrize("until", ["2025-13", "2025-9", "25-09", "2025-09-01"])
+def test_evol_series_endpoint_rejects_malformed_until(until):
+    r = client([]).get("/observatory/evol-flux",
+                       params={"code": "38", "type": "dep", "indic": "journeys", "until": until})
     assert r.status_code == 422

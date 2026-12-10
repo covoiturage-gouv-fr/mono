@@ -108,9 +108,17 @@ def build_best_flux(type_: str, code: str, year: int, limit: int = 10,
     return sql, params
 
 
+def _until_month(tcol: str | None, until_ym: int | None) -> tuple[str, dict]:
+    """Borne `AND year * 12 + month <= until_ym`, au grain mois seulement."""
+    if tcol != "month" or until_ym is None:
+        return "", {}
+    return "AND year * 12 + month <= %(until_ym)s", {"until_ym": until_ym}
+
+
 def build_evol_flux(type_: str, code: str, indic: str, past: int = 2,
                     month: int | None = None, trimester: int | None = None,
-                    semester: int | None = None) -> tuple[str, dict]:
+                    semester: int | None = None,
+                    until_ym: int | None = None) -> tuple[str, dict]:
     """Évolution temporelle d'un indicateur de flux (porté de getEvolFlux).
 
     Pas de jointure périmètre : filtre direct territory_1/territory_2 = code.
@@ -128,15 +136,16 @@ def build_evol_flux(type_: str, code: str, indic: str, past: int = 2,
         group.append(tcol)
     if indic == "distance":
         cols.append("sum(journeys) AS journeys")
+    until, until_params = _until_month(tcol, until_ym)
     sql = f"""
       SELECT {', '.join(cols)}
       FROM zone_exposed.od_{suffix}
-      WHERE type = %(type)s AND (territory_1 = %(code)s OR territory_2 = %(code)s)
+      WHERE type = %(type)s AND (territory_1 = %(code)s OR territory_2 = %(code)s) {until}
       GROUP BY {', '.join(group)}
       ORDER BY ({', '.join(group)}) DESC
       LIMIT %(limit)s
     """
-    return sql, {"type": type_, "code": code, "limit": limit}
+    return sql, {"type": type_, "code": code, "limit": limit, **until_params}
 
 
 # --------------------------------------------------------------------------- #
@@ -203,7 +212,8 @@ def build_best_territories(type_: str, observe: str, code: str, year: int,
 
 def build_evol_occupation(type_: str, code: str, indic: str, past: int = 2,
                           month: int | None = None, trimester: int | None = None,
-                          semester: int | None = None) -> tuple[str, dict]:
+                          semester: int | None = None,
+                          until_ym: int | None = None) -> tuple[str, dict]:
     """Évolution temporelle d'un indicateur d'occupation (porté, direction=both)."""
     type_ = check_territory_param(type_)
     indic = _check_indic(indic, _OCCUPATION_INDICS)
@@ -215,14 +225,15 @@ def build_evol_occupation(type_: str, code: str, indic: str, past: int = 2,
     if tcol:
         cols.append(tcol)
         order.append(tcol)
+    until, until_params = _until_month(tcol, until_ym)
     sql = f"""
       SELECT {', '.join(cols)}
       FROM zone_exposed.occupation_{suffix}
-      WHERE type = %(type)s AND code = %(code)s
+      WHERE type = %(type)s AND code = %(code)s {until}
       ORDER BY ({', '.join(order)}) DESC
       LIMIT %(limit)s
     """
-    return sql, {"type": type_, "code": code, "limit": limit}
+    return sql, {"type": type_, "code": code, "limit": limit, **until_params}
 
 
 # --------------------------------------------------------------------------- #
