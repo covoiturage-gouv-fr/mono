@@ -458,8 +458,6 @@ jobs:
               - 'docker/api/**'
               - 'app-partners/**'
               - 'app-observatory/**'
-              - 'landing/**'
-              - 'docker/landing-rpc/**'
             api:
               - 'api/**'
               - 'docker/api/**'

@@ -55,7 +55,11 @@ Les modèles `rpc/static/rpc/pdf/certificate_ltd.pdf` et `certificate_public.pdf
 
 ## Déploiement
 
-Image `ghcr.io/covoiturage-gouv-fr/landing-rpc`, construite depuis `docker/landing-rpc/Dockerfile` (contexte `./landing`), publiée à chaque release du dépôt avec le tag de la release (`vX.Y.Z` depuis `main`, `vX.Y.Z-rc.N` depuis `next`). Sonde : `GET /healthz` (sans base de données). Avant chaque déploiement : `python manage.py migrate`.
+Image `ghcr.io/covoiturage-gouv-fr/landing-rpc`, construite depuis `docker/landing-rpc/Dockerfile` (contexte `./landing`), publiée à chaque push sur `next` ou `main` qui touche `landing/` ou `docker/landing-rpc/`.
+
+La numérotation est propre au site, indépendante des releases de l'API : la version est celle de `landing/pyproject.toml`. Depuis `next`, l'image est taguée `vX.Y.Z-rc.N` (N = numéro d'exécution du workflow, croissant) ; depuis `main`, `vX.Y.Z`, publiée une seule fois (le workflow échoue si le tag existe déjà). Après une version stable, incrémenter la version (`pyproject.toml`, puis `uv lock`) pour que les préversions suivantes lui soient supérieures.
+
+ Sonde : `GET /healthz` (sans base de données). Avant chaque déploiement : `python manage.py migrate`.
 
 Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur de Wagtail et de Sites Conformes (versions, notifications, tutoriels, oEmbed, Gravatar) sont désactivés dans `config/settings.py`. Reste hors réglage : l'import de pages depuis un autre site Sites Conformes (action explicite d'un éditeur) et les traducteurs automatiques de `wagtail_localize` s'ils sont configurés.
 
