@@ -37,9 +37,9 @@ export const views: View[] = [
   },
   {
     id: "flux",
-    label: "Territoire & flux",
+    label: "Où covoiture-t-on ?",
     icon: "fr-icon-road-map-line",
-    description: "Cartes des flux, de la densité, de l’occupation et des aires",
+    description: "Routes empruntées, flux, départs et arrivées, occupation et aires",
     filters: true,
     comparison: false,
     defaultComparison: "precedente",

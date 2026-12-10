@@ -57,7 +57,7 @@ src/
 
 ### Tableau de bord territorial
 
-Page `/observatoire/territoire/` en six vues (menu latéral) : Vue d'ensemble, Trajets, Territoire & flux, Usagers, Incitations, Données & méthode. Identifiants d'URL inchangés (`mois`, `chiffres`, `flux`, `comportements`, …) pour garder les liens partagés.
+Page `/observatoire/territoire/` en six vues (menu latéral) : Vue d'ensemble, Trajets, Où covoiture-t-on ?, Usagers, Incitations, Données & méthode. Identifiants d'URL inchangés (`mois`, `chiffres`, `flux`, `comportements`, …) pour garder les liens partagés.
 
 - Périmètres : national, régional, départemental, EPCI, AOM, communal, territoires personnalisés
 - État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoryUrl.ts`
