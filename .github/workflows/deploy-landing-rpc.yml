@@ -1,0 +1,37 @@
+name: "Deploy Landing RPC"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Même règle que l'API : image publiée à chaque release (vX.Y.Z depuis main, vX.Y.Z-rc.N depuis next).
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    name: Build and Push Landing RPC Docker Image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and Push Landing RPC Docker Image
+        uses: $/.github/actions/build-image
+        with:
+          name: landing-rpc
+          context: ./landing
+          tag: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          dockerfile: ./docker/landing-rpc/Dockerfile
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -15,6 +15,7 @@ RPC (Registre de Preuve de Covoiturage) - beta.gouv.fr. Certifies carpooling jou
 | `app-observatory/` | Public stats | Next.js 15, React 19, MapLibre, Deck.gl |
 | `app-attestation/` | Cert generator | Angular 16 (frozen) |
 | `cms/` | CMS | Strapi 4 |
+| `landing/` | Editorial site + attestation forms | Django 6, Wagtail (Sites Conformes), uv |
 | `docker/` | Containers | Docker |
 
 Each dir has `README.md`. Skills in `.claude/skills/`.

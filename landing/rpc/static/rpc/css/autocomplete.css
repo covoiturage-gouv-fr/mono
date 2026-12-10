@@ -1,0 +1,23 @@
+.rpc-autocomplete { position: relative; }
+
+.rpc-autocomplete__list {
+  position: absolute;
+  z-index: 10;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 15rem;
+  overflow-y: auto;
+  background: var(--background-overlap-grey);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.rpc-autocomplete__option {
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.rpc-autocomplete__option[aria-selected="true"] {
+  background: var(--background-contrast-grey);
+}

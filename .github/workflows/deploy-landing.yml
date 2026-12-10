@@ -6,30 +6,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Même règle que l'API : image publiée à chaque release (vX.Y.Z depuis main, vX.Y.Z-rc.N depuis next).
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "docker/landing/**"
-      - ".github/workflows/deploy-landing.yml"
+  release:
+    types: [published]
 
 jobs:
-  tag:
-    name: Set deployment tag
-    runs-on: ubuntu-latest
-    outputs:
-      value: ${{ steps.set_tag.outputs.value }}
-    steps:
-      - id: set_tag
-        shell: bash
-        # Tag = horodatage (ordre lisible) + SHA court (traçabilité build -> commit).
-        run: echo "value=$(date +'%F.%H%M')-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-
   build:
     name: Build and Push Landing Docker Image
-    needs: tag
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -47,6 +32,6 @@ jobs:
         with:
           name: landing
           context: .
-          tag: ${{ needs.tag.outputs.value }}
+          tag: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
           dockerfile: ./docker/landing/Dockerfile
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
