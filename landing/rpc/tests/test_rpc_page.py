@@ -52,6 +52,11 @@ class RpcPageTest(TestCase):
         self.assertIn("certificate_ltd.pdf", content)
         self.assertIn("rpc/js/form.js", content)
 
+    def test_form_cannot_be_posted_to_the_server_without_javascript(self):
+        content = self.client.get(make_page([FORM_BLOCK]).url).content.decode()
+        self.assertIn('method="dialog"', content)
+        self.assertNotIn('method="post"', content)
+
     @override_settings(ATTESTATION_API_URL="")
     def test_empty_api_url_renders_an_empty_attribute(self):
         content = self.client.get(make_page([FORM_BLOCK]).url).content.decode()

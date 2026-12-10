@@ -41,7 +41,7 @@ SF_USE_WHITENOISE = getenv_bool("SF_USE_WHITENOISE", False)
 SF_USE_DB_STORAGE = getenv_bool("SF_USE_DB_STORAGE", False)
 SF_DISABLE_TUTORIALS = getenv_bool("SF_DISABLE_TUTORIALS", True)
 SF_NOINDEX = getenv_bool("SF_NOINDEX", False)
-# Le pod n'a pas d'accès internet sortant : aucun appel serveur (versions, notifications, tutoriels, oEmbed).
+# Aucun accès sortant requis : aucun appel serveur (versions, notifications, tutoriels, oEmbed).
 WAGTAIL_ENABLE_WHATS_NEW_BANNER = False
 WAGTAILEMBEDS_FINDERS = []
 # Réglages lus par le tableau de bord Sites Conformes (valeurs fictives : aucun appel n'est émis).
@@ -255,7 +255,7 @@ SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "0"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
 SECURE_SSL_REDIRECT = getenv_bool("SECURE_SSL_REDIRECT", False)
 SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
-# Pas de preload : à décider par l'équipe infra.
+# Pas de preload : décision de déploiement, pas du projet.
 SILENCED_SYSTEM_CHECKS = ["security.W021"]
 
 # Les 500 sont tracées sur stderr même avec DEBUG désactivé.

@@ -44,7 +44,7 @@ for (const [field, message] of required) {
 const maxima = [
   ["name", 128, "Le prénom ne peut dépasser 128 caractères"],
   ["address", 256, "L'adresse ne peut dépasser 256 caractères"],
-  ["employer", 256, "Le nom de l'employeur ne peut dépasser 256 caractères"],
+  ["employer", 255, "Le nom de l'employeur ne peut dépasser 255 caractères"],
   ["location", 128, "La commune ne peut dépasser 128 caractères"],
 ];
 

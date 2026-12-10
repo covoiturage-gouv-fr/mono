@@ -220,12 +220,12 @@ class HeaderBackendTest(TestCase):
             self.assertTrue(user.has_perm("wagtailadmin.access_admin"))
 
 
-class InfraMiddleware(PersistentRemoteUserMiddleware):
+class OverrideMiddleware(PersistentRemoteUserMiddleware):
     header = "HTTP_X_FORWARDED_USER"
 
 
-class InfraSettingsOverrideTest(TestCase):
-    """Le surcharge de l'infra (démo) : `from config.settings import *`, puis un middleware et un backend d'en-tête."""
+class SettingsOverrideTest(TestCase):
+    """Une surcharge des réglages (`from config.settings import *`) qui ajoute son middleware et son backend d'en-tête."""
 
     def setUp(self):
         from django.conf import settings
@@ -235,7 +235,7 @@ class InfraSettingsOverrideTest(TestCase):
         middleware = list(settings.MIDDLEWARE)
         middleware.insert(
             middleware.index("django.contrib.auth.middleware.AuthenticationMiddleware") + 1,
-            "rpc.tests.test_auth.InfraMiddleware",
+            "rpc.tests.test_auth.OverrideMiddleware",
         )
         backends = ["django.contrib.auth.backends.RemoteUserBackend", *settings.AUTHENTICATION_BACKENDS]
         context = override_settings(MIDDLEWARE=middleware, AUTHENTICATION_BACKENDS=backends)

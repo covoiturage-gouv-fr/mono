@@ -57,7 +57,7 @@ Les modèles `rpc/static/rpc/pdf/certificate_ltd.pdf` et `certificate_public.pdf
 
 Image `ghcr.io/covoiturage-gouv-fr/landing-rpc`, construite depuis `docker/landing-rpc/Dockerfile` (contexte `./landing`), publiée à chaque release du dépôt avec le tag de la release (`vX.Y.Z` depuis `main`, `vX.Y.Z-rc.N` depuis `next`). Sonde : `GET /healthz` (sans base de données). Avant chaque déploiement : `python manage.py migrate`.
 
-Le pod n'a aucun accès internet sortant (PostgreSQL et S3 seulement) : les appels serveur de Wagtail et de Sites Conformes (versions, notifications, tutoriels, oEmbed, Gravatar) sont désactivés dans `config/settings.py`. Reste hors réglage : l'import de pages depuis un autre site Sites Conformes (action explicite d'un éditeur) et les traducteurs automatiques de `wagtail_localize` s'ils sont configurés.
+Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur de Wagtail et de Sites Conformes (versions, notifications, tutoriels, oEmbed, Gravatar) sont désactivés dans `config/settings.py`. Reste hors réglage : l'import de pages depuis un autre site Sites Conformes (action explicite d'un éditeur) et les traducteurs automatiques de `wagtail_localize` s'ils sont configurés.
 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
@@ -86,8 +86,9 @@ Le pod n'a aucun accès internet sortant (PostgreSQL et S3 seulement) : les appe
 
 - L'en-tête n'est pris en compte que si le chemin décodé **et** la cible brute (`RAW_URI`, fournie par gunicorn) sont sous `/cms-admin/` : pas de `%`, `//`, `..` ni `\` dans la cible brute, et sans `RAW_URI` la requête n'est pas de confiance (`/%63ms-admin/` ne passe pas). Partout ailleurs l'en-tête est ignoré : ni authentification, ni création de compte, ni fermeture de session.
 - Sur l'admin, une requête sans en-tête met fin à la session.
+- L'en-tête ouvre la session du compte de même nom, superutilisateur compris : le proxy doit restreindre l'accès à un groupe fermé de personnes, et tout compte qu'il laisse passer devient éditeur.
 - **Ce n'est qu'une défense en profondeur.** Le déploiement DOIT supprimer des requêtes clientes `X-Forwarded-User`, `X-Forwarded-Email`, `X-Forwarded-Groups`, `X-Forwarded-Preferred-Username` et `X-Forwarded-Access-Token` à la passerelle, et restreindre l'entrée du pod à la passerelle / oauth2-proxy (NetworkPolicy). Sans cela l'en-tête est falsifiable.
-- Ce mécanisme et une surcharge `DJANGO_SETTINGS_MODULE` qui ajoute son propre `RemoteUserMiddleware` / `RemoteUserBackend` (démo) ne doivent **pas** être activés ensemble. `MIDDLEWARE` (liste, avec `AuthenticationMiddleware` sous son nom complet) et `AUTHENTICATION_BACKENDS` (liste) restent extensibles par une telle surcharge.
+- Ce mécanisme et une surcharge `DJANGO_SETTINGS_MODULE` qui ajoute son propre `RemoteUserMiddleware` / `RemoteUserBackend` ne doivent **pas** être activés ensemble. `MIDDLEWARE` (liste, avec `AuthenticationMiddleware` sous son nom complet) et `AUTHENTICATION_BACKENDS` (liste) restent extensibles par une telle surcharge.
 - Éditeurs avec 2FA obligatoire (`WAGTAIL_2FA_REQUIRED`) : non prévu avec ce mode.
 
 ### CSP

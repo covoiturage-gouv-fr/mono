@@ -29,6 +29,8 @@ class AdminOnlyRemoteUserMiddleware(RemoteUserMiddleware):
     """
 
     header = "HTTP_X_FORWARDED_USER"
+    # Seul process_request porte la garde de chemin : pas de variante asynchrone.
+    async_capable = False
 
     def process_request(self, request):
         if not is_trusted_admin_request(request):

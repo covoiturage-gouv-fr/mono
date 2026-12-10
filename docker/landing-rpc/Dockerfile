@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Image du site éditorial RPC (landing.demo). Contexte de build = ./landing
+# Image du site éditorial RPC. Contexte de build = ./landing
 
 FROM ghcr.io/astral-sh/uv:python3.13-trixie-slim@sha256:46bc0916a30aded96609f43290be9dd00e74ebc6e9a6cb70adc021205b17641a AS builder
 
