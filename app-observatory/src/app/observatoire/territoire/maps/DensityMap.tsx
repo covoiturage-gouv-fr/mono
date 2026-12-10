@@ -5,6 +5,7 @@ import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
 import { OBSERVATORY_API_URL } from '@/helpers/api';
 import { classColor, getLegendClasses, jenks } from '@/helpers/analysis';
+import { MAP_SEQUENTIAL } from '@/helpers/palettes';
 import { hexagonsExtent } from '@/helpers/map';
 import { densityTable } from '@/helpers/mapTables';
 import { useApi } from '@/hooks/useApi';
@@ -16,7 +17,7 @@ import { useCallback, useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 // laisse lire les noms de lieux sous les mailles
-const OPACITY = 0.8;
+const OPACITY = 0.6;
 
 export default function DensityMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
@@ -48,8 +49,7 @@ export default function DensityMap({ title, contour }: TerritoryMapProps) {
     return data ? jenks(
       data,
         'count',
-        // rampe validée à OPACITY sur le fond de carte : paliers distincts, classe claire visible
-        ['#f8853a', '#e5600f', '#c44a06', '#8f3304', '#5a1c02'],
+        MAP_SEQUENTIAL,
         [10, 10, 10, 10, 10],
       )
     : [];
@@ -63,7 +63,11 @@ export default function DensityMap({ title, contour }: TerritoryMapProps) {
     opacity: OPACITY,
     pickable: true,
     extruded: false,
-    stroked: false,
+    // Contour en mètres : invisible quand les mailles ne font que quelques pixels, net au zoom.
+    stroked: true,
+    lineWidthUnits: 'meters',
+    getLineWidth: 25,
+    getLineColor: [0, 0, 95, 140],
     getHexagon: (d) => d.hex,
     getFillColor: (d) => classColor(d.count, analysis),
   });

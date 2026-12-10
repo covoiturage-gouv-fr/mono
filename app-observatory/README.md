@@ -69,6 +69,7 @@ Page `/observatoire/territoire/` en six vues (menu latéral) : Vue d'ensemble, T
 - Cartes : trafic par tronçon de route (tuiles vectorielles `edge-flows` d'api-datalake, mois et année seulement, en tête pour la France et une région, après les flux ailleurs, cadrée sur l'emprise de la densité), flux (sauf au national), densité, taux d'occupation, aires de covoiturage ; maille par défaut EPCI pour la France et une région, commune en dessous (`defaultMesh`), remise à ce défaut quand on change de territoire
 - Usagers (mois seulement, filtre conducteurs / passagers / tous) : actifs, part de réguliers, rétention, primo-covoitureurs (premier trajet dans le registre), nouveaux sur le territoire (attractivité) et passagers par conducteur via `behaviour` ; évolution sur 24 mois arrêtée au mois choisi via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà, axe en mois réels) via `cohorts` ; ancienneté en parts des actifs ; détail masqué à la commune sous 10 actifs, signalé sur les tuiles et le graphe
 - Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau
+- Couleurs des cartes et légendes dans `src/helpers/palettes.ts` : palettes lisibles par les daltoniens, bleu France en 5 classes de clarté régulière (`MAP_SEQUENTIAL`) et Paul Tol « muted » pour les types (`MAP_CATEGORICAL`, gris clair pour « autres ») ; bleu France pour une couleur unique ; graphiques simples et courbes en couleurs DSFR
 
 ### Cartographie avancée
 

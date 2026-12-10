@@ -3,6 +3,7 @@ import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
 import { pointsToGeoJSON } from '@/helpers/barometer';
+import { DSFR_BLUE_FRANCE, MAP_OTHER } from '@/helpers/palettes';
 import type { BarometerPoint, BarometerProvider } from '@/interfaces/observatoire/barometer';
 import { fr } from '@codegouvfr/react-dsfr';
 import bbox from '@turf/bbox';
@@ -61,8 +62,8 @@ export default function BarometerMap({
     const [first, ...others] = providers;
     const color: ExpressionSpecification | string = first
       ? ['match', ['get', 'fournisseur_id'], first.id, colors[first.id],
-        ...others.flatMap((p) => [p.id, colors[p.id]]), '#666666']
-      : '#666666';
+        ...others.flatMap((p) => [p.id, colors[p.id]]), MAP_OTHER]
+      : MAP_OTHER;
     return {
       'circle-color': color,
       'circle-radius': ['case', isSelected, 10, 7],
@@ -129,9 +130,9 @@ export default function BarometerMap({
           filter={['==', ['get', 'id'], selectedId ?? -1]}
           paint={{
             'circle-radius': 22,
-            'circle-color': '#000091',
+            'circle-color': DSFR_BLUE_FRANCE,
             'circle-opacity': 0.15,
-            'circle-stroke-color': '#000091',
+            'circle-stroke-color': DSFR_BLUE_FRANCE,
             'circle-stroke-width': 2,
           }}
         />

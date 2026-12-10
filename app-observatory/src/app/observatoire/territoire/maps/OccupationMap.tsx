@@ -4,7 +4,8 @@ import { occupationTable } from '@/helpers/mapTables';
 import Frame from '@/components/observatoire/Frame';
 import AppMap from "@/components/observatoire/maps/Map";
 import { Config } from "@/config";
-import { getLegendClasses } from "@/helpers/analysis";
+import { getLegendClasses, hexToRgb } from "@/helpers/analysis";
+import { LEGEND_NEUTRAL, MAP_SEQUENTIAL } from "@/helpers/palettes";
 import { GetApiUrl } from "@/helpers/api";
 import { useApi } from "@/hooks/useApi";
 import { ClasseInterface } from "@/interfaces/observatoire/componentsInterfaces";
@@ -16,6 +17,9 @@ import { LngLatBoundsLike, MapLayerMouseEvent } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
 import { LayerProps, Layer, Source } from "react-map-gl/maplibre";
 import { useDashboardContext } from "../../../../context/DashboardProvider";
+
+const OCCUPATION_STOPS = [2, 2.25, 2.5, 2.75, 3];
+const OCCUPATION_COLORS = MAP_SEQUENTIAL;
 
 export default function OccupationMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
@@ -62,15 +66,8 @@ export default function OccupationMap({ title, contour }: TerritoryMapProps) {
       },
       "circle-color": {
         property: "occupation_rate",
-        type: "exponential",
-        stops: [
-          [2, "#E5E5F4"],
-          [2.25, "#9A9AFF"],
-          [2.5, "#7F7FC8"],
-          [2.75, "#000091"],
-          [3, "#000074"],
-          [4, "#00006D"],
-        ],
+        type: "interval",
+        stops: OCCUPATION_STOPS.map((stop, i): [number, string] => [stop, OCCUPATION_COLORS[i]]),
       },
       "circle-stroke-color": "black",
       "circle-stroke-width": 1,
@@ -80,20 +77,17 @@ export default function OccupationMap({ title, contour }: TerritoryMapProps) {
 
   const mapStyle = Config.get<string>("observatoire.mapStyle");
 
-  const analysis: AnalysisInterface[] = [
-    { color: [229, 229, 244], val: 2, width: 10 },
-    { color: [154, 154, 255], val: 2.25, width: 10 },
-    { color: [127, 127, 200], val: 2.5, width: 10 },
-    { color: [0, 0, 145], val: 2.75, width: 10 },
-    { color: [0, 0, 116], val: 3, width: 10 },
-    { color: [0, 0, 109], val: 4, width: 10 },
-  ];
+  const analysis: AnalysisInterface[] = OCCUPATION_STOPS.map((val, i) => ({
+    color: hexToRgb(OCCUPATION_COLORS[i]),
+    val,
+    width: 10,
+  }));
 
   const classes: ClasseInterface[] = [
-    { color: [229, 229, 224], val: ">= 100 000", width: 40 },
-    { color: [229, 229, 224], val: "10 000", width: 20 },
-    { color: [229, 229, 224], val: "100", width: 10 },
-    { color: [229, 229, 224], val: "10", width: 5 },
+    { color: hexToRgb(LEGEND_NEUTRAL), val: ">= 100 000", width: 40 },
+    { color: hexToRgb(LEGEND_NEUTRAL), val: "10 000", width: 20 },
+    { color: hexToRgb(LEGEND_NEUTRAL), val: "100", width: 10 },
+    { color: hexToRgb(LEGEND_NEUTRAL), val: "10", width: 5 },
   ];
 
   const bounds = useMemo(() => {

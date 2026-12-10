@@ -1,6 +1,8 @@
 import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
 import MaplibreTooltip from '@/components/observatoire/maps/MaplibreTooltip';
 import { parkingAreasTable } from '@/helpers/mapTables';
+import { hexToRgb } from '@/helpers/analysis';
+import { MAP_CATEGORICAL, MAP_OTHER } from '@/helpers/palettes';
 import Frame from '@/components/observatoire/Frame';
 import AppMap from '@/components/observatoire/maps/Map';
 import { Config } from '@/config';
@@ -14,10 +16,29 @@ import { fr } from '@codegouvfr/react-dsfr';
 import ToggleSwitch from '@codegouvfr/react-dsfr/ToggleSwitch';
 import bbox from '@turf/bbox';
 import { feature, featureCollection } from '@turf/helpers';
-import { LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl';
+import { ExpressionSpecification, LngLatBoundsLike, MapLayerMouseEvent } from 'maplibre-gl';
 import { useCallback, useMemo, useState } from 'react';
 import { LayerProps, Layer, Source } from 'react-map-gl/maplibre';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
+
+const AREA_TYPES = [
+  'Supermarché',
+  'Parking',
+  'Aire de covoiturage',
+  'Délaissé routier',
+  'Auto-stop',
+  'Parking relais',
+  'Sortie d\'autoroute',
+];
+
+const AREA_COLOR: ExpressionSpecification = [
+  'match',
+  ['get', 'type'],
+  AREA_TYPES[0],
+  MAP_CATEGORICAL[0],
+  ...AREA_TYPES.slice(1).flatMap((t, i) => [t, MAP_CATEGORICAL[i + 1]]),
+  MAP_OTHER,
+];
 
 export default function AiresCovoiturageMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
@@ -61,18 +82,7 @@ export default function AiresCovoiturageMap({ title, contour }: TerritoryMapProp
           [22, 50],
         ]
       },   
-      'circle-color': [
-      'match',
-      ['get', 'type'],
-      'Supermarché','#66c2a5',
-      'Parking','#fc8d62',
-      'Aire de covoiturage','#8da0cb',
-      'Délaissé routier','#e78ac3',
-      'Auto-stop','#a6d854',
-      'Parking relais','#ffd92f',
-      'Sortie d\'autoroute','#e5c494',
-      /* other */ '#b3b3b3'
-      ],
+      'circle-color': AREA_COLOR,
       'circle-stroke-color': 'white',
       'circle-stroke-width': 1,
       'circle-opacity': 0.8
@@ -82,14 +92,8 @@ export default function AiresCovoiturageMap({ title, contour }: TerritoryMapProp
   const mapStyle = Config.get<string>('observatoire.mapStyle');
 
   const classes: ClasseInterface[] = [
-    {color:[102, 194, 165],val:'Supermarché',width:10},
-    {color:[252, 141, 98],val:'Parking',width:10},
-    {color:[141, 160, 203],val:'Aire de covoiturage',width:10},
-    {color:[231, 138, 195],val:'Délaissé routier',width:10},
-    {color:[166, 216, 84],val:'Auto-stop',width:10},
-    {color:[255, 217, 47],val:'Parking relais',width:10},
-    {color:[229, 196, 148],val:'Sortie d\'autoroute',width:10},
-    {color:[179, 179, 179],val:'Autres',width:10}
+    ...AREA_TYPES.map((t, i) => ({ color: hexToRgb(MAP_CATEGORICAL[i]), val: t, width: 10 })),
+    { color: hexToRgb(MAP_OTHER), val: 'Autres', width: 10 },
   ];
 
   const bounds = useMemo(() => {

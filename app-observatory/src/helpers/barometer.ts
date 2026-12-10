@@ -5,6 +5,7 @@ import type {
   BarometerProvider,
 } from "@/interfaces/observatoire/barometer";
 import type { FeatureCollection, Point } from "geojson";
+import { MAP_CATEGORICAL } from "./palettes";
 
 // Tant que les routes datalake `/observatory/barometer/points` et
 // `/observatory/barometer/measures?id=` n'existent pas, la page lit les JSON de
@@ -13,7 +14,7 @@ export const barometerPointsUrl = () => "/barometre-fixtures/points.json";
 
 export const barometerMeasuresUrl = (id: number) => `/barometre-fixtures/mesures/${id}.json`;
 
-const PALETTE = ["#000091", "#e1000f", "#b7a73f", "#6a6af4", "#3182bd", "#18753c"];
+const PALETTE = MAP_CATEGORICAL;
 
 export function providersOf(points: BarometerPoint[]): BarometerProvider[] {
   const byId = new Map(points.map((p) => [p.fournisseur_id, p.fournisseur_nom]));
