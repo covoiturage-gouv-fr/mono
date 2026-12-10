@@ -87,6 +87,7 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
     // le run n'est pas supprimé. En dry-run on se contente de lister les candidats.
     let candidates = 0;
     let deleted = 0;
+    let sessions = 0;
     if (options.dryRun) {
       const toDelete = await this.usersRepository.findUsersToDelete(options.grace);
       candidates = toDelete.length;
@@ -104,12 +105,15 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
           result: "deleted",
           id: user._id,
         });
-        // Un compte inactif peut encore porter un cookie valide : on ferme ses sessions.
-        try {
-          await this.sessionRepository.destroyByUser(user._id);
-        } catch (e) {
-          log.error("session purge failed", { id: user._id, error: errorCode(e) });
-        }
+      }
+      // Un compte inactif peut encore porter un cookie valide : on ferme ses sessions (un seul SCAN).
+      try {
+        sessions = await this.sessionRepository.destroyByUsers(removed.map((u) => u._id));
+      } catch (e) {
+        log.error("session purge failed", { users: removed.length, error: errorCode(e) });
+      } finally {
+        // Sans fermeture, la socket Redis garde le process vivant (CronJob tué par deadline).
+        await this.sessionRepository.close();
       }
     }
 
@@ -117,6 +121,7 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
       warned,
       to_warn: toWarn.length,
       deleted,
+      sessions,
       candidates,
       dry_run: options.dryRun,
     };

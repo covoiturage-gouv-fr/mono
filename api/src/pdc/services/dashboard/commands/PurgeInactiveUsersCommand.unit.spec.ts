@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects, assertThrows } from "dep:assert";
+import { assertEquals, assertRejects, assertStringIncludes, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { NotificationTransporterInterfaceResolver } from "@/pdc/providers/notification/index.ts";
@@ -84,16 +84,20 @@ describe("PurgeInactiveUsersCommand.call", () => {
     };
   }
 
-  function fakeSessions(failFor: number[] = []) {
-    const purged: number[] = [];
+  function fakeSessions(fail = false) {
+    const calls: number[][] = [];
+    let closed = 0;
     const sessions = {
-      destroyByUser: (id: number) => {
-        if (failFor.includes(id)) return Promise.reject(new Error("redis down"));
-        purged.push(id);
+      destroyByUsers: (ids: number[]) => {
+        calls.push(ids);
+        return fail ? Promise.reject(new Error("redis down")) : Promise.resolve(ids.length * 2);
+      },
+      close: () => {
+        closed++;
         return Promise.resolve();
       },
     };
-    return { sessions: sessions as unknown as SessionRepository, purged };
+    return { sessions: sessions as unknown as SessionRepository, calls, closed: () => closed };
   }
 
   const options = { inactivity: "12 months", grace: "7 days", dryRun: false };
@@ -212,10 +216,28 @@ describe("PurgeInactiveUsersCommand.call", () => {
     assertEquals(calls.includes("deleteUser"), false);
   });
 
-  it("ferme les sessions de chaque compte supprimé, même si Redis échoue pour l'un d'eux", async () => {
-    const { repository, deleted } = fakeRepository([], [{ _id: 42 }, { _id: 43 }, { _id: 44 }]);
+  it("purge les sessions des comptes supprimés en un seul appel, puis ferme Redis", async () => {
+    const { repository } = fakeRepository([], [{ _id: 42 }, { _id: 43 }, { _id: 44 }]);
     const { emailer } = fakeEmailer();
-    const { sessions, purged } = fakeSessions([43]);
+    const { sessions, calls, closed } = fakeSessions();
+    const command = new PurgeInactiveUsersCommand(
+      fakeConfig({ host: "smtp.example.com" }),
+      repository,
+      emailer,
+      sessions,
+    );
+
+    const result = await command.call(options);
+
+    assertEquals(calls, [[42, 43, 44]]);
+    assertEquals(closed(), 1);
+    assertStringIncludes(result, "sessions=6");
+  });
+
+  it("rien à supprimer : liste vide transmise, Redis fermé", async () => {
+    const { repository } = fakeRepository([], []);
+    const { emailer } = fakeEmailer();
+    const { sessions, calls, closed } = fakeSessions();
     const command = new PurgeInactiveUsersCommand(
       fakeConfig({ host: "smtp.example.com" }),
       repository,
@@ -225,14 +247,32 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(deleted, [42, 43, 44]);
-    assertEquals(purged, [42, 44]);
+    assertEquals(calls, [[]]);
+    assertEquals(closed(), 1);
+  });
+
+  it("une erreur Redis n'empêche ni le done ni la fermeture", async () => {
+    const { repository } = fakeRepository([], [{ _id: 42 }]);
+    const { emailer } = fakeEmailer();
+    const { sessions, closed } = fakeSessions(true);
+    const command = new PurgeInactiveUsersCommand(
+      fakeConfig({ host: "smtp.example.com" }),
+      repository,
+      emailer,
+      sessions,
+    );
+
+    const result = await command.call(options);
+
+    assertStringIncludes(result, "deleted=1");
+    assertStringIncludes(result, "sessions=0");
+    assertEquals(closed(), 1);
   });
 
   it("dry-run ne ferme aucune session", async () => {
     const { repository } = fakeRepository([], [{ _id: 42 }]);
     const { emailer } = fakeEmailer();
-    const { sessions, purged } = fakeSessions();
+    const { sessions, calls, closed } = fakeSessions();
     const command = new PurgeInactiveUsersCommand(
       fakeConfig({ host: "smtp.example.com" }),
       repository,
@@ -242,7 +282,8 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call({ ...options, dryRun: true });
 
-    assertEquals(purged, []);
+    assertEquals(calls, []);
+    assertEquals(closed(), 0);
   });
 
   it("le garde-fou stoppe avant tout traitement quand SMTP absent", async () => {
