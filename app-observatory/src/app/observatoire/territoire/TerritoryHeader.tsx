@@ -1,12 +1,11 @@
 "use client";
 import SelectTerritory from "@/components/observatoire/SelectTerritory";
-import { castPerimeterType } from "@/helpers/search";
+import { territoryInfoUrl, territoryLevels, TerritoryInfo } from "@/helpers/territory";
 import { codeLabel, monthEnd, TerritoryUrlState } from "@/helpers/territoryUrl";
 import { fr } from "@codegouvfr/react-dsfr";
-import Alert from "@codegouvfr/react-dsfr/Alert";
-import Badge from "@codegouvfr/react-dsfr/Badge";
 import Breadcrumb from "@codegouvfr/react-dsfr/Breadcrumb";
-import Link from "next/link";
+import { useApi } from "@/hooks/useApi";
+import TerritoryLevels from "./TerritoryLevels";
 
 export default function TerritoryHeader(props: {
   name: string;
@@ -16,6 +15,8 @@ export default function TerritoryHeader(props: {
   href: (change?: Partial<TerritoryUrlState>) => string;
 }) {
   const { state, href } = props;
+  const info = useApi<TerritoryInfo | null>(territoryInfoUrl(state.code, state.type));
+  const levels = territoryLevels(state.type, state.code, props.loading ? "…" : props.name, info.data ?? undefined);
   return (
     <div className={fr.cx("fr-pt-2w")}>
       <Breadcrumb
@@ -24,32 +25,11 @@ export default function TerritoryHeader(props: {
         segments={[{ label: "Observatoire", linkProps: { href: "/observatoire/territoire/" } }]}
         currentPageLabel={props.loading ? "…" : props.name}
       />
-      <Alert
-        className={fr.cx("fr-mb-3w")}
-        severity="info"
-        small
-        description={
-          <>
-            <b>
-              Ces chiffres ne couvrent que les trajets passés par une plateforme de covoiturage,
-              soit environ 4 % du covoiturage.
-            </b>{" "}
-            Les trajets anormaux ou frauduleux sont exclus.{" "}
-            <Link href={href({ view: "donnees" })} scroll={false}>
-              En savoir plus sur les données
-            </Link>
-          </>
-        }
-      />
-      <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters", "fr-grid-row--middle")}>
+      <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters", "fr-grid-row--middle", "fr-mb-2w")}>
         <div className={fr.cx("fr-col-12", "fr-col-md-7")}>
-          <h1 className={fr.cx("fr-mb-1w")}>
-            {props.loading ? "…" : props.name}{" "}
-            <Badge as="span" severity="info" small noIcon>
-              Périmètre : {castPerimeterType(state.type)}
-            </Badge>
-          </h1>
+          <h1 className={fr.cx("fr-mb-1w")}>{props.loading ? "…" : props.name}</h1>
           <p className={fr.cx("fr-text--sm", "fr-mb-0")}>
+            {levels[0].label} ·{" "}
             {codeLabel(state.type, state.code) && <>{codeLabel(state.type, state.code)} · </>}
             Données consolidées au <b>{monthEnd(props.lastMonth)}</b>
           </p>
@@ -68,6 +48,7 @@ export default function TerritoryHeader(props: {
           />
         </div>
       </div>
+      <TerritoryLevels levels={levels.filter((l) => !l.current)} href={(l) => href({ code: l.code, type: l.type })} />
     </div>
   );
 }

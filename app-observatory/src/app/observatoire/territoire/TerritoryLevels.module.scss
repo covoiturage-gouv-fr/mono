@@ -1,0 +1,61 @@
+.band {
+  padding: 0.75rem;
+  background-color: var(--background-alt-blue-france);
+}
+
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 0;
+  }
+
+  li + li {
+    border-left: 1px solid var(--border-default-blue-france);
+  }
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  // Soulignement DSFR sur le seul nom : un lien ne se distingue pas que par la couleur (RGAA 10.6).
+  background-image: none;
+  color: var(--text-action-high-blue-france);
+
+  strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  &:hover {
+    background-color: var(--background-alt-blue-france-hover);
+
+    strong {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  // Contour à l'intérieur : la bande voisine ne le masque pas.
+  &:focus-visible {
+    outline: 2px solid var(--border-active-blue-france);
+    outline-offset: -2px;
+  }
+
+  strong {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+}
+
+.title {
+  margin: 0 0 0.25rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
