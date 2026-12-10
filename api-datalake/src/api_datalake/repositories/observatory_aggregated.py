@@ -527,6 +527,20 @@ def summarize_territory(type_: str, code: str, rows: list[dict]) -> dict | None:
     }
 
 
+def build_territory_contour(type_: str, code: str) -> tuple[str, dict]:
+    """Contour d'un territoire au dernier millésime, en GeoJSON : union des
+    `geom_simple` de ses communes (perimeters_agg, custom_perimeters_agg)."""
+    type_ = check_territory_param(type_)
+    sql = """
+      SELECT ST_AsGeoJSON(geom, 5)::json AS geom
+      FROM zone_exposed.observatory_territory_contours
+      WHERE type = %(type)s AND code = %(code)s
+      ORDER BY year DESC
+      LIMIT 1
+    """
+    return sql, {"type": type_, "code": code}
+
+
 # --------------------------------------------------------------------------- #
 # INFRA (aires de covoiturage)
 # --------------------------------------------------------------------------- #

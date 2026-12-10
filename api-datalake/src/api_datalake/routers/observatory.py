@@ -514,6 +514,28 @@ async def territory(
                                produce, acquire)
 
 
+@router.get("/territory/contour")
+async def territory_contour(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Contour GeoJSON d'un territoire au dernier millésime. 404 si le territoire est inconnu."""
+    check_code_param(code)
+    type_ = check_territory_param(type)
+    sql, sp = agg.build_territory_contour(type_, code)
+
+    async def produce(conn):
+        rows = await agg.fetch(conn, sql, sp)
+        if not rows or rows[0]["geom"] is None:
+            raise HTTPException(404, "territoire inconnu")
+        return rows[0]["geom"]
+
+    return await _serve_cached(redis, "/observatory/territory/contour", {"code": code, "type": type_},
+                               produce, acquire)
+
+
 @router.get("/aires-covoiturage")
 async def aires_covoiturage(
     type: str = Query("com"),
