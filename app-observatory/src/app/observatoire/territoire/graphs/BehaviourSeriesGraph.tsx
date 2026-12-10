@@ -1,5 +1,6 @@
 "use client";
 import Chart from "@/components/observatoire/charts/Chart";
+import { Marker } from "@/helpers/graph";
 import { behaviourEvolution, evolBehaviourUrl, formatPercent } from "@/helpers/behaviour";
 import { useApi } from "@/hooks/useApi";
 import { BehaviourEvolDataInterface } from "@/interfaces/observatoire/dataInterfaces";
@@ -24,6 +25,7 @@ export default function BehaviourSeriesGraph(props: {
   type: PerimeterType;
   yearMonth: string;
   series: keyof typeof SERIES;
+  markers?: Marker[];
 }) {
   const { data, error, loading } = useApi<BehaviourEvolDataInterface[]>(
     evolBehaviourUrl(props.code, props.type, "any", props.yearMonth),
@@ -36,6 +38,7 @@ export default function BehaviourSeriesGraph(props: {
       kind="line"
       title={spec.title}
       axe="Mois"
+      markers={props.markers}
       labels={evol.labels}
       data={[{ label: spec.label, data: evol[props.series], fill: false }]}
       formatValue={percent ? formatPercent : undefined}

@@ -142,14 +142,14 @@ export default function Chart({
       reperes: { markers: drawn },
     },
     // Place pour les étiquettes des repères au-dessus de la zone de tracé.
-    layout: drawn.length ? { padding: { top: 20 } } : undefined,
+    // À droite aussi : le mois affiché est souvent le dernier point, son trait ne doit pas border le graphique.
+    layout: drawn.length ? { padding: { top: 20, right: 24 } } : undefined,
     // Doughnut : pas d'axes. Sinon, seules les lignes horizontales de la grille (maquette GEN-846).
     scales:
       kind === "doughnut"
         ? undefined
         : {
-            // Avec des repères, marge en bout d'axe : le mois affiché est souvent le dernier point.
-            x: { grid: { display: false }, offset: kind === "bar" || drawn.length > 0 },
+            x: { grid: { display: false } },
             y: {
               ...(goal && { suggestedMax: goal * 1.05 }),
               ...(unitOnAxis && {
@@ -162,7 +162,9 @@ export default function Chart({
   const plugins: Plugin[] = [];
   if (showValues || series.some((s) => s.datalabels)) plugins.push(ChartDataLabels);
   if (goal) plugins.push(goalLinePlugin);
-  if (drawn.length) plugins.push(markersPlugin);
+  // react-chartjs-2 ne relit pas `plugins` après la création du graphique : enregistré d'office,
+  // sinon des repères qui n'apparaissent qu'après coup (libellés pas encore synchronisés) ne sont jamais tracés.
+  if (kind !== "doughnut") plugins.push(markersPlugin);
 
   const datasets = series.map((s, i) => {
     const color = s.color ?? PALETTE[i % PALETTE.length];

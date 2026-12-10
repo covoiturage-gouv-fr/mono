@@ -17,7 +17,7 @@ export default function FluxGraph({
 }) {
   const { data, error, loading, period } = useObservatoryData<
     Record<string, number>[]
-  >("evol-flux", [`indic=${indic}`]);
+  >("evol-flux", [`indic=${indic}`, ...(until ? [`until=${until}`] : [])]);
 
   // Sans borne, on écarte le dernier point (mois en cours, incomplet).
   const rows = until ? untilMonth(data ?? [], until) : (data ?? []).slice(1);
