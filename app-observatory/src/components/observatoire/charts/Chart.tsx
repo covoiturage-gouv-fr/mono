@@ -139,7 +139,7 @@ export default function Chart({
     plugins: {
       legend: { display: showLegend },
       goalLine: goal ? { value: goal, label: goalLabel } : { value: undefined },
-      reperes: { reperes: drawn },
+      reperes: { markers: drawn },
     },
     // Place pour les étiquettes des repères au-dessus de la zone de tracé.
     layout: drawn.length ? { padding: { top: 20 } } : undefined,

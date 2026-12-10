@@ -8,7 +8,7 @@ export interface DrawnMarker {
 }
 
 // Traits verticaux sur des abscisses choisies (mois comparés), même principe que goalLinePlugin.
-// Configuré via `options.plugins.reperes` (`{ reperes: RepereTrace[] }`).
+// Configuré via `options.plugins.reperes` (`{ markers: DrawnMarker[] }`).
 export const markersPlugin: Plugin<"line" | "bar"> = {
   id: "reperes",
   afterDatasetsDraw(chart, _args, options) {
