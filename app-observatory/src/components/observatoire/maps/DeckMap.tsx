@@ -1,12 +1,14 @@
 'use client';
 import { Config } from '@/config';
+import { CONTOUR_COLOR, CONTOUR_WIDTH } from '@/helpers/contour';
 import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { DeckMapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
 import type { PickingInfo } from '@deck.gl/core';
+import { GeoJsonLayer } from '@deck.gl/layers';
 import { MapboxOverlay, MapboxOverlayProps } from '@deck.gl/mapbox';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useCallback, useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { FullscreenControl, Map, MapRef, NavigationControl, useControl } from 'react-map-gl/maplibre';
 import Frame from '../Frame';
 import { Legends } from './Legend';
@@ -21,6 +23,12 @@ function DeckGLOverlay(
   overlay.setProps(props);
   return null;
 }
+
+const hexToRgb = (hex: string): [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+];
 
 const DeckMap = (props: DeckMapInterface) => {
   const mapRef = useRef<MapRef>(null);
@@ -69,6 +77,26 @@ const DeckMap = (props: DeckMapInterface) => {
     [tooltip],
   );
 
+  const { layers, contour } = props;
+  const allLayers = useMemo(
+    () =>
+      contour
+        ? [
+            ...(layers ?? []),
+            new GeoJsonLayer({
+              id: 'contour',
+              data: contour,
+              filled: false,
+              getLineColor: hexToRgb(CONTOUR_COLOR),
+              lineWidthUnits: 'pixels',
+              getLineWidth: CONTOUR_WIDTH,
+              pickable: false,
+            }),
+          ]
+        : layers,
+    [layers, contour],
+  );
+
   return (
     <Frame title={props.title} state={props.state} table={props.table} download={props.download} fullWidth>
       <div className={fr.cx('fr-grid-row','fr-grid-row--gutters')}>
@@ -95,7 +123,7 @@ const DeckMap = (props: DeckMapInterface) => {
               >
                 <DeckGLOverlay
                   id={deckId}
-                  layers={props.layers}
+                  layers={allLayers}
                   getTooltip={getTooltip}
                   onLoad={() => document.getElementById(deckId)?.setAttribute('tabindex', '-1')}
                 />

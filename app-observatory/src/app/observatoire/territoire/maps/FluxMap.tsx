@@ -1,3 +1,4 @@
+import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import { flowsTable } from '@/helpers/mapTables';
 import Frame from '@/components/observatoire/Frame';
@@ -18,7 +19,7 @@ import { useDashboardContext } from '../../../../context/DashboardProvider';
 // Seuil de diffusion : les flux de moins de 10 passagers ne sont pas affichés.
 const PUBLICATION_THRESHOLD = 10;
 
-export default function FluxMap({ title }: { title: string }) {
+export default function FluxMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
   const params = [
     `code=${dashboard.params.code}`,
@@ -86,6 +87,7 @@ export default function FluxMap({ title }: { title: string }) {
       )}
       {!loading && !error && data && data.length > 0 && (
         <DeckMap 
+          contour={contour}
           title={title} 
           tooltip={tooltip} 
           mapStyle={mapStyle} 

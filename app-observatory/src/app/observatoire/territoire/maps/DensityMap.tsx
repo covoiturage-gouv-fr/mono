@@ -1,3 +1,4 @@
+import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import Frame from '@/components/observatoire/Frame';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
@@ -17,7 +18,7 @@ import { useDashboardContext } from '../../../../context/DashboardProvider';
 // laisse lire les noms de lieux sous les mailles
 const OPACITY = 0.8;
 
-export default function DensityMap({ title }: { title: string }) {
+export default function DensityMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
   const mapTitle = title;
   const url = () => {
@@ -85,6 +86,7 @@ export default function DensityMap({ title }: { title: string }) {
       )}
       {!loading && !error && data && data.length > 0 && (
         <DeckMap 
+          contour={contour}
           title={mapTitle} 
           tooltip={tooltip} 
           mapStyle={mapStyle} 
