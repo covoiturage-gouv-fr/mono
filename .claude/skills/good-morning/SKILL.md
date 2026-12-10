@@ -1,7 +1,7 @@
 ---
 name: good-morning
 description: Use for the morning briefing / start-of-day routine ("good morning", "bonjour", "brief du matin", "ma matinée", "what's on today", "prépare ma journée"). Syncs the current user's open Zammad tickets to Notion (via zammad-sync), summarises and prioritises those tickets, triages the unassigned Zammad queue and flags the ones that could be assigned to the user, then lists the user's top Notion tasks by priority.
-allowed-tools: Bash, Skill, AskUserQuestion, mcp__zammad__zammad_get_current_user, mcp__zammad__zammad_search_tickets, mcp__zammad__zammad_get_ticket, mcp__claude_ai_Notion__notion-query-database-view, mcp__claude_ai_Notion__notion-search
+allowed-tools: Bash, Skill, AskUserQuestion, mcp__zammad__zammad_get_current_user, mcp__zammad__zammad_search_tickets, mcp__zammad__zammad_get_ticket, mcp__claude_ai_Notion__notion-get-self, mcp__claude_ai_Notion__notion-query-data-sources
 ---
 
 # Brief du matin
@@ -16,26 +16,22 @@ Routine de démarrage de journée. Quatre volets, dans l'ordre :
 Lecture d'abord, action ensuite. Le seul volet qui écrit (synchro) passe par
 `zammad-sync`, qui demande validation avant de créer quoi que ce soit.
 
-## Identités (constantes locales)
+## Identités (résolues au lancement)
 
-Stables en local — **ne pas re-résoudre** à chaque matin (cf. mémoire
-`identites-jonathan`) :
+Le skill sert à toute l'équipe : aucune identité en dur. Résoudre au début,
+en parallèle :
 
-- **Zammad** : login `jonathan.fallon@beta.gouv.fr`, id `3`, groupe `Technique`.
-- **Notion** : `user://cea451b0-d0ea-48ed-9fb0-240a95de8739`.
-- **git** : `jonathan@scopopop.com`.
+- **Zammad** : `zammad_get_current_user` → `id` (`<ZAMMAD_ID>`) et `login`.
+- **Notion** : `notion-get-self` → `user.name` (prénom du titre). Les requêtes
+  filtrent sur `me`, pas besoin de l'id.
 
-Repli si une de ces valeurs paraît fausse : `zammad_get_current_user` (→ `login`)
-et `git config user.email` → `notion-search` (`query_type: "user"`). Si ça
-diffère, corriger la mémoire `identites-jonathan`.
+Un outil absent (connecteur non branché) → sauter les volets qui en dépendent
+et le dire en tête du brief, sans s'arrêter.
 
 ## Cibles Notion (constantes)
 
 - Database **Suivi des tâches** : `b358a631afcc4e7a9a0a39092bf2d953`
   (data source `collection://2759b461-218e-4764-ae17-0025d728193c`).
-- Vue **« Liste Tâches / pers. Tech »** (États actifs, tri par État) :
-  `https://www.notion.so/b358a631afcc4e7a9a0a39092bf2d953?v=28c994bec93180028480000cff33bc71`
-  — non filtrée par personne ; filtrer localement sur l'identité Notion.
 
 ## Heuristique de priorité (volets 2 et 3)
 
@@ -65,7 +61,7 @@ liés / laissés). Ne pas ré-implémenter la synchro ici.
 
 ### Volet 2 — Mes tickets Zammad ouverts, priorisés
 
-`zammad_search_tickets` : `query = "owner_id:3 AND (state.name:open OR state.name:new)"`,
+`zammad_search_tickets` : `query = "owner_id:<ZAMMAD_ID> AND (state.name:open OR state.name:new)"`,
 `per_page = 100`, `response_format = json`. (Pas de `state = open` : il exclut
 les tickets `new` assignés mais sans réponse.) Pour chaque ticket retenir : `id`,
 `number`, `title`, `customer`, `organization`, `group`, `last_contact_customer_at`,
@@ -102,19 +98,15 @@ candidats ; proposer en fin de brief de m'en attribuer un si je le demande.
 
 ### Volet 4 — Top 5 tâches Notion
 
-Interroger la vue **« Liste Tâches / pers. Tech »**
-(`notion-query-database-view`). Filtrer localement :
+`notion-query-data-sources` en mode `rows` sur la data source, filtré côté Notion :
 
-- `Personne` contient `user://cea451b0-d0ea-48ed-9fb0-240a95de8739`,
-- `État` = `Tâches priorisées` (exclure `Backlog` et `Done`).
+- `Personne` (person) `person_contains` `{"type": "relative", "value": "me"}`,
+- `État` (status) `status_is_not` `Done` et `Backlog`.
 
-Trier par `Priority` (`🔥 High`/`🔥🔥 Run` > `⏰ Medium` > `🧘 Low` > sans prio)
-et garder les **5 premières**. La vue trie par État (les `Tâches priorisées`
-remontent), donc les tâches à plus forte priorité sont en tête de page 1 ;
-paginer (`start_cursor`/`next_cursor`) **dans la même session de requête** tant
-que `has_more` si besoin de remonter au-delà. Un `next_cursor` issu d'une
-requête antérieure expire (`Invalid or expired pagination cursor`) — toujours
-repartir d'une requête fraîche, ne jamais réutiliser un curseur d'avant.
+Ne garder que `État` = `Tâches priorisées`. Trier par `Prio` (multi-select :
+`🔥🔥 Run` > `🔥 High` > `⏰ Medium` > `🧘 Low` > sans prio ; plusieurs valeurs →
+la plus forte compte) et garder les **5 premières**. Si `has_more`, paginer
+avec `next_cursor` en gardant le même filtre avant de couper.
 
 ```markdown
 **Top 5 tâches**
@@ -132,10 +124,11 @@ d'appel à l'action (« je t'attribue le 347682 ? je traite le Karos ? »).
 
 ## Erreurs fréquentes
 
-- **Re-résoudre les identités** chaque matin → inutile, elles sont en constantes.
+- **Identité en dur** (id Zammad, id Notion) → brief de quelqu'un d'autre ; toujours
+  résoudre l'utilisateur courant.
 - **Réassigner / créer sans validation** → la synchro passe par `zammad-sync`
   (qui valide) ; l'attribution d'un ticket non assigné se fait sur demande.
-- **Couper le Top 5 avant de paginer** la vue Notion → on rate des tâches.
+- **Couper le Top 5 avant de paginer** la requête Notion → on rate des tâches.
 - **Remonter du bizdev / des webinaires / des usagers grand public** comme « pour
   moi » → hors périmètre technique.
 - **Trier sur la priorité Zammad native** (`2 normal` partout) → non
