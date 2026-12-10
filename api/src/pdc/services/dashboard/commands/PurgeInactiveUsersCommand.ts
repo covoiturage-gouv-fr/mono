@@ -125,7 +125,7 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
       candidates,
       dry_run: options.dryRun,
     };
-    log.info("done", fields);
+    // Pas de log.info ici : commander.ts journalise déjà la valeur retournée.
     return formatTaggedLine("[purge]", "done", fields);
   }
 }
