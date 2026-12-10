@@ -1,6 +1,6 @@
 'use client';
 import { Config } from '@/config';
-import { CONTOUR_COLOR, CONTOUR_WIDTH } from '@/helpers/contour';
+import { CONTOUR_COLOR, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
 import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { MapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
@@ -70,6 +70,7 @@ const AppMap = (props: MapInterface) => {
                 {props.children}
                 {props.contour && (
                   <Source id="contour" type="geojson" data={props.contour}>
+                    <Layer id="contour-halo" type="line" paint={{ 'line-color': CONTOUR_HALO_COLOR, 'line-width': CONTOUR_HALO_WIDTH }} />
                     <Layer id="contour" type="line" paint={{ 'line-color': CONTOUR_COLOR, 'line-width': CONTOUR_WIDTH }} />
                   </Source>
                 )}
