@@ -131,7 +131,7 @@ describe("territoireHref", () => {
     );
   });
 
-  test("la maille de la vue Territoire & flux suit le territoire", () => {
+  test("la maille de la vue Où covoiture-t-on ? suit le territoire", () => {
     expect(parse("vue=flux&maille=h3").filters.maille).toBe("epci");
   });
 
@@ -332,7 +332,7 @@ describe("periode dans l'URL", () => {
     expect(parse("vue=chiffres&periode=2026-09").periodKey).toBeUndefined();
   });
 
-  test("écrite pour les vues avec choix de période (Chiffres par période, Territoire & flux, Incitations)", () => {
+  test("écrite pour les vues avec choix de période (Trajets, Où covoiture-t-on ?, Incitations)", () => {
     const figures = parse("code=35238&type=com&vue=chiffres&periode=2026-S1&comparaison=1an");
     expect(territoryHref(base, figures)).toBe(
       `${base}?code=35238&type=com&vue=chiffres&comparaison=1an&periode=2026-S1`,

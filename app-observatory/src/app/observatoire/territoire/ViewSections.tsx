@@ -170,13 +170,6 @@ const mapsFor = (type: PerimeterType) => {
 export function Flux(props: ViewProps) {
   return (
     <>
-      {props.type === "country" && (
-        <p className={fr.cx("fr-text--sm")}>
-          Pas de carte des flux entre territoires à l’échelle nationale : la plupart des trajets restent à
-          l’intérieur d’un département et n’y apparaîtraient pas. La carte des tronçons montre les routes
-          empruntées ; choisissez une région ou un département pour voir ses flux.
-        </p>
-      )}
       {mapsFor(props.type).map(([title, MapComponent], i) => (
         <div key={title} className={i > 0 ? styles.block : undefined}>
           <DeferredLoading title={title}>
