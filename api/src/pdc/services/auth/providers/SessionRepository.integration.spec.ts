@@ -36,4 +36,24 @@ describe("SessionRepository.destroyByUser", () => {
     assertEquals(await client.exists(key("sid-b")), 0);
     assertEquals(await client.exists(key("sid-c")), 1); // autre user intact
   });
+
+  it("destroyByUsers supprime les sessions de plusieurs users en un passage, garde les autres", async () => {
+    await client.set(key("sid-d"), JSON.stringify({ cookie: {}, user: { _id: 5001 } }));
+    await client.set(key("sid-e"), JSON.stringify({ cookie: {}, user: { _id: 5002 } }));
+    await client.set(key("sid-f"), JSON.stringify({ cookie: {}, user: { _id: 5002 } }));
+    await client.set(key("sid-bad"), "pas du json");
+
+    const destroyed = await repository.destroyByUsers([5001, 5002]);
+
+    assertEquals(destroyed, 3);
+    assertEquals(await client.exists(key("sid-d"), key("sid-e"), key("sid-f")), 0);
+    assertEquals(await client.exists(key("sid-c")), 1);
+    assertEquals(await client.exists(key("sid-bad")), 1);
+    await client.del(key("sid-bad"));
+  });
+
+  it("destroyByUsers avec liste vide ne supprime rien", async () => {
+    assertEquals(await repository.destroyByUsers([]), 0);
+    assertEquals(await client.exists(key("sid-c")), 1);
+  });
 });

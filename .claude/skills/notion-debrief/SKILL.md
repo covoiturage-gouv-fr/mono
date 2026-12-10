@@ -1,7 +1,7 @@
 ---
 name: notion-debrief
 description: Use when documenting/journaling finished work into the Notion "Suivi des tâches Data" board - triggers on "documente la tâche dans Notion", "post task", "débrief Notion", "note le travail dans le suivi des tâches", "journalise dans Notion", or any request to record what was done after finishing a chantier. Reuses an existing task or creates one, writes a French debrief (contexte, travail réalisé, ressources liées, hors-scope, prochaines étapes), and returns the Notion URL.
-allowed-tools: Read, Bash, Grep, Glob, Skill, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-create-pages, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-query-database-view, mcp__github__search_pull_requests, mcp__github__pull_request_read
+allowed-tools: Read, Bash, Grep, Glob, Skill, mcp__claude_ai_Notion__notion-get-self, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-create-pages, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-query-database-view, mcp__github__search_pull_requests, mcp__github__pull_request_read
 ---
 
 # Notion Debrief
@@ -23,10 +23,8 @@ brièveté : mieux vaut un contexte explicite qu'une note cryptique.
 - Propriété titre : `Tâche`
 - Statut `État` (type status) -> **`Tâches priorisées`** par défaut.
   Ne jamais écrire `Done` : l'utilisateur passe la tâche en `Done` après relecture.
-- Assignee `Personne` (person, tableau JSON d'IDs) -> par défaut l'utilisateur courant.
-  - Jonathan Fallon = `cea451b0-d0ea-48ed-9fb0-240a95de8739` (jonathan@scopopop.com).
-  - Si quelqu'un d'autre lance le skill, résoudre son ID via `notion-search`
-    (`query_type: "user"`, requête = son email).
+- Assignee `Personne` (person, tableau JSON d'IDs) -> par défaut l'utilisateur courant,
+  résolu via `notion-get-self` (`user.id`). Aucune identité en dur.
 
 Si le schéma a changé (propriété renommée, nouvel `État`), faire un `notion-fetch`
 sur la data source pour relire les noms exacts avant d'écrire.
@@ -157,7 +155,7 @@ Attendre son accord avant d'écrire.
 - `content` : le débrief de l'étape 4 (sans répéter le titre en tête).
 - `properties` :
   - `Tâche` : titre court et parlant (FR, ASCII des refs techniques toléré) ;
-  - `Personne` : `["cea451b0-d0ea-48ed-9fb0-240a95de8739"]` (ou l'ID résolu) ;
+  - `Personne` : `["<user.id de notion-get-self>"]` ;
   - `État` : `Tâches priorisées`.
 
 **Réutilisation** (`notion-update-page`) :
