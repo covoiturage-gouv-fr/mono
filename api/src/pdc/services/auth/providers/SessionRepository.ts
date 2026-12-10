@@ -26,35 +26,52 @@ export class SessionRepository {
     return this.client;
   }
 
-  // Ferme la connexion Redis dédiée (lifecycle des tests, arrêt du service).
+  // Ferme la connexion Redis dédiée ; idempotent.
   async close(): Promise<void> {
-    await this.client?.quit();
+    const client = this.client;
     this.client = null;
+    await client?.quit();
   }
 
-  // Détruit toutes les sessions Redis appartenant à l'utilisateur donné.
-  async destroyByUser(userId: number): Promise<void> {
+  // Hook de destruction ILOS (kernel.shutdown) : sans lui la socket garde le process CLI vivant.
+  async destroy(): Promise<void> {
+    await this.close();
+  }
+
+  async destroyByUser(userId: number): Promise<number> {
+    return this.destroyByUsers([userId]);
+  }
+
+  // Détruit les sessions des utilisateurs donnés en un seul SCAN ; retourne le nombre supprimé.
+  async destroyByUsers(userIds: number[]): Promise<number> {
+    if (userIds.length === 0) return 0;
+
+    const ids = new Set(userIds);
     const client = this.getClient();
-    const pattern = `${SESSION_KEY_PREFIX}*`;
     let cursor = 0;
+    let destroyed = 0;
 
     do {
-      const [cur, keys] = await client.scan(cursor, "MATCH", pattern, "COUNT", 100);
+      const [cur, keys] = await client.scan(cursor, "MATCH", `${SESSION_KEY_PREFIX}*`, "COUNT", 100);
       cursor = parseInt(cur, 10);
+      if (keys.length === 0) continue;
 
-      for (const key of keys) {
-        const raw = await client.get(key);
-        if (!raw) continue;
-        try {
-          const session = JSON.parse(raw);
-          if (session?.user?._id === userId) {
-            await client.del(key);
-          }
-        } catch (_e) {
-          // Session non-JSON ou corrompue : on l'ignore (ne bloque pas la purge).
-          log.warn("unparsable key skipped");
-        }
-      }
+      const values = await client.mget(...keys);
+      const toDelete = keys.filter((_key, i) => this.belongsTo(values[i], ids));
+      if (toDelete.length > 0) destroyed += await client.del(...toDelete);
     } while (cursor > 0);
+
+    return destroyed;
+  }
+
+  private belongsTo(raw: string | null, ids: Set<number>): boolean {
+    if (!raw) return false;
+    try {
+      return ids.has(JSON.parse(raw)?.user?._id);
+    } catch (_e) {
+      // Session non-JSON ou corrompue : on l'ignore (ne bloque pas la purge).
+      log.warn("unparsable key skipped");
+      return false;
+    }
   }
 }
