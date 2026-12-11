@@ -126,7 +126,8 @@ export default function ViewFilters(props: {
             ))}
           </Select>
         )}
-        {filtersByView[state.view].map(filter)}
+        {/* La maille se choisit dans le bloc des liaisons, seul à la suivre. */}
+        {filtersByView[state.view].filter((id) => id !== "maille").map(filter)}
       </div>
     </div>
   );

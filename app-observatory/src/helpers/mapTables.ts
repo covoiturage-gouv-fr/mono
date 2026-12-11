@@ -21,6 +21,28 @@ export const flowsTable = (data: FluxDataInterface[]): DataTable =>
       .map((d) => [`${d.ter_1} – ${d.ter_2}`, Number(d.passengers), Math.round(Number(d.distance))]),
   );
 
+const percent = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+/** Liaisons les plus fréquentées : part des passagers de toutes les liaisons publiées. */
+export const linksTable = (data: FluxDataInterface[], limit: number): DataTable => {
+  const total = data.reduce((s, d) => s + Number(d.passengers), 0);
+  return table(
+    ["Liaison", "Passagers transportés", "Part des passagers", "Distance moyenne (km)"],
+    [...data]
+      .sort((a, b) => Number(b.passengers) - Number(a.passengers))
+      .slice(0, limit)
+      .map((d) => {
+        const passengers = Number(d.passengers);
+        return [
+          `${d.ter_1} – ${d.ter_2}`,
+          passengers,
+          total ? percent((100 * passengers) / total) : "—",
+          passengers ? Math.round(Number(d.distance) / passengers) : "—",
+        ];
+      }),
+  );
+};
+
 export const occupationTable = (data: OccupationDataInterface[]): DataTable =>
   table(
     ["Territoire", "Véhicules partagés", "Taux d’occupation"],

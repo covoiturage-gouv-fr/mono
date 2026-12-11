@@ -21,13 +21,13 @@ import { useDashboardContext } from "../../../../context/DashboardProvider";
 const OCCUPATION_STOPS = [2, 2.25, 2.5, 2.75, 3];
 const OCCUPATION_COLORS = MAP_SEQUENTIAL;
 
-export default function OccupationMap({ title, contour }: TerritoryMapProps) {
+export default function OccupationMap({ title, contour, observe }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
   const mapTitle = title;
   const params = [
     `code=${dashboard.params.code}`,
     `type=${dashboard.params.type}`,
-    `observe=${dashboard.params.observe}`,
+    `observe=${observe ?? dashboard.params.observe}`,
     `year=${dashboard.params.year}`,
     `direction=both`,
   ];

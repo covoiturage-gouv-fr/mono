@@ -8,7 +8,6 @@ import { EDGE_CLASSES, EDGE_HALO, EDGE_HALO_COLOR, edgeClass, edgeTilesUrl } fro
 import { hexagonsExtent } from '@/helpers/map';
 import { useApi } from '@/hooks/useApi';
 import type { DensityDataInterface } from '@/interfaces/observatoire/dataInterfaces';
-import { fr } from '@codegouvfr/react-dsfr';
 import type { PickingInfo } from '@deck.gl/core';
 import { MVTLayer } from '@deck.gl/geo-layers';
 import { LngLatBoundsLike } from 'maplibre-gl';
@@ -30,6 +29,7 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
   const { code, type, year, month, period } = dashboard.params;
   const tiles = edgeTilesUrl(period, year, month);
+  const wholeYear = period === 'trimester' || period === 'semester';
   const mapStyle = Config.get<string>('observatoire.mapStyle');
 
   // Carte nationale cadrée sur le territoire : l'emprise vient de sa carte de densité (même route, en cache).
@@ -44,13 +44,6 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
     [national, location.data],
   );
 
-  if (!tiles) {
-    return (
-      <Frame title={title}>
-        <p className={fr.cx('fr-mb-0')}>Carte disponible au mois et à l’année seulement.</p>
-      </Frame>
-    );
-  }
   if (location.loading) return <Frame title={title} state="loading" />;
 
   const common = {
@@ -98,13 +91,15 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
       bounds={bounds}
       scrollZoom={false}
       table={{
-        headers: ['Trajets covoiturés sur la période', 'Couleur et épaisseur'],
+        headers: [wholeYear ? `Trajets covoiturés sur l’année ${year} entière` : 'Trajets covoiturés sur la période', 'Couleur et épaisseur'],
         rows: EDGE_CLASSES.map((c, i) => [c.label, `classe ${i + 1} sur ${EDGE_CLASSES.length}, du bleu clair et fin au bleu foncé et épais`]),
       }}
       legend={[
         {
           title: 'Trajets covoiturés par tronçon',
-          subtitle: 'Deux sens de circulation additionnés',
+          subtitle: wholeYear
+            ? `Année ${year} entière (pas de calcul au trimestre ni au semestre), deux sens de circulation additionnés`
+            : 'Deux sens de circulation additionnés',
           type: 'interval',
           classes: EDGE_CLASSES.map((c) => ({ color: [...c.color], val: c.label, width: c.width * 2 })),
           note: LIMITS,

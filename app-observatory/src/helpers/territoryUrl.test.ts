@@ -332,7 +332,14 @@ describe("periode dans l'URL", () => {
     expect(parse("vue=chiffres&periode=2026-09").periodKey).toBeUndefined();
   });
 
-  test("écrite pour les vues avec choix de période (Trajets, Où covoiture-t-on ?, Incitations)", () => {
+  test("vue Territoires : période choisie, sans filtre dans l'URL", () => {
+    const state = parse("code=35238&type=com&vue=territoires&periode=2026-T3&maille=epci");
+    expect(state.view).toBe("territoires");
+    expect(state.periodKey).toBe("2026-T3");
+    expect(territoryHref(base, state)).toBe(`${base}?code=35238&type=com&vue=territoires&periode=2026-T3`);
+  });
+
+  test("écrite pour les vues avec choix de période (Trajets, Flux, Incitations)", () => {
     const figures = parse("code=35238&type=com&vue=chiffres&periode=2026-S1&comparaison=1an");
     expect(territoryHref(base, figures)).toBe(
       `${base}?code=35238&type=com&vue=chiffres&comparaison=1an&periode=2026-S1`,

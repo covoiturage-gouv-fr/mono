@@ -57,10 +57,12 @@ export interface MapInterface {
   interactiveLayerIds?: string[];
 }
 
-/** Carte de la vue « Où covoiture-t-on ? » : le contour est chargé une fois pour toutes les cartes. */
+/** Carte des vues Flux et Territoires : le contour est chargé une fois pour toutes les cartes de la vue. */
 export interface TerritoryMapProps {
   title: string;
   contour?: Geometry | null;
+  /** Maille propre au bloc ; sinon celle de DashboardProvider. */
+  observe?: string;
 }
 
 export interface DeckMapInterface extends MapInterface {
