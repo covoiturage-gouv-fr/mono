@@ -10,11 +10,11 @@ import { NotificationService } from "./NotificationService.ts";
 describe("NotificationService", () => {
   const creator = { _id: 42, email: "u@test.fr", fullname: "U Ser" };
 
-  function makeService(sent: { to: string; data?: { action_href?: string } }[]) {
+  function makeService(sent: { to: unknown; data?: { action_href?: string } }[]) {
     const emailer = {
       init: async () => {},
       destroy: async () => {},
-      send: async (notification: { to: string }) => {
+      send: async (notification: { to: unknown }) => {
         sent.push(notification);
       },
     };
@@ -45,23 +45,23 @@ describe("NotificationService", () => {
   }
 
   it("emails the export creator on success", async () => {
-    const sent: { to: string; data?: { action_href?: string } }[] = [];
+    const sent: { to: unknown; data?: { action_href?: string } }[] = [];
     const service = makeService(sent);
 
     await service.success(makeExport());
 
     assertEquals(sent.length, 1);
-    assertEquals(sent[0].to, "U Ser <u@test.fr>");
+    assertEquals(sent[0].to, { name: "U Ser", address: "u@test.fr" });
     assertEquals(sent[0].data?.action_href, "https://partenaire.example.com/activite/export/");
   });
 
   it("emails the export creator on error", async () => {
-    const sent: { to: string }[] = [];
+    const sent: { to: unknown }[] = [];
     const service = makeService(sent);
 
     await service.error(makeExport());
 
     assertEquals(sent.length, 1);
-    assertEquals(sent[0].to, "U Ser <u@test.fr>");
+    assertEquals(sent[0].to, { name: "U Ser", address: "u@test.fr" });
   });
 });
