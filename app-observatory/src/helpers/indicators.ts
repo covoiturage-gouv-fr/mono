@@ -7,6 +7,7 @@ export type IndicatorId =
   | "duree"
   | "interne"
   | "co2"
+  | "partIncites"
   | "actifs"
   | "partReguliers"
   | "retention3m"
@@ -75,6 +76,14 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     format: "int",
     help: "Estimation à 195 g de CO₂ par kilomètre-passager.",
   },
+  partIncites: {
+    source: "keyfigures",
+    label: "Trajets incités",
+    unit: "%",
+    format: "d1",
+    neutral: true,
+    help: "Part des trajets qui ont reçu une incitation financière, quel que soit le financeur.",
+  },
   actifs: {
     source: "behaviour",
     label: "Covoitureurs actifs",
@@ -133,6 +142,7 @@ export const indicatorValues = (kf: KeyFiguresDataInterface): IndicatorValues =>
     duree: passengers ? Math.round(n(kf.duration) / passengers) : undefined,
     interne: journeys ? Math.round((n(kf.intra_journeys) / journeys) * 1000) / 10 : undefined,
     co2: Math.round(n(kf.distance) * 0.000195),
+    partIncites: journeys && kf.has_incentive != null ? Math.round((n(kf.has_incentive) / journeys) * 1000) / 10 : undefined,
   };
 };
 

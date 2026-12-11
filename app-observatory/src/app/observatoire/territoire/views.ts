@@ -60,7 +60,7 @@ export const views: View[] = [
     icon: "fr-icon-money-euro-circle-line",
     description: "Trajets incités, financeurs, campagnes",
     filters: true,
-    comparison: false,
+    comparison: true,
     defaultComparison: "precedente",
   },
   {

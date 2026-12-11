@@ -161,6 +161,8 @@ export default function KeyFigures(props: {
   groups: IndicatorGroup[];
   /** Public des indicateurs behaviour (vue Usagers) ; tous par défaut. */
   role?: BehaviourRole;
+  /** Ligne sous les tuiles, sans variation (CO₂ de la vue d'ensemble). */
+  note?: (values: IndicatorValues) => React.ReactNode;
 }) {
   const role = props.role ?? "any";
   const needs = new Set(props.groups.flatMap((g) => g.ids.map((id) => indicators[id].source)));
@@ -206,6 +208,7 @@ export default function KeyFigures(props: {
           </div>
         </section>
       ))}
+      {props.note?.(currentValue.values)}
     </>
   );
 }

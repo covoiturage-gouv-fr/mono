@@ -2,6 +2,7 @@
 import Frame, { DataTable } from "@/components/observatoire/Frame";
 import Link from "next/link";
 import { evolutionMarkers } from "@/helpers/graph";
+import { formatIndicatorValue, indicators } from "@/helpers/indicators";
 import { Comparison, Filters } from "@/helpers/territoryUrl";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import type { TerritoryMapProps } from "@/interfaces/observatoire/componentsInterfaces";
@@ -102,7 +103,15 @@ export function MonthSnapshot(props: ViewProps) {
         type={props.type}
         periodKey={props.yearMonth}
         comparison={props.comparison}
-        groups={[{ ids: ["actifs", "passagers", "primoCovoitureurs", "partReguliers", "duree", "co2"] }]}
+        groups={[{ ids: ["passagers", "actifs", "personnesVehicule", "partReguliers"] }]}
+        note={(values) =>
+          values.co2 !== undefined && (
+            <p className={fr.cx("fr-text--sm", "fr-mt-2w", "fr-mb-0")}>
+              Environ {formatIndicatorValue(values.co2, indicators.co2.format)} tonnes de CO₂ évitées sur la période :
+              un ordre de grandeur, voir Données & méthode.
+            </p>
+          )
+        }
       />
       <ViewBlock>
         <OverviewCurve {...props} />
@@ -119,10 +128,7 @@ export function FiguresView(props: ViewProps) {
         type={props.type}
         periodKey={props.periodKey}
         comparison={props.comparison}
-        groups={[
-          { title: "Volume", ids: ["passagers", "personnesVehicule"] },
-          { title: "Trajet type", ids: ["distance", "interne"] },
-        ]}
+        groups={[{ title: "Trajet type", ids: ["distance", "duree", "interne"] }]}
       />
       <ViewBlock>
         <HourlyDistributionGraph title="Répartition horaire des trajets" />
@@ -186,8 +192,21 @@ export function Flux(props: ViewProps) {
   );
 }
 
-export function IncentivesView() {
-  return <IncentivesGraph title="Part des trajets selon qui finance l’incitation" />;
+export function IncentivesView(props: ViewProps) {
+  return (
+    <>
+      <KeyFigures
+        code={props.code}
+        type={props.type}
+        periodKey={props.periodKey}
+        comparison={props.comparison}
+        groups={[{ ids: ["partIncites"] }]}
+      />
+      <ViewBlock>
+        <IncentivesGraph title="Part des trajets selon qui finance l’incitation" />
+      </ViewBlock>
+    </>
+  );
 }
 
 export function DataView(props: ViewProps) {
