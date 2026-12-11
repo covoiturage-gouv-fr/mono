@@ -90,4 +90,44 @@ describe("TerritoryRepositoryProvider", () => {
       assertEquals(last.data.length, 50);
     });
   });
+
+  describe("restriction to a set of territories", () => {
+    let ids: number[];
+
+    beforeAll(async () => {
+      const rows = await db.connection.query<{ _id: number }>(sql`
+        INSERT INTO territory.territory_group (name, company_id)
+        VALUES ('Périmètre restreint A', NULL), ('Périmètre restreint B', NULL), ('Périmètre restreint C', NULL)
+        RETURNING _id
+      `);
+      ids = rows.map((r) => r._id);
+    });
+
+    it("returns only the given territories", async () => {
+      const result = await repository.list({ search: "restreint", territory_ids: [ids[0], ids[2]] });
+      assertEquals(result.data.map((t) => t._id), [ids[0], ids[2]]);
+      assertEquals(result.meta.pagination.total, 2);
+    });
+
+    it("applies the id filter inside the set", async () => {
+      assertEquals((await repository.list({ id: ids[1], territory_ids: [ids[0]] })).data, []);
+      assertEquals((await repository.list({ id: ids[0], territory_ids: [ids[0]] })).data.length, 1);
+    });
+
+    it("paginates inside the set", async () => {
+      const result = await repository.list({ search: "restreint", territory_ids: ids, limit: 1, offset: 1 });
+      assertEquals(result.data.length, 1);
+      assertEquals(result.meta.pagination.total, 3);
+    });
+
+    it("returns nothing for an empty set", async () => {
+      const result = await repository.list({ territory_ids: [] });
+      assertEquals(result.data, []);
+      assertEquals(result.meta.pagination.total, 0);
+    });
+
+    it("filters on id 0 instead of ignoring it", async () => {
+      assertEquals((await repository.list({ id: 0 })).data, []);
+    });
+  });
 });
