@@ -1,6 +1,5 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 
 // Variables factices : les configs lisent l'environnement à l'import, d'où les imports dynamiques.
 const ENV: Record<string, string> = {
@@ -51,23 +50,21 @@ const PLACEHOLDERS = [
 describe("config des services utilisant SessionRepository", () => {
   for (const service of ["territory", "dashboard"] as const) {
     it(`${service} résout connections.redis`, async () => {
-      for (const key of PLACEHOLDERS) if (!Deno.env.get(key)) Deno.env.set(key, "http://x.test");
-      for (const [key, value] of Object.entries(ENV)) if (!Deno.env.get(key)) Deno.env.set(key, value);
-
-      const { Kernel } = await import("@/pdc/proxy/Kernel.ts");
-      const { TerritoryServiceProvider } = await import("./TerritoryServiceProvider.ts");
-      const { DashboardServiceProvider } = await import("../dashboard/DashboardServiceProvider.ts");
-      const provider = service === "territory" ? TerritoryServiceProvider : DashboardServiceProvider;
-
-      const kernel = new Kernel();
-      await kernel.register();
+      const previous = new Map<string, string | undefined>();
+      const set = (key: string, value: string) => {
+        previous.set(key, Deno.env.get(key));
+        Deno.env.set(key, value);
+      };
+      for (const key of PLACEHOLDERS) if (!Deno.env.get(key)) set(key, "http://x.test");
+      for (const [key, value] of Object.entries(ENV)) set(key, value);
       try {
-        // deno-lint-ignore no-explicit-any
-        const child = kernel.getContainer().get(provider as any) as any;
-        const config = child.getContainer().get(ConfigInterfaceResolver);
-        assertEquals(typeof config.get("connections.redis"), "object");
+        const { config } = service === "territory"
+          ? await import("./config/index.ts")
+          : await import("../dashboard/config/index.ts");
+        const { ConfigStore } = await import("@/ilos/core/extensions/Config.ts");
+        assertEquals(typeof new ConfigStore(config).get("connections.redis"), "object");
       } finally {
-        await kernel.shutdown();
+        for (const [key, value] of previous) value === undefined ? Deno.env.delete(key) : Deno.env.set(key, value);
       }
     });
   }
