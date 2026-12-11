@@ -1,6 +1,6 @@
 'use client';
 import { Config } from '@/config';
-import { CONTOUR_COLOR, CONTOUR_DASH, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
+import { contourBounds, CONTOUR_COLOR, CONTOUR_DASH, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
 import { PathStyleExtension } from '@deck.gl/extensions';
 import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { DeckMapInterface } from '@/interfaces/observatoire/componentsInterfaces';
@@ -50,14 +50,15 @@ const contourLayer = (id: string, color: string, width: number, contour: Geometr
 
 const DeckMap = (props: DeckMapInterface) => {
   const mapRef = useRef<MapRef>(null);
+  const bounds = contourBounds(props.contour, props.bounds);
   // Recadre quand la bbox change de valeur, pas à chaque rendu (les cartes la recalculent à chaque fois).
-  const framedBounds = useRef(JSON.stringify(props.bounds));
+  const framedBounds = useRef(JSON.stringify(bounds));
   useEffect(() => {
-    const boundsKey = JSON.stringify(props.bounds);
+    const boundsKey = JSON.stringify(bounds);
     if (boundsKey === framedBounds.current) return;
     framedBounds.current = boundsKey;
-    fitBounds(mapRef.current, props.bounds);
-  }, [props.bounds]);
+    fitBounds(mapRef.current, bounds);
+  }, [bounds]);
 
   const inRange = (value: number, min: number, max: number) => {
     return Math.trunc(value) >=min && Math.trunc(value) <= max ? true : false;
@@ -121,7 +122,7 @@ const DeckMap = (props: DeckMapInterface) => {
             <div className={style.map}>
               <Map
                 ref={mapRef}
-                initialViewState={initialViewFor(props.bounds, props.initialView)}
+                initialViewState={initialViewFor(bounds, props.initialView)}
                 style={{
                   width: props.width ?? '100%',
                   height: props.height ?? '60vh',

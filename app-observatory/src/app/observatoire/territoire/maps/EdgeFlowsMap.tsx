@@ -1,19 +1,14 @@
 import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
-import Frame from '@/components/observatoire/Frame';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import { Config } from '@/config';
-import { OBSERVATORY_API_URL } from '@/helpers/api';
 import { EDGE_CLASSES, EDGE_HALO, EDGE_HALO_COLOR, edgeClass, edgeTilesUrl } from '@/helpers/edgeFlows';
-import { hexagonsExtent } from '@/helpers/map';
-import { useApi } from '@/hooks/useApi';
-import type { DensityDataInterface } from '@/interfaces/observatoire/dataInterfaces';
 import type { PickingInfo } from '@deck.gl/core';
 import { MVTLayer } from '@deck.gl/geo-layers';
 import { LngLatBoundsLike } from 'maplibre-gl';
-import { useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
+// Repli tant que le contour n'est pas chargé, et pour la France (pas de contour).
 const FRANCE: LngLatBoundsLike = [-5.225, 41.333, 9.55, 51.2];
 
 interface EdgeFeature {
@@ -27,24 +22,10 @@ const LIMITS =
 
 export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
-  const { code, type, year, month, period } = dashboard.params;
+  const { year, month, period } = dashboard.params;
   const tiles = edgeTilesUrl(period, year, month);
   const wholeYear = period === 'trimester' || period === 'semester';
   const mapStyle = Config.get<string>('observatoire.mapStyle');
-
-  // Carte nationale cadrée sur le territoire : l'emprise vient de sa carte de densité (même route, en cache).
-  const national = code === 'XXXXX';
-  const locationUrl =
-    tiles && !national
-      ? `${OBSERVATORY_API_URL}/location?${new URLSearchParams({ code, type, year: String(year), n: '8', ...(period === 'month' && month ? { month: String(month) } : {}) })}`
-      : null;
-  const location = useApi<DensityDataInterface[]>(locationUrl);
-  const bounds = useMemo(
-    () => (national ? FRANCE : (hexagonsExtent(location.data ?? []) ?? FRANCE)),
-    [national, location.data],
-  );
-
-  if (location.loading) return <Frame title={title} state="loading" />;
 
   const common = {
     data: tiles,
@@ -88,7 +69,7 @@ export default function EdgeFlowsMap({ title, contour }: TerritoryMapProps) {
       tooltip={tooltip}
       mapStyle={mapStyle}
       layers={[halo, layer]}
-      bounds={bounds}
+      bounds={FRANCE}
       scrollZoom={false}
       table={{
         headers: [wholeYear ? `Trajets covoiturés sur l’année ${year} entière` : 'Trajets covoiturés sur la période', 'Couleur et épaisseur'],

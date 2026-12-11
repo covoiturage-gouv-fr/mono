@@ -1,6 +1,6 @@
 'use client';
 import { Config } from '@/config';
-import { CONTOUR_COLOR, CONTOUR_DASH, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
+import { contourBounds, CONTOUR_COLOR, CONTOUR_DASH, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
 import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { MapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
@@ -13,14 +13,15 @@ import style from './Legend.module.scss';
 
 const AppMap = (props: MapInterface) => {
   const mapRef = useRef<MapRef>(null);
+  const bounds = contourBounds(props.contour, props.bounds);
   // Recadre quand la bbox change de valeur, pas à chaque rendu (les cartes la recalculent à chaque fois).
-  const framedBounds = useRef(JSON.stringify(props.bounds));
+  const framedBounds = useRef(JSON.stringify(bounds));
   useEffect(() => {
-    const boundsKey = JSON.stringify(props.bounds);
+    const boundsKey = JSON.stringify(bounds);
     if (boundsKey === framedBounds.current) return;
     framedBounds.current = boundsKey;
-    fitBounds(mapRef.current, props.bounds);
-  }, [props.bounds]);
+    fitBounds(mapRef.current, bounds);
+  }, [bounds]);
   
   const [cursor, setCursor] = useState<string>('');
   const defaultOnMouseEnter = useCallback(() => setCursor('pointer'), []);
@@ -48,7 +49,7 @@ const AppMap = (props: MapInterface) => {
             <div className={style.map}>
               <Map
                 ref={mapRef}
-                initialViewState={initialViewFor(props.bounds, props.initialView)}
+                initialViewState={initialViewFor(bounds, props.initialView)}
                 style={{
                   width: props.width ?? '100%',
                   height: props.height ?? '60vh',
