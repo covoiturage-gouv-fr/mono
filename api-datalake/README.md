@@ -157,6 +157,14 @@ just test              # pytest
 - [x] **Contour d'un territoire** : `territory/contour?code&type`, géométrie GeoJSON du dernier
       millésime lue sur la vue `zone_exposed.observatory_territory_contours` (union des
       `geom_simple` des communes) ; 404 si inconnu.
+- [x] **Comparaison** : `compare?code&type&year&month|trimester|semester`, le territoire puis
+      ses références (commune : EPCI, AOM, département, France ; EPCI : AOM, département,
+      France ; AOM : département, région, France ; département : région, France ; région et
+      territoire personnalisé : France). Chaque entrée : libellé, `label`, population totale
+      au dernier millésime, `keyfigures` de la période et, au mois, `behaviour` tous rôles.
+      L'AOM n'est gardée que si elle est plus peuplée que l'EPCI ; « Région
+      (AOM) » pour les 13 régions AOM (liste de codes, `REGIONAL_AOM`), « AOM principale »
+      quand elle ne couvre pas tout l'EPCI. 404 si inconnu.
 - [ ] Repointage `app-observatory` puis décommission du service Deno
       (sélection de territoire repointée sur `/observatory/territories/search` ;
       la recherche de contenu du `SearchBar` reste sur Meilisearch, cf. #3358)

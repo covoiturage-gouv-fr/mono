@@ -27,6 +27,7 @@ ALL_BUILDERS = [
     ("build_evol_behaviour", agg.build_evol_behaviour, ("dep", "38", "any", 2, None)),
     ("build_cohorts", agg.build_cohorts, ("dep", "38", "any", 2026, 10)),
     ("build_edge_tile", agg.build_edge_tile, (8, 130, 90, 2026, 10)),
+    ("build_population", agg.build_population, ({"epci": "200040715", "country": "XXXXX"},)),
 ]
 
 
