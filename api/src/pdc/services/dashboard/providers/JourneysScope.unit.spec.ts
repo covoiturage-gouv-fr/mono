@@ -1,21 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
+import { assertEquals } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
-import { ForbiddenException } from "@/ilos/common/index.ts";
-import { assertCallerHasScope, dayWindow } from "./JourneysScope.ts";
-
-describe("assertCallerHasScope", () => {
-  it("laisse passer un territoire, un opérateur ou un compte registry", () => {
-    assertCallerHasScope({ territory_id: 1, role: "territory.user" });
-    assertCallerHasScope({ operator_id: 2, role: "operator.application" });
-    assertCallerHasScope({ role: "registry.admin" });
-  });
-
-  it("refuse un compte partenaire sans périmètre", () => {
-    assertThrows(() => assertCallerHasScope({ role: "territory.admin" }), ForbiddenException);
-    assertThrows(() => assertCallerHasScope({ role: "operator.user" }), ForbiddenException);
-    assertThrows(() => assertCallerHasScope({}), ForbiddenException);
-  });
-});
+import { dayWindow } from "./JourneysScope.ts";
 
 describe("dayWindow", () => {
   const RealDate = Date;

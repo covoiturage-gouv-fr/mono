@@ -1,6 +1,7 @@
-import { handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { ContextType, handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { assertCallerHasScope } from "@/pdc/providers/middleware/Scopes/assertCallerHasScope.ts";
 import { copyFromContextMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 import {
   ParamsInterface as OperatorParamsInterface,
@@ -36,7 +37,11 @@ export class ListAction extends AbstractAction {
     super();
   }
 
-  public override async handle(params: ParamsInterface): Promise<ResultInterface> {
+  public override async handle(params: ParamsInterface, context?: ContextType): Promise<ResultInterface> {
+    // Périmètre lu en session : une valeur nulle n'est pas recopiée et laisserait le corps choisir.
+    const user = context?.call?.user;
+    assertCallerHasScope({ territory_id: user?.territory_id, operator_id: user?.operator_id, role: user?.role });
+
     const policies: SerializedPolicyInterface[] = await this.repository.findWhere(params);
 
     const result: ResultInterface = await Promise.all(
