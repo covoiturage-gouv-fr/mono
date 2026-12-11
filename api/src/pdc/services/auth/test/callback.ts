@@ -33,6 +33,7 @@ export const testCallbackRoute = (config: ConfigInterfaceResolver, userRepositor
     );
     req.session.auth = { id_token: 1, test_login: true };
     req.session.user = user;
+    req.session.logged_in_at = Date.now();
 
     return res.json(user);
   });

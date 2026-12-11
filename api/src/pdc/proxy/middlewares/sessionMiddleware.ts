@@ -4,6 +4,7 @@ import RedisStore from "dep:connect-redis";
 import { NextFunction, Request, Response } from "dep:express";
 import expressSession from "dep:express-session";
 import { Redis } from "dep:redis";
+import { enforceSessionAge } from "./sessionAge.ts";
 
 // Préfixe des clés de session dans Redis (connect-redis). Source unique partagée avec SessionRepository.
 export const SESSION_KEY_PREFIX = "proxy:";
@@ -12,6 +13,7 @@ export function sessionMiddleware(kernel: KernelInterface) {
   const config = kernel.get(ConfigInterfaceResolver);
   const sessionSecret = config.get("proxy.session.secret");
   const sessionName = config.get("proxy.session.name");
+  const maxAge = config.get("proxy.session.maxAge");
   const redisConfig = config.get("connections.redis");
   const redis = new Redis(redisConfig);
 
@@ -19,7 +21,7 @@ export function sessionMiddleware(kernel: KernelInterface) {
     cookie: {
       path: "/",
       httpOnly: true,
-      maxAge: config.get("proxy.session.maxAge"),
+      maxAge,
       // https everywhere but in local development
       secure: env_or_fail("APP_ENV", "local") !== "local",
       sameSite: "lax",
@@ -37,6 +39,9 @@ export function sessionMiddleware(kernel: KernelInterface) {
       return next();
     }
 
-    return middleware(req, res, next);
+    return middleware(req, res, (err?: unknown) => {
+      if (err) return next(err);
+      enforceSessionAge(req, maxAge).then(() => next(), next);
+    });
   };
 }

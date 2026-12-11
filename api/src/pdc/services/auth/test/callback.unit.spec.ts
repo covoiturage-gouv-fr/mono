@@ -91,4 +91,12 @@ describe("testCallbackRoute", () => {
     assertEquals(user.scopes.length, 1);
     assertEquals(user.permissions.includes("operator.user.list"), true);
   });
+
+  it("records the login time in the session", async () => {
+    const { req, res, out } = makeReqRes({ email: "operator@x.test", password: "pw" });
+    const before = Date.now();
+    await testCallbackRoute(makeConfig(accounts), userRepository)(req, res, () => {});
+    const at = out.session.logged_in_at as number;
+    assertEquals(at >= before && at <= Date.now(), true);
+  });
 });

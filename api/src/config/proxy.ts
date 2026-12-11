@@ -22,7 +22,7 @@ export const session = {
   name: env_or_fail("APP_SESSION_NAME", "pdc-session"),
 
   /**
-   * Cookie expiration (maxAge) in milliseconds
+   * Absolute session lifetime since login (cookie maxAge) in milliseconds, not extended by activity
    * defaults to 24 hours
    */
   maxAge: env_or_int("APP_SESSION_MAXAGE", 24 * 3600 * 1000),
