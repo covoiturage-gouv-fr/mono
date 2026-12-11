@@ -183,7 +183,13 @@ class LocalUserProvider extends ProConnectOIDCProvider {
 
 describe("ProConnectOIDCProvider.getLocalUser", () => {
   const email = "jean.dupont@idfm.fr";
-  const base = { _id: 1, email, role: "territory.admin", login_siren: "123456789" };
+  const base = {
+    _id: 1,
+    email,
+    role: "territory.admin",
+    login_siren: "123456789",
+    scopes: [{ territory_id: 1, label: "IDFM" }],
+  };
 
   it("not_found quand l'utilisateur n'existe pas", async () => {
     const res = await new LocalUserProvider(() => Promise.resolve(null)).lookup(email, "12345678900012");
@@ -198,6 +204,16 @@ describe("ProConnectOIDCProvider.getLocalUser", () => {
   it("no_login_siren quand l'utilisateur n'a pas de SIREN de connexion", async () => {
     const provider = new LocalUserProvider(() => Promise.resolve({ ...base, login_siren: null }));
     assertEquals(await provider.lookup(email, "12345678900012"), { user: null, reason: "no_login_siren" });
+  });
+
+  it("no_scope quand aucun rattachement valide ne subsiste", async () => {
+    const provider = new LocalUserProvider(() => Promise.resolve({ ...base, scopes: [] }));
+    assertEquals(await provider.lookup(email, "12345678900012"), { user: null, reason: "no_scope" });
+  });
+
+  it("registry.admin se connecte sans rattachement", async () => {
+    const provider = new LocalUserProvider(() => Promise.resolve({ ...base, role: "registry.admin", scopes: [] }));
+    assertEquals((await provider.lookup(email, "98765432100012")).user?._id, 1);
   });
 
   it("siren_mismatch quand le SIRET ne correspond pas", async () => {

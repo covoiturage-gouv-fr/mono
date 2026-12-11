@@ -38,23 +38,25 @@ export class UserScopeRepository {
         COALESCE(o.name, t.name) AS label,
         COALESCE(o.siret, c.siret) AS siret
       FROM ${raw(this.table)} us
-      LEFT JOIN ${raw(this.operatorTable)} o ON o._id = us.operator_id
-      LEFT JOIN ${raw(this.territoryTable)} t ON t._id = us.territory_id
+      LEFT JOIN ${raw(this.operatorTable)} o ON o._id = us.operator_id AND o.deleted_at IS NULL
+      LEFT JOIN ${raw(this.territoryTable)} t ON t._id = us.territory_id AND t.deleted_at IS NULL
       LEFT JOIN ${raw(this.companyTable)} c ON c._id = t.company_id
-      WHERE us.user_id = ${userId}
+      WHERE us.user_id = ${userId} AND (o._id IS NOT NULL OR t._id IS NOT NULL)
       ORDER BY us.is_default DESC, us._id ASC
     `);
 
     return rows.map((r) => this.toScope(r));
   }
 
-  // Scope par défaut (is_default), fallback MIN(_id) pour ne jamais casser le login.
+  // Scope par défaut (is_default), fallback MIN(_id) ; ignore les organismes supprimés.
   async findDefault(userId: number): Promise<DefaultScope | null> {
     const rows = await this.denoConnection.query<{ operator_id: number | null; territory_id: number | null }>(sql`
-      SELECT operator_id, territory_id
-      FROM ${raw(this.table)}
-      WHERE user_id = ${userId}
-      ORDER BY is_default DESC, _id ASC
+      SELECT us.operator_id, us.territory_id
+      FROM ${raw(this.table)} us
+      LEFT JOIN ${raw(this.operatorTable)} o ON o._id = us.operator_id AND o.deleted_at IS NULL
+      LEFT JOIN ${raw(this.territoryTable)} t ON t._id = us.territory_id AND t.deleted_at IS NULL
+      WHERE us.user_id = ${userId} AND (o._id IS NOT NULL OR t._id IS NOT NULL)
+      ORDER BY us.is_default DESC, us._id ASC
       LIMIT 1
     `);
     if (!rows.length) return null;
@@ -65,8 +67,9 @@ export class UserScopeRepository {
   async userHasTerritory(userId: number, territoryId: number): Promise<boolean> {
     const rows = await this.denoConnection.query<{ one: number }>(sql`
       SELECT 1 AS one
-      FROM ${raw(this.table)}
-      WHERE user_id = ${userId} AND territory_id = ${territoryId}
+      FROM ${raw(this.table)} us
+      JOIN ${raw(this.territoryTable)} t ON t._id = us.territory_id AND t.deleted_at IS NULL
+      WHERE us.user_id = ${userId} AND us.territory_id = ${territoryId}
       LIMIT 1
     `);
     return rows.length > 0;
@@ -76,11 +79,27 @@ export class UserScopeRepository {
   async userHasOperator(userId: number, operatorId: number): Promise<boolean> {
     const rows = await this.denoConnection.query<{ one: number }>(sql`
       SELECT 1 AS one
-      FROM ${raw(this.table)}
-      WHERE user_id = ${userId} AND operator_id = ${operatorId}
+      FROM ${raw(this.table)} us
+      JOIN ${raw(this.operatorTable)} o ON o._id = us.operator_id AND o.deleted_at IS NULL
+      WHERE us.user_id = ${userId} AND us.operator_id = ${operatorId}
       LIMIT 1
     `);
     return rows.length > 0;
+  }
+
+  // Comptes rattachés à un organisme (supprimé ou non) : sert à fermer leurs sessions.
+  async userIdsByOperator(operatorId: number): Promise<number[]> {
+    const rows = await this.denoConnection.query<{ user_id: number }>(sql`
+      SELECT user_id FROM ${raw(this.table)} WHERE operator_id = ${operatorId}
+    `);
+    return rows.map((r) => r.user_id);
+  }
+
+  async userIdsByTerritory(territoryId: number): Promise<number[]> {
+    const rows = await this.denoConnection.query<{ user_id: number }>(sql`
+      SELECT user_id FROM ${raw(this.table)} WHERE territory_id = ${territoryId}
+    `);
+    return rows.map((r) => r.user_id);
   }
 
   // Ajoute un territoire ; si défaut, dégrade l'ancien défaut dans la même transaction.

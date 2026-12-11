@@ -34,6 +34,7 @@ export type LocalUserRefusal =
   | "anonymous_role"
   | "no_login_siren"
   | "siren_mismatch"
+  | "no_scope"
   | "missing_claims"
   | "db_error";
 
@@ -215,6 +216,9 @@ export class ProConnectOIDCProvider implements InitHookInterface {
 
       const reason = sirenRefusal({ siren: siret.substring(0, 9) }, user);
       if (reason) return { user: null, reason };
+
+      // Tous les rattachements pointent vers des organismes supprimés : pas de session sans périmètre.
+      if (!user.role.startsWith("registry.") && user.scopes.length === 0) return { user: null, reason: "no_scope" };
 
       return {
         user: {

@@ -2,6 +2,8 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/helpers.ts";
+import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
+import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
 import { DeleteOperator } from "@/pdc/services/dashboard/dto/Operators.ts";
 import { OperatorsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
@@ -30,7 +32,12 @@ export type ResultInterface = {
   },
 })
 export class DeleteOperatorAction extends AbstractAction {
-  constructor(private repository: OperatorsRepositoryInterfaceResolver, private dexClient: DexClient) {
+  constructor(
+    private repository: OperatorsRepositoryInterfaceResolver,
+    private dexClient: DexClient,
+    private userScopeRepository: UserScopeRepository,
+    private sessionRepository: SessionRepository,
+  ) {
     super();
   }
 
@@ -44,6 +51,13 @@ export class DeleteOperatorAction extends AbstractAction {
     }
     const result = await this.repository.deleteOperator(params);
     log.info("operator deleted", { operator_id: params.id });
+    // Les rattachements restent (restauration possible) : on ferme seulement les sessions ouvertes.
+    try {
+      const userIds = await this.userScopeRepository.userIdsByOperator(params.id);
+      await this.sessionRepository.destroyByUsers(userIds);
+    } catch (e) {
+      log.error("sessions kept, purge failed", { operator_id: params.id, error: errorCode(e) });
+    }
     return result;
   }
 }
