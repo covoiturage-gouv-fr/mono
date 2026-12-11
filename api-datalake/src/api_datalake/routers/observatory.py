@@ -529,6 +529,9 @@ async def compare(
     région, France selon l'échelon) : population, chiffres clés de la période et,
     au mois, indicateurs usagers tous rôles. 404 si le territoire est inconnu."""
     check_code_param(code)
+    # Jusqu'à 12 requêtes par appel : une période non publiée n'en lance aucune.
+    if not is_published(published_until(), year, month, trimester, semester):
+        return _gzip_json(gzip_payload([]), "BYPASS")
     type_ = check_territory_param(type)
 
     async def produce(conn):

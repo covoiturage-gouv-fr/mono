@@ -87,3 +87,11 @@ def test_compare_endpoint_returns_territory_then_references_with_figures():
 def test_compare_unknown_territory_is_404():
     r = client([]).get("/observatory/compare", params={"code": "99999", "type": "com", "year": 2026, "month": 10})
     assert r.status_code == 404
+
+
+def test_compare_unpublished_period_is_empty_without_query(monkeypatch):
+    from api_datalake.routers import observatory as router
+    monkeypatch.setattr(router, "published_until", lambda: "2026-11-01")
+    r = client([]).get("/observatory/compare", params={"code": "38185", "type": "com", "year": 2026, "month": 11})
+    assert r.status_code == 200
+    assert r.json() == []
