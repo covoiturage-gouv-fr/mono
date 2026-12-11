@@ -1,4 +1,10 @@
-import { ContextType, handler, TooManyRequestsException } from "@/ilos/common/index.ts";
+import {
+  ContextType,
+  ForbiddenException,
+  handler,
+  InvalidParamsException,
+  TooManyRequestsException,
+} from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { DefaultTimezoneMiddleware } from "@/pdc/middlewares/DefaultTimezoneMiddleware.ts";
 import {
@@ -16,8 +22,21 @@ import { ExportParams } from "../models/ExportParams.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
 import { TerritoryServiceInterfaceResolver } from "../services/TerritoryService.ts";
 import { requireUserId } from "./ListAction.ts";
+import { formatInTimeZone } from "dep:date-fns-tz";
 
 const dayMs = 24 * 60 * 60 * 1000;
+
+/**
+ * `end_at` doit être strictement avant cette borne (UTC).
+ *
+ * Le worker tronque `end_at` à sa date UTC (borne exclusive) : le dernier jour exporté est la veille.
+ * Il doit rester au plus J-5, J étant le jour civil dans le fuseau de la requête, d'où `end_at` < (J-3) à 00:00Z.
+ * Calcul en UTC pur : le résultat ne dépend pas du fuseau de la machine.
+ */
+export function exportEndLimit(now: Date, tz: string): Date {
+  const today = Date.parse(`${formatInTimeZone(now, tz, "yyyy-MM-dd")}T00:00:00Z`);
+  return new Date(today - maxEndDefault + 2 * dayMs);
+}
 
 @handler({
   ...handlerConfig,
@@ -38,8 +57,6 @@ const dayMs = 24 * 60 * 60 * 1000;
       startPath: "start_at",
       endPath: "end_at",
       minStart: () => new Date(new Date().getTime() - minStartDefault),
-      // Le worker tronque end_at à sa date (borne exclusive) : accepter end_at jusqu'à J-4 exporte au plus J-5.
-      maxEnd: () => new Date(new Date().getTime() - maxEndDefault + dayMs),
     }),
   ],
   apiRoute: {
@@ -62,6 +79,11 @@ export class CreateAction extends AbstractAction {
   ): Promise<ResultInterface> {
     const paramTarget = Export.target(context);
 
+    const endLimit = exportEndLimit(new Date(), params.tz);
+    if (new Date(params.end_at) >= endLimit) {
+      throw new InvalidParamsException(`End should be before ${endLimit.toISOString().slice(0, 10)}`);
+    }
+
     // L'auteur vient toujours de la session, jamais du corps de la requête.
     const created_by = requireUserId(context);
 
@@ -78,6 +100,12 @@ export class CreateAction extends AbstractAction {
       geo_selector: ownTerritory ? undefined : params.geo_selector,
     };
 
+    const geo_selector = await this.territoryService.resolve(geo);
+    const hasPerimeter = Object.values(geo_selector ?? {}).some((codes) => codes?.length);
+    if (ownTerritory && !hasPerimeter) {
+      throw new ForbiddenException("Export limité à votre territoire");
+    }
+
     // Create the export request
     const {
       uuid,
@@ -92,7 +120,7 @@ export class CreateAction extends AbstractAction {
         start_at: params.start_at,
         end_at: params.end_at,
         operator_id: params.operator_id,
-        geo_selector: await this.territoryService.resolve(geo),
+        geo_selector,
         display_selector: this.territoryService.displaySelector(geo),
       }),
     });

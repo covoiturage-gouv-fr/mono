@@ -1,11 +1,15 @@
 /**
  * Test the CreateActionV3 classes with proper payloads
  * Middlewares:
+ * Middlewares, dans l'ordre :
  * - permission
- * - castToArray ?
  * - timezone
- * - copyFromContext(created_by, operator_id, territory_id)
- * - payload Validation
+ * - garde de périmètre
+ * - copyFromContext(operator_id, territory_id)
+ * - castToArray
+ * - payload validation (convertit start_at / end_at en Date)
+ * - bornes de début (validateDate)
+ * L'auteur (created_by) vient de la session ; la borne de fin est contrôlée dans le handler.
  *
  * Features:
  * - recipients
