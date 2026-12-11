@@ -8,7 +8,7 @@ const provider = {
 
 describe("auth: début de connexion", () => {
   it("ouvre une session courte portant l'état OIDC", async () => {
-    const req = { session: { cookie: { maxAge: 30 * 86400 * 1000 } } as Record<string, unknown> };
+    const req = { session: { cookie: { maxAge: 24 * 3600 * 1000 } } as Record<string, unknown> };
     let redirected: string | undefined;
     const res = { redirect: (url: string) => (redirected = url) };
 

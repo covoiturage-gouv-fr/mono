@@ -23,9 +23,9 @@ export const session = {
 
   /**
    * Cookie expiration (maxAge) in milliseconds
-   * defaults to 30 days
+   * defaults to 24 hours
    */
-  maxAge: env_or_int("APP_SESSION_MAXAGE", 30 * 86400 * 1000),
+  maxAge: env_or_int("APP_SESSION_MAXAGE", 24 * 3600 * 1000),
 };
 
 export const rpc = {
