@@ -11,12 +11,17 @@ import { endOfDay, startOfDay } from "dep:date-fns";
 import { NextFunction } from "dep:express";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
+// Une chaîne ISO (corps JSON non encore converti) est comparée comme une date, pas comme du texte.
+function toDate(value: unknown): Date | undefined {
+  if (value == null || value === "") return undefined;
+  return value instanceof Date ? value : new Date(value as string);
+}
+
 /*
  * Check date validity
  */
 @middleware()
-export class ValidateDateMiddleware
-  implements MiddlewareInterface<ValidateDateMiddlewareParams> {
+export class ValidateDateMiddleware implements MiddlewareInterface<ValidateDateMiddlewareParams> {
   async process(
     params: ParamsType,
     context: ContextType,
@@ -37,15 +42,11 @@ export class ValidateDateMiddleware
       maxEnd: maxEndFn,
       applyDefault: applyDefaultOpt,
     } = options;
-    const minStart: Date | undefined = minStartFn
-      ? startOfDay(minStartFn(params, context))
-      : undefined;
-    const maxEnd: Date | undefined = maxEndFn
-      ? endOfDay(maxEndFn(params, context))
-      : undefined;
+    const minStart: Date | undefined = minStartFn ? startOfDay(minStartFn(params, context)) : undefined;
+    const maxEnd: Date | undefined = maxEndFn ? endOfDay(maxEndFn(params, context)) : undefined;
     const applyDefault = applyDefaultOpt ?? false;
-    const startDate = get<ParamsType, Date>(params, startPath, undefined) ?? undefined;
-    const endDate = get<ParamsType, Date>(params, endPath, undefined) ?? undefined;
+    const startDate = toDate(get(params, startPath, undefined));
+    const endDate = toDate(get(params, endPath, undefined));
 
     if (startDate && endDate && startDate > endDate) {
       throw new InvalidParamsException("Start should be before end");

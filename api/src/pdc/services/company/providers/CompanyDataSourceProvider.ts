@@ -1,11 +1,17 @@
-import { ConfigInterfaceResolver, NotFoundException, provider, UnexpectedException } from "@/ilos/common/index.ts";
+import {
+  ConfigInterfaceResolver,
+  NotFoundException,
+  provider,
+  ServiceUnavailableException,
+  UnexpectedException,
+} from "@/ilos/common/index.ts";
 
 import {
   CompanyDataSourceProviderInterface,
   CompanyDataSourceProviderInterfaceResolver,
 } from "../interfaces/CompanyDataSourceProviderInterface.ts";
 
-import fetcher from "@/lib/fetcher/index.ts";
+import fetcher, { HttpError } from "@/lib/fetcher/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
 import { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
@@ -35,7 +41,8 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
       const data = await response.json();
 
       if (data.message) {
-        throw new NotFoundException(`${data.message} (${siret})`);
+        log.warn("company not found upstream");
+        throw new NotFoundException("Entreprise introuvable");
       }
 
       const siren = siret.substring(0, 9);
@@ -80,8 +87,8 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
       };
     } catch (e) {
       log.error("fetch failed", { error: errorCode(e) });
-      if (e instanceof DOMException && e.name === "TimeoutError") {
-        throw new UnexpectedException("company data source: timeout");
+      if ((e instanceof DOMException && e.name === "TimeoutError") || (e instanceof HttpError && e.status !== 404)) {
+        throw new ServiceUnavailableException();
       }
       throw e;
     }

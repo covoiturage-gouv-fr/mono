@@ -38,7 +38,10 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
   async getCampaigns(
     params: CampaignsParamsInterface,
   ): Promise<CampaignsResultInterface[]> {
-    const filters = [];
+    const filters = [sql`a.deleted_at IS NULL`];
+    if (params.operator_id) {
+      filters.push(sql`a.status <> 'draft'`);
+    }
     if (params.territory_id) {
       filters.push(sql`a.territory_id = ${params.territory_id}`);
     }

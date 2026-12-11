@@ -1,12 +1,14 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, ForbiddenException } from "@/ilos/common/index.ts";
+import { ContextType, ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
 import { DeleteUserAction } from "./DeleteUserAction.ts";
 
 describe("DeleteUserAction", () => {
   const deleted: number[] = [];
   const purged: number[] = [];
+  let access: { role: string; foreign_scopes: number } | null = { role: "territory.user", foreign_scopes: 0 };
   const repository = {
+    findUserAccess: async () => access,
     deleteUser: async ({ id }: { id: number }) => {
       deleted.push(id);
       return { success: true, message: `user ${id} deleted`, outcome: "user_deleted" as const };
@@ -17,13 +19,19 @@ describe("DeleteUserAction", () => {
       purged.push(id);
     },
   };
+  let inScope = true;
+  const userScopeRepository = { userHasTerritory: async () => inScope, userHasOperator: async () => inScope };
   // deno-lint-ignore no-explicit-any
-  const action = new DeleteUserAction(repository as any, sessionRepository as any);
+  const action = new DeleteUserAction(repository as any, sessionRepository as any, userScopeRepository as any);
 
   const ctx = (id: number): ContextType => ({
-    call: { user: { _id: id, role: "registry.admin", permissions: [] } },
+    call: { user: { _id: id, role: "registry.admin", permissions: ["registry.user.manageScopes"] } },
     channel: { service: "proxy" },
   });
+  const territoryAdmin: ContextType = {
+    call: { user: { _id: 1, role: "territory.admin", permissions: [], territory_id: 5 } },
+    channel: { service: "proxy" },
+  };
 
   it("403 sur son propre compte", async () => {
     await assertRejects(() => action.handle({ id: 9 }, ctx(9)), ForbiddenException);
@@ -42,8 +50,47 @@ describe("DeleteUserAction", () => {
       destroyByUser: () => Promise.reject(new Error("redis down")),
     };
     // deno-lint-ignore no-explicit-any
-    const degraded = new DeleteUserAction(repository as any, failing as any);
+    const degraded = new DeleteUserAction(repository as any, failing as any, userScopeRepository as any);
     assertEquals((await degraded.handle({ id: 5 }, ctx(9))).outcome, "user_deleted");
     assertEquals(deleted, [4, 5]);
+  });
+
+  it("404 sur un compte hors périmètre, même d'une autre famille", async () => {
+    inScope = false;
+    access = { role: "operator.user", foreign_scopes: 0 };
+    await assertRejects(() => action.handle({ id: 6 }, territoryAdmin), NotFoundException);
+    inScope = true;
+    assertEquals(deleted.includes(6), false);
+  });
+
+  it("404 sur un compte inexistant", async () => {
+    inScope = false;
+    access = null;
+    await assertRejects(() => action.handle({ id: 6 }, territoryAdmin), NotFoundException);
+    inScope = true;
+    access = { role: "territory.user", foreign_scopes: 0 };
+  });
+
+  it("403 sur un compte de rang supérieur, sans suppression", async () => {
+    access = { role: "registry.admin", foreign_scopes: 0 };
+    await assertRejects(() => action.handle({ id: 6 }, territoryAdmin), ForbiddenException);
+    assertEquals(deleted.includes(6), false);
+  });
+
+  it("403 sur un compte d'une autre famille", async () => {
+    access = { role: "operator.user", foreign_scopes: 0 };
+    await assertRejects(() => action.handle({ id: 6 }, territoryAdmin), ForbiddenException);
+    assertEquals(deleted.includes(6), false);
+  });
+
+  it("un compte rattaché à plusieurs périmètres reste supprimable (libère le périmètre)", async () => {
+    access = { role: "territory.user", foreign_scopes: 2 };
+    assertEquals((await action.handle({ id: 7 }, territoryAdmin)).outcome, "user_deleted");
+    assertEquals(deleted.includes(7), true);
+  });
+
+  it("la permission manageScopes lève le contrôle de rôle", async () => {
+    access = { role: "registry.admin", foreign_scopes: 0 };
+    assertEquals((await action.handle({ id: 8 }, ctx(2))).outcome, "user_deleted");
   });
 });

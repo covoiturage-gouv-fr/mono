@@ -21,7 +21,7 @@ Politique de sécurité et contact : [SECURITY.md](SECURITY.md)
 
 - **Nix** avec la fonctionnalité flakes activée -- fournit l'environnement de dev partagé via `nix develop` (voir `flake.nix`).
 - **direnv** + **nix-direnv** installés au niveau utilisateur (recommandé : module home-manager `programs.direnv.enable = true; programs.direnv.nix-direnv.enable = true;`). direnv active automatiquement :
-  - le devShell Nix à la racine (outils communs : `deno`, `node`, `uv`, `python3.13`, `postgresql`, `just`, `gh`...)
+  - le devShell Nix à la racine (outils communs : `deno`, `node`, `uv`, `ruff`, `python3.13`, `postgresql`, `just`, `gh`...)
   - un venv Python dédié dans `datalake/` à chaque `cd`.
 - **Docker** pour la stack applicative (API, base, Traefik...).
 

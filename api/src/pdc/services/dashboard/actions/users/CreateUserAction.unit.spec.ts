@@ -1,6 +1,6 @@
-import { assertEquals } from "dep:assert";
+import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType } from "@/ilos/common/index.ts";
+import { ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
 import { SendWelcomeEmailParams } from "@/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
 import { CreateUserAction } from "./CreateUserAction.ts";
 
@@ -61,5 +61,53 @@ describe("CreateUserAction", () => {
     const result = await action.handle(params as any, ctx);
 
     assertEquals(result.id, 7);
+  });
+
+  describe("cohérence rôle / périmètre", () => {
+    const registryCtx: ContextType = {
+      call: { user: { _id: 1, role: "registry.admin", permissions: ["registry.user.manageScopes"] } },
+      channel: { service: "proxy" },
+    };
+    const create = (body: unknown, c: ContextType) =>
+      // deno-lint-ignore no-explicit-any
+      makeAction({ sendWelcomeEmail: async () => {} }).handle(body as any, c);
+
+    it("refuse un rôle opérateur sans operator_id", async () => {
+      await assertRejects(() => create({ ...params, operator_id: null }, registryCtx), InvalidParamsException);
+    });
+
+    it("refuse un rôle territoire sans territoire", async () => {
+      const body = { ...params, role: "territory.admin", operator_id: null, territory_id: null, scopes: [] };
+      await assertRejects(() => create(body, registryCtx), InvalidParamsException);
+    });
+
+    it("refuse un rôle territoire rattaché à un opérateur", async () => {
+      const body = { ...params, role: "territory.admin", operator_id: 1, territory_id: 5 };
+      await assertRejects(() => create(body, registryCtx), InvalidParamsException);
+    });
+
+    it("accepte un rôle territoire avec territory_id seul", async () => {
+      const body = { ...params, role: "territory.admin", operator_id: null, territory_id: 5 };
+      assertEquals((await create(body, registryCtx)).id, 7);
+    });
+
+    it("accepte un rôle territoire avec scopes", async () => {
+      const body = { ...params, role: "territory.user", operator_id: null, scopes: [{ territory_id: 5 }] };
+      assertEquals((await create(body, registryCtx)).id, 7);
+    });
+
+    it("accepte un rôle registry sans périmètre", async () => {
+      const body = { ...params, role: "registry.admin", operator_id: null, territory_id: null };
+      assertEquals((await create(body, registryCtx)).id, 7);
+    });
+
+    it("le périmètre de la session de l'appelant satisfait le contrôle", async () => {
+      const territoryCtx: ContextType = {
+        call: { user: { _id: 1, role: "territory.admin", permissions: [], territory_id: 5 } },
+        channel: { service: "proxy" },
+      };
+      const body = { ...params, role: "territory.user", operator_id: 1, territory_id: null };
+      assertEquals((await create(body, territoryCtx)).id, 7);
+    });
   });
 });

@@ -1,9 +1,12 @@
+import { PostgresError } from "dep:postgres";
 import { ConflictException, NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
+import { likeContains } from "@/lib/pg/likeContains.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UserResult } from "@/pdc/services/dashboard/actions/users/UsersAction.ts";
 import {
+  CallerScope,
   CreateUserDataInterface,
   CreateUserResultInterface,
   DeleteUserParamsInterface,
@@ -11,11 +14,15 @@ import {
   InactiveUserToWarn,
   UpdateUserDataInterface,
   UpdateUserResultInterface,
+  UserAccess,
   UsersParamsInterface,
   UsersRepositoryInterface,
   UsersRepositoryInterfaceResolver,
   UsersResultInterface,
 } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+
+const UNIQUE_VIOLATION = "23505";
+const DUPLICATE_EMAIL = "Un compte existe déjà avec cet e-mail";
 
 // Entrée de reconciliation des périmètres (formulaire, ou colonnes legacy d'un appel API direct).
 type ScopeSeedData = {
@@ -53,12 +60,13 @@ export class UsersRepository implements UsersRepositoryInterface {
       filters.push(sql`us.territory_id = ${params.territory_id}`);
     }
     if (params.search) {
+      const pattern = likeContains(params.search);
       filters.push(sql`(
-        users.firstname ILIKE ${`%${params.search}%`}
-        OR users.lastname ILIKE ${`%${params.search}%`}
-        OR users.email ILIKE ${`%${params.search}%`}
-        OR o.name ILIKE ${`%${params.search}%`}
-        OR tg.name ILIKE ${`%${params.search}%`}
+        users.firstname ILIKE ${pattern} ESCAPE '\\'
+        OR users.lastname ILIKE ${pattern} ESCAPE '\\'
+        OR users.email ILIKE ${pattern} ESCAPE '\\'
+        OR o.name ILIKE ${pattern} ESCAPE '\\'
+        OR tg.name ILIKE ${pattern} ESCAPE '\\'
       )`);
     }
     const limit = params.limit || 25;
@@ -128,31 +136,32 @@ export class UsersRepository implements UsersRepositoryInterface {
   }
 
   async createUser(data: CreateUserDataInterface): Promise<CreateUserResultInterface> {
+    const email = data.email.trim().toLowerCase();
+    await this.assertEmailFree(email);
     const query = sql`
       INSERT INTO ${raw(this.table)} (
         firstname, lastname, email, role, login_siret
       ) VALUES (
-        ${data.firstname}, ${data.lastname}, ${data.email}, ${data.role}, ${data.login_siret ?? null}
+        ${data.firstname}, ${data.lastname}, ${email}, ${data.role}, ${data.login_siret ?? null}
       )
-      RETURNING
-        _id, created_at, firstname, lastname, email, role
+      RETURNING _id
     `;
-    const rows = await this.pgConnection.query<{ _id: number }>(query);
+    const rows = await this.unique(() => this.pgConnection.query<{ _id: number }>(query));
     if (rows.length !== 1) {
-      throw new Error(`Unable to create user ${data}`);
+      throw new Error("Unable to create user");
     }
     // Source de vérité : le pivot user_scopes (défaut = scope initial).
     await this.seedScopes(rows[0]._id, data);
     return {
       success: true,
-      message: `user ${JSON.stringify(rows[0])} created`,
+      message: `user ${rows[0]._id} created`,
       id: rows[0]._id,
     };
   }
 
   // Périmètres demandés, défaut en tête (drapeau is_default, à défaut le premier de la liste).
   private requestedTerritories(data: ScopeSeedData): number[] {
-    const scopes = data.scopes ?? (data.territory_id ? [{ territory_id: data.territory_id }] : []);
+    const scopes = data.scopes?.length ? data.scopes : data.territory_id ? [{ territory_id: data.territory_id }] : [];
     const ordered = [...scopes].sort((a, b) => Number(b.is_default ?? false) - Number(a.is_default ?? false));
     return [...new Set(ordered.map((s) => s.territory_id))];
   }
@@ -228,6 +237,8 @@ export class UsersRepository implements UsersRepositoryInterface {
     // Champ privilégié : on ne l'écrit que si l'appelant l'a fourni. L'écrire inconditionnellement
     // viderait le SIREN à chaque modification par un admin de territoire, et le contrôle ProConnect
     // étant fail-closed, le compte ne pourrait plus se connecter.
+    const email = data.email.trim().toLowerCase();
+    await this.assertEmailFree(email, data.id);
     const loginSiret = data.login_siret !== undefined ? sql`login_siret = ${data.login_siret},` : sql``;
 
     const query = sql`
@@ -235,14 +246,14 @@ export class UsersRepository implements UsersRepositoryInterface {
       SET
         firstname = ${data.firstname},
         lastname = ${data.lastname},
-        email = ${data.email},
+        email = ${email},
         role = ${data.role},
         ${loginSiret}
         updated_at = now()
       WHERE _id = ${data.id}
-      RETURNING _id, updated_at, firstname, lastname, email, role
+      RETURNING _id
     `;
-    const rows = await this.pgConnection.query<UpdateUserResultInterface>(query);
+    const rows = await this.unique(() => this.pgConnection.query<{ _id: number }>(query));
     if (rows.length !== 1) {
       throw new Error(`Unable to update user with id ${data.id}`);
     }
@@ -253,8 +264,51 @@ export class UsersRepository implements UsersRepositoryInterface {
     }
     return {
       success: true,
-      message: `User ${JSON.stringify(rows[0])} updated`,
+      message: `user ${data.id} updated`,
+      id: data.id,
     };
+  }
+
+  async findUserAccess(id: number, caller: CallerScope): Promise<UserAccess | null> {
+    // Étranger = absent des rattachements de l'appelant (lignes brutes) ; sans appelant, tout l'est (fail-closed).
+    const rows = await this.pgConnection.query<UserAccess>(sql`
+      SELECT
+        u.role,
+        (
+          SELECT count(*) FROM ${raw(this.tableScopes)} s
+          WHERE s.user_id = u._id
+            AND NOT EXISTS (
+              SELECT 1 FROM ${raw(this.tableScopes)} c
+              WHERE c.user_id = ${caller._id ?? null}
+                AND c.territory_id IS NOT DISTINCT FROM s.territory_id
+                AND c.operator_id IS NOT DISTINCT FROM s.operator_id
+            )
+        )::int AS foreign_scopes
+      FROM ${raw(this.table)} u
+      WHERE u._id = ${id}
+    `);
+    return rows[0] ?? null;
+  }
+
+  private async assertEmailFree(email: string, exceptId?: number): Promise<void> {
+    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+      SELECT _id FROM ${raw(this.table)}
+      WHERE lower(email) = ${email} AND _id IS DISTINCT FROM ${exceptId ?? null}
+      LIMIT 1
+    `);
+    if (rows.length) throw new ConflictException(DUPLICATE_EMAIL);
+  }
+
+  // Course entre le contrôle et l'écriture : l'index unique Postgres tranche.
+  private async unique<T>(run: () => Promise<T>): Promise<T> {
+    try {
+      return await run();
+    } catch (e) {
+      if (e instanceof PostgresError && e.fields.code === UNIQUE_VIOLATION) {
+        throw new ConflictException(DUPLICATE_EMAIL);
+      }
+      throw e;
+    }
   }
 
   async findUsersToWarn(inactivity: string): Promise<InactiveUserToWarn[]> {

@@ -126,9 +126,15 @@ export class DenoMigrator {
       this.verbose && log.debug("seed territory group", { name: territory_group.name });
       await this.seedTerritoryGroup(territory_group);
     }
-    // seeds use explicit ids: move the sequence past them for later inserts
+    // seeds use explicit ids: move the sequences past them for later inserts
     await this.testConn.query(sql`
       SELECT setval('territory.territory_group__id_seq', (SELECT MAX(_id) FROM territory.territory_group))
+    `);
+    await this.testConn.query(sql`
+      SELECT setval('operator.operators__id_seq', COALESCE((SELECT MAX(_id) FROM operator.operators), 1))
+    `);
+    await this.testConn.query(sql`
+      SELECT setval('company.companies__id_seq', COALESCE((SELECT MAX(_id) FROM company.companies), 1))
     `);
 
     for (const carpool of carpoolsV2) {

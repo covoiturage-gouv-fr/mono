@@ -3,6 +3,8 @@ import { ServiceProvider as AbstractServiceProvider } from "../../../ilos/core/i
 import { defaultMiddlewareBindings } from "../../providers/middleware/index.ts";
 import { ValidatorMiddleware as SuperStructValidator } from "../../providers/superstruct/ValidatorMiddleware.ts";
 import { ValidatorExtension, ValidatorMiddleware } from "../../providers/validator/index.ts";
+import { SessionRepository } from "../auth/providers/SessionRepository.ts";
+import { UserScopeRepository } from "../auth/providers/UserScopeRepository.ts";
 import { FindGeoBySirenAction } from "./actions/geo/FindGeoBySirenAction.ts";
 import { CreateTerritoryAction } from "./actions/group/CreateTerritoryAction.ts";
 import { DeleteTerritoryActionV2 } from "./actions/group/DeleteTerritoryActionV2.ts";
@@ -17,7 +19,13 @@ import { TerritoryRepositoryProvider } from "./providers/TerritoryRepositoryProv
 
 @serviceProvider({
   config,
-  providers: [TerritoryRepositoryProvider, GeoRepositoryProvider, PerimeterRepositoryProvider],
+  providers: [
+    TerritoryRepositoryProvider,
+    GeoRepositoryProvider,
+    PerimeterRepositoryProvider,
+    UserScopeRepository,
+    SessionRepository,
+  ],
   validator: [
     ["territory.create", create],
     findGeoBySirenBinding,

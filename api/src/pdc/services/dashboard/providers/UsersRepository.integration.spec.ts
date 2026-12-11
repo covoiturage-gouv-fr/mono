@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { NotFoundException } from "@/ilos/common/index.ts";
+import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
@@ -399,5 +399,107 @@ describe("UsersRepository multi-scope (pivot)", () => {
     const result = await repository.deleteUser({ id: uid, operator_id: 1 });
     assertEquals(result.outcome, "user_deleted");
     assertEquals((await repository.getUsers({ id: uid })).data.length, 0);
+  });
+});
+
+describe("UsersRepository : accès et e-mail", () => {
+  let db: DenoDbContext;
+  let repository: UsersRepository;
+  const { before, after } = makeDenoDbBeforeAfter();
+
+  const base = { role: "territory.admin" as const, operator_id: null, territory_id: 310 };
+  const idOf = async (email: string) => (await repository.getUsers({ search: email })).data[0].id;
+
+  beforeAll(async () => {
+    db = await before();
+    repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
+    for (const id of [310, 311]) {
+      await db.connection.query(sql`
+        INSERT INTO territory.territory_group (_id, company_id, name)
+        VALUES (${id}::int, 1::int, ${`Test territoire ${id}`}::varchar)
+        ON CONFLICT DO NOTHING
+      `);
+    }
+  });
+
+  afterAll(async () => {
+    await after(db);
+  });
+
+  it("findUserAccess compte les rattachements absents de ceux de l'appelant", async () => {
+    await repository.createUser({
+      ...base,
+      firstname: "Cible",
+      lastname: "Deux",
+      email: "cible.deux@example.com",
+      scopes: [{ territory_id: 310, is_default: true }, { territory_id: 311 }],
+    });
+    await repository.createUser({
+      ...base,
+      firstname: "Appelant",
+      lastname: "Un",
+      email: "appelant.un@example.com",
+      scopes: [{ territory_id: 310, is_default: true }],
+    });
+    await repository.createUser({
+      ...base,
+      firstname: "Appelant",
+      lastname: "Deux",
+      email: "appelant.deux@example.com",
+      scopes: [{ territory_id: 310, is_default: true }, { territory_id: 311 }],
+    });
+    const target = await idOf("cible.deux@example.com");
+
+    assertEquals(
+      await repository.findUserAccess(target, { _id: await idOf("appelant.un@example.com") }),
+      { role: "territory.admin", foreign_scopes: 1 },
+    );
+    assertEquals(
+      await repository.findUserAccess(target, { _id: await idOf("appelant.deux@example.com") }),
+      { role: "territory.admin", foreign_scopes: 0 },
+    );
+    assertEquals((await repository.findUserAccess(target, {}))?.foreign_scopes, 2);
+    assertEquals(await repository.findUserAccess(999999, { _id: 1 }), null);
+  });
+
+  it("refuse un e-mail déjà pris, à la casse près", async () => {
+    await assertRejects(
+      () =>
+        repository.createUser({
+          ...base,
+          firstname: "Doublon",
+          lastname: "Casse",
+          email: "Cible.Deux@Example.com",
+        }),
+      ConflictException,
+    );
+  });
+
+  it("refuse la modification vers l'e-mail d'un autre compte", async () => {
+    const id = await idOf("appelant.un@example.com");
+    await assertRejects(
+      () =>
+        repository.updateUser({
+          ...base,
+          id,
+          firstname: "Appelant",
+          lastname: "Un",
+          email: "CIBLE.deux@example.com",
+        }),
+      ConflictException,
+    );
+  });
+
+  it("accepte la modification sans changement d'e-mail, stocké en minuscules", async () => {
+    const id = await idOf("appelant.un@example.com");
+    const result = await repository.updateUser({
+      ...base,
+      id,
+      firstname: "Appelant",
+      lastname: "Renommé",
+      email: "Appelant.Un@Example.com",
+    });
+    assertEquals(result.id, id);
+    assertEquals((await repository.getUsers({ id })).data[0].email, "appelant.un@example.com");
   });
 });

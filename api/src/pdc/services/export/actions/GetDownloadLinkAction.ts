@@ -4,6 +4,7 @@ import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/getDownloadLink.contract.ts";
 import { alias } from "../contracts/getDownloadLink.schema.ts";
+import { ExportStatus } from "../models/Export.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
 import { StorageService } from "../services/StorageService.ts";
 import { requireUserId } from "./ListAction.ts";
@@ -35,7 +36,7 @@ export class GetDownloadLinkAction extends AbstractAction {
     const userId = requireUserId(context);
 
     const exportEntity = await this.exportRepository.get(params.id, userId);
-    if (!exportEntity) {
+    if (!exportEntity || exportEntity.status !== ExportStatus.SUCCESS || !exportEntity.filename) {
       throw new NotFoundException(`Export ${params.id} not found`);
     }
     const url = await this.storage.getOneTimeSignedUrl(exportEntity.filename);

@@ -1,6 +1,7 @@
 import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
+import { likeContains } from "@/lib/pg/likeContains.ts";
 import { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
 import {
   CreateOperatorDataInterface,
@@ -31,7 +32,8 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       filters.push(sql`_id=${params.id}`);
     }
     if (params.search) {
-      filters.push(sql`(name ILIKE ${`%${params.search}%`} OR SIRET ILIKE ${`%${params.search}%`})`);
+      const pattern = likeContains(params.search);
+      filters.push(sql`(name ILIKE ${pattern} ESCAPE '\\' OR SIRET ILIKE ${pattern} ESCAPE '\\')`);
     }
     const limit = params.limit || 100;
     const page = params.page || 1;
@@ -119,18 +121,19 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
   async updateOperator(
     data: UpdateOperatorDataInterface,
   ): Promise<UpdateOperatorResultInterface> {
+    const siret = data.siret !== undefined ? sql`siret = ${data.siret},` : sql``;
     const query = sql`
       UPDATE ${raw(this.table)}
-      SET 
+      SET
+        ${siret}
         name = ${data.name},
-        updated_at = now(),
-        siret = ${data.siret}
-      WHERE _id = ${data.id}
+        updated_at = now()
+      WHERE _id = ${data.id} AND deleted_at IS NULL
       RETURNING _id, updated_at, name, siret
     `;
     const rows = await this.pgConnection.query(query);
     if (rows.length !== 1) {
-      throw new Error(`Unable to update operator with id ${data.id}`);
+      throw new NotFoundException(`operator not found: (${data.id})`);
     }
     return {
       success: true,

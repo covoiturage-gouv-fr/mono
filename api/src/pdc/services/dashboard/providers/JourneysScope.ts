@@ -1,6 +1,7 @@
-import { ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
+import { NotFoundException } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
+import { assertCallerHasScope } from "@/pdc/providers/middleware/Scopes/assertCallerHasScope.ts";
 import { CallerScope } from "../interfaces/JourneysRepositoryInterface.ts";
 
 // Cloisonnement : un territoire ne voit que ses campagnes, un opérateur que ses lignes (voir `callerOperatorId`), un compte RPC n'est pas restreint.
@@ -18,12 +19,6 @@ export async function assertCampaignInScope(
     LIMIT 1
   `);
   if (!rows.length) throw new NotFoundException();
-}
-
-// Fail-closed : seul un compte registry peut n'avoir ni territoire ni opérateur.
-export function assertCallerHasScope(params: CallerScope): void {
-  if (params.territory_id || params.operator_id) return;
-  if (!params.role?.startsWith("registry.")) throw new ForbiddenException();
 }
 
 // Un appelant opérateur ne lit que ses propres chiffres, jamais le détail de ses concurrents.

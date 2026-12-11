@@ -9,7 +9,6 @@ export type ParamsInterface = {
   tz: Timezone;
   start_at: Date;
   end_at: Date;
-  created_by: number;
   operator_id?: number[];
   geo_selector?: ExportGeoSelectorInterface;
   territory_id?: number[];

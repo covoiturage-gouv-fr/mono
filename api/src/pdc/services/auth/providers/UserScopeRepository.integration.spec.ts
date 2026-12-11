@@ -92,4 +92,45 @@ describe("UserScopeRepository", () => {
     await ensureTerritory(205);
     await assertRejects(() => repository.addTerritory(uid, 205, false));
   });
+
+  describe("organismes supprimés", () => {
+    const softDeleteTerritory = (id: number) =>
+      db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = NOW() WHERE _id = ${id}::int`);
+
+    it("ignore un territoire supprimé en lecture", async () => {
+      const uid = await createUser();
+      await ensureTerritory(210);
+      await ensureTerritory(211);
+      await repository.addTerritory(uid, 210, true);
+      await repository.addTerritory(uid, 211, false);
+      await softDeleteTerritory(210);
+
+      assertEquals(await repository.findDefault(uid), { territory_id: 211 });
+      assertEquals((await repository.findByUser(uid)).map((s) => s.territory_id), [211]);
+      assertEquals(await repository.userHasTerritory(uid, 210), false);
+      assertEquals(await repository.userHasTerritory(uid, 211), true);
+    });
+
+    it("renvoie aucun périmètre quand tous les rattachements sont supprimés", async () => {
+      const uid = await seedUserWithTerritory(212);
+      await softDeleteTerritory(212);
+
+      assertEquals(await repository.findDefault(uid), null);
+      assertEquals(await repository.findByUser(uid), []);
+    });
+
+    it("ignore un opérateur supprimé et conserve la ligne de rattachement", async () => {
+      const [{ _id: operatorId }] = await db.connection.query<{ _id: number }>(sql`
+        INSERT INTO operator.operators (name, siret, deleted_at)
+        VALUES ('Opérateur supprimé'::varchar, '12345678901234'::varchar, NOW())
+        RETURNING _id
+      `);
+      const uid = await createUser("operator.admin");
+      await repository.setOperator(uid, operatorId);
+
+      assertEquals(await repository.findDefault(uid), null);
+      assertEquals(await repository.userHasOperator(uid, operatorId), false);
+      assertEquals(await repository.userIdsByOperator(operatorId), [uid]);
+    });
+  });
 });
