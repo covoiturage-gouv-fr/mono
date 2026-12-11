@@ -190,6 +190,8 @@ Hors diagramme : `models/app_metabase/` (schéma `app_metabase`, 24 vues `mb_*`)
 `models/app_partners/` (schéma `app_partners`, tables `campaigns_by_day` / `campaigns_by_month`, tag `daily`) alimente les graphs de l'espace partenaire. Le schéma et le SELECT du rôle lecture seule `datalake_partners_ro` (créé par l'infra) sont posés par la migration `0009_app_partners.sql`.
 Seule source : les incitations `validated` du moteur de campagne (`zone_trusted.incentives` jointe à `carpools` sur `carpool_v2_id`), sans reconstruction de périmètre, pour afficher les mêmes trajets que l'APDF et l'export. `journeys` = trajets valides ayant une incitation `validated` de la campagne (montant nul compris), `incented_journeys` = dont montant > 0, jour = jour local du départ ; tables reconstruites en entier à chaque run. `incentives` relit 6 mois de la source et ne réécrit que les lignes nouvelles ou modifiées (pas de date de mise à jour côté API). Contrôle : `analyses/app_partners_vs_export.sql` (`dbt compile`, puis exécuter le SQL compilé).
 
+Export CSV des trajets (worker d'export, `pipelines/helpers/export_query.py`) : les colonnes de texte libre fournies par les opérateurs ou issues des campagnes (identifiants opérateur, clés d'identité, nom de l'opérateur, noms et SIRET d'incitations, noms de campagnes) sont neutralisées contre l'injection de formules tableur. Si le premier caractère est `=`, `+`, `-`, `@`, tabulation ou retour chariot, la valeur est préfixée d'une apostrophe. Ces rares valeurs ne correspondent plus caractère pour caractère à l'identifiant source.
+
 ---
 
 ## Notion de direction : from / to / both
