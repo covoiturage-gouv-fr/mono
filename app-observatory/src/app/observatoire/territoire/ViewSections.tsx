@@ -187,7 +187,7 @@ export function Flux(props: ViewProps) {
 }
 
 export function IncentivesView() {
-  return <IncentivesGraph title="Part des trajets par type d’incitateur" />;
+  return <IncentivesGraph title="Part des trajets selon qui finance l’incitation" />;
 }
 
 export function DataView(props: ViewProps) {
