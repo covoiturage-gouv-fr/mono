@@ -136,7 +136,7 @@ describe("Access control: role isolation", () => {
     // Operator should not be able to create operators (registry admin only)
     const response = await http.post("/v3/dashboard/operator", {
       name: "Test",
-      siret: "00000000000000",
+      siret: "12345678901234",
     });
     expect([401, 403]).toContain(response.status);
   });
