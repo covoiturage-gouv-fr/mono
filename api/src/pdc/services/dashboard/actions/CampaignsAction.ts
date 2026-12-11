@@ -3,7 +3,7 @@ import { Action as AbstractAction } from "../../../../ilos/core/index.ts";
 import { copyFromContextMiddleware, hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
 import { Campaigns } from "../dto/Campaigns.ts";
 import { CampaignsRepositoryInterfaceResolver } from "../interfaces/CampaignsRepositoryInterface.ts";
-import { assertCallerHasScope } from "../providers/JourneysScope.ts";
+import { assertCallerHasScope } from "@/pdc/providers/middleware/Scopes/assertCallerHasScope.ts";
 
 export type CampaignResult = {
   id: string;

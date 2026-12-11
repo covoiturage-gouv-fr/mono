@@ -56,6 +56,10 @@ export class FindAction extends AbstractAction {
       return result;
     }
 
+    if (result.status === PolicyStatusEnum.DRAFT) {
+      throw new NotFoundException(`policy #${params._id} not found`);
+    }
+
     const operator: OperatorResultInterface = await this.kernel.call<
       OperatorParamsInterface,
       OperatorResultInterface
@@ -73,14 +77,9 @@ export class FindAction extends AbstractAction {
         operator.uuid,
       )
     ) {
-      throw new ForbiddenException(
-        `Operator ${operator.uuid} is not allowed to access policy #${params._id}`,
-      );
+      throw new ForbiddenException("Accès à la campagne refusé");
     }
 
-    if (result.status === PolicyStatusEnum.DRAFT) {
-      throw new NotFoundException(`policy #${params._id} not found`);
-    }
     return result;
   }
 }

@@ -191,8 +191,8 @@ export function getPermissions(role: string): string[] {
   if (COMMON_ONLY_ROLES.has(role)) {
     return [...permissionsByRoles["common"]];
   }
-  // Rôle inconnu (ou "anonymous") : aucune permission.
-  if (!Object.hasOwn(permissionsByRoles, role)) return [];
+  // Rôle inconnu (ou "anonymous") : aucune permission. `common` est un socle, pas un rôle.
+  if (role === "common" || !Object.hasOwn(permissionsByRoles, role)) return [];
   return [...permissionsByRoles["common"], ...permissionsByRoles[role]];
 }
 

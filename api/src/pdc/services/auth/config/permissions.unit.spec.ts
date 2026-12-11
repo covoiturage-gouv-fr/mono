@@ -333,7 +333,7 @@ describe("permissions", () => {
   });
 
   it("un rôle inconnu n'obtient aucune permission", () => {
-    for (const role of ["anonymous", "application.admin", "inconnu", "", "constructor"]) {
+    for (const role of ["anonymous", "application.admin", "inconnu", "", "constructor", "common"]) {
       assertEquals(getPermissions(role), [], role);
     }
   });

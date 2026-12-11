@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { beforeEach, describe, it } from "dep:testing-bdd";
-import { ContextType, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
+import { ContextType, ForbiddenException, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
 import sinon, { SinonStub } from "dep:sinon";
 import { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
@@ -187,10 +187,36 @@ describe("FindAction", () => {
       await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), NotFoundException);
     });
 
+    it("reste introuvable pour un opérateur non listé, sans interroger l'opérateur", async () => {
+      repositoryStub.resolves(draft());
+      kernelInterfaceResolverStub.resolves({ ...operator, uuid: "autre-uuid" });
+      await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), NotFoundException);
+      assertEquals(kernelInterfaceResolverStub.called, false);
+    });
+
     it("reste visible d'un territoire", async () => {
       repositoryStub.resolves(draft());
       const result = await findAction.handle({ _id: 1017, territory_id: 335 });
       assertEquals(result.status, PolicyStatusEnum.DRAFT);
     });
+  });
+
+  it("refuse un opérateur non listé sans citer son identifiant", async () => {
+    repositoryStub.resolves({
+      _id: 1017,
+      territory_id: 335,
+      territory_selector: {},
+      name: "Pays de la Loire 2024",
+      start_date: new Date(),
+      end_date: new Date(),
+      tz: "Europe/Paris",
+      handler: "pdll_2024",
+      status: PolicyStatusEnum.ACTIVE,
+      incentive_sum: 0,
+      max_amount: 0,
+    });
+    kernelInterfaceResolverStub.resolves({ name: "X", legal_name: "X", siret: "", uuid: "uuid-tiers" });
+    const error = await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), ForbiddenException);
+    assertEquals(error.message.includes("uuid-tiers"), false);
   });
 });
