@@ -182,6 +182,8 @@ just test              # pytest
 - **`keyfigures`** : recomposition (od + occupation + users + behaviour), direction `both` —
   pas de modèle exposé dédié. `new_users` = primo tous rôles (somme des mois de la période,
   sans double compte conducteur + passager).
+- **`occupation`, `best-territories`** : `pop` = population du territoire au dernier millésime
+  (colonne de `occupation_*`), pour les ratios par habitant calculés par le front.
 - **Comportements** : grain mois seulement (pas de trimestre ni d'année) ; pas de cohortes
   pour les communes ; secret statistique à la commune seulement (dès qu'un rôle compte moins de
   10 usagers actifs, le détail par usager est `null` pour les trois rôles), aucun à partir de l'EPCI (décision du 2026-12-08).

@@ -290,3 +290,12 @@ def test_evol_series_endpoint_rejects_malformed_until(until):
     r = client([]).get("/observatory/evol-flux",
                        params={"code": "38", "type": "dep", "indic": "journeys", "until": until})
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize("builder,args", [
+    (agg.build_occupation, ("dep", "com", "35", 2026, 10, None, None)),
+    (agg.build_best_territories, ("dep", "com", "35", 2026, 10, 10, None, None)),
+])
+def test_occupation_returns_population(builder, args):
+    sql, _ = builder(*args)
+    assert "pop" in sql.split("FROM")[0]
