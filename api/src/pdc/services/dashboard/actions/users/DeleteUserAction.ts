@@ -1,9 +1,10 @@
-import { ContextType, ForbiddenException, handler } from "@/ilos/common/index.ts";
+import { ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
 import { DeleteUser } from "@/pdc/services/dashboard/dto/Users.ts";
+import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UsersRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 import {
   canManageRole,
@@ -38,6 +39,7 @@ export class DeleteUserAction extends AbstractAction {
   constructor(
     private repository: UsersRepositoryInterfaceResolver,
     private sessionRepository: SessionRepository,
+    private userScopeRepository: UserScopeRepository,
   ) {
     super();
   }
@@ -60,10 +62,18 @@ export class DeleteUserAction extends AbstractAction {
     return result;
   }
 
-  // Compte inconnu ou hors périmètre : laissé au repository (404).
+  // Hors permission d'administration : 404 si la cible n'est pas dans le périmètre actif de la session
+  // (même réponse qu'un compte inconnu), 403 si le compte du périmètre n'est pas gérable par son rôle.
   private async assertRoleManageable(targetId: number, context: ContextType): Promise<void> {
     const caller = context?.call?.user;
     if (((caller?.permissions ?? []) as string[]).includes(MANAGE_SCOPES_PERMISSION)) return;
+
+    const inScope = caller?.operator_id != null
+      ? await this.userScopeRepository.userHasOperator(targetId, caller.operator_id)
+      : caller?.territory_id != null
+      ? await this.userScopeRepository.userHasTerritory(targetId, caller.territory_id)
+      : false;
+    if (!inScope) throw new NotFoundException();
 
     const access = await this.repository.findUserAccess(targetId, caller ?? {});
     if (access && !canManageRole(caller?.role ?? "", access.role)) {

@@ -98,6 +98,9 @@ export class CreateUserAction extends AbstractAction {
     if (family === "operator" && !data.operator_id) {
       throw new InvalidParamsException("Un opérateur est requis pour ce rôle");
     }
+    if (family === "territory" && data.operator_id) {
+      throw new InvalidParamsException("Un rôle territoire ne peut pas être rattaché à un opérateur");
+    }
     if (family === "territory" && !data.scopes?.length && !data.territory_id) {
       throw new InvalidParamsException("Un territoire est requis pour ce rôle");
     }

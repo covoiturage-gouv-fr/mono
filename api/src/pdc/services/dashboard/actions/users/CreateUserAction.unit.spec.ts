@@ -81,6 +81,11 @@ describe("CreateUserAction", () => {
       await assertRejects(() => create(body, registryCtx), InvalidParamsException);
     });
 
+    it("refuse un rôle territoire rattaché à un opérateur", async () => {
+      const body = { ...params, role: "territory.admin", operator_id: 1, territory_id: 5 };
+      await assertRejects(() => create(body, registryCtx), InvalidParamsException);
+    });
+
     it("accepte un rôle territoire avec territory_id seul", async () => {
       const body = { ...params, role: "territory.admin", operator_id: null, territory_id: 5 };
       assertEquals((await create(body, registryCtx)).id, 7);

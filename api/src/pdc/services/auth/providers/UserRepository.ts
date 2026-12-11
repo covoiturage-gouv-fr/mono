@@ -71,7 +71,7 @@ export class UserRepository {
     await this.denoConnection.query<{ role: string }>(sql`
       UPDATE ${raw(this.table)}
       SET ${fields}
-      WHERE email = ${email}
+      WHERE _id = ${identity._id}
     `);
 
     // Périmètres : liste complète (dropdown) + défaut (contexte actif), fallback MIN(_id) porté par le repo.
