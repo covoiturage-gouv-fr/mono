@@ -9,8 +9,11 @@ import {
   CreateOperator as CreateOperatorDataInterface,
   DeleteOperator as DeleteOperatorParamsInterface,
   Operators as OperatorsParamsInterface,
-  UpdateOperator as UpdateOperatorDataInterface,
+  UpdateOperator,
 } from "@/pdc/services/dashboard/dto/Operators.ts";
+
+// Sans `siret`, la colonne n'est pas modifiée.
+type UpdateOperatorDataInterface = Omit<UpdateOperator, "siret"> & { siret?: string };
 
 export type {
   CreateOperatorDataInterface,

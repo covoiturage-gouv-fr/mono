@@ -28,7 +28,7 @@ describe("UpdateOperatorAction (dashboard)", () => {
     const { action, updates } = setup();
     // deno-lint-ignore no-explicit-any
     await action.handle({ id: 3, name: "Nouveau", siret: "11111111111111" }, own as any);
-    assertEquals(updates.length, 1);
+    assertEquals(updates, [{ id: 3, name: "Nouveau" }]);
   });
 
   it("refuses a SIRET change from an operator admin", async () => {
@@ -45,7 +45,7 @@ describe("UpdateOperatorAction (dashboard)", () => {
     const { action, updates } = setup();
     // deno-lint-ignore no-explicit-any
     await action.handle({ id: 3, name: "Op", siret: "22222222222222" }, registry as any);
-    assertEquals(updates.length, 1);
+    assertEquals(updates, [{ id: 3, name: "Op", siret: "22222222222222" }]);
   });
 
   it("refuses another operator's admin", async () => {

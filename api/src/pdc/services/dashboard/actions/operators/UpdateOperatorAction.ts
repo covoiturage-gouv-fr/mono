@@ -37,7 +37,8 @@ export class UpdateOperatorAction extends AbstractAction {
     if (!isRegistry && data.siret !== current.siret) {
       throw new ForbiddenException("Modification du SIRET réservée au registre");
     }
-    return this.repository.updateOperator(data);
+    // Hors registre, le SIRET n'est pas réécrit : une valeur lue plus tôt ne doit pas écraser celle du registre.
+    return this.repository.updateOperator(isRegistry ? data : { id: data.id, name: data.name });
   }
 
   /**

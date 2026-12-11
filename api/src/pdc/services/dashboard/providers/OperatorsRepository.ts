@@ -121,12 +121,13 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
   async updateOperator(
     data: UpdateOperatorDataInterface,
   ): Promise<UpdateOperatorResultInterface> {
+    const siret = data.siret !== undefined ? sql`siret = ${data.siret},` : sql``;
     const query = sql`
       UPDATE ${raw(this.table)}
-      SET 
+      SET
+        ${siret}
         name = ${data.name},
-        updated_at = now(),
-        siret = ${data.siret}
+        updated_at = now()
       WHERE _id = ${data.id} AND deleted_at IS NULL
       RETURNING _id, updated_at, name, siret
     `;
