@@ -127,12 +127,12 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
         name = ${data.name},
         updated_at = now(),
         siret = ${data.siret}
-      WHERE _id = ${data.id}
+      WHERE _id = ${data.id} AND deleted_at IS NULL
       RETURNING _id, updated_at, name, siret
     `;
     const rows = await this.pgConnection.query(query);
     if (rows.length !== 1) {
-      throw new Error(`Unable to update operator with id ${data.id}`);
+      throw new NotFoundException(`operator not found: (${data.id})`);
     }
     return {
       success: true,
