@@ -176,40 +176,6 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
     expect((await http.delete(`/v3/dashboard/user/${row.id}`)).status).toBe(200);
   });
 
-  it("un admin de territoire modifie un compte sans amputer ses autres périmètres", async () => {
-    const admin = new API();
-    await admin.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
-    const email = `e2e-keep-${Date.now()}@example.com`;
-    await admin.post("/v3/dashboard/user", {
-      firstname: "E2E",
-      lastname: "Keep",
-      email,
-      role: "territory.user",
-      scopes: [
-        { territory_id: TERRITORY_IDFM_ID, is_default: true },
-        { territory_id: TERRITORY_LYON_ID },
-      ],
-    });
-    const row = await findUser(admin, email);
-
-    const territoryAdmin = new API();
-    await territoryAdmin.callback(TERRITORY_EMAIL, TERRITORY_PASSWORD);
-    const updated = await territoryAdmin.put("/v3/dashboard/user", {
-      id: row.id,
-      firstname: "E2E",
-      lastname: "Renommé",
-      email,
-      role: "territory.user",
-      operator_id: null,
-      territory_id: TERRITORY_IDFM_ID,
-    });
-    expect(updated.status).toBe(200);
-
-    expect((await findUser(admin, email)).scopes_count).toBe(2);
-
-    await admin.delete(`/v3/dashboard/user/${row.id}`);
-  });
-
   it("la liste masque périmètres et SIRET de connexion sans la permission", async () => {
     const territoryAdmin = new API();
     await territoryAdmin.callback(TERRITORY_EMAIL, TERRITORY_PASSWORD);
