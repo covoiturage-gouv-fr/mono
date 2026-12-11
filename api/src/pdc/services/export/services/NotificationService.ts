@@ -51,7 +51,7 @@ export class NotificationService {
   public async success(exp: Export): Promise<void> {
     const { email, fullname } = await this.creator(exp);
     const notification = new ExportCSVNotification(
-      `${fullname} <${email}>`,
+      { name: fullname, address: email },
       { fullname },
       this.config.get("app_url"),
     );
@@ -64,7 +64,7 @@ export class NotificationService {
   public async error(exp: Export): Promise<void> {
     const { email, fullname } = await this.creator(exp);
     const notification = new ExportCSVErrorNotification(
-      `${fullname} <${email}>`,
+      { name: fullname, address: email },
       { ...exp, error: exp.error },
     );
     await this.emailer.send(notification);
@@ -76,7 +76,7 @@ export class NotificationService {
   public async support(exp: Export): Promise<void> {
     const { email, fullname } = support;
     const notification = new ExportCSVSupportNotification(
-      `${fullname} <${email}>`,
+      { name: fullname, address: email },
       { ...exp, error: exp.error },
     );
     await this.emailer.send(notification);

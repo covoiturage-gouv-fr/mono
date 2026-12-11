@@ -61,7 +61,7 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
           log.info("would warn", { id: user._id, dry_run: true });
         } else {
           await this.emailer.send(
-            new InactiveUserDeletionWarningNotification(`${fullname} <${user.email}>`, {
+            new InactiveUserDeletionWarningNotification({ name: fullname, address: user.email }, {
               fullname,
               action_href: appUrl,
             }),

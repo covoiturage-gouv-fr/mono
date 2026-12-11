@@ -1,6 +1,7 @@
 import { AbstractTemplate } from "@/pdc/providers/template/index.ts";
 
 import { AbstractMailNotification } from "../AbstractNotification.ts";
+import type { MailRecipient } from "../interfaces/index.ts";
 
 export interface DefaultTemplateData {
   app_url: string;
@@ -190,7 +191,7 @@ export class DefaultNotification extends AbstractMailNotification<DefaultTemplat
   static override templateMJML = DefaultMJMLTemplate;
   static override readonly subject: string = "Registre de preuve de covoiturage";
 
-  constructor(to: string, data: Partial<DefaultTemplateData>) {
+  constructor(to: MailRecipient, data: Partial<DefaultTemplateData>) {
     super(to, {
       app_url: "https://covoiturage.beta.gouv.fr",
       contact_email: "contact@covoiturage.beta.gouv.fr",

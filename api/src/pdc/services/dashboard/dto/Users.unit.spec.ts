@@ -55,5 +55,13 @@ describe("dto/Users", () => {
 
   it("accepte les accents, apostrophes et traits d'union", () => {
     assertEquals(failures({ ...base, firstname: "Jean-Élie", lastname: "O'Connor Œuf" }, CreateUser), []);
+    assertEquals(failures({ ...base, firstname: "D’Artagnan", lastname: "Dr. Martin & fils" }, CreateUser), []);
+  });
+
+  it("refuse un nom ou prénom qui commence par un signe", () => {
+    for (const name of ["=Jean", "+Jean", "-Jean", "@Jean", " =Jean"]) {
+      assertEquals(failures({ ...base, firstname: name }, CreateUser).length > 0, true);
+      assertEquals(failures({ ...base, lastname: name }, CreateUser).length > 0, true);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { DefaultNotification, DefaultTemplateData } from "@/pdc/providers/notification/index.ts";
+import { DefaultNotification, DefaultTemplateData, type MailRecipient } from "@/pdc/providers/notification/index.ts";
 
 export interface InactiveUserDeletionWarningTemplateData extends DefaultTemplateData {
   action_href: string;
@@ -30,7 +30,7 @@ const defaultData: Partial<InactiveUserDeletionWarningTemplateData> = {
 
 export class InactiveUserDeletionWarningNotification extends DefaultNotification {
   static override readonly subject = "Votre compte Registre de preuve de covoiturage va être supprimé";
-  constructor(to: string, data: Partial<InactiveUserDeletionWarningTemplateData>) {
+  constructor(to: MailRecipient, data: Partial<InactiveUserDeletionWarningTemplateData>) {
     super(to, { ...defaultData, ...data });
   }
 }

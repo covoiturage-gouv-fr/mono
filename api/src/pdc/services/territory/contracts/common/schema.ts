@@ -19,7 +19,7 @@ export function schema(alias: string) {
     required: ["company_id", "name", "selector"],
     additionalProperties: true,
     properties: {
-      contacts: { contacts },
+      contacts,
       company_id: { macro: "serial" },
       address: {
         type: "object",
@@ -34,7 +34,14 @@ export function schema(alias: string) {
         },
       },
       selector: territoryCodeSchema,
-      name: { macro: "varchar" },
+      // Pas de macro varchar : son mot-clé sanitize nettoie en silence au lieu de refuser.
+      name: {
+        type: "string",
+        minLength: 1,
+        maxLength: 256,
+        pattern: "^(?!\\s*[=+\\-@])(?=[\\s\\S]*\\S)[^<>\\u0000-\\u001f\\u007f]*$",
+        errorMessage: { pattern: "Nom invalide : ni < >, ni signe =, +, -, @ en tête, ni nom vide" },
+      },
     },
   };
 }
