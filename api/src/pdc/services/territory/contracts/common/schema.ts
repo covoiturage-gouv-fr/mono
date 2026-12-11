@@ -39,7 +39,7 @@ export function schema(alias: string) {
         type: "string",
         minLength: 1,
         maxLength: 256,
-        pattern: "^(?!\\s*[=+\\-@])(?=[\\s\\S]*\\S)[^<>]*$",
+        pattern: "^(?!\\s*[=+\\-@])(?=[\\s\\S]*\\S)[^<>\\u0000-\\u001f\\u007f]*$",
         errorMessage: { pattern: "Nom invalide : ni < >, ni signe =, +, -, @ en tête, ni nom vide" },
       },
     },

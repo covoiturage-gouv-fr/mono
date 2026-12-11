@@ -33,8 +33,17 @@ describe("territory create schema", () => {
     }
   });
 
+  it("refuse un nom avec caractère de contrôle", async () => {
+    for (const name of ["\u0000", "Nom\u0001", "Nom\r\nAutre", "Nom\u007f"]) {
+      await assertRejects(() => validator.validate(body({ name }), alias));
+    }
+  });
+
   it("accepte accents, apostrophe, tiret interne, & et parenthèses", async () => {
-    assertEquals(await validator.validate(body({ name: "Île-de-France Mobilités (IDFM) & l'Étoile" }), alias), true);
+    assertEquals(
+      await validator.validate(body({ name: "Île-de-France Mobilités (IDFM) & l’Étoile d'or" }), alias),
+      true,
+    );
     assertEquals(await validator.validate(body({ name: "a".repeat(256) }), alias), true);
   });
 
