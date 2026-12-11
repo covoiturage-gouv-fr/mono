@@ -1,6 +1,7 @@
 'use client';
 import { Config } from '@/config';
-import { CONTOUR_COLOR, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
+import { CONTOUR_COLOR, CONTOUR_DASH, CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, CONTOUR_WIDTH } from '@/helpers/contour';
+import { PathStyleExtension } from '@deck.gl/extensions';
 import { fitBounds, mapLocale, initialViewFor } from '@/helpers/map';
 import { DeckMapInterface } from '@/interfaces/observatoire/componentsInterfaces';
 import { FrCxArg, fr } from '@codegouvfr/react-dsfr';
@@ -31,7 +32,7 @@ const hexToRgb = (hex: string): [number, number, number] => [
   parseInt(hex.slice(5, 7), 16),
 ];
 
-const contourLayer = (id: string, color: string, width: number, contour: Geometry) =>
+const contourLayer = (id: string, color: string, width: number, contour: Geometry, dashed = false) =>
   new GeoJsonLayer({
     id,
     data: contour,
@@ -40,6 +41,11 @@ const contourLayer = (id: string, color: string, width: number, contour: Geometr
     lineWidthUnits: 'pixels',
     getLineWidth: width,
     pickable: false,
+    ...(dashed && {
+      extensions: [new PathStyleExtension({ dash: true })],
+      getDashArray: CONTOUR_DASH,
+      dashJustified: true,
+    }),
   });
 
 const DeckMap = (props: DeckMapInterface) => {
@@ -96,7 +102,7 @@ const DeckMap = (props: DeckMapInterface) => {
         ? [
             ...(layers ?? []),
             contourLayer('contour-halo', CONTOUR_HALO_COLOR, CONTOUR_HALO_WIDTH, contour),
-            contourLayer('contour', CONTOUR_COLOR, CONTOUR_WIDTH, contour),
+            contourLayer('contour', CONTOUR_COLOR, CONTOUR_WIDTH, contour, true),
           ]
         : layers,
     [layers, contour],

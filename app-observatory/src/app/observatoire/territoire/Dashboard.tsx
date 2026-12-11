@@ -27,6 +27,7 @@ import ViewFilters from "./ViewFilters";
 import { nextView, VueId, viewById, views } from "./views";
 import { FiguresView, DataView, Flux, IncentivesView, MonthSnapshot, Territories, ViewProps } from "./ViewSections";
 import BehaviourView from "./BehaviourView";
+import styles from "./Dashboard.module.scss";
 
 const viewContents: Record<VueId, (props: ViewProps) => React.ReactNode> = {
   mois: MonthSnapshot,
@@ -139,6 +140,7 @@ export default function Dashboard({ glossary }: { glossary?: DataTable }) {
       <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters", "fr-pt-3w", "fr-pb-6w")}>
         <div className={fr.cx("fr-col-12", "fr-col-md-3")}>
           <SideMenu
+            className={styles.sideMenu}
             align="left"
             sticky
             aria-label="Vues du territoire"

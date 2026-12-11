@@ -1,6 +1,13 @@
 .band {
   padding: 0.75rem;
   background-color: var(--background-alt-blue-france);
+
+  // Collante à partir du breakpoint md, comme la barre des filtres (RGAA 10.11 sur mobile et à 200 %).
+  @media (min-width: 48em) {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
 }
 
 .levels {

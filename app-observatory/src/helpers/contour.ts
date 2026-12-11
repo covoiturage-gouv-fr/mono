@@ -7,6 +7,9 @@ export const CONTOUR_COLOR = "#161616";
 export const CONTOUR_WIDTH = 3;
 export const CONTOUR_HALO_COLOR = "#ffffff";
 export const CONTOUR_HALO_WIDTH = 7;
+/** Pointillé, en multiples de l'épaisseur du trait (même unité pour MapLibre et deck.gl) :
+ * le contour se distingue des limites administratives continues du fond. */
+export const CONTOUR_DASH: [number, number] = [2, 1.5];
 
 export const contourUrl = (code: string, type: PerimeterType): string | null =>
   type === "country" ? null : `${OBSERVATORY_API_URL}/territory/contour?${new URLSearchParams({ code, type })}`;
