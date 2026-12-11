@@ -6,6 +6,7 @@ from io import StringIO
 from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from wagtail.contrib.redirects.models import Redirect
 from wagtail.models import Site
 
 from rpc.models import RpcPage
@@ -151,12 +152,60 @@ class RpcPageTest(TestCase):
         call_command("check")
         call_command("makemigrations", check=True, dry_run=True, stdout=StringIO())
 
-    def test_demo_command_creates_a_published_page(self):
+    def test_demo_command_creates_the_attestation_tree(self):
+        call_command("create_demo_attestation_page", stdout=StringIO())
+
+        content = self.client.get("/attestation/").content.decode()
+        self.assertNotIn("data-form-type", content)
+        self.assertIn('href="/attestation/secteur-prive/"', content)
+        self.assertIn('href="/attestation/secteur-public/"', content)
+        self.assertIn("Qu&#x27;est-ce que le forfait mobilités durables ?", content.replace("&#39;", "&#x27;"))
+        self.assertIn("attestation@covoiturage.beta.gouv.fr", content)
+        for slug, form_type in (("secteur-prive", "prive"), ("secteur-public", "public")):
+            response = self.client.get(f"/attestation/{slug}/")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(f'data-form-type="{form_type}"', response.content.decode())
+
+    def test_demo_command_is_idempotent(self):
         call_command("create_demo_attestation_page", stdout=StringIO())
         call_command("create_demo_attestation_page", stdout=StringIO())
 
-        for slug, form_type in (("attestation", "prive"), ("attestation-public", "public")):
-            response = self.client.get(RpcPage.objects.get(slug=slug).url)
-            self.assertEqual(response.status_code, 200)
-            self.assertIn(f'data-form-type="{form_type}"', response.content.decode())
-        self.assertEqual(RpcPage.objects.count(), 2)
+        self.assertEqual(RpcPage.objects.count(), 3)
+        self.assertEqual(Redirect.objects.count(), 0)
+
+    def test_demo_command_migrates_the_legacy_pages(self):
+        root = Site.objects.get(is_default_site=True).root_page
+        legacy = {}
+        for slug, form in (("attestation", FORM_BLOCK), ("attestation-public", PUBLIC_FORM_BLOCK)):
+            page = RpcPage(title=f"Ancienne {slug}", slug=slug, body=json.dumps([form]))
+            root.add_child(instance=page)
+            page.save_revision().publish()
+            legacy[slug] = page.pk
+
+        call_command("create_demo_attestation_page", stdout=StringIO())
+        call_command("create_demo_attestation_page", stdout=StringIO())
+
+        parent = RpcPage.objects.get(pk=legacy["attestation"])
+        self.assertEqual(parent.title, "Ancienne attestation")
+        self.assertFalse(any(b.block_type == "attestation_form" for b in parent.body))
+        moved = RpcPage.objects.get(pk=legacy["attestation-public"])
+        self.assertEqual((moved.slug, moved.url), ("secteur-public", "/attestation/secteur-public/"))
+        self.assertEqual(moved.title, "Attestation sur l'honneur – agent du secteur public")
+        self.assertTrue(moved.live)
+        self.assertEqual(RpcPage.objects.count(), 3)
+        self.assertFalse(RpcPage.objects.child_of(root).filter(slug="attestation-public").exists())
+        response = self.client.get("/attestation-public/")
+        self.assertRedirects(response, "/attestation/secteur-public/", status_code=301, fetch_redirect_response=False)
+        self.assertEqual(Redirect.objects.filter(old_path="/attestation-public").count(), 1)
+
+    def test_demo_command_keeps_an_edited_faq(self):
+        root = Site.objects.get(is_default_site=True).root_page
+        page = RpcPage(title="FAQ éditée", slug="attestation", body=json.dumps([ACCORDIONS_BLOCK]))
+        root.add_child(instance=page)
+        page.save_revision().publish()
+
+        call_command("create_demo_attestation_page", stdout=StringIO())
+
+        content = self.client.get("/attestation/").content.decode()
+        self.assertIn("Qui peut faire une attestation ?", content)
+        self.assertNotIn("forfait mobilités", content)

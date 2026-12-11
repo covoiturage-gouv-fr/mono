@@ -13,8 +13,10 @@ just db        # PostgreSQL sur 127.0.0.1:54329
 just migrate
 uv run python manage.py create_demo_attestation_page
 uv run python manage.py createsuperuser
-just dev       # http://localhost:8000/attestation/ ; admin : /cms-admin/
+just dev       # http://localhost:8000/attestation/ (FAQ), /attestation/secteur-prive/ et /attestation/secteur-public/ ; admin : /cms-admin/
 ```
+
+La commande est idempotente : elle crée l'arborescence `/attestation/` (FAQ) > `secteur-prive`, `secteur-public`, et migre l'ancien état (formulaires sur `/attestation/` et `/attestation-public/`, déplacée avec redirection). Une page `/attestation/` déjà éditée sans formulaire n'est pas modifiée.
 
 Si un shell définit `PYTHONPATH` (Nix), préfixer les commandes par `env -u PYTHONPATH`.
 
