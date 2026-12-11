@@ -27,7 +27,13 @@ export type InactiveUserToWarn = {
   lastname: string | null;
 };
 
+// Rôle courant d'un compte et nombre de ses rattachements absents de ceux de l'appelant.
+export type UserAccess = { role: string; foreign_scopes: number };
+export type CallerScope = { _id?: number | null };
+
 export interface UsersRepositoryInterface {
+  findUserAccess(id: number, caller: CallerScope): Promise<UserAccess | null>;
+
   getUsers(
     params: UsersParamsInterface,
   ): Promise<UsersResultInterface>;
@@ -50,6 +56,10 @@ export interface UsersRepositoryInterface {
 }
 
 export abstract class UsersRepositoryInterfaceResolver implements UsersRepositoryInterface {
+  async findUserAccess(_id: number, _caller: CallerScope): Promise<UserAccess | null> {
+    throw new Error();
+  }
+
   async getUsers(
     params: UsersParamsInterface,
   ): Promise<UsersResultInterface> {

@@ -5,6 +5,10 @@ import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/m
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
 import { DeleteUser } from "@/pdc/services/dashboard/dto/Users.ts";
 import { UsersRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+import {
+  canManageRole,
+  MANAGE_SCOPES_PERMISSION,
+} from "@/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
 const log = taggedLogger("[session]");
 
 export type ResultInterface = {
@@ -43,6 +47,8 @@ export class DeleteUserAction extends AbstractAction {
       throw new ForbiddenException("Suppression de son propre compte interdite");
     }
 
+    await this.assertRoleManageable(params.id, context);
+
     const result = await this.repository.deleteUser(params);
     // Purge aussi sur retrait de périmètre : sinon la session en cours garde le territoire révoqué.
     // Redis en échec ne doit pas faire répondre 500 à une suppression déjà effectuée.
@@ -52,5 +58,16 @@ export class DeleteUserAction extends AbstractAction {
       log.error("purge failed", { user_id: params.id, error: errorCode(e) });
     }
     return result;
+  }
+
+  // Compte inconnu ou hors périmètre : laissé au repository (404).
+  private async assertRoleManageable(targetId: number, context: ContextType): Promise<void> {
+    const caller = context?.call?.user;
+    if (((caller?.permissions ?? []) as string[]).includes(MANAGE_SCOPES_PERMISSION)) return;
+
+    const access = await this.repository.findUserAccess(targetId, caller ?? {});
+    if (access && !canManageRole(caller?.role ?? "", access.role)) {
+      throw new ForbiddenException("Compte d'une autre famille ou d'un rang supérieur");
+    }
   }
 }

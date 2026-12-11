@@ -1,9 +1,10 @@
-import { ConfigInterfaceResolver, ContextType, handler } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import {
   MANAGE_SCOPES_PERMISSION,
+  roleFamily,
   userScopeGuardMiddleware,
 } from "@/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
 import { CreateUser } from "@/pdc/services/dashboard/dto/Users.ts";
@@ -51,6 +52,7 @@ export class CreateUserAction extends AbstractAction {
 
   public override async handle(params: CreateUser, context: ContextType): Promise<ResultInterface> {
     const data = this.scopedPayload(params, context);
+    this.assertRoleMatchesScope(data);
     const result = await this.repository.createUser(data);
 
     // L'échec de l'e-mail d'invitation ne remet pas en cause la création du compte.
@@ -88,6 +90,17 @@ export class CreateUserAction extends AbstractAction {
     }
     // Ni périmètre ni permission d'administration : aucun rattachement possible (fail-closed).
     return { ...params, operator_id: null, territory_id: null };
+  }
+
+  // Le DTO ne voit pas la session : la cohérence rôle / périmètre se vérifie après scopedPayload.
+  private assertRoleMatchesScope(data: CreateUser): void {
+    const family = roleFamily(data.role);
+    if (family === "operator" && !data.operator_id) {
+      throw new InvalidParamsException("Un opérateur est requis pour ce rôle");
+    }
+    if (family === "territory" && !data.scopes?.length && !data.territory_id) {
+      throw new InvalidParamsException("Un territoire est requis pour ce rôle");
+    }
   }
 
   private async getSiretForUser(

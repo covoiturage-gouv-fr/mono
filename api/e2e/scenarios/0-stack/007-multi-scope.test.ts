@@ -278,10 +278,7 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       email,
       role: "territory.user",
       login_siret: "13002526500013",
-      scopes: [
-        { territory_id: TERRITORY_IDFM_ID, is_default: true },
-        { territory_id: TERRITORY_LYON_ID },
-      ],
+      scopes: [{ territory_id: TERRITORY_IDFM_ID, is_default: true }],
     });
     const row = await findUser(admin, email);
 
@@ -302,10 +299,133 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
     // Le SIRET de connexion survit : sinon le compte ne pourrait plus s'authentifier.
     const after = await findUser(admin, email);
     expect(after.login_siret).toBe("13002526500013");
-    expect(after.scopes_count).toBe(2);
+    expect(after.scopes_count).toBe(1);
     expect(after.operator_id).toBe(null);
 
     await admin.delete(`/v3/dashboard/user/${after.id}`);
+  });
+
+  it("un admin rattaché aux territoires A et B modifie un compte rattaché à A et B", async () => {
+    const admin = new API();
+    await admin.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
+    const email = `e2e-both-${Date.now()}@example.com`;
+    await admin.post("/v3/dashboard/user", {
+      firstname: "E2E",
+      lastname: "Both",
+      email,
+      role: "territory.user",
+      scopes: [
+        { territory_id: TERRITORY_IDFM_ID, is_default: true },
+        { territory_id: TERRITORY_LYON_ID },
+      ],
+    });
+    const row = await findUser(admin, email);
+
+    const multiAdmin = new API();
+    await multiAdmin.callback(MULTI_EMAIL, MULTI_PASSWORD);
+    const updated = await multiAdmin.put("/v3/dashboard/user", {
+      id: row.id,
+      firstname: "E2E",
+      lastname: "Renommé",
+      email,
+      role: "territory.user",
+    });
+    expect(updated.status).toBe(200);
+    expect((await findUser(admin, email)).scopes_count).toBe(2);
+
+    await admin.delete(`/v3/dashboard/user/${row.id}`);
+  });
+
+  it("un admin de territoire ne modifie pas un compte rattaché aussi à un territoire qu'il n'a pas", async () => {
+    const admin = new API();
+    await admin.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
+    const email = `e2e-shared-${Date.now()}@example.com`;
+    await admin.post("/v3/dashboard/user", {
+      firstname: "E2E",
+      lastname: "Shared",
+      email,
+      role: "territory.user",
+      scopes: [
+        { territory_id: TERRITORY_IDFM_ID, is_default: true },
+        { territory_id: TERRITORY_LYON_ID },
+      ],
+    });
+    const row = await findUser(admin, email);
+
+    const territoryAdmin = new API();
+    await territoryAdmin.callback(TERRITORY_EMAIL, TERRITORY_PASSWORD);
+    const attempt = await territoryAdmin.put("/v3/dashboard/user", {
+      id: row.id,
+      firstname: "E2E",
+      lastname: "Shared",
+      email: `renamed-${Date.now()}@example.com`,
+      role: "territory.user",
+    });
+    expect(attempt.status).toBe(403);
+    expect((await findUser(admin, email)).scopes_count).toBe(2);
+
+    await admin.delete(`/v3/dashboard/user/${row.id}`);
+  });
+
+  it("un admin de territoire n'attribue pas un rôle d'une autre famille (création et modification)", async () => {
+    const admin = new API();
+    await admin.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
+    const email = `e2e-family-${Date.now()}@example.com`;
+    await admin.post("/v3/dashboard/user", {
+      firstname: "E2E",
+      lastname: "Family",
+      email,
+      role: "territory.user",
+      scopes: [{ territory_id: TERRITORY_IDFM_ID, is_default: true }],
+    });
+    const row = await findUser(admin, email);
+
+    const territoryAdmin = new API();
+    await territoryAdmin.callback(TERRITORY_EMAIL, TERRITORY_PASSWORD);
+    const created = await territoryAdmin.post("/v3/dashboard/user", {
+      firstname: "E2E",
+      lastname: "Family",
+      email: `e2e-family-create-${Date.now()}@example.com`,
+      role: "operator.user",
+      operator_id: 1,
+    });
+    expect(created.status).toBe(403);
+
+    const updated = await territoryAdmin.put("/v3/dashboard/user", {
+      id: row.id,
+      firstname: "E2E",
+      lastname: "Family",
+      email,
+      role: "operator.user",
+    });
+    expect(updated.status).toBe(403);
+    expect((await findUser(admin, email)).role).toBe("territory.user");
+
+    await admin.delete(`/v3/dashboard/user/${row.id}`);
+  });
+
+  it("un e-mail déjà utilisé est refusé en création et en modification (409)", async () => {
+    const admin = new API();
+    await admin.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
+    const first = `e2e-dup-a-${Date.now()}@example.com`;
+    const second = `e2e-dup-b-${Date.now()}@example.com`;
+    const body = {
+      firstname: "E2E",
+      lastname: "Dup",
+      role: "territory.user",
+      scopes: [{ territory_id: TERRITORY_IDFM_ID, is_default: true }],
+    };
+    expect((await admin.post("/v3/dashboard/user", { ...body, email: first })).status).toBe(200);
+    expect((await admin.post("/v3/dashboard/user", { ...body, email: second })).status).toBe(200);
+
+    // Casse différente : l'e-mail est normalisé en minuscules avant comparaison.
+    expect((await admin.post("/v3/dashboard/user", { ...body, email: first.toUpperCase() })).status).toBe(409);
+
+    const target = await findUser(admin, second);
+    expect((await admin.put("/v3/dashboard/user", { ...body, id: target.id, email: first })).status).toBe(409);
+
+    await admin.delete(`/v3/dashboard/user/${(await findUser(admin, first)).id}`);
+    await admin.delete(`/v3/dashboard/user/${target.id}`);
   });
 
   it("un admin de territoire ne peut rattacher un compte créé qu'à son propre périmètre", async () => {

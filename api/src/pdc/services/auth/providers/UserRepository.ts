@@ -59,6 +59,7 @@ export class UserRepository {
         u.analytics_id
       FROM ${raw(this.table)} u
       WHERE lower(u.email) = ${email.trim().toLowerCase()}
+      ORDER BY u._id
       LIMIT 1
     `);
 
