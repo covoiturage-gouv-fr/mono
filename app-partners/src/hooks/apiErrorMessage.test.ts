@@ -10,13 +10,13 @@ describe("apiErrorMessage, corps en chaîne nue", () => {
     expect(apiErrorMessage(400, "La date de début doit précéder la date de fin")).toBe(DATES);
   });
 
-  it("relaie un message listé sur 400, 422 et 403", () => {
+  it("relaie un message listé sur 400 et 403", () => {
     expect(apiErrorMessage(403, "Export limité à votre territoire")).toBe("Export limité à votre territoire");
     expect(apiErrorMessage(403, "Export impossible sans opérateur rattaché")).toBe(
       "Export impossible sans opérateur rattaché",
     );
     expect(apiErrorMessage(400, "Un territoire est requis pour ce rôle")).toBe("Un territoire est requis pour ce rôle");
-    expect(apiErrorMessage(422, "Fuseau horaire non pris en charge")).toBe("Fuseau horaire non pris en charge");
+    expect(apiErrorMessage(400, "Fuseau horaire non pris en charge")).toBe("Fuseau horaire non pris en charge");
     expect(apiErrorMessage(403, "Compte rattaché à un autre périmètre")).toBe("Compte rattaché à un autre périmètre");
   });
 

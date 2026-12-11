@@ -86,7 +86,8 @@ const DATES_REVERSED = "La date de début doit précéder la date de fin";
 const DATES_REVERSED_BODIES = ["Start should be before end", DATES_REVERSED];
 
 // Messages français de l'API relayés tels quels (400 / 422 / 403) ; toute autre chaîne nue reste générique.
-// Origine : api/src/pdc/services/{dashboard,export,policy}. Correspondance exacte (aucun message connu ne contient de date).
+// Origine : api/src/pdc/services/{dashboard,export,policy} ; campagnes externes : dashboard/providers/ExternalCampaignsRepository.ts:61-83,
+// helpers/externalCampaignAccess.ts:8,97,106, helpers/externalCampaignTerritory.ts:34, actions/external-campaigns/*Action.ts, middlewares/ExternalCampaignsFeatureMiddleware.ts:22.
 const KNOWN_MESSAGES = new Set([
   "Export limité à votre opérateur",
   "Export limité à votre territoire",
@@ -106,12 +107,30 @@ const KNOWN_MESSAGES = new Set([
   "Une campagne multi-opérateurs est saisie par l'équipe RPC ou le territoire",
   "Campagne en lecture seule : contactez l'équipe RPC",
   "Accès à la campagne refusé",
+  "Campagne introuvable",
+  "Fonctionnalité indisponible",
+  "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début",
+  "Une campagne validée existe déjà pour ce territoire à cette date de début",
+  "La campagne a été modifiée depuis votre lecture, rechargez-la",
+  "Campagne publiée : contactez l'équipe RPC pour la modifier",
+  "La campagne doit être validée avant d'être publiée",
+  "La campagne est déjà validée",
+  "La campagne est refusée : l'auteur doit la corriger avant validation",
+  "La campagne est déjà refusée",
+  "La campagne est déjà validée : elle ne peut plus être refusée",
+  "La campagne est déjà publiée",
+  "Votre territoire n'a pas d'équivalent dans le datalake : contactez l'équipe RPC pour déclarer la campagne",
 ]);
 
-const bareMessage = (body: unknown): string | undefined => {
+const KNOWN_PATTERNS = [
+  /^Vous avez atteint la limite de \d+ campagnes déclarées : supprimez-en une avant d'en créer une nouvelle$/,
+];
+
+// Chaîne nue de l'API relayée seulement si elle est connue ; dates inversées traduites ; sinon undefined (message générique du statut).
+export const bareMessage = (body: unknown): string | undefined => {
   if (typeof body !== "string") return undefined;
   if (DATES_REVERSED_BODIES.includes(body)) return DATES_REVERSED;
-  return KNOWN_MESSAGES.has(body) ? body : undefined;
+  return KNOWN_MESSAGES.has(body) || KNOWN_PATTERNS.some((re) => re.test(body)) ? body : undefined;
 };
 
 // Le corps de l'API est en anglais : seules les violations de champ sont traduites ; une chaîne nue n'est relayée que si elle figure dans KNOWN_MESSAGES.
