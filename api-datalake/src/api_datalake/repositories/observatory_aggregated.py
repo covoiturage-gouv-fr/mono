@@ -155,7 +155,8 @@ def build_evol_flux(type_: str, code: str, indic: str, past: int = 2,
 def build_occupation(type_: str, observe: str, code: str, year: int,
                      month: int | None = None, trimester: int | None = None,
                      semester: int | None = None) -> tuple[str, dict]:
-    """Taux d'occupation par territoire (porté de getOccupation).
+    """Taux d'occupation par territoire (porté de getOccupation), avec la population
+    au dernier millésime pour les ratios par habitant.
 
     Le modèle exposé est `both`-only : le filtre `direction` legacy est ignoré.
     """
@@ -174,7 +175,7 @@ def build_occupation(type_: str, observe: str, code: str, year: int,
         where.append(f"{tcol} = %(tval)s")
         params["tval"] = tval
     sql = f"""
-      SELECT year, type, code, libelle, journeys, occupation_rate, geom
+      SELECT year, type, code, libelle, journeys, occupation_rate, pop, geom
       FROM zone_exposed.occupation_{suffix}
       WHERE {' AND '.join(where)}
     """
@@ -201,7 +202,7 @@ def build_best_territories(type_: str, observe: str, code: str, year: int,
         where.append(f"{tcol} = %(tval)s")
         params["tval"] = tval
     sql = f"""
-      SELECT code, libelle, journeys
+      SELECT code, libelle, journeys, pop
       FROM zone_exposed.occupation_{suffix}
       WHERE {' AND '.join(where)}
       ORDER BY journeys DESC
