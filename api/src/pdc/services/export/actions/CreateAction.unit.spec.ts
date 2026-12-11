@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, TooManyRequestsException } from "@/ilos/common/index.ts";
+import { ContextType, ForbiddenException, TooManyRequestsException } from "@/ilos/common/index.ts";
 import { maxActivePerUser } from "../config/export.ts";
 import { ExportParams } from "../models/ExportParams.ts";
 import { CreateAction } from "./CreateAction.ts";
@@ -24,7 +24,6 @@ function setup(active: number) {
 }
 
 const params = {
-  created_by: 42,
   tz: "Europe/Paris",
   start_at: new Date("2026-01-01"),
   end_at: new Date("2026-02-01"),
@@ -43,6 +42,26 @@ describe("export: exports actifs par utilisateur", () => {
     const { action, created } = setup(maxActivePerUser);
     // deno-lint-ignore no-explicit-any
     await assertRejects(() => (action as any).handle(params, context), TooManyRequestsException);
+    assertEquals(created.length, 0);
+  });
+});
+
+describe("export: auteur", () => {
+  it("l'auteur est l'utilisateur de la session, pas la valeur du corps", async () => {
+    const { action, created } = setup(0);
+    // deno-lint-ignore no-explicit-any
+    await (action as any).handle({ ...params, created_by: 7 }, context);
+    assertEquals((created[0] as { created_by: number }).created_by, 42);
+  });
+
+  it("refuse un appel sans session utilisateur", async () => {
+    const { action, created } = setup(0);
+    const bearer: ContextType = {
+      call: { user: { role: "operator.application", operator_id: 3 } },
+      channel: { service: "proxy" },
+    };
+    // deno-lint-ignore no-explicit-any
+    await assertRejects(() => (action as any).handle({ ...params, created_by: 7 }, bearer), ForbiddenException);
     assertEquals(created.length, 0);
   });
 });

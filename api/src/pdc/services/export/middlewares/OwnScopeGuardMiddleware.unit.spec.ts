@@ -18,30 +18,82 @@ describe("OwnScopeGuardMiddleware", () => {
 
   it("403 sur l'opérateur d'un tiers", async () => {
     await assertRejects(
-      () => middleware.process({ operator_id: [2] }, ctx(operatorUser), next, undefined),
+      () => middleware.process({ operator_id: [2] }, ctx(operatorUser), next),
       ForbiddenException,
     );
   });
 
   it("403 sur le territoire d'un tiers", async () => {
     await assertRejects(
-      () => middleware.process({ territory_id: 2 }, ctx(territoryUser), next, undefined),
+      () => middleware.process({ territory_id: 2 }, ctx(territoryUser), next),
       ForbiddenException,
     );
   });
 
   it("OK sur son propre périmètre", async () => {
-    assertEquals(await middleware.process({ operator_id: [1] }, ctx(operatorUser), next, undefined), "next() called");
-    assertEquals(await middleware.process({ territory_id: 1 }, ctx(territoryUser), next, undefined), "next() called");
+    assertEquals(await middleware.process({ operator_id: [1] }, ctx(operatorUser), next), "next() called");
+    assertEquals(await middleware.process({ territory_id: 1 }, ctx(territoryUser), next), "next() called");
   });
 
   it("OK quand l'appelant ne précise pas de périmètre", async () => {
-    assertEquals(await middleware.process({}, ctx(operatorUser), next, undefined), "next() called");
+    assertEquals(await middleware.process({}, ctx(operatorUser), next), "next() called");
   });
 
-  it("OK pour une session sans périmètre : elle a accès à tout", async () => {
+  it("OK pour un rôle registry : accès à tout", async () => {
     assertEquals(
-      await middleware.process({ operator_id: [2], territory_id: [3] }, ctx(registryAdmin), next, undefined),
+      await middleware.process({ operator_id: [2], territory_id: [3] }, ctx(registryAdmin), next),
+      "next() called",
+    );
+  });
+
+  it("403 pour un rôle opérateur sans opérateur en session", async () => {
+    for (const role of ["operator.admin", "operator.application"]) {
+      await assertRejects(() => middleware.process({}, ctx({ role }), next), ForbiddenException);
+      await assertRejects(() => middleware.process({ operator_id: [2] }, ctx({ role }), next), ForbiddenException);
+    }
+  });
+
+  it("403 pour un rôle territoire sans territoire en session", async () => {
+    await assertRejects(() => middleware.process({}, ctx({ role: "territory.user" }), next), ForbiddenException);
+    await assertRejects(
+      () => middleware.process({ territory_id: [2] }, ctx({ role: "territory.user" }), next),
+      ForbiddenException,
+    );
+  });
+
+  it("403 pour un rôle territoire qui fournit un geo_selector", async () => {
+    await assertRejects(
+      () => middleware.process({ geo_selector: { com: ["75056"] } }, ctx(territoryUser), next),
+      ForbiddenException,
+    );
+  });
+
+  it("403 pour une session rattachée à un territoire, quel que soit le rôle, qui fournit un geo_selector", async () => {
+    await assertRejects(
+      () =>
+        middleware.process(
+          { geo_selector: { com: ["75056"] } },
+          ctx({ role: "registry.admin", territory_id: 1 }),
+          next,
+        ),
+      ForbiddenException,
+    );
+  });
+
+  it("OK pour un rôle registry sans territoire avec un geo_selector", async () => {
+    assertEquals(
+      await middleware.process({ geo_selector: { com: ["75056"] } }, ctx(registryAdmin), next),
+      "next() called",
+    );
+  });
+
+  it("OK pour un rôle territoire avec un geo_selector vide", async () => {
+    assertEquals(await middleware.process({ geo_selector: {} }, ctx(territoryUser), next), "next() called");
+  });
+
+  it("OK pour un rôle opérateur avec un geo_selector", async () => {
+    assertEquals(
+      await middleware.process({ geo_selector: { com: ["75056"] } }, ctx(operatorUser), next),
       "next() called",
     );
   });

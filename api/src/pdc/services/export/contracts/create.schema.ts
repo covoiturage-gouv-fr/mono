@@ -27,9 +27,6 @@ export const schemaV3 = {
     end_at: {
       macro: "timestamp",
     },
-    created_by: {
-      macro: "serial",
-    },
     operator_id: {
       type: "array",
       minItems: 0,

@@ -8,11 +8,11 @@ import { env_or_default, env_or_int } from "@/lib/env/index.ts";
 
 /**
  * Oldest date an export can be created from.
- * @default 3 years ago
+ * @default 2 years ago
  */
 export const minStartDefault = env_or_int(
   "APP_EXPORT_MIN_START",
-  1000 * 60 * 60 * 24 * 365 * 3,
+  1000 * 60 * 60 * 24 * 365 * 2,
 );
 
 /**

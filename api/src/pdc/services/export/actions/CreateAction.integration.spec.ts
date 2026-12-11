@@ -15,7 +15,12 @@
  */
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
-import { ContextType, TooManyRequestsException } from "@/ilos/common/index.ts";
+import {
+  ContextType,
+  ForbiddenException,
+  InvalidParamsException,
+  TooManyRequestsException,
+} from "@/ilos/common/index.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { set } from "@/lib/object/index.ts";
 import sql from "@/lib/pg/sql.ts";
@@ -64,9 +69,14 @@ describe("CreateAction V3", () => {
   let fetchExports: () => Promise<FullExport[]>;
 
   const defaultContext: ContextType = {
-    call: { user: { permissions: ["common.export.create"] } },
+    call: { user: { _id: 1, permissions: ["common.export.create"] } },
     channel: { service: "proxy" },
   };
+
+  // Période relative : les bornes de l'export (2 ans en arrière, 5 jours avant aujourd'hui) glissent avec la date.
+  const day = 24 * 60 * 60 * 1000;
+  const start_at = new Date(Date.now() - 30 * day).toISOString();
+  const end_at = new Date(Date.now() - 20 * day).toISOString();
 
   type UserWithId = User & { _id: number };
   const adminUser: UserWithId = { _id: 1, ...users[0] };
@@ -115,14 +125,10 @@ describe("CreateAction V3", () => {
   // ---------------------------------------------------------------------------
 
   it("should create an export for admin", async () => {
-    const start_at = "2024-01-01T00:00:00+0100";
-    const end_at = "2024-01-02T00:00:00+0100";
-
     const params: AJVParamsInterface<ParamsInterface, "start_at" | "end_at"> = {
       tz: "Europe/Paris",
       start_at,
       end_at,
-      created_by: adminUser._id,
     };
 
     // UUID is omitted as we have no way to predict it
@@ -148,7 +154,7 @@ describe("CreateAction V3", () => {
         const last = (await fetchExports()).pop();
         assertEquals(last?.target, ExportTarget.TERRITORY);
         assertEquals(last?.status, ExportStatus.PENDING);
-        assertEquals(last?.params.get().start_at, new Date(params.start_at));
+        assertEquals(last?.params.get().start_at, new Date(start_at));
         assertEquals(last?.error, null);
         assertEquals(last?.created_by, adminUser._id);
       },
@@ -161,9 +167,8 @@ describe("CreateAction V3", () => {
       "start_at" | "end_at"
     > = {
       tz: "Europe/Paris",
-      start_at: "2024-01-01T00:00:00+0100",
-      end_at: "2024-01-02T00:00:00+0100",
-      created_by: adminUser._id,
+      start_at,
+      end_at,
     };
 
     // TODO fix by inejcting all operator_id
@@ -182,9 +187,8 @@ describe("CreateAction V3", () => {
   it("should create a territory export for admin", async () => {
     const params: AJVParamsInterface<ParamsInterface, "start_at" | "end_at"> = {
       tz: "Europe/Paris",
-      start_at: "2024-01-01T00:00:00+0100",
-      end_at: "2024-01-02T00:00:00+0100",
-      created_by: adminUser._id,
+      start_at,
+      end_at,
     };
 
     await assertHandler(
@@ -219,15 +223,14 @@ describe("CreateAction V3", () => {
 
     const params: AJVParamsInterface<ParamsInterface, "start_at" | "end_at"> = {
       tz: "Europe/Paris",
-      start_at: "2024-01-01T00:00:00+0100",
-      end_at: "2024-01-02T00:00:00+0100",
-      created_by: adminUser._id,
+      start_at,
+      end_at,
       geo_selector: { com: ["75056"], custom: [String(custom_id)] },
     };
 
     // `set()` des tests précédents mute defaultContext (territory_id) : contexte admin propre
     const adminContext: ContextType = {
-      call: { user: { permissions: ["common.export.create"] } },
+      call: { user: { _id: 1, permissions: ["common.export.create"] } },
       channel: { service: "proxy" },
     };
 
@@ -241,9 +244,8 @@ describe("CreateAction V3", () => {
   it("should create an operator export as operator", async () => {
     const params: AJVParamsInterface<ParamsInterface, "start_at" | "end_at"> = {
       tz: "Europe/Paris",
-      start_at: "2024-01-01T00:00:00+0100",
-      end_at: "2024-01-02T00:00:00+0100",
-      created_by: maxiCovoitAdmin._id,
+      start_at,
+      end_at,
     };
 
     await assertHandler(
@@ -266,16 +268,40 @@ describe("CreateAction V3", () => {
     );
   });
 
+  it("should refuse a period outside the allowed bounds", async () => {
+    const call = (params: { start_at: string; end_at: string }) =>
+      kc.kernel.call(`${handlerConfig.service}:${handlerConfig.method}`, { tz: "Europe/Paris", ...params }, {
+        call: { user: { _id: 1, permissions: ["common.export.create"] } },
+        channel: { service: "proxy" },
+      });
+
+    const tooOld = new Date(Date.now() - 3 * 365 * day).toISOString();
+    const tooRecent = new Date(Date.now() - day).toISOString();
+    await assertRejects(() => call({ start_at: tooOld, end_at }), InvalidParamsException);
+    await assertRejects(() => call({ start_at, end_at: tooRecent }), InvalidParamsException);
+    await assertRejects(() => call({ start_at: end_at, end_at: start_at }), InvalidParamsException);
+  });
+
+  it("should refuse an export without user session", async () => {
+    await assertRejects(
+      () =>
+        kc.kernel.call(`${handlerConfig.service}:${handlerConfig.method}`, { tz: "Europe/Paris", start_at, end_at }, {
+          call: { user: { role: "operator.application", operator_id: 1, permissions: ["common.export.create"] } },
+          channel: { service: "proxy" },
+        }),
+      ForbiddenException,
+    );
+  });
+
   it("should refuse an export beyond the active exports limit of the user", async () => {
     const context: ContextType = {
-      call: { user: { permissions: ["common.export.create"] } },
+      call: { user: { _id: 1, permissions: ["common.export.create"] } },
       channel: { service: "proxy" },
     };
     const params: AJVParamsInterface<ParamsInterface, "start_at" | "end_at"> = {
       tz: "Europe/Paris",
-      start_at: "2024-01-01T00:00:00+0100",
-      end_at: "2024-01-02T00:00:00+0100",
-      created_by: adminUser._id,
+      start_at,
+      end_at,
     };
     const call = () => kc.kernel.call(`${handlerConfig.service}:${handlerConfig.method}`, { ...params }, context);
 
@@ -285,8 +311,8 @@ describe("CreateAction V3", () => {
     // un autre utilisateur n'est pas concerné
     await kc.kernel.call(
       `${handlerConfig.service}:${handlerConfig.method}`,
-      { ...params, created_by: maxiCovoitAdmin._id },
-      context,
+      { ...params },
+      { ...context, call: { user: { _id: maxiCovoitAdmin._id, permissions: ["common.export.create"] } } },
     );
   });
 });
