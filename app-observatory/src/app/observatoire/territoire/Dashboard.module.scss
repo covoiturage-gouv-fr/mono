@@ -8,7 +8,7 @@
   // les listes empilées couvriraient l'écran et le contenu qui a le focus (RGAA 10.11).
   @media (min-width: 48em) {
     position: sticky;
-    top: 0;
+    top: var(--territory-levels-height, 0);
     z-index: 2;
   }
 
@@ -87,4 +87,11 @@
 
 .block {
   margin-top: 2rem;
+}
+
+// Le menu latéral collant du DSFR (top: 0) passerait sous la barre d'appartenance.
+@media (min-width: 48em) {
+  :global(.fr-sidemenu).sideMenu {
+    top: var(--territory-levels-height, 0);
+  }
 }
