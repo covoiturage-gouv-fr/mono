@@ -49,6 +49,7 @@ FIELDS = [
 
 # Free-text columns typed by third parties (operators, territories, campaigns).
 # Everything else is a controlled value (codes, enums, numbers, dates, referential names).
+# RPC campaign SIRETs (incentive_rpc_*_siret) are not wrapped: they come from the company referential, not from user input.
 _TEXT_FIELDS = (
     {"operator", "operator_trip_id", "operator_journey_id", "operator_passenger_id",
      "operator_driver_id", "passenger_identity_key", "driver_identity_key"}
