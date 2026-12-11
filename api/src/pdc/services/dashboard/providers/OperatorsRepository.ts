@@ -1,6 +1,7 @@
 import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
+import { likeContains } from "@/lib/pg/likeContains.ts";
 import { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
 import {
   CreateOperatorDataInterface,
@@ -31,7 +32,8 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       filters.push(sql`_id=${params.id}`);
     }
     if (params.search) {
-      filters.push(sql`(name ILIKE ${`%${params.search}%`} OR SIRET ILIKE ${`%${params.search}%`})`);
+      const pattern = likeContains(params.search);
+      filters.push(sql`(name ILIKE ${pattern} ESCAPE '\\' OR SIRET ILIKE ${pattern} ESCAPE '\\')`);
     }
     const limit = params.limit || 100;
     const page = params.page || 1;

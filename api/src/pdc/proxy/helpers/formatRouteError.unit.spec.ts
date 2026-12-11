@@ -1,6 +1,11 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { NotFoundException, UnexpectedException, UnprocessableRequestException } from "@/ilos/common/index.ts";
+import {
+  NotFoundException,
+  ServiceUnavailableException,
+  UnexpectedException,
+  UnprocessableRequestException,
+} from "@/ilos/common/index.ts";
 import { formatRouteError, violationMessages } from "./formatRouteError.ts";
 
 describe("formatRouteError", () => {
@@ -40,6 +45,21 @@ describe("formatRouteError", () => {
       jsonrpc: "2.0",
       id: 1,
       error: { code: 500, data: "Error", message: "Internal Server Error" },
+    });
+  });
+
+  it("503 : message fixe, jamais celui de l'erreur (plain)", () => {
+    const e = Object.assign(new Error("upstream secret"), { httpCode: 503 });
+    assertEquals(formatRouteError(e, false), { status: 503, body: { error: "Service momentanément indisponible" } });
+  });
+
+  it("503 : message fixe (rpc)", () => {
+    const { status, body } = formatRouteError(new ServiceUnavailableException("upstream secret"), true);
+    assertEquals(status, 503);
+    assertEquals(body, {
+      jsonrpc: "2.0",
+      id: 1,
+      error: { code: 503, data: "Error", message: "Service momentanément indisponible" },
     });
   });
 
@@ -166,9 +186,11 @@ describe("formatRouteError (v3.5+, problem+json)", () => {
     assertEquals((body as { type: string }).type, "about:blank");
   });
 
-  it("503 : service-unavailable", () => {
-    const { status } = formatRouteError({ httpCode: 503 }, false, true);
+  it("503 : service-unavailable, sans le message de l'erreur", () => {
+    const { status, body } = formatRouteError(new ServiceUnavailableException("upstream secret"), false, true);
     assertEquals(status, 503);
+    assertEquals((body as { type: string }).type, "https://tech.covoiturage.beta.gouv.fr/problems/service-unavailable");
+    assertEquals(JSON.stringify(body).includes("secret"), false);
   });
 
   it("v3.4 : corps JSON-RPC et brut inchangés", () => {

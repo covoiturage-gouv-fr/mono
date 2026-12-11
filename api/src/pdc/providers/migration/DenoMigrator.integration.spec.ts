@@ -24,6 +24,20 @@ describe("seed", () => {
     assertEquals(rows[0].count, 17);
   });
 
+  it("should let sequences hand out ids past the seeded ones", async () => {
+    const rows = await mig.testConn.query<
+      { operator_id: number; operator_max: number; company_id: number; company_max: number }
+    >(sql`
+      SELECT
+        nextval('operator.operators__id_seq')::int AS operator_id,
+        (SELECT MAX(_id) FROM operator.operators)::int AS operator_max,
+        nextval('company.companies__id_seq')::int AS company_id,
+        (SELECT MAX(_id) FROM company.companies)::int AS company_max
+    `);
+    assertEquals(rows[0].operator_id > rows[0].operator_max, true);
+    assertEquals(rows[0].company_id > rows[0].company_max, true);
+  });
+
   it("should restore user scopes when seeding twice", async () => {
     await mig.testConn.query(sql`DELETE FROM auth.user_scopes`);
 

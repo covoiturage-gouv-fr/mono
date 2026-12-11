@@ -2,6 +2,7 @@ import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import sql, { empty, join, raw, Sql } from "@/lib/pg/sql.ts";
+import { likeContains } from "@/lib/pg/likeContains.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
 import { toISOString } from "../helpers/index.ts";
 import { PolicyRepositoryProviderInterfaceResolver, SerializedPolicyInterface } from "../interfaces/index.ts";
@@ -166,8 +167,8 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
           filters.push(search[key] ? sql`pp.end_date > NOW()` : sql`pp.end_date < NOW()`);
           break;
         case "search": {
-          const pattern = `%${search[key]}%`;
-          filters.push(sql`(pp.name ILIKE ${pattern} OR tg.name ILIKE ${pattern})`);
+          const pattern = likeContains(String(search[key]));
+          filters.push(sql`(pp.name ILIKE ${pattern} ESCAPE '\\' OR tg.name ILIKE ${pattern} ESCAPE '\\')`);
           break;
         }
         default:

@@ -1,5 +1,11 @@
 import { NotFoundException } from "@/ilos/common/index.ts";
 
+export class HttpError extends Error {
+  constructor(public readonly status: number) {
+    super(`HTTP Error ${status}`);
+  }
+}
+
 class Fetcher {
   async raw(input: string | URL | Request, init?: RequestInit): Promise<Response> {
     let response: Response | null = null;
@@ -11,7 +17,7 @@ class Fetcher {
           throw new NotFoundException();
         }
 
-        throw new Error(`HTTP Error ${response.status}`);
+        throw new HttpError(response.status);
       }
 
       return response;
