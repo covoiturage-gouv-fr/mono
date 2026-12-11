@@ -186,10 +186,17 @@ export interface IncentiveDataInterface {
   code: INSEECode;
   libelle: PerimeterLabel;
   direction: Direction;
+  // Lignes d'incitation : un trajet à plusieurs financeurs compte plusieurs fois.
   collectivite: number;
   operateur: number;
   autres: number;
   no_incentive: number;
+  // Trajets, groupes disjoints dont la somme avec no_incentive fait carpools.
+  carpools: number;
+  carpools_collectivite_only: number;
+  carpools_collectivite_operator: number;
+  carpools_operator_only: number;
+  carpools_other: number;
 }
 
 // Route /observatory/campaigns (vue zone_exposed.campaigns).
