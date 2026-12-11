@@ -82,13 +82,45 @@ export const errorKind = (e: unknown): ApiErrorKind | undefined =>
 
 export const VALIDATION_FALLBACK = "La demande n'a pas pu être traitée. Vérifiez les informations saisies.";
 
-// Le corps de l'API est en anglais : seules les violations de champ sont traduites, jamais relayées telles quelles.
+const DATES_REVERSED = "La date de début doit précéder la date de fin";
+const DATES_REVERSED_BODIES = ["Start should be before end", DATES_REVERSED];
+
+// Messages français de l'API relayés tels quels (400 / 422 / 403) ; toute autre chaîne nue reste générique.
+// Origine : api/src/pdc/services/{dashboard,export,policy}. Correspondance exacte (aucun message connu ne contient de date).
+const KNOWN_MESSAGES = new Set([
+  "Export limité à votre opérateur",
+  "Export limité à votre territoire",
+  "Export impossible sans opérateur rattaché",
+  "Export impossible sans territoire rattaché",
+  "Fuseau horaire non pris en charge",
+  "Un opérateur est requis pour ce rôle",
+  "Un territoire est requis pour ce rôle",
+  "Un rôle territoire ne peut pas être rattaché à un opérateur",
+  "Modification du SIRET réservée au registre",
+  "Suppression de son propre compte interdite",
+  "Compte rattaché à un autre périmètre",
+  "Compte d'une autre famille ou d'un rang supérieur",
+  "login_siret / octroi de scope réservé à registry.admin",
+  "Attribution d'un rôle de rang supérieur interdite",
+  "Attribution d'un rôle d'une autre famille interdite",
+  "Une campagne multi-opérateurs est saisie par l'équipe RPC ou le territoire",
+  "Campagne en lecture seule : contactez l'équipe RPC",
+  "Accès à la campagne refusé",
+]);
+
+const bareMessage = (body: unknown): string | undefined => {
+  if (typeof body !== "string") return undefined;
+  if (DATES_REVERSED_BODIES.includes(body)) return DATES_REVERSED;
+  return KNOWN_MESSAGES.has(body) ? body : undefined;
+};
+
+// Le corps de l'API est en anglais : seules les violations de champ sont traduites ; une chaîne nue n'est relayée que si elle figure dans KNOWN_MESSAGES.
 export const apiErrorMessage = (status: number, body: unknown): string => {
   switch (status) {
     case 401:
       return "Votre session a expiré, reconnectez-vous.";
     case 403:
-      return "Vous n'avez pas les droits nécessaires pour cette action.";
+      return bareMessage(body) ?? "Vous n'avez pas les droits nécessaires pour cette action.";
     case 404:
       return "Élément introuvable.";
     case 409:
@@ -102,6 +134,7 @@ export const apiErrorMessage = (status: number, body: unknown): string => {
         const violations = parseViolations(body);
         const lines = violations ? violationLines(violations, COMMON_FIELD_LABELS) : [];
         if (lines.length > 0) return lines.join("\n");
+        return bareMessage(body) ?? VALIDATION_FALLBACK;
       }
       return VALIDATION_FALLBACK;
   }

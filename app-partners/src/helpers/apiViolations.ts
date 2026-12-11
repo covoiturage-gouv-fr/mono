@@ -15,6 +15,10 @@ export const parseViolations = (body: unknown): Violation[] | undefined => {
 
 const MAX_INT_BOUND = 2147483647;
 
+// size() superstruct sur chaîne ou tableau (Varchar = 0..256) ; les bornes sont entre accents graves selon la version.
+const SIZE =
+  /^Expected an? (string|array) with a length between `?(\d+)`? and `?(\d+)`? but received one with a length of `?(\d+)`?$/;
+
 // Phrase lisible pour un message superstruct ; un message déjà en français (DTO des campagnes) est relayé, sa borne brute (centimes) mise à part.
 export const violationReason = (message: string): string => {
   if (/received: (null|undefined)$/.test(message)) return "valeur requise";
@@ -28,6 +32,12 @@ export const violationReason = (message: string): string => {
       : `nombre entre ${range[1]} et ${range[2]} attendu`;
   }
   if (/^Expected an? array with a length between .* length of `0`/.test(message)) return "au moins une valeur requise";
+  const size = SIZE.exec(message);
+  if (size) {
+    const [, type, min, max, received] = size;
+    if (type === "array") return `${max} valeurs maximum`;
+    return Number(min) > 0 && Number(received) === 0 ? "valeur requise" : `${max} caractères maximum`;
+  }
   if (message.startsWith("Expected a string matching `/^\\d{4}-")) return "date attendue (AAAA-MM-JJ)";
   if (message.startsWith("Expected a string matching `/^https")) return "adresse web attendue (https://…)";
   if (message.startsWith("Expected a string matching")) return "format invalide";
