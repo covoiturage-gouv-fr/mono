@@ -122,6 +122,7 @@ export class AuthRouter {
         // Store user and token information in the fresh session
         req.session.auth = { id_token: tokens.id_token };
         req.session.user = user;
+        req.session.logged_in_at = Date.now();
         await new Promise<void>((resolve, reject) => req.session.save((err: Error) => err ? reject(err) : resolve()));
         proconnectLog.info("session created", {
           attempt,
