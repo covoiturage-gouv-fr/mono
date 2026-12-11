@@ -1,0 +1,104 @@
+import { assertEquals, assertRejects } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { PostgresError } from "dep:postgres";
+import { ConflictException } from "@/ilos/common/index.ts";
+import { UsersRepository } from "./UsersRepository.ts";
+
+type Query = { text: string; values: unknown[] };
+
+describe("UsersRepository (e-mail)", () => {
+  const queries: Query[] = [];
+  let taken = false;
+  let insertError: Error | null = null;
+  const scopes: Array<[number, number, boolean]> = [];
+
+  const connection = {
+    query: (q: Query) => {
+      queries.push(q);
+      if (q.text.includes("lower(email)")) return Promise.resolve(taken ? [{ _id: 99 }] : []);
+      if (q.text.includes("INSERT INTO") || q.text.includes("UPDATE")) {
+        if (insertError) return Promise.reject(insertError);
+        return Promise.resolve([{ _id: 7 }]);
+      }
+      return Promise.resolve([]);
+    },
+  };
+  const userScopeRepository = {
+    addTerritory: async (userId: number, territoryId: number, isDefault: boolean) => {
+      scopes.push([userId, territoryId, isDefault]);
+    },
+  };
+  // deno-lint-ignore no-explicit-any
+  const repository = new UsersRepository(connection as any, userScopeRepository as any);
+
+  const base = { firstname: "A", lastname: "B", role: "territory.user" as const, territory_id: 5 };
+  const reset = () => {
+    queries.length = 0;
+    scopes.length = 0;
+    taken = false;
+    insertError = null;
+  };
+
+  it("crée le compte avec l'e-mail en minuscules et renvoie l'id seul", async () => {
+    reset();
+    const result = await repository.createUser({ ...base, email: "  Jean.Dupont@Example.COM " });
+    assertEquals(result, { success: true, message: "user 7 created", id: 7 });
+    const insert = queries.find((q) => q.text.includes("INSERT INTO"))!;
+    assertEquals(insert.values.includes("jean.dupont@example.com"), true);
+  });
+
+  it("scopes vide : retombe sur territory_id", async () => {
+    reset();
+    await repository.createUser({ ...base, email: "a@example.com", scopes: [] });
+    assertEquals(scopes, [[7, 5, true]]);
+  });
+
+  it("409 si un autre compte porte déjà l'e-mail (create)", async () => {
+    reset();
+    taken = true;
+    const error = await assertRejects(
+      () => repository.createUser({ ...base, email: "A@example.com" }),
+      ConflictException,
+    );
+    assertEquals(error.rpcError?.data, "Un compte existe déjà avec cet e-mail");
+    assertEquals(queries.some((q) => q.text.includes("INSERT INTO")), false);
+  });
+
+  it("409 si un autre compte porte déjà l'e-mail (update)", async () => {
+    reset();
+    taken = true;
+    await assertRejects(
+      () => repository.updateUser({ ...base, id: 3, email: "a@example.com" }),
+      ConflictException,
+    );
+    assertEquals(queries.some((q) => q.text.includes("UPDATE")), false);
+  });
+
+  it("update : e-mail en minuscules, id dans le résultat", async () => {
+    reset();
+    const result = await repository.updateUser({ ...base, id: 3, email: "A@Example.com" });
+    assertEquals(result, { success: true, message: "user 3 updated", id: 3 });
+    const update = queries.find((q) => q.text.includes("UPDATE"))!;
+    assertEquals(update.values.includes("a@example.com"), true);
+  });
+
+  it("convertit la violation d'unicité Postgres en 409", async () => {
+    reset();
+    insertError = new PostgresError({ code: "23505", message: "duplicate key" } as never);
+    await assertRejects(() => repository.createUser({ ...base, email: "a@example.com" }), ConflictException);
+  });
+
+  it("findUserAccess compare aux rattachements de l'appelant", async () => {
+    reset();
+    assertEquals(await repository.findUserAccess(3, { _id: 12 }), null);
+    const q = queries[0];
+    assertEquals(q.text.includes("NOT EXISTS"), true);
+    assertEquals(q.values.includes(12) && q.values.includes(3), true);
+  });
+
+  it("laisse passer les autres erreurs Postgres", async () => {
+    reset();
+    insertError = new Error("boom");
+    await assertRejects(() => repository.createUser({ ...base, email: "a@example.com" }), Error, "boom");
+  });
+});

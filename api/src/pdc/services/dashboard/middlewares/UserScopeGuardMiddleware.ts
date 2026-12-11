@@ -32,6 +32,11 @@ export function roleFamily(role: string): string {
   return role.split(".")[0] ?? "";
 }
 
+// Un appelant gère un compte de sa famille et de rang inférieur ou égal au sien.
+export function canManageRole(callerRole: string, targetRole: string): boolean {
+  return roleFamily(targetRole) === roleFamily(callerRole) && roleRank(targetRole) <= roleRank(callerRole);
+}
+
 /**
  * Détecte l'octroi d'un périmètre (tableau `scopes` non vide).
  *
