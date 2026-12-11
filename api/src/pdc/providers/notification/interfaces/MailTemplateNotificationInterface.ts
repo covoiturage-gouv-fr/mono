@@ -1,8 +1,10 @@
 import { StaticTemplateInterface } from "@/pdc/providers/template/index.ts";
 
+export type MailRecipient = string | { name: string; address: string };
+
 export interface MailTemplateNotificationInterface<Data = any> {
   readonly data: Partial<Data>;
-  readonly to: string;
+  readonly to: MailRecipient;
 }
 
 export interface StaticMailTemplateNotificationInterface<Data = any> {
@@ -10,7 +12,7 @@ export interface StaticMailTemplateNotificationInterface<Data = any> {
   readonly templateMJML?: StaticTemplateInterface<Data>;
   readonly templateText: StaticTemplateInterface<Data>;
   new (
-    to: string,
+    to: MailRecipient,
     data: Partial<Data>,
   ): MailTemplateNotificationInterface<Data>;
 }

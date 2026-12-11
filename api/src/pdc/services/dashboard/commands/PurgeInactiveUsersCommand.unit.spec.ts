@@ -62,14 +62,14 @@ describe("PurgeInactiveUsersCommand.call", () => {
   }
 
   function fakeEmailer(failFor: string[] = []) {
-    const sent: string[] = [];
+    const sent: { name: string; address: string }[] = [];
     const hrefs: string[] = [];
     const calls: string[] = [];
     const emailer = {
-      send: (n: { to: string; data: { action_href: string } }) => {
+      send: (n: { to: { name: string; address: string }; data: { action_href: string } }) => {
         calls.push("send");
-        if (failFor.some((email) => n.to.includes(email))) {
-          return Promise.reject(new Error(`envoi échoué pour ${n.to}`));
+        if (failFor.some((email) => n.to.address.includes(email))) {
+          return Promise.reject(new Error(`envoi échoué pour ${n.to.address}`));
         }
         sent.push(n.to);
         hrefs.push(n.data.action_href);
@@ -77,7 +77,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
       },
     };
     return {
-      emailer: emailer as unknown as NotificationTransporterInterfaceResolver<{ to: string }>,
+      emailer: emailer as unknown as NotificationTransporterInterfaceResolver<{ to: unknown }>,
       sent,
       hrefs,
       calls,
@@ -101,6 +101,24 @@ describe("PurgeInactiveUsersCommand.call", () => {
   }
 
   const options = { inactivity: "12 months", grace: "7 days", dryRun: false };
+
+  it("adresse l'avertissement à l'email du compte, quel que soit le nom saisi", async () => {
+    const toWarn: InactiveUserToWarn[] = [
+      { _id: 1, email: "u1@example.com", firstname: "Dupont, autre@example.com", lastname: "B" },
+    ];
+    const { repository } = fakeRepository(toWarn, []);
+    const { emailer, sent } = fakeEmailer();
+    const command = new PurgeInactiveUsersCommand(
+      fakeConfig({ host: "smtp.example.com" }),
+      repository,
+      emailer,
+      fakeSessions().sessions,
+    );
+
+    await command.call(options);
+
+    assertEquals(sent, [{ name: "Dupont, autre@example.com B", address: "u1@example.com" }]);
+  });
 
   it("sans --app-url, le lien de reconnexion vient de la config (app_url)", async () => {
     const toWarn: InactiveUserToWarn[] = [{ _id: 1, email: "u1@example.com", firstname: null, lastname: null }];
@@ -171,7 +189,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(sent, ["u2@example.com <u2@example.com>"]);
+    assertEquals(sent, [{ name: "u2@example.com", address: "u2@example.com" }]);
     assertEquals(marked, [2]);
   });
 

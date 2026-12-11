@@ -47,6 +47,16 @@ FIELDS = [
     "incentive_rpc_0_status", "incentive_rpc_1_status", "incentive_rpc_2_status",
 ]
 
+# Free-text columns typed by third parties (operators, territories, campaigns).
+# Everything else is a controlled value (codes, enums, numbers, dates, referential names).
+# RPC campaign SIRETs (incentive_rpc_*_siret) are not wrapped: they come from the company referential, not from user input.
+_TEXT_FIELDS = (
+    {"operator", "operator_trip_id", "operator_journey_id", "operator_passenger_id",
+     "operator_driver_id", "passenger_identity_key", "driver_identity_key"}
+    | {f"incentive_{i}_{f}" for i in range(3) for f in ("siret", "name")}
+    | {f"incentive_rpc_{i}_{f}" for i in range(3) for f in ("campaign_name", "name")}
+)
+
 # Port of config/export.ts `filters` exclusions (live targets only; datagouv
 # is a dead enum fallback and is not handled by the worker).
 EXCLUSIONS = {
@@ -61,6 +71,15 @@ COLUMN_MAP = {"epci": "epci_code", "aom": "aom_code"}
 def select_columns(target: str) -> list[str]:
     excluded = set(EXCLUSIONS.get(target, []))
     return [f for f in FIELDS if f not in excluded]
+
+
+def neutralize_formula(col: str) -> str:
+    # Spreadsheets read a leading = + - @ tab or CR as a formula: prefix with an apostrophe.
+    return f"CASE WHEN {col} ~ E'^[=+@\\t\\r-]' THEN '''' || {col} ELSE {col} END AS {col}"
+
+
+def select_expressions(target: str) -> list[str]:
+    return [neutralize_formula(c) if c in _TEXT_FIELDS else c for c in select_columns(target)]
 
 
 def operator_to_sql(operator_id: list[int]) -> str:
@@ -92,7 +111,7 @@ def geo_to_sql(geo_selector: dict | None, mode: str = "OR") -> str:
 
 
 def build_copy_sql(target: str, params: dict) -> str:
-    cols = ", ".join(select_columns(target))
+    cols = ", ".join(select_expressions(target))
     start_at = str(params["start_at"])
     end_at = str(params["end_at"])
     for d in (start_at, end_at):

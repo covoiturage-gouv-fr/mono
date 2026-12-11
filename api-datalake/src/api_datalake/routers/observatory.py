@@ -514,6 +514,57 @@ async def territory(
                                produce, acquire)
 
 
+@router.get("/compare")
+async def compare(
+    code: str = Query(..., min_length=1, max_length=15),
+    type: str = Query(...),
+    year: int = Query(..., ge=2020, le=2100),
+    month: int | None = Query(None, ge=1, le=12),
+    trimester: int | None = Query(None, ge=1, le=4),
+    semester: int | None = Query(None, ge=1, le=2),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Territoire et ses références (EPCI, AOM plus peuplée que l'EPCI, département,
+    région, France selon l'échelon) : population, chiffres clés de la période et,
+    au mois, indicateurs usagers tous rôles. 404 si le territoire est inconnu."""
+    check_code_param(code)
+    # Jusqu'à 12 requêtes par appel : une période non publiée n'en lance aucune.
+    if not is_published(published_until(), year, month, trimester, semester):
+        return _gzip_json(gzip_payload([]), "BYPASS")
+    type_ = check_territory_param(type)
+
+    async def produce(conn):
+        rows = await agg.fetch(conn, *agg.build_territory(type_, code))
+        own = agg.summarize_territory(type_, code, rows)
+        if own is None:
+            raise HTTPException(404, "territoire inconnu")
+        candidates = agg.reference_candidates(code, rows)
+        # L'EPCI d'une commune sert de seuil à son AOM, même hors des références.
+        levels = set(agg.COMPARE_REFERENCES[type_]) | ({"epci"} if type_ == "com" else set())
+        wanted = {lv: candidates[lv]["code"] for lv in levels if lv in candidates}
+        pops = {}
+        if wanted:
+            pops = {(r["level"], r["code"]): r["pop"]
+                    for r in await agg.fetch(conn, *agg.build_population(wanted))}
+        entries = [{"type": type_, "code": code, "libelle": own["libelle"],
+                    "label": "Territoire", "pop": own["pop"]}]
+        entries += agg.compare_references(type_, code, rows, pops)
+        for e in entries:
+            kf = await agg.fetch(conn, *agg.build_keyfigures(
+                e["type"], e["code"], year, month, trimester, semester))
+            e["keyfigures"] = kf[0] if kf else None
+            e["behaviour"] = None
+            if month:
+                b = await agg.fetch(conn, *agg.build_behaviour(e["type"], e["code"], year, month))
+                e["behaviour"] = next((r for r in b if r.get("role") == "any"), None)
+        return entries
+
+    params = {"code": code, "type": type_, "year": year,
+              "month": month, "trimester": trimester, "semester": semester}
+    return await _serve_cached(redis, "/observatory/compare", params, produce, acquire)
+
+
 @router.get("/territory/contour")
 async def territory_contour(
     code: str = Query(..., min_length=1, max_length=15),

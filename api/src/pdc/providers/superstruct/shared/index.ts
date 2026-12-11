@@ -38,8 +38,9 @@ export const Timestamp = coerce(
 );
 export const Varchar = size(string(), 0, 256);
 
-// Équivalent superstruct du mot-clé ajv `sanitize` : ni balise, ni caractère de contrôle.
+// Équivalent superstruct du mot-clé ajv `sanitize` : ni balise, ni caractère de contrôle, ni signe de formule en tête.
 export const PlainText = refine(Varchar, "plaintext", (value) => {
+  if (/^\s*[=+\-@]/.test(value)) return "Le texte ne peut pas commencer par =, +, - ou @";
   for (const char of value) {
     const code = char.codePointAt(0) ?? 0;
     if (char === "<" || char === ">" || code < 0x20 || code === 0x7f) {

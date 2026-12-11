@@ -1,7 +1,7 @@
 import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
 import { likeContains, likeEscape } from "@/lib/pg/likeContains.ts";
-import { TerritoryParams } from "@/pdc/services/territory/actions/group/ListTerritoryActionV2.ts";
+import { TerritoryListParams } from "@/pdc/services/territory/actions/group/ListTerritoryActionV2.ts";
 import { TerritorySelectorsInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 import {
   CreateParamsInterface,
@@ -21,8 +21,8 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
 
   constructor(protected connection: LegacyPostgresConnection) {}
 
-  async list(params: TerritoryParams): Promise<ListResultInterface> {
-    const { id, search, offset, limit, operator_id, policy } = { limit: 100, offset: 0, ...params };
+  async list(params: TerritoryListParams): Promise<ListResultInterface> {
+    const { id, search, offset, limit, operator_id, policy, territory_ids } = { limit: 100, offset: 0, ...params };
     const values: unknown[] = [];
     const whereClauses: string[] = [];
 
@@ -31,8 +31,15 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
       return `$${values.length}`;
     };
 
-    if (id) {
+    if (id !== undefined) {
       whereClauses.push(`tg._id = ${bind(id)}`);
+    }
+
+    if (territory_ids) {
+      if (territory_ids.length === 0) {
+        return { data: [], meta: { pagination: { offset, limit, total: 0 } } };
+      }
+      whereClauses.push(`tg._id = ANY (${bind(territory_ids)}::int[])`);
     }
 
     if (search) {

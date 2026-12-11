@@ -2,7 +2,7 @@ import { assert, assertEquals } from "dep:assert";
 import { beforeEach, describe, it } from "dep:testing-bdd";
 import { Extensions } from "@/ilos/core/index.ts";
 import { HandlebarsTemplateProvider } from "@/pdc/providers/template/index.ts";
-import { Mail } from "dep:nodemailer";
+import mailer, { Mail } from "dep:nodemailer";
 import sinon from "dep:sinon";
 import {
   DefaultNotification,
@@ -69,6 +69,18 @@ describe("default notification", () => {
 
     assert((text as string).search("contact@covoiturage.beta.gouv.fr") > -1);
     assert((html as string).search("contact@covoiturage.beta.gouv.fr") > -1);
+  });
+
+  it("should address a structured recipient to its account email only", async () => {
+    const json = mailer.createTransport({ jsonTransport: true });
+    const sendMail = sinon.spy(json, "sendMail");
+    transporter.transporter = json;
+
+    const to = { name: "Dupont, jean@example.com", address: "compte@example.com" };
+    await transporter.send(new DefaultNotification(to, { message_text: "Tout va bien." }));
+
+    const info = await sendMail.firstCall.returnValue;
+    assertEquals(info.envelope.to, ["compte@example.com"]);
   });
 
   it("should work with overriding", async () => {

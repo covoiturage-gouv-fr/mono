@@ -16,6 +16,7 @@
 {% macro incited_carpools_columns() %}
   COUNT(*) FILTER (WHERE oi_collectivite > 0) AS carpools_collectivite_incentive,
   COUNT(*) FILTER (WHERE oi_operator > 0) AS carpools_operator_incentive,
+  COUNT(*) FILTER (WHERE oi_collectivite > 0 AND oi_operator > 0) AS carpools_collectivite_operator_incentive,
   COUNT(*) FILTER (WHERE oi_operator > 0 AND oi_collectivite = 0 AND oi_other = 0) AS carpools_operator_only_incentive,
   COUNT(*) FILTER (WHERE oi_other > 0) AS carpools_other_incentive
 {% endmacro %}

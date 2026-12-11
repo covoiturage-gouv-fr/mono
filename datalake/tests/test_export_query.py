@@ -3,8 +3,10 @@ import pytest
 from pipelines.helpers.export_query import (
     build_copy_sql,
     geo_to_sql,
+    neutralize_formula,
     operator_to_sql,
     select_columns,
+    select_expressions,
 )
 
 
@@ -71,3 +73,33 @@ def test_build_copy_sql_rejects_bad_date():
 def test_operator_to_sql_rejects_non_int():
     with pytest.raises(ValueError):
         operator_to_sql(["1); DROP TABLE carpools; --"])
+
+
+def test_free_text_columns_are_wrapped_so_spreadsheets_do_not_read_formulas():
+    exprs = select_expressions("territory")
+    assert neutralize_formula("incentive_rpc_0_campaign_name") in exprs
+    assert neutralize_formula("operator") in exprs
+
+
+def test_controlled_columns_are_not_wrapped():
+    exprs = select_expressions("territory")
+    for col in ("journey_id", "distance", "driver_revenue", "start_insee", "status",
+                "incentive_0_amount", "incentive_rpc_0_campaign_id", "incentive_rpc_0_siret"):
+        assert col in exprs
+
+
+def test_select_expressions_keep_column_names_and_order():
+    for target in ("operator", "territory"):
+        names = [e.rsplit(" AS ", 1)[-1] for e in select_expressions(target)]
+        assert names == select_columns(target)
+
+
+def test_neutralize_formula_prefixes_with_apostrophe():
+    expr = neutralize_formula("x")
+    assert "~ E'^[=+@\\t\\r-]'" in expr
+    assert "THEN '''' || x ELSE x END AS x" in expr
+
+
+def test_build_copy_sql_wraps_free_text():
+    sql = build_copy_sql("operator", {"start_at": "2026-01-01", "end_at": "2026-02-01"})
+    assert neutralize_formula("incentive_0_name") in sql

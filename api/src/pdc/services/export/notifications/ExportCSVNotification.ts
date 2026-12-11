@@ -1,4 +1,4 @@
-import { DefaultNotification, DefaultTemplateData } from "@/pdc/providers/notification/index.ts";
+import { DefaultNotification, DefaultTemplateData, type MailRecipient } from "@/pdc/providers/notification/index.ts";
 import { Export } from "../models/Export.ts";
 
 export interface ExportCSVTemplateData extends Pick<Export, "_id" | "uuid" | "target" | "status"> {
@@ -39,7 +39,7 @@ Les données sont au format CSV compressé dans un fichier ZIP.
 
 export class ExportCSVNotification extends DefaultNotification {
   static override readonly subject = "Export des données";
-  constructor(to: string, data: Partial<ExportCSVTemplateData>, appUrl: string) {
+  constructor(to: MailRecipient, data: Partial<ExportCSVTemplateData>, appUrl: string) {
     super(to, { ...defaultData(appUrl), ...data });
   }
 }

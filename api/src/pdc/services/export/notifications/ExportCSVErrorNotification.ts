@@ -1,4 +1,4 @@
-import { DefaultNotification, DefaultTemplateData } from "@/pdc/providers/notification/index.ts";
+import { DefaultNotification, DefaultTemplateData, type MailRecipient } from "@/pdc/providers/notification/index.ts";
 import { Export, ExportError } from "../models/Export.ts";
 
 export interface ExportCSVErrorTemplateData extends Pick<Export, "_id" | "uuid" | "target" | "status"> {
@@ -30,7 +30,7 @@ Nous vous invitons à relancer un export ultérieurement ou nous contacter par m
 
 export class ExportCSVErrorNotification extends DefaultNotification {
   static override readonly subject = "Erreur d'export des données";
-  constructor(to: string, data: Partial<ExportCSVErrorTemplateData>) {
+  constructor(to: MailRecipient, data: Partial<ExportCSVErrorTemplateData>) {
     super(to, { ...defaultData, ...data });
   }
 }

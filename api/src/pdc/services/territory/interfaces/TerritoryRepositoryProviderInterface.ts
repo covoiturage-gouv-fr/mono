@@ -3,17 +3,17 @@ import type {
   ResultInterface as CreateResultInterface,
 } from "@/pdc/services/territory/contracts/create.contract.ts";
 import type { ResultInterface as ListResultInterface } from "@/pdc/services/territory/contracts/list.contract.ts";
-import { TerritoryParams } from "./../actions/group/ListTerritoryActionV2.ts";
+import { TerritoryListParams } from "./../actions/group/ListTerritoryActionV2.ts";
 
 export type { CreateParamsInterface, CreateResultInterface, ListResultInterface };
 export interface TerritoryRepositoryProviderInterface {
-  list(params: TerritoryParams): Promise<ListResultInterface>;
+  list(params: TerritoryListParams): Promise<ListResultInterface>;
   create(data: CreateParamsInterface): Promise<CreateResultInterface>;
   delete(_id: number): Promise<void>;
 }
 
 export abstract class TerritoryRepositoryProviderInterfaceResolver implements TerritoryRepositoryProviderInterface {
-  async list(params: TerritoryParams): Promise<ListResultInterface> {
+  async list(params: TerritoryListParams): Promise<ListResultInterface> {
     throw new Error();
   }
 

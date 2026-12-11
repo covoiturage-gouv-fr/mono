@@ -29,7 +29,7 @@ export function toVerificationError(err: unknown): unknown {
     return new ServiceUnavailableException();
   }
   if (err instanceof JOSEError) {
-    return new UnauthorizedException(err.message);
+    return new UnauthorizedException("Jeton invalide");
   }
   return err;
 }

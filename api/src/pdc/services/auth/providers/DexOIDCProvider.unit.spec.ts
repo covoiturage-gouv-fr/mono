@@ -32,6 +32,12 @@ describe("DexOIDCProvider.toVerificationError", () => {
     });
   }
 
+  it("ne relaie pas le message de la bibliothèque de vérification", () => {
+    const out = toVerificationError(new JWTClaimValidationFailed('unexpected "iss" claim value', {}));
+    assertInstanceOf(out, UnauthorizedException);
+    assertEquals(out.rpcError?.data, "Jeton invalide");
+  });
+
   it("maps a JWKS timeout to a 503 ServiceUnavailableException (our auth backend is down)", () => {
     const out = toVerificationError(new JWKSTimeout());
     assertInstanceOf(out, ServiceUnavailableException);

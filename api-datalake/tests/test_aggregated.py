@@ -27,6 +27,7 @@ ALL_BUILDERS = [
     ("build_evol_behaviour", agg.build_evol_behaviour, ("dep", "38", "any", 2, None)),
     ("build_cohorts", agg.build_cohorts, ("dep", "38", "any", 2026, 10)),
     ("build_edge_tile", agg.build_edge_tile, (8, 130, 90, 2026, 10)),
+    ("build_population", agg.build_population, ({"epci": "200040715", "country": "XXXXX"},)),
 ]
 
 
@@ -133,6 +134,13 @@ def test_incentive_emits_both_direction_constant():
     sql, _ = agg.build_incentive("reg", "11", 2022, month=6)
     assert "'both'::text AS direction" in sql
     assert "zone_exposed.incentive_month" in sql
+
+
+def test_incentive_returns_disjoint_trip_counts():
+    sql, _ = agg.build_incentive("reg", "11", 2022, month=6)
+    for col in ("carpools", "carpools_collectivite_only", "carpools_collectivite_operator",
+                "carpools_operator_only", "carpools_other", "no_incentive"):
+        assert col in sql
 
 
 def test_distances_requires_direction_filter():
@@ -282,3 +290,12 @@ def test_evol_series_endpoint_rejects_malformed_until(until):
     r = client([]).get("/observatory/evol-flux",
                        params={"code": "38", "type": "dep", "indic": "journeys", "until": until})
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize("builder,args", [
+    (agg.build_occupation, ("dep", "com", "35", 2026, 10, None, None)),
+    (agg.build_best_territories, ("dep", "com", "35", 2026, 10, 10, None, None)),
+])
+def test_occupation_returns_population(builder, args):
+    sql, _ = builder(*args)
+    assert "pop" in sql.split("FROM")[0]

@@ -155,7 +155,8 @@ def build_evol_flux(type_: str, code: str, indic: str, past: int = 2,
 def build_occupation(type_: str, observe: str, code: str, year: int,
                      month: int | None = None, trimester: int | None = None,
                      semester: int | None = None) -> tuple[str, dict]:
-    """Taux d'occupation par territoire (porté de getOccupation).
+    """Taux d'occupation par territoire (porté de getOccupation), avec la population
+    au dernier millésime pour les ratios par habitant.
 
     Le modèle exposé est `both`-only : le filtre `direction` legacy est ignoré.
     """
@@ -174,7 +175,7 @@ def build_occupation(type_: str, observe: str, code: str, year: int,
         where.append(f"{tcol} = %(tval)s")
         params["tval"] = tval
     sql = f"""
-      SELECT year, type, code, libelle, journeys, occupation_rate, geom
+      SELECT year, type, code, libelle, journeys, occupation_rate, pop, geom
       FROM zone_exposed.occupation_{suffix}
       WHERE {' AND '.join(where)}
     """
@@ -201,7 +202,7 @@ def build_best_territories(type_: str, observe: str, code: str, year: int,
         where.append(f"{tcol} = %(tval)s")
         params["tval"] = tval
     sql = f"""
-      SELECT code, libelle, journeys
+      SELECT code, libelle, journeys, pop
       FROM zone_exposed.occupation_{suffix}
       WHERE {' AND '.join(where)}
       ORDER BY journeys DESC
@@ -278,7 +279,12 @@ def build_journeys_by_distances(type_: str, code: str, year: int, direction: str
 
 def build_incentive(type_: str, code: str, year: int,
                     month=None, trimester=None, semester=None) -> tuple[str, dict]:
-    """Répartition des incitations (porté de getIncentive, direction=both)."""
+    """Répartition des incitations (porté de getIncentive, direction=both).
+
+    collectivite / operateur / autres comptent des lignes d'incitation (un trajet financé
+    par deux financeurs y figure deux fois) : gardés pour l'ancien front. Les carpools_*
+    sont des groupes de trajets disjoints, dont la somme avec no_incentive fait carpools.
+    """
     type_ = check_territory_param(type_)
     suffix, tcol, tval = resolve_grain(month, trimester, semester)
     where = ["year = %(year)s", "type = %(type)s", "code = %(code)s"]
@@ -287,7 +293,9 @@ def build_incentive(type_: str, code: str, year: int,
         where.append(f"{tcol} = %(tval)s")
         params["tval"] = tval
     sql = f"""
-      SELECT code, libelle, 'both'::text AS direction, collectivite, operateur, autres, no_incentive
+      SELECT code, libelle, 'both'::text AS direction, collectivite, operateur, autres, no_incentive,
+             carpools, carpools_collectivite_only, carpools_collectivite_operator,
+             carpools_operator_only, carpools_other
       FROM zone_exposed.incentive_{suffix}
       WHERE {' AND '.join(where)}
     """
@@ -525,6 +533,95 @@ def summarize_territory(type_: str, code: str, rows: list[dict]) -> dict | None:
         "surface": sum(float(r["surface"] or 0) for r in total),
         "parents": parents,
     }
+
+
+# --------------------------------------------------------------------------- #
+# COMPARAISON (territoire et références englobantes)
+# --------------------------------------------------------------------------- #
+
+# Régions AOM : dans perimeters, leur code AOM est un SIREN et leur libellé n'est pas
+# toujours celui de la région (« Nouvelle Aquitaine », « Collectivité de Corse »).
+REGIONAL_AOM = frozenset({
+    "239730013", "234500023", "200053726", "200053403", "200053742", "200052264",
+    "234400034", "233500016", "200053759", "200053791", "200053767", "231300021",
+    "200076958",
+})
+
+COMPARE_REFERENCES = {
+    "com": ("epci", "aom", "dep", "country"),
+    "epci": ("aom", "dep", "country"),
+    "aom": ("dep", "reg", "country"),
+    "dep": ("reg", "country"),
+    "reg": ("country",),
+    "custom": ("country",),
+    "country": (),
+}
+
+COMPARE_LEVELS = ("epci", "aom", "dep", "reg", "country")
+
+_REFERENCE_LABELS = {"epci": "EPCI", "aom": "AOM", "dep": "Département", "reg": "Région", "country": "France"}
+
+
+def reference_candidates(code: str, rows: list[dict]) -> dict[str, dict]:
+    """Par échelon, le code qui couvre le plus d'habitants du territoire."""
+    best: dict[str, dict] = {}
+    for r in rows:
+        if r["code"] is None or r["code"] == code:
+            continue
+        cur = best.get(r["level"])
+        if cur is None or float(r["pop"] or 0) > float(cur["pop"] or 0):
+            best[r["level"]] = r
+    return best
+
+
+def compare_references(type_: str, code: str, rows: list[dict],
+                       pops: dict[tuple[str, str], int]) -> list[dict]:
+    """Références d'un territoire, de la plus proche à la France. `rows` : lignes de
+    build_territory (population du territoire par échelon) ; `pops` : population
+    totale de chaque référence. L'AOM n'est gardée que si elle est plus peuplée que
+    l'EPCI : à population égale, elle a le même périmètre."""
+    candidates = reference_candidates(code, rows)
+    own_pop = sum(int(r["pop"] or 0) for r in rows if r["level"] == "country")
+    epci = candidates.get("epci")
+    out = []
+    for level in COMPARE_REFERENCES.get(type_, ()):
+        c = candidates.get(level)
+        if c is None:
+            continue
+        pop = pops.get((level, c["code"]))
+        label = _REFERENCE_LABELS[level]
+        if level == "aom":
+            base = pops.get(("epci", epci["code"])) if type_ == "com" and epci else own_pop
+            if pop is None or base is None or pop <= base:
+                continue
+            if c["code"] in REGIONAL_AOM:
+                label = "Région (AOM)"
+            elif type_ != "com" and int(c["pop"] or 0) < own_pop:
+                label = "AOM principale"
+        out.append({"type": level, "code": c["code"], "libelle": c["libelle"], "label": label, "pop": pop})
+    return out
+
+
+def build_population(codes: dict[str, str]) -> tuple[str, dict]:
+    """Population totale, au dernier millésime, d'un code par échelon ({échelon: code})."""
+    parts = [
+        f"SELECT '{level}'::text AS level, {level} AS code, sum(pop)::int AS pop "
+        f"FROM communes WHERE {level} = %({level})s GROUP BY {level}"
+        for level in COMPARE_LEVELS if level in codes
+    ]
+    sql = f"""
+      WITH v AS (SELECT max(year) AS year FROM {PERIMETERS_TABLE}),
+      with_arr AS (
+        SELECT DISTINCT p2.com FROM {PERIMETERS_TABLE} AS p2, v
+        WHERE p2.year = v.year AND p2.arr <> p2.com
+      ),
+      communes AS (
+        SELECT p.* FROM {PERIMETERS_TABLE} AS p, v
+        WHERE p.year = v.year AND p.arr NOT IN (SELECT com FROM with_arr)
+      )
+      {" UNION ALL ".join(parts)}
+    """
+    return sql, {lv: codes[lv] for lv in COMPARE_LEVELS if lv in codes}
 
 
 def build_territory_contour(type_: str, code: str) -> tuple[str, dict]:
