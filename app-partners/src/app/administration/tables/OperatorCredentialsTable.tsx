@@ -2,6 +2,7 @@ import AlertMessage from "@/components/common/AlertMessage";
 import LoadError from "@/components/common/LoadError";
 import { Modal } from "@/components/common/Modal";
 import { getApiUrl } from "@/helpers/api";
+import { creatorName, formatAge, formatLastUsed } from "@/helpers/credentialsTable";
 import { useActionsModal } from "@/hooks/useActionsModal";
 import { send } from "@/hooks/send";
 import { toUserError, useApi } from "@/hooks/useApi";
@@ -13,6 +14,7 @@ import { fr } from "@codegouvfr/react-dsfr";
 import Alert from "@codegouvfr/react-dsfr/Alert";
 import Button from "@codegouvfr/react-dsfr/Button";
 import ButtonsGroup from "@codegouvfr/react-dsfr/ButtonsGroup";
+import Input from "@codegouvfr/react-dsfr/Input";
 import Table from "@codegouvfr/react-dsfr/Table";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -22,6 +24,8 @@ export default function OperatorCredentialsTable(props: { title: string; operato
   const [error, setError] = useState<Error>();
   const [secretVisible, setSecretVisible] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [label, setLabel] = useState("");
+  const [createdLabel, setCreatedLabel] = useState("");
 
   const url = useMemo(() => {
     const urlObj = new URL(getApiUrl("v3", "auth/credentials"));
@@ -31,10 +35,17 @@ export default function OperatorCredentialsTable(props: { title: string; operato
 
   const { data, error: listError, refetch } = useApi<OperatorTokenInterface[]>(url);
   const modal = useActionsModal<OperatorTokenInterface>();
-  const headers = ["Identifiant clé", "Actions"];
+  const headers = ["Titre", "Identifiant clé", "Créée par", "Âge", "Dernière utilisation", "Actions"];
+  const now = new Date();
   const dataTable =
     data?.map((d) => [
+      d.label ?? "—",
       d.token_id,
+      creatorName(d.created_by),
+      <span key={`age-${d.token_id}`} title={d.created_at ? new Date(d.created_at).toLocaleString("fr-FR") : undefined}>
+        {formatAge(d.created_at, now)}
+      </span>,
+      formatLastUsed(d.last_used_at, now),
       <ButtonsGroup
         key={d.token_id}
         buttons={[
@@ -54,11 +65,10 @@ export default function OperatorCredentialsTable(props: { title: string; operato
     ]) ?? [];
 
   const handleCreateCredentials = async () => {
-    const created = await send<Credentials>(
-      "POST",
-      getApiUrl("v3", "auth/credentials"),
-      props.operatorId ? { operator_id: props.operatorId } : undefined,
-    );
+    const trimmed = label.trim();
+    const body = props.operatorId ? { operator_id: props.operatorId, ...(trimmed && { label: trimmed }) } : undefined;
+    const created = await send<Credentials>("POST", getApiUrl("v3", "auth/credentials"), body);
+    setCreatedLabel(trimmed);
     setSecretVisible(false);
     setCopied(false);
     setCredentials(created);
@@ -107,6 +117,7 @@ export default function OperatorCredentialsTable(props: { title: string; operato
           iconId="fr-icon-add-circle-line"
           onClick={() => {
             setCredentials(undefined);
+            setLabel("");
             modal.setOpenModal(true);
             modal.setErrors({});
             modal.setTypeModal("create");
@@ -128,6 +139,11 @@ export default function OperatorCredentialsTable(props: { title: string; operato
           onClose={() => setCredentials(undefined)}
           description={
             <>
+              {createdLabel && (
+                <p>
+                  Titre&nbsp;: <strong>{createdLabel}</strong>
+                </p>
+              )}
               <p>access_key</p>
               <code className="codeblock">{credentials.access_key}</code>
               <p className={fr.cx("fr-mt-2w")}>secret_key</p>
@@ -179,10 +195,17 @@ export default function OperatorCredentialsTable(props: { title: string; operato
         }}
       >
         {modal.typeModal === "create" && (
-          <p>
-            Une nouvelle paire d&apos;identifiants va être créée. Les identifiants ne seront affichés qu&apos;une seule
-            fois.
-          </p>
+          <>
+            <p>
+              Une nouvelle paire d&apos;identifiants va être créée. Les identifiants ne seront affichés qu&apos;une
+              seule fois.
+            </p>
+            <Input
+              label="Titre (facultatif)"
+              hintText="Pour reconnaître la clé, par exemple son usage"
+              nativeInputProps={{ value: label, maxLength: 100, onChange: (e) => setLabel(e.target.value) }}
+            />
+          </>
         )}
         {modal.typeModal === "delete" && (
           <>

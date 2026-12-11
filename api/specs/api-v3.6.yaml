@@ -339,6 +339,42 @@ paths:
                       type: string
                       description: Identifiant de la clé d'API
                       example: cb82956e-3a43-4925-9891-47d9b2ba0186
+                    label:
+                      type: string
+                      nullable: true
+                      description: Titre de la clé d'API, `null` si non renseigné
+                      example: Production
+                    created_at:
+                      type: string
+                      format: date-time
+                      nullable: true
+                      description: Date de création de la clé d'API, `null` pour les clés créées avant l'ajout de cette information
+                      example: "2026-12-08T10:00:00.000Z"
+                    last_used_at:
+                      type: string
+                      format: date-time
+                      nullable: true
+                      description: Dernière utilisation de la clé d'API (précision d'une heure), `null` si inconnue
+                      example: "2026-12-08T11:00:00.000Z"
+                    created_by:
+                      type: object
+                      nullable: true
+                      description: Utilisateur ayant créé la clé d'API, `null` si inconnu
+                      properties:
+                        firstname:
+                          type: string
+                          nullable: true
+                          example: Ada
+                        lastname:
+                          type: string
+                          nullable: true
+                          example: Lovelace
+                        rpc_team:
+                          type: boolean
+                          description: >-
+                            `true` si la clé a été créée par l'équipe du registre ;
+                            prénom et nom sont alors masqués
+                          example: false
         "401":
           $ref: "#/components/responses/http_401_rpc"
         "503":
@@ -354,6 +390,20 @@ paths:
       description: |
         La clé d'API est composée d'une `access_key` et d'un `secret_key`. Ces deux clés sont nécessaires pour
         s'authentifier auprès de l'API RPC.
+
+      requestBody:
+        required: false
+        content:
+          "application/json":
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: Titre de la clé d'API, 100 caractères maximum
+                  example: Production
 
       responses:
         "201":

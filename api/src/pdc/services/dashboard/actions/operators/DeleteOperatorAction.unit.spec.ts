@@ -2,8 +2,11 @@ import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { DeleteOperatorAction } from "./DeleteOperatorAction.ts";
 
+const context = { call: { user: { _id: 4, role: "registry.admin" } } } as never;
+
 function setup(failDex = false) {
   const calls: string[] = [];
+  const audits: unknown[] = [];
   const repository = {
     deleteOperator: async ({ id }: { id: number }) => {
       calls.push(`soft-delete:${id}`);
@@ -11,25 +14,27 @@ function setup(failDex = false) {
     },
   };
   const dexClient = {
-    deleteAllByOperator: async (id: number) => {
+    deleteAllByOperator: async (id: number, audit: unknown) => {
       if (failDex) throw new Error("dex down");
       calls.push(`keys:${id}`);
+      audits.push(audit);
     },
   };
   // deno-lint-ignore no-explicit-any
-  return { calls, action: new DeleteOperatorAction(repository as any, dexClient as any) };
+  return { calls, audits, action: new DeleteOperatorAction(repository as any, dexClient as any) };
 }
 
 describe("DeleteOperatorAction (dashboard)", () => {
   it("deletes the operator's API keys before the soft delete", async () => {
-    const { calls, action } = setup();
-    await action.handle({ id: 3 });
+    const { calls, audits, action } = setup();
+    await action.handle({ id: 3 }, context);
     assertEquals(calls, ["keys:3", "soft-delete:3"]);
+    assertEquals(audits, [{ actor: { user_id: 4, role: "registry.admin" }, reason: "operator_deleted" }]);
   });
 
   it("keeps the operator when its keys cannot be deleted", async () => {
     const { calls, action } = setup(true);
-    await assertRejects(() => action.handle({ id: 3 }), Error, "dex down");
+    await assertRejects(() => action.handle({ id: 3 }, context), Error, "dex down");
     assertEquals(calls, []);
   });
 });
