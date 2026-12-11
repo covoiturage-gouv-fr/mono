@@ -94,6 +94,7 @@
             cmake
             python313
             uv
+            ruff # linter Python (le binaire pip/uvx ne démarre pas sur NixOS)
             gdal # ogr2ogr : import des seeds géo du datalake (gpkg -> PostGIS)
 
             # pre-commit hooks
@@ -104,7 +105,9 @@
             gh
             yq-go
             zizmor
-          ];
+          ]
+          # inotifywait : surveillance de fichiers (Linux uniquement)
+          ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.inotify-tools ];
 
           shellHook = ''
             # Les setup-hooks Python de Nix (python313, gdal, pre-commit) agrègent
