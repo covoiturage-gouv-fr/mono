@@ -138,7 +138,7 @@ export default function BehaviourView(props: ViewProps) {
         groups={[
           {
             title: "Fidélité",
-            ids: hasCohorts(props.type) ? ["actifs", "partReguliers", "retention3m"] : ["actifs", "partReguliers"],
+            ids: hasCohorts(props.type) ? ["partReguliers", "retention3m"] : ["partReguliers"],
           },
           { title: "Arrivées", ids: ["primoCovoitureurs", "nouveauxTerritoire"] },
           // Indépendant du public choisi : rapporte les passagers aux conducteurs.

@@ -34,10 +34,16 @@ describe("valeursIndicateurs", () => {
     expect(indicatorValues(raw).primoCovoitureurs).toBe(333);
   });
 
+  test("part de trajets incités", () => {
+    expect(indicatorValues({ ...kf, has_incentive: 2001 }).partIncites).toBe(70);
+    expect(indicatorValues(kf).partIncites).toBeUndefined();
+  });
+
   test("aucun passager : moyennes absentes plutôt que NaN", () => {
     const vide = indicatorValues({ ...kf, passengers: 0, journeys: 0 });
     expect(vide.distance).toBeUndefined();
     expect(vide.interne).toBeUndefined();
+    expect(indicatorValues({ ...kf, journeys: 0, has_incentive: 0 }).partIncites).toBeUndefined();
   });
 });
 

@@ -21,6 +21,8 @@ export interface KeyFiguresDataInterface {
   new_passengers: number;
   /** Primo tous rôles : un usager primo conducteur et passager ne compte qu'une fois. */
   new_users?: number | null;
+  /** Trajets ayant reçu au moins une incitation. */
+  has_incentive?: number;
   direction: Direction;
 }
 
