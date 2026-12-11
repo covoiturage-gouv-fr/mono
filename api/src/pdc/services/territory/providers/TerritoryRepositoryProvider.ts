@@ -1,6 +1,6 @@
 import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
-import { likeContains } from "@/lib/pg/likeContains.ts";
+import { likeContains, likeEscape } from "@/lib/pg/likeContains.ts";
 import { TerritoryParams } from "@/pdc/services/territory/actions/group/ListTerritoryActionV2.ts";
 import { TerritorySelectorsInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 import {
@@ -101,8 +101,8 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
 
     // Lié après le comptage : la requête count partage `values` et n'a pas ce paramètre.
     // Les noms qui commencent par la recherche passent devant ceux qui la contiennent.
-    const orderBy = escaped !== undefined
-      ? `(LOWER(tg.name) LIKE ${bind(`${escaped}%`)} ESCAPE '\\') DESC, tg.name ASC`
+    const orderBy = search
+      ? `(LOWER(tg.name) LIKE ${bind(`${likeEscape(search.toLowerCase())}%`)} ESCAPE '\\') DESC, tg.name ASC`
       : "tg.name ASC";
     const limitPlaceholder = bind(limit);
     const offsetPlaceholder = bind(offset);

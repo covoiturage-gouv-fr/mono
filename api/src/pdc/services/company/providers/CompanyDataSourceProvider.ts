@@ -41,7 +41,7 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
       const data = await response.json();
 
       if (data.message) {
-        log.warn("company not found upstream", { message: data.message });
+        log.warn("company not found upstream");
         throw new NotFoundException("Entreprise introuvable");
       }
 

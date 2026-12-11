@@ -1,6 +1,16 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { likeContains } from "./likeContains.ts";
+import { likeContains, likeEscape } from "./likeContains.ts";
+
+describe("likeEscape", () => {
+  it("échappe antislash, % et _ sans encadrer", () => {
+    assertEquals(likeEscape("a\\b%c_d"), "a\\\\b\\%c\\_d");
+  });
+
+  it("laisse une chaîne normale inchangée", () => {
+    assertEquals(likeEscape("Île de France"), "Île de France");
+  });
+});
 
 describe("likeContains", () => {
   it("encadre une chaîne normale", () => {

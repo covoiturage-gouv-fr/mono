@@ -1,4 +1,8 @@
-// Motif « contient » pour `LIKE ... ESCAPE '\'` : `%`, `_` et `\` saisis sont des caractères littéraux.
+// `%`, `_` et `\` saisis deviennent des caractères littéraux pour `LIKE ... ESCAPE '\'`.
+export function likeEscape(s: string): string {
+  return s.replace(/[\\%_]/g, "\\$&");
+}
+
 export function likeContains(s: string): string {
-  return `%${s.replace(/[\\%_]/g, "\\$&")}%`;
+  return `%${likeEscape(s)}%`;
 }
