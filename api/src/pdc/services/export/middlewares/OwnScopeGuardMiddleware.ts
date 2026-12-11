@@ -38,9 +38,9 @@ export class OwnScopeGuardMiddleware implements MiddlewareInterface {
     }
 
     // Le périmètre d'un territoire est son territory_id, résolu côté serveur.
-    const geo = get(params, "geo_selector", null) as Record<string, unknown> | null;
+    const geo = get(params, "geo_selector", null);
     const ownTerritory = get(context, "call.user.territory_id", null);
-    if (ownTerritory != null && geo && Object.keys(geo).length > 0) {
+    if (ownTerritory != null && geo != null) {
       throw new ForbiddenException("Export limité à votre territoire");
     }
 

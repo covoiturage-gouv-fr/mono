@@ -87,8 +87,11 @@ describe("OwnScopeGuardMiddleware", () => {
     );
   });
 
-  it("OK pour un rôle territoire avec un geo_selector vide", async () => {
-    assertEquals(await middleware.process({ geo_selector: {} }, ctx(territoryUser), next), "next() called");
+  it("403 pour une session rattachée à un territoire avec un geo_selector vide", async () => {
+    await assertRejects(
+      () => middleware.process({ geo_selector: {} }, ctx(territoryUser), next),
+      ForbiddenException,
+    );
   });
 
   it("OK pour un rôle opérateur avec un geo_selector", async () => {

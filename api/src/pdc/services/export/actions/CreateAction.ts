@@ -38,7 +38,7 @@ const dayMs = 24 * 60 * 60 * 1000;
       startPath: "start_at",
       endPath: "end_at",
       minStart: () => new Date(new Date().getTime() - minStartDefault),
-      // end_at est une borne exclusive : minuit UTC du lendemain du dernier jour exportable.
+      // Le worker tronque end_at à sa date (borne exclusive) : accepter end_at jusqu'à J-4 exporte au plus J-5.
       maxEnd: () => new Date(new Date().getTime() - maxEndDefault + dayMs),
     }),
   ],
@@ -69,11 +69,13 @@ export class CreateAction extends AbstractAction {
       throw new TooManyRequestsException(`At most ${maxActivePerUser} pending or running exports per user`);
     }
 
+    // Un territoire de session fixe le périmètre : un geo_selector, même vide, élargirait l'export.
+    const ownTerritory = context.call?.user?.territory_id != null;
     const geo = {
       start_at: params.start_at,
       end_at: params.end_at,
       territory_id: params.territory_id,
-      geo_selector: params.geo_selector,
+      geo_selector: ownTerritory ? undefined : params.geo_selector,
     };
 
     // Create the export request
