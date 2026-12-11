@@ -145,6 +145,7 @@ Remplace les projet legacy `sqlmesh/` et `dbt/`. Ingère les données brutes de 
 │  ┌────────────────────────────────────────────────────────────────┐     │
 │  │  occupation_*  taux d'occupation par territoire                │     │
 │  │                journeys, trips, has_incentive, occupation_rate │     │
+│  │                + pop (dernier millésime, perimeters_pop)       │     │
 │  │                + géométrie GeoJSON du périmètre                │     │
 │  └────────────────────────────────────────────────────────────────┘     │
 │  ┌────────────────────────────────────────────────────────────────┐     │

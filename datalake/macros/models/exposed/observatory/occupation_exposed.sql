@@ -64,6 +64,7 @@ SELECT
   t.journeys,
   t.trips,
   t.has_incentive,
+  pp.pop,
   round(
     (t.trips + t.passenger_seats)::numeric / nullif(t.trips, 0), 2
   )                                 AS occupation_rate,
@@ -74,6 +75,8 @@ LEFT JOIN {{ perimeters_agg_all() }} AS p
   ON
     t.code = p.code AND t.type = p.type
     AND p.year = least(t.year, (SELECT y FROM max_perim_year))
+LEFT JOIN {{ perimeters_pop() }} AS pp
+  ON t.code = pp.code AND t.type = pp.type
 WHERE t.carpools > 0
 
 {% endmacro %}
