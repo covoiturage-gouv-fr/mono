@@ -23,7 +23,7 @@ export function formatRouteError(
       const body = problemFromError(e);
       return { status: body.status, body };
     }
-    const message = "Internal Server Error";
+    const message = status === 503 ? "Service momentanément indisponible" : "Internal Server Error";
     return {
       status,
       body: rpcAnswerOnFailure

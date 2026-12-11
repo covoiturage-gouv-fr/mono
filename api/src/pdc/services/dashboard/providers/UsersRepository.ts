@@ -2,6 +2,7 @@ import { PostgresError } from "dep:postgres";
 import { ConflictException, NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
+import { likeContains } from "@/lib/pg/likeContains.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UserResult } from "@/pdc/services/dashboard/actions/users/UsersAction.ts";
 import {
@@ -59,12 +60,13 @@ export class UsersRepository implements UsersRepositoryInterface {
       filters.push(sql`us.territory_id = ${params.territory_id}`);
     }
     if (params.search) {
+      const pattern = likeContains(params.search);
       filters.push(sql`(
-        users.firstname ILIKE ${`%${params.search}%`}
-        OR users.lastname ILIKE ${`%${params.search}%`}
-        OR users.email ILIKE ${`%${params.search}%`}
-        OR o.name ILIKE ${`%${params.search}%`}
-        OR tg.name ILIKE ${`%${params.search}%`}
+        users.firstname ILIKE ${pattern} ESCAPE '\\'
+        OR users.lastname ILIKE ${pattern} ESCAPE '\\'
+        OR users.email ILIKE ${pattern} ESCAPE '\\'
+        OR o.name ILIKE ${pattern} ESCAPE '\\'
+        OR tg.name ILIKE ${pattern} ESCAPE '\\'
       )`);
     }
     const limit = params.limit || 25;
