@@ -114,6 +114,12 @@ describe("TerritoryRepositoryProvider", () => {
       assertEquals((await repository.list({ id: ids[0], territory_ids: [ids[0]] })).data.length, 1);
     });
 
+    it("paginates inside the set", async () => {
+      const result = await repository.list({ search: "restreint", territory_ids: ids, limit: 1, offset: 1 });
+      assertEquals(result.data.length, 1);
+      assertEquals(result.meta.pagination.total, 3);
+    });
+
     it("returns nothing for an empty set", async () => {
       const result = await repository.list({ territory_ids: [] });
       assertEquals(result.data, []);

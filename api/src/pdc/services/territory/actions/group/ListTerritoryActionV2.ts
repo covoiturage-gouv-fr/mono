@@ -47,7 +47,16 @@ export class ListTerritoryActionV2 extends AbstractAction {
   public override async handle(params: TerritoryParams, context: ContextType): Promise<ResultInterface> {
     const { territory_ids: _ignored, ...safe } = params as TerritoryListParams;
     const user = context?.call?.user;
-    if (!String(user?.role).startsWith("territory.")) return this.territoryRepository.list(safe);
+    const role = String(user?.role);
+
+    // Le middleware ne recopie rien sans operator_id en session : on ferme ici plutôt que de tout lister.
+    if (role.startsWith("operator.")) {
+      const { operator_id: _requested, ...rest } = safe;
+      return user.operator_id === undefined || user.operator_id === null
+        ? this.territoryRepository.list({ ...rest, territory_ids: [] })
+        : this.territoryRepository.list({ ...rest, operator_id: user.operator_id });
+    }
+    if (!role.startsWith("territory.")) return this.territoryRepository.list(safe);
 
     // Tous les rattachements, pas seulement le territoire actif : le sélecteur de bascule en dépend.
     const scopes = await this.userScopeRepository.findByUser(user._id);
