@@ -1,6 +1,6 @@
-import { assertEquals } from "dep:assert";
+import { assertEquals, assertRejects } from "dep:assert";
 import { beforeEach, describe, it } from "dep:testing-bdd";
-import { ContextType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { ContextType, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
 import sinon, { SinonStub } from "dep:sinon";
 import { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
@@ -158,5 +158,39 @@ describe("FindAction", () => {
 
     // Assert
     assertEquals(result._id, 99);
+  });
+
+  describe("campagne en brouillon", () => {
+    const draft = (): SerializedPolicyInterface => ({
+      _id: 1017,
+      territory_id: 335,
+      territory_selector: {},
+      name: "Pays de la Loire 2024",
+      start_date: new Date(),
+      end_date: new Date(),
+      tz: "Europe/Paris",
+      handler: "pdll_2024",
+      status: PolicyStatusEnum.DRAFT,
+      incentive_sum: 0,
+      max_amount: 0,
+    });
+    const operator: OperatorResultInterface = {
+      name: "Klaxit",
+      legal_name: "Klaxit",
+      siret: "",
+      uuid: OperatorsEnum.KLAXIT,
+    };
+
+    it("n'est pas visible d'un opérateur", async () => {
+      repositoryStub.resolves(draft());
+      kernelInterfaceResolverStub.resolves(operator);
+      await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), NotFoundException);
+    });
+
+    it("reste visible d'un territoire", async () => {
+      repositoryStub.resolves(draft());
+      const result = await findAction.handle({ _id: 1017, territory_id: 335 });
+      assertEquals(result.status, PolicyStatusEnum.DRAFT);
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { ForbiddenException, handler, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
 import { Policy } from "../engine/entities/Policy.ts";
 
 import {
@@ -75,6 +76,10 @@ export class FindAction extends AbstractAction {
       throw new ForbiddenException(
         `Operator ${operator.uuid} is not allowed to access policy #${params._id}`,
       );
+    }
+
+    if (result.status === PolicyStatusEnum.DRAFT) {
+      throw new NotFoundException(`policy #${params._id} not found`);
     }
     return result;
   }

@@ -1,4 +1,4 @@
-import { assertEquals } from "dep:assert";
+import { assertEquals, assertRejects } from "dep:assert";
 import { beforeEach, describe, it } from "dep:testing-bdd";
 import * as common from "@/ilos/common/index.ts";
 import sinon, { SinonStub } from "dep:sinon";
@@ -13,6 +13,11 @@ import {
 import { ListAction } from "./ListAction.ts";
 
 describe("ListAction", () => {
+  const operatorSession: common.ContextType = {
+    channel: { service: "proxy" },
+    call: { user: { role: "operator.user", operator_id: 4 } },
+  };
+
   // injected objects
   let fakeKernelInterfaceResolver: common.KernelInterfaceResolver;
   let repository: PolicyRepositoryProviderInterfaceResolver;
@@ -126,7 +131,7 @@ describe("ListAction", () => {
     kernelInterfaceResolverStub.resolves(operator);
 
     // Act
-    const result: ResultInterface = await listAction.handle(params);
+    const result: ResultInterface = await listAction.handle(params, operatorSession);
 
     // Assert
     assertEquals(result.length, 1);
@@ -163,10 +168,40 @@ describe("ListAction", () => {
     kernelInterfaceResolverStub.resolves(operator);
 
     // Act
-    const result: ResultInterface = await listAction.handle(params);
+    const result: ResultInterface = await listAction.handle(params, operatorSession);
 
     // Assert
     assertEquals(result.length, 1);
     assertEquals(result[0]._id, 99);
+  });
+
+  describe("périmètre de l'appelant", () => {
+    const asUser = (user: Record<string, unknown>): common.ContextType => ({
+      channel: { service: "proxy" },
+      call: { user },
+    });
+
+    it("refuse un appelant sans territoire ni opérateur en session", async () => {
+      repositoryStub.resolves([]);
+      await assertRejects(
+        () => listAction.handle({}, asUser({ role: "territory.admin", territory_id: null })),
+        common.ForbiddenException,
+      );
+      await assertRejects(
+        () => listAction.handle({ territory_id: 1 }, asUser({ role: "operator.user" })),
+        common.ForbiddenException,
+      );
+      await assertRejects(() => listAction.handle({}, { channel: { service: "proxy" } }), common.ForbiddenException);
+      assertEquals(repositoryStub.called, false);
+    });
+
+    it("laisse passer un compte registry, un territoire et un opérateur", async () => {
+      repositoryStub.resolves([]);
+      kernelInterfaceResolverStub.resolves({ uuid: OperatorsEnum.KLAXIT });
+      await listAction.handle({}, asUser({ role: "registry.user" }));
+      await listAction.handle({ territory_id: 1 }, asUser({ role: "territory.user", territory_id: 1 }));
+      await listAction.handle({ operator_id: 4 }, asUser({ role: "operator.user", operator_id: 4 }));
+      assertEquals(repositoryStub.callCount, 3);
+    });
   });
 });

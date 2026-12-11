@@ -1,8 +1,9 @@
-import { handler } from "../../../../ilos/common/index.ts";
+import { ContextType, handler } from "../../../../ilos/common/index.ts";
 import { Action as AbstractAction } from "../../../../ilos/core/index.ts";
 import { copyFromContextMiddleware, hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
 import { Campaigns } from "../dto/Campaigns.ts";
 import { CampaignsRepositoryInterfaceResolver } from "../interfaces/CampaignsRepositoryInterface.ts";
+import { assertCallerHasScope } from "../providers/JourneysScope.ts";
 
 export type CampaignResult = {
   id: string;
@@ -49,7 +50,10 @@ export class CampaignsAction extends AbstractAction {
     super();
   }
 
-  public override async handle(params: Campaigns): Promise<ResultInterface[]> {
+  public override async handle(params: Campaigns, context: ContextType): Promise<ResultInterface[]> {
+    // Périmètre lu en session : une valeur nulle n'est pas recopiée et laisserait le corps choisir.
+    const user = context?.call?.user;
+    assertCallerHasScope({ territory_id: user?.territory_id, operator_id: user?.operator_id, role: user?.role });
     return this.repository.getCampaigns(params);
   }
 }

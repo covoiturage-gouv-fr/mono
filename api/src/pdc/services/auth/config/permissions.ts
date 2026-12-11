@@ -181,15 +181,19 @@ const permissionsByRoles = dispatchPermissionsFromMatrix(permissions);
 // (least privilege). e.g. the datalake export worker holds only export.process.
 const SYSTEM_ROLES: ReadonlySet<string> = new Set(["datalake.worker"]);
 
+// Rôle historique hors matrice, qui conserve le seul socle `common`.
+const COMMON_ONLY_ROLES: ReadonlySet<string> = new Set(["territory.demo"]);
+
 export function getPermissions(role: string): string[] {
   if (SYSTEM_ROLES.has(role)) {
-    return [...(permissionsByRoles[role] ?? [])];
+    return [...permissionsByRoles[role]];
   }
-  // Rôle inconnu (ou "anonymous") : aucune permission, plutôt qu'un TypeError sur undefined.
-  return [
-    ...permissionsByRoles["common"],
-    ...(permissionsByRoles[role] ?? []),
-  ];
+  if (COMMON_ONLY_ROLES.has(role)) {
+    return [...permissionsByRoles["common"]];
+  }
+  // Rôle inconnu (ou "anonymous") : aucune permission.
+  if (!Object.hasOwn(permissionsByRoles, role)) return [];
+  return [...permissionsByRoles["common"], ...permissionsByRoles[role]];
 }
 
 export const territory = {
