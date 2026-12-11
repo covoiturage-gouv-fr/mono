@@ -70,7 +70,7 @@ Page `/observatoire/territoire/` en sept vues (menu latéral) : Vue d'ensemble, 
 - Flux et Territoires (mois, trimestre, semestre, année) : cartes l'une sous l'autre, chargées à l'approche de l'écran, chacune avec sa maille
 - Flux :
   - Liaisons (sauf au national) : tableau des 20 plus covoiturées (part des passagers, distance moyenne), carte des arcs derrière « Voir sur la carte » ; maille dans le bloc, gardée dans l'URL (`maille`)
-  - Trafic par tronçon de route (tuiles vectorielles `edge-flows` d'api-datalake, calculées au mois et à l'année : un trimestre ou un semestre montre l'année entière, signalé dans la légende), en tête pour la France et une région, cadré sur l'emprise de la densité
+  - Trafic par tronçon de route (tuiles vectorielles `edge-flows` d'api-datalake, calculées au mois et à l'année : un trimestre ou un semestre montre l'année entière, signalé dans la légende), en tête pour la France et une région
 - Territoires :
   - Taux d'occupation et véhicules partagés, maille propre au bloc (non gardée dans l'URL), classement dans le tableau dépliable
   - Densité des départs et arrivées, aires de covoiturage
@@ -78,7 +78,7 @@ Page `/observatoire/territoire/` en sept vues (menu latéral) : Vue d'ensemble, 
 - Usagers (mois seulement, filtre conducteurs / passagers / tous) : part de réguliers, rétention, primo-covoitureurs (premier trajet dans le registre), nouveaux sur le territoire (attractivité) et passagers par conducteur via `behaviour` ; évolution sur 24 mois arrêtée au mois choisi via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà, axe en mois réels) via `cohorts` ; ancienneté en parts des actifs ; détail masqué à la commune sous 10 actifs, signalé sur les tuiles et le graphe
 - Incitations (toutes périodes, comparaison) : part de trajets incités (`has_incentive` de `keyfigures`), répartition par financeur
 - Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau
-- Contour du territoire en pointillé noir sur halo blanc, sur toutes les cartes (`src/helpers/contour.ts`)
+- Contour du territoire en pointillé noir sur halo blanc, sur toutes les cartes ; chaque carte est cadrée sur l'emprise du contour, celle de ses données en repli (France, contour en chargement) (`src/helpers/contour.ts`)
 - Barre des territoires d'appartenance collante à partir du breakpoint md ; filtres et menu latéral collent dessous (`--territory-levels-height`)
 - Couleurs des cartes et légendes dans `src/helpers/palettes.ts` : palettes lisibles par les daltoniens, bleu France en 5 classes de clarté régulière (`MAP_SEQUENTIAL`) et Paul Tol « muted » pour les types (`MAP_CATEGORICAL`, gris clair pour « autres ») ; bleu France pour une couleur unique ; graphiques simples et courbes en couleurs DSFR
 
