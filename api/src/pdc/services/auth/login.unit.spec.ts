@@ -20,4 +20,26 @@ describe("auth: début de connexion", () => {
     assertEquals([auth.state, auth.nonce], ["s", "n"]);
     assertEquals(redirected, "https://idp.test/authorize");
   });
+
+  it("fonctionne sur une session régénérée (vide, sans utilisateur)", async () => {
+    const req = { session: { cookie: { maxAge: 24 * 3600 * 1000 } } as Record<string, unknown> };
+    const res = { redirect: () => {} };
+
+    // deno-lint-ignore no-explicit-any
+    await loginRoute(provider, false)(req as any, res as any, () => {});
+
+    assertEquals(req.session.user, undefined);
+    assertEquals((req.session.auth as { state: string }).state, "s");
+  });
+
+  it("refuse l'absence de session au lieu de fabriquer un objet simple", async () => {
+    const req = {} as Record<string, unknown>;
+    let error: unknown;
+
+    // deno-lint-ignore no-explicit-any
+    await loginRoute(provider, false)(req as any, { redirect: () => {} } as any, (e: unknown) => (error = e));
+
+    assertEquals(req.session, undefined);
+    assertEquals(error instanceof Error, true);
+  });
 });

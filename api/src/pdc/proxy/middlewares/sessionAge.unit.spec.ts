@@ -8,16 +8,16 @@ const NOW = 1_800_000_000_000;
 
 function fakeReq(session: Record<string, unknown>) {
   const state = { destroyed: false };
-  const req = {
-    session: {
-      ...session,
-      destroy: (cb: () => void) => {
-        state.destroyed = true;
-        cb();
-      },
+  const req = {} as Record<string, unknown>;
+  req.session = {
+    ...session,
+    regenerate: (cb: () => void) => {
+      state.destroyed = true;
+      req.session = { cookie: {}, regenerate: () => {} };
+      cb();
     },
-  } as unknown as Request;
-  return { req, state };
+  };
+  return { req: req as unknown as Request, state };
 }
 
 describe("enforceSessionAge", () => {
@@ -31,12 +31,14 @@ describe("enforceSessionAge", () => {
     const { req, state } = fakeReq({ user: { _id: 1 }, logged_in_at: NOW - DAY });
     await enforceSessionAge(req, DAY, NOW);
     assertEquals(state.destroyed, true);
+    assertEquals(req.session?.user, undefined);
   });
 
   it("détruit une session authentifiée sans heure de connexion", async () => {
     const { req, state } = fakeReq({ user: { _id: 1 } });
     await enforceSessionAge(req, DAY, NOW);
     assertEquals(state.destroyed, true);
+    assertEquals(req.session?.user, undefined);
   });
 
   it("laisse intacte la session de connexion en cours (sans utilisateur)", async () => {
