@@ -135,6 +135,13 @@ def test_incentive_emits_both_direction_constant():
     assert "zone_exposed.incentive_month" in sql
 
 
+def test_incentive_returns_disjoint_trip_counts():
+    sql, _ = agg.build_incentive("reg", "11", 2022, month=6)
+    for col in ("carpools", "carpools_collectivite_only", "carpools_collectivite_operator",
+                "carpools_operator_only", "carpools_other", "no_incentive"):
+        assert col in sql
+
+
 def test_distances_requires_direction_filter():
     sql, p = agg.build_journeys_by_distances("reg", "11", 2022, "from", month=6)
     assert "direction = %(direction)s" in sql

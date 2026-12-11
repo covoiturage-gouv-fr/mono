@@ -278,7 +278,12 @@ def build_journeys_by_distances(type_: str, code: str, year: int, direction: str
 
 def build_incentive(type_: str, code: str, year: int,
                     month=None, trimester=None, semester=None) -> tuple[str, dict]:
-    """Répartition des incitations (porté de getIncentive, direction=both)."""
+    """Répartition des incitations (porté de getIncentive, direction=both).
+
+    collectivite / operateur / autres comptent des lignes d'incitation (un trajet financé
+    par deux financeurs y figure deux fois) : gardés pour l'ancien front. Les carpools_*
+    sont des groupes de trajets disjoints, dont la somme avec no_incentive fait carpools.
+    """
     type_ = check_territory_param(type_)
     suffix, tcol, tval = resolve_grain(month, trimester, semester)
     where = ["year = %(year)s", "type = %(type)s", "code = %(code)s"]
@@ -287,7 +292,9 @@ def build_incentive(type_: str, code: str, year: int,
         where.append(f"{tcol} = %(tval)s")
         params["tval"] = tval
     sql = f"""
-      SELECT code, libelle, 'both'::text AS direction, collectivite, operateur, autres, no_incentive
+      SELECT code, libelle, 'both'::text AS direction, collectivite, operateur, autres, no_incentive,
+             carpools, carpools_collectivite_only, carpools_collectivite_operator,
+             carpools_operator_only, carpools_other
       FROM zone_exposed.incentive_{suffix}
       WHERE {' AND '.join(where)}
     """
