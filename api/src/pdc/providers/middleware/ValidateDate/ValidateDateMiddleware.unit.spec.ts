@@ -1,11 +1,8 @@
 import { assertEquals, assertRejects } from "dep:assert";
-import { it } from "dep:testing-bdd";
-import { ContextType } from "@/ilos/common/index.ts";
+import { describe, it } from "dep:testing-bdd";
+import { ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
 
-import {
-  ValidateDateMiddleware,
-  ValidateDateMiddlewareParams,
-} from "./ValidateDateMiddleware.ts";
+import { ValidateDateMiddleware, ValidateDateMiddlewareParams } from "./ValidateDateMiddleware.ts";
 
 async function process(
   middlewareParams: ValidateDateMiddlewareParams,
@@ -159,4 +156,40 @@ it("Middleware ValidateDate: should apply default if end missing", async () => {
     (callParams.date as any).end.toDateString(),
     middlewareParams.maxEnd().toDateString(),
   );
+});
+
+describe("Middleware ValidateDate: chaînes ISO reçues en JSON", () => {
+  const middlewareParams = {
+    startPath: "start_at",
+    endPath: "end_at",
+    minStart: () => new Date("2024-06-01T00:00:00Z"),
+    maxEnd: () => new Date("2024-12-01T00:00:00Z"),
+  };
+
+  it("refuse un début antérieur à la borne, quel que soit le décalage horaire", async () => {
+    for (const start_at of ["2024-01-01T00:00:00Z", "2024-01-01T00:00:00+02:00", "2024-01-01T00:00:00-05:00"]) {
+      await assertRejects(
+        async () => process(middlewareParams, { start_at, end_at: "2024-07-01T00:00:00Z" }),
+        InvalidParamsException,
+      );
+    }
+  });
+
+  it("refuse une fin postérieure à la borne", async () => {
+    await assertRejects(
+      async () => process(middlewareParams, { start_at: "2024-07-01T00:00:00Z", end_at: "2025-01-01T00:00:00+01:00" }),
+      InvalidParamsException,
+    );
+  });
+
+  it("refuse un début postérieur à la fin, décalages horaires compris", async () => {
+    await assertRejects(
+      async () => process(middlewareParams, { start_at: "2024-07-01T00:30:00Z", end_at: "2024-07-01T02:00:00+02:00" }),
+      InvalidParamsException,
+    );
+  });
+
+  it("accepte un début égal à la fin", async () => {
+    await process(middlewareParams, { start_at: "2024-07-01T00:00:00Z", end_at: "2024-07-01T02:00:00+02:00" });
+  });
 });

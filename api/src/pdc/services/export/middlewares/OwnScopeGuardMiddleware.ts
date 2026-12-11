@@ -16,21 +16,32 @@ function asIds(value: unknown): number[] {
   return (Array.isArray(value) ? value : [value]).map(Number).filter((n) => !Number.isNaN(n));
 }
 
-// Périmètre demandé = absent ou celui de la session ; registry.admin non concerné.
+// Périmètre demandé = absent ou celui de la session ; les rôles registry.* ne sont pas concernés.
 @middleware()
 export class OwnScopeGuardMiddleware implements MiddlewareInterface {
   async process(params: ParamsType, context: ContextType, next: NextFunction): Promise<ResultType> {
-    const own = {
-      operator_id: get(context, "call.user.operator_id", null) as number | null,
-      territory_id: get(context, "call.user.territory_id", null) as number | null,
-    };
+    const role = String(get(context, "call.user.role", ""));
+    const scopes = [
+      { field: "operator_id", prefix: "operator.", label: "opérateur" },
+      { field: "territory_id", prefix: "territory.", label: "territoire" },
+    ] as const;
 
-    for (const field of ["operator_id", "territory_id"] as const) {
-      if (own[field] == null) continue;
-      const asked = asIds(get(params, field, null));
-      if (asked.some((id) => id !== own[field])) {
-        throw new ForbiddenException(`Export limité à votre ${field === "operator_id" ? "opérateur" : "territoire"}`);
+    for (const { field, prefix, label } of scopes) {
+      const own = get(context, `call.user.${field}`, null) as number | null;
+      if (own == null) {
+        if (role.startsWith(prefix)) throw new ForbiddenException(`Export impossible sans ${label} rattaché`);
+        continue;
       }
+      if (asIds(get(params, field, null)).some((id) => id !== own)) {
+        throw new ForbiddenException(`Export limité à votre ${label}`);
+      }
+    }
+
+    // Le périmètre d'un territoire est son territory_id, résolu côté serveur.
+    const geo = get(params, "geo_selector", null);
+    const ownTerritory = get(context, "call.user.territory_id", null);
+    if (ownTerritory != null && geo != null) {
+      throw new ForbiddenException("Export limité à votre territoire");
     }
 
     return next(params, context);
