@@ -158,6 +158,13 @@ describe("export: borne de fin", () => {
     assertEquals(limitIso("2026-01-15T23:00:00Z"), "2026-01-13T00:00:00.000Z");
   });
 
+  it("400 sur un fuseau que le calcul ne sait pas traiter, sans écriture", async () => {
+    const { action, created } = setup(0);
+    // deno-lint-ignore no-explicit-any
+    await assertRejects(() => (action as any).handle({ ...params, tz: "localtime" }, context), InvalidParamsException);
+    assertEquals(created.length, 0);
+  });
+
   it("suit le fuseau de la requête", () => {
     assertEquals(limitIso("2026-01-15T23:30:00Z", "UTC"), "2026-01-12T00:00:00.000Z");
   });

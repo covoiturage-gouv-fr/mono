@@ -34,7 +34,14 @@ const dayMs = 24 * 60 * 60 * 1000;
  * Calcul en UTC pur : le résultat ne dépend pas du fuseau de la machine.
  */
 export function exportEndLimit(now: Date, tz: string): Date {
-  const today = Date.parse(`${formatInTimeZone(now, tz, "yyyy-MM-dd")}T00:00:00Z`);
+  let day: string;
+  try {
+    day = formatInTimeZone(now, tz, "yyyy-MM-dd");
+  } catch {
+    // La liste des fuseaux acceptés contient des alias (ex. "localtime") que date-fns-tz ne résout pas.
+    throw new InvalidParamsException("Fuseau horaire non pris en charge");
+  }
+  const today = Date.parse(`${day}T00:00:00Z`);
   return new Date(today - maxEndDefault + 2 * dayMs);
 }
 
