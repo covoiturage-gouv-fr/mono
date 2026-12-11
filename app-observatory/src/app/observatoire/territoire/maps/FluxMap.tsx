@@ -1,6 +1,6 @@
 import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
-import { flowsTable } from '@/helpers/mapTables';
+import { flowsTable, linksTable } from '@/helpers/mapTables';
 import Frame from '@/components/observatoire/Frame';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
@@ -13,11 +13,15 @@ import { ArcLayer } from '@deck.gl/layers';
 import bbox from '@turf/bbox';
 import { multiPoint } from '@turf/helpers';
 import { LngLatBoundsLike } from 'maplibre-gl';
-import { useCallback, useMemo } from 'react';
+import { fr } from '@codegouvfr/react-dsfr';
+import { useCallback, useMemo, useState } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 // Seuil de diffusion : les flux de moins de 10 passagers ne sont pas affichés.
 const PUBLICATION_THRESHOLD = 10;
+
+// Liaisons du tableau affiché d'emblée ; toutes dans le téléchargement et sous la carte.
+const TOP_LINKS = 20;
 
 export default function FluxMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();
@@ -34,6 +38,9 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
     return data ? data.filter(d=>d.passengers >= PUBLICATION_THRESHOLD) : []
   }, [data]);
   const table = useCallback(() => flowsTable(filteredData), [filteredData]);
+  const links = useMemo(() => linksTable(filteredData, TOP_LINKS), [filteredData]);
+  // Les arcs se lisent mal au-delà de quelques dizaines de liaisons : tableau d'abord.
+  const [showMap, setShowMap] = useState(false);
 
   const analysis = useMemo(() => {
     return filteredData ? jenks(
@@ -85,7 +92,26 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
       {(loading || error !== null || !data?.length) && (
         <Frame title={title} state={loading ? "loading" : error !== null ? "error" : "empty"} />
       )}
+      {!loading && !error && data && data.length > 0 && !showMap && (
+        <Frame
+          title={title}
+          summary={`Les ${Math.min(TOP_LINKS, filteredData.length)} liaisons les plus covoiturées sur ${filteredData.length.toLocaleString('fr-FR')} publiées.`}
+          table={links}
+          tableOnly
+          download={{ data: filteredData, filename: "flux" }}
+        />
+      )}
       {!loading && !error && data && data.length > 0 && (
+        <button
+          type="button"
+          className={fr.cx('fr-btn', 'fr-btn--secondary', 'fr-btn--sm', 'fr-btn--icon-left', showMap ? 'fr-icon-table-line' : 'fr-icon-map-pin-2-line', 'fr-mt-1w', 'fr-mb-2w')}
+          aria-pressed={showMap}
+          onClick={() => setShowMap((v) => !v)}
+        >
+          {showMap ? 'Revenir au tableau' : 'Voir sur la carte'}
+        </button>
+      )}
+      {!loading && !error && data && data.length > 0 && showMap && (
         <DeckMap 
           contour={contour}
           title={title} 

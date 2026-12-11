@@ -25,13 +25,14 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import TerritoryHeader from "./TerritoryHeader";
 import ViewFilters from "./ViewFilters";
 import { nextView, VueId, viewById, views } from "./views";
-import { FiguresView, DataView, Flux, IncentivesView, MonthSnapshot, ViewProps } from "./ViewSections";
+import { FiguresView, DataView, Flux, IncentivesView, MonthSnapshot, Territories, ViewProps } from "./ViewSections";
 import BehaviourView from "./BehaviourView";
 
 const viewContents: Record<VueId, (props: ViewProps) => React.ReactNode> = {
   mois: MonthSnapshot,
   chiffres: FiguresView,
   flux: Flux,
+  territoires: Territories,
   comportements: BehaviourView,
   incitations: IncentivesView,
   donnees: DataView,
@@ -182,6 +183,7 @@ export default function Dashboard({ glossary }: { glossary?: DataTable }) {
                 filters={state.filters}
                 glossary={glossary}
                 territoryLink={(code, type) => href({ code, type })}
+                onFiltersChange={(filters) => router.replace(href({ filters }), { scroll: false })}
               />
             ) : (
               <p className={fr.cx("fr-text--sm")}>Chargement…</p>

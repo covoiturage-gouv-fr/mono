@@ -28,8 +28,8 @@ describe("carte des flux par tronçon", () => {
     expect(edgeTilesUrl("year", 2025)).toMatch(/\.mvt\?year=2025$/);
   });
 
-  test("pas de carte au trimestre ni au semestre", () => {
-    expect(edgeTilesUrl("trimester", 2026)).toBeNull();
-    expect(edgeTilesUrl("semester", 2026)).toBeNull();
+  test("trimestre et semestre : année entière", () => {
+    expect(edgeTilesUrl("trimester", 2026)).toMatch(/\.mvt\?year=2026$/);
+    expect(edgeTilesUrl("semester", 2026)).toMatch(/\.mvt\?year=2026$/);
   });
 });

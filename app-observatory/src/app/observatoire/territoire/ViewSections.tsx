@@ -3,9 +3,8 @@ import Frame, { DataTable } from "@/components/observatoire/Frame";
 import Link from "next/link";
 import { evolutionMarkers } from "@/helpers/graph";
 import { formatIndicatorValue, indicators } from "@/helpers/indicators";
-import { Comparison, Filters } from "@/helpers/territoryUrl";
+import { Comparison, defaultMesh, Filters, meshLevelsFor } from "@/helpers/territoryUrl";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
-import type { TerritoryMapProps } from "@/interfaces/observatoire/componentsInterfaces";
 import { contourUrl } from "@/helpers/contour";
 import { useApi } from "@/hooks/useApi";
 import type { Geometry } from "geojson";
@@ -23,12 +22,11 @@ import DensityMap from "./maps/DensityMap";
 import FluxMap from "./maps/FluxMap";
 import EdgeFlowsMap from "./maps/EdgeFlowsMap";
 import OccupationMap from "./maps/OccupationMap";
-import BestFluxTable from "./tables/BestFluxTable";
-import BestTerritoriesTable from "./tables/BestTerritoriesTable";
 import DeferredLoading from "@/components/observatoire/DeferredLoading";
 import KeyFigures from "./KeyFigures";
 import IncentivesGraph from "./IncentivesGraph";
 import styles from "./Dashboard.module.scss";
+import { filterLabels } from "./views";
 
 export interface ViewProps {
   code: string;
@@ -42,6 +40,8 @@ export interface ViewProps {
   glossary?: DataTable;
   /** Lien vers la page d'un autre territoire, même vue et même période (descente d'échelle). */
   territoryLink: (code: string, type: PerimeterType) => string;
+  /** Filtres choisis dans un bloc de la vue (maille des liaisons), gardés dans l'URL. */
+  onFiltersChange: (filters: Filters) => void;
 }
 
 export const ViewBlock = ({ children }: { children: React.ReactNode }) => (
@@ -136,60 +136,101 @@ export function FiguresView(props: ViewProps) {
       <ViewBlock>
         <DistanceDistributionGraph title="Répartition des trajets par distance" />
       </ViewBlock>
-      <ViewBlock>
-        <div className={fr.cx("fr-grid-row", "fr-grid-row--gutters")}>
-          <div className={fr.cx("fr-col-12", "fr-col-lg-6")}>
-            <BestFluxTable title="Top 10 des trajets les plus covoiturés" limit={10} />
-          </div>
-          {/* Une commune ne contient pas d'autres communes : l'API répond 400. */}
-          {props.type !== "com" && (
-            <div className={fr.cx("fr-col-12", "fr-col-lg-6")}>
-              <BestTerritoriesTable
-                title="Top 10 des communes (sur l’année civile)"
-                limit={10}
-                link={(code) => props.territoryLink(code, "com")}
-              />
-            </div>
-          )}
-        </div>
-      </ViewBlock>
     </>
   );
 }
 
-// Toutes les cartes l'une sous l'autre ; la maille s'applique aux flux et à l'occupation.
-// Chargées à l'approche de l'écran : quatre cartes MapLibre et leurs appels d'API d'un coup pèsent trop.
-const MAPS: [string, (props: TerritoryMapProps) => React.ReactNode][] = [
-  ["Flux de covoiturage", FluxMap],
-  ["Densité des départs et arrivées", DensityMap],
-  ["Taux d’occupation et nombre de véhicules partagés", OccupationMap],
-  ["Aires de covoiturage", AiresCovoiturageMap],
-];
+type Mesh = Filters["maille"];
 
-const EDGE_MAP: (typeof MAPS)[number] = ["Trafic covoituré par tronçon de route", EdgeFlowsMap];
+/** Maille propre à un bloc : seulement les échelons plus fins que le territoire. */
+function MeshControl(props: { legend: string; type: PerimeterType; value: Mesh; onChange: (mesh: Mesh) => void }) {
+  const levels = meshLevelsFor(props.type);
+  if (levels.length < 2) return null;
+  return (
+    <SegmentedControl
+      legend={props.legend}
+      small
+      className={fr.cx("fr-mb-2w")}
+      segments={
+        levels.map(
+          (m): SegmentedControlProps.SegmentWithoutIcon => ({
+            label: filterLabels.maille.options[m],
+            nativeInputProps: { value: m, checked: props.value === m, onChange: () => props.onChange(m) },
+          }),
+        ) as SegmentedControlProps.Segments
+      }
+    />
+  );
+}
 
-// Au national, les flux entre territoires ne montrent qu'une partie du covoiturage (18 % entre
-// départements, octobre 2026) et dessinent des trajets de centre à centre qui n'existent pas :
-// la carte des tronçons les remplace. Pour une région, elle passe devant ; ailleurs, après les flux.
-const mapsFor = (type: PerimeterType) => {
-  if (type === "country") return [EDGE_MAP, ...MAPS.filter(([, m]) => m !== FluxMap)];
-  if (type === "reg") return [EDGE_MAP, ...MAPS];
-  return [MAPS[0], EDGE_MAP, ...MAPS.slice(1)];
-};
+interface Block {
+  title: string;
+  render: (contour: Geometry | null | undefined) => React.ReactNode;
+}
 
-export function Flux(props: ViewProps) {
-  const contour = useApi<Geometry>(contourUrl(props.code, props.type)).data;
+// Blocs l'un sous l'autre, chargés à l'approche de l'écran : plusieurs cartes et leurs
+// appels d'API d'un coup pèsent trop.
+function Blocks({ code, type, blocks }: { code: string; type: PerimeterType; blocks: Block[] }) {
+  const contour = useApi<Geometry>(contourUrl(code, type)).data;
   return (
     <>
-      {mapsFor(props.type).map(([title, MapComponent], i) => (
-        <div key={title} className={i > 0 ? styles.block : undefined}>
-          <DeferredLoading title={title}>
-            <MapComponent title={title} contour={contour} />
-          </DeferredLoading>
+      {blocks.map((b, i) => (
+        <div key={b.title} className={i > 0 ? styles.block : undefined}>
+          <DeferredLoading title={b.title}>{b.render(contour)}</DeferredLoading>
         </div>
       ))}
     </>
   );
+}
+
+export function Flux(props: ViewProps) {
+  const links: Block = {
+    title: "Liaisons les plus covoiturées",
+    render: (c) => (
+      <>
+        <MeshControl
+          legend="Liaisons entre"
+          type={props.type}
+          value={props.filters.maille}
+          onChange={(maille) => props.onFiltersChange({ ...props.filters, maille })}
+        />
+        <FluxMap title="Liaisons les plus covoiturées" contour={c} />
+      </>
+    ),
+  };
+  const edges: Block = {
+    title: "Trafic covoituré par tronçon de route",
+    render: (c) => <EdgeFlowsMap title="Trafic covoituré par tronçon de route" contour={c} />,
+  };
+
+  // Au national, les liaisons entre territoires ne montrent qu'une partie du covoiturage (18 % entre
+  // départements, octobre 2026) : les tronçons passent devant, comme pour une région.
+  const blocks = props.type === "country" || props.type === "reg" ? [edges, links] : [links, edges];
+  return <Blocks code={props.code} type={props.type} blocks={blocks} />;
+}
+
+export function Territories(props: ViewProps) {
+  const [mesh, setMesh] = useState<Mesh>(defaultMesh(props.type));
+  const blocks: Block[] = [
+    {
+      title: "Taux d’occupation et nombre de véhicules partagés",
+      render: (c) => (
+        <>
+          <MeshControl legend="Territoires" type={props.type} value={mesh} onChange={setMesh} />
+          <OccupationMap title="Taux d’occupation et nombre de véhicules partagés" contour={c} observe={mesh} />
+        </>
+      ),
+    },
+    {
+      title: "Densité des départs et arrivées",
+      render: (c) => <DensityMap title="Densité des départs et arrivées" contour={c} />,
+    },
+    {
+      title: "Aires de covoiturage",
+      render: (c) => <AiresCovoiturageMap title="Aires de covoiturage" contour={c} />,
+    },
+  ];
+  return <Blocks code={props.code} type={props.type} blocks={blocks} />;
 }
 
 export function IncentivesView(props: ViewProps) {

@@ -5,7 +5,7 @@ import {
   OccupationDataInterface,
 } from "@/interfaces/observatoire/dataInterfaces";
 import { jenks } from "./analysis";
-import { parkingAreasTable, densityTable, flowsTable, occupationTable } from "./mapTables";
+import { parkingAreasTable, densityTable, flowsTable, linksTable, occupationTable } from "./mapTables";
 
 const flux = (ter_1: string, ter_2: string, passengers: number, distance: number): FluxDataInterface => ({
   ter_1,
@@ -30,6 +30,27 @@ describe("tableauFlux", () => {
         ["Liffré – Rennes", 12, 194],
       ],
     });
+  });
+});
+
+describe("tableau des liaisons", () => {
+  test("les plus fréquentées d'abord, part du total et distance moyenne", () => {
+    const rows = [
+      flux("Liffré", "Rennes", 10, 200),
+      flux("Vitré", "Rennes", 30, "1200" as unknown as number),
+      flux("Bruz", "Rennes", 60, 600),
+    ];
+    expect(linksTable(rows, 2)).toEqual({
+      headers: ["Liaison", "Passagers transportés", "Part des passagers", "Distance moyenne (km)"],
+      rows: [
+        ["Bruz – Rennes", 60, "60,0 %", 10],
+        ["Vitré – Rennes", 30, "30,0 %", 40],
+      ],
+    });
+  });
+
+  test("aucun passager : pas de division par zéro", () => {
+    expect(linksTable([flux("A", "B", 0, 0)], 10).rows).toEqual([["A – B", 0, "—", "—"]]);
   });
 });
 

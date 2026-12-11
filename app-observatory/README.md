@@ -57,7 +57,7 @@ src/
 
 ### Tableau de bord territorial
 
-Page `/observatoire/territoire/` en six vues (menu latéral) : Vue d'ensemble, Trajets, Où covoiture-t-on ?, Usagers, Incitations, Données & méthode. Identifiants d'URL inchangés (`mois`, `chiffres`, `flux`, `comportements`, …) pour garder les liens partagés.
+Page `/observatoire/territoire/` en sept vues (menu latéral) : Vue d'ensemble, Trajets, Flux, Territoires, Usagers, Incitations, Données & méthode. Identifiants d'URL inchangés (`mois`, `chiffres`, `flux`, `comportements`, …, plus `territoires`) pour garder les liens partagés.
 
 - Périmètres : national, régional, départemental, EPCI, AOM, communal, territoires personnalisés
 - État dans l'URL (`code`, `type`, `vue`, `mois`, `periode`, `comparaison`, filtres de vue) : liens partageables, les anciens `?code=…&type=…` restent valides ; voir `src/helpers/territoryUrl.ts`
@@ -66,8 +66,15 @@ Page `/observatoire/territoire/` en six vues (menu latéral) : Vue d'ensemble, T
 - Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
 - Chaque indicateur n'a qu'une tuile dans la page (sauf la part de réguliers, aussi dans Usagers où elle suit le public choisi)
 - Vue d'ensemble (un mois) : passagers, covoitureurs actifs, personnes par véhicule, part de réguliers (tuiles `keyfigures` + `behaviour`, sources fusionnées dans `KeyFigures`), CO₂ évité en une ligne sans variation ; une courbe sur 24 mois dont on choisit l'indicateur
-- Trajets (mois, trimestre, semestre, année) : distance, durée, part interne ; horaires, distances, top 10 ; le top 10 des communes ouvre la page de chaque commune
-- Cartes : trafic par tronçon de route (tuiles vectorielles `edge-flows` d'api-datalake, mois et année seulement, en tête pour la France et une région, après les flux ailleurs, cadrée sur l'emprise de la densité), flux (sauf au national), densité, taux d'occupation, aires de covoiturage ; maille par défaut EPCI pour la France et une région, commune en dessous (`defaultMesh`), remise à ce défaut quand on change de territoire
+- Trajets (mois, trimestre, semestre, année) : distance, durée, part interne ; horaires, distances
+- Flux et Territoires (mois, trimestre, semestre, année) : cartes l'une sous l'autre, chargées à l'approche de l'écran, chacune avec sa maille
+- Flux :
+  - Liaisons (sauf au national) : tableau des 20 plus covoiturées (part des passagers, distance moyenne), carte des arcs derrière « Voir sur la carte » ; maille dans le bloc, gardée dans l'URL (`maille`)
+  - Trafic par tronçon de route (tuiles vectorielles `edge-flows` d'api-datalake, calculées au mois et à l'année : un trimestre ou un semestre montre l'année entière, signalé dans la légende), en tête pour la France et une région, cadré sur l'emprise de la densité
+- Territoires :
+  - Taux d'occupation et véhicules partagés, maille propre au bloc (non gardée dans l'URL), classement dans le tableau dépliable
+  - Densité des départs et arrivées, aires de covoiturage
+- Maille par défaut EPCI pour la France et une région, commune en dessous (`defaultMesh`), remise à ce défaut quand on change de territoire
 - Usagers (mois seulement, filtre conducteurs / passagers / tous) : part de réguliers, rétention, primo-covoitureurs (premier trajet dans le registre), nouveaux sur le territoire (attractivité) et passagers par conducteur via `behaviour` ; évolution sur 24 mois arrêtée au mois choisi via `evol-behaviour` ; rétention et cohortes (EPCI et au-delà, axe en mois réels) via `cohorts` ; ancienneté en parts des actifs ; détail masqué à la commune sous 10 actifs, signalé sur les tuiles et le graphe
 - Incitations (toutes périodes, comparaison) : part de trajets incités (`has_incentive` de `keyfigures`), répartition par financeur
 - Chaque carte a son tableau de données dépliable (RGAA), construit au dépliage et paginé par 20 lignes ; boutons de bascule et de téléchargement sous le tableau

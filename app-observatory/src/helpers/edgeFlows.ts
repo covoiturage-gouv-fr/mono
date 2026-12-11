@@ -20,9 +20,8 @@ export const EDGE_HALO_COLOR: [number, number, number, number] = [58, 58, 58, 25
 export const edgeClass = (flowClass: number | undefined) =>
   EDGE_CLASSES[Math.max((flowClass ?? 1) - 2, 0)] ?? EDGE_CLASSES[0];
 
-/** Tuiles calculées au mois et à l'année seulement ; null pour un trimestre ou un semestre. */
-export const edgeTilesUrl = (period: PeriodType, year: number, month?: number): string | null => {
-  if (period !== "month" && period !== "year") return null;
+/** Tuiles calculées au mois et à l'année seulement : un trimestre ou un semestre montre l'année entière. */
+export const edgeTilesUrl = (period: PeriodType, year: number, month?: number): string => {
   const params = new URLSearchParams({ year: String(year) });
   if (period === "month" && month) params.set("month", String(month));
   return `${OBSERVATORY_API_URL}/edge-flows/{z}/{x}/{y}.mvt?${params}`;

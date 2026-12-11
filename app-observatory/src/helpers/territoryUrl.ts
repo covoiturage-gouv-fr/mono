@@ -5,6 +5,7 @@ export const viewIds = [
   "mois",
   "chiffres",
   "flux",
+  "territoires",
   "comportements",
   "incitations",
   "donnees",
@@ -30,12 +31,13 @@ export type FilterId = keyof typeof filterValues;
 export type Filters = { [K in FilterId]: (typeof filterValues)[K][number] };
 
 /** Vues où l'on choisit un mois, un trimestre, un semestre ou une année. */
-export const viewsWithPeriods: ViewId[] = ["chiffres", "flux", "incitations"];
+export const viewsWithPeriods: ViewId[] = ["chiffres", "flux", "territoires", "incitations"];
 
 export const filtersByView: Record<ViewId, FilterId[]> = {
   mois: [],
   chiffres: [],
   flux: ["maille"],
+  territoires: [],
   comportements: ["public"],
   incitations: [],
   donnees: [],
