@@ -15,9 +15,7 @@ export type IndicatorId =
   | "nouveauxTerritoire"
   | "equilibre"
   | "passagersHab"
-  | "actifsHab"
   | "passagersActifsVoiture"
-  | "actifsActifsVoiture"
   | "partVoiture";
 
 type Format = "int" | "d1" | "d2";
@@ -145,26 +143,12 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     compare: "all",
     help: "Passagers transportés sur la période pour 1 000 habitants du territoire (population municipale du dernier millésime).",
   },
-  actifsHab: {
-    source: "compare",
-    label: "Covoitureurs actifs pour 1 000 habitants",
-    format: "d1",
-    compare: "all",
-    help: "Covoitureurs actifs du mois pour 1 000 habitants du territoire (population municipale du dernier millésime).",
-  },
   passagersActifsVoiture: {
     source: "compare",
     label: "Passagers par mois pour 100 actifs en voiture",
     format: "d1",
     compare: "all",
     help: "Passagers transportés par mois pour 100 actifs résidents allant travailler en voiture (INSEE, recensement 2023). Le recensement compte des personnes, le registre des trajets : à comparer, ce n’est pas une part de marché.",
-  },
-  actifsActifsVoiture: {
-    source: "compare",
-    label: "Covoitureurs actifs pour 100 actifs en voiture",
-    format: "d1",
-    compare: "all",
-    help: "Covoitureurs actifs du mois pour 100 actifs résidents allant travailler en voiture (INSEE, recensement 2023).",
   },
   partVoiture: {
     source: "compare",

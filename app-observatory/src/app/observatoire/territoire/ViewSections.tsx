@@ -23,7 +23,6 @@ import OccupationMap from "./maps/OccupationMap";
 import PerHabitantMap from "./maps/PerHabitantMap";
 import DeferredLoading from "@/components/observatoire/DeferredLoading";
 import KeyFigures from "./KeyFigures";
-import ComparedProfile from "./ComparedProfile";
 import IncentivesGraph from "./IncentivesGraph";
 import styles from "./Dashboard.module.scss";
 import { filterLabels } from "./views";
@@ -112,18 +111,24 @@ function OverviewCurve(props: ViewProps) {
 export function MonthSnapshot(props: ViewProps) {
   return (
     <>
-      {/* La France n'a pas de territoire de référence. */}
-      {props.type !== "country" && (
-        <ViewBlock>
-          <ComparedProfile code={props.code} type={props.type} yearMonth={props.yearMonth} />
-        </ViewBlock>
-      )}
       <KeyFigures
         code={props.code}
         type={props.type}
         periodKey={props.yearMonth}
         comparison={props.comparison}
-        groups={[{ ids: ["passagers", "actifs", "personnesVehicule", "partReguliers", "co2"] }]}
+        groups={[
+          {
+            ids: [
+              "passagers",
+              "actifs",
+              "personnesVehicule",
+              "partReguliers",
+              "co2",
+              "passagersHab",
+              "passagersActifsVoiture",
+            ],
+          },
+        ]}
       />
       <ViewBlock>
         <OverviewCurve {...props} />
@@ -298,11 +303,12 @@ export function DataView(props: ViewProps) {
         </Accordion>
         <Accordion label="Territoires de référence et indicateurs par habitant">
           Chaque territoire est comparé à la maille qui le contient (EPCI, AOM seulement si elle couvre plus d’habitants
-          que l’EPCI, département ou région) et, dans le profil comparé, à la France. La distance et la durée ne sont
-          comparées qu’à la France. Les
-          indicateurs pour 1 000 habitants rapportent les passagers et les covoitureurs actifs du mois à la population
-          municipale de l’Insee reprise par la dernière édition d’Admin Express (IGN) : l’édition 2026 porte les
-          populations de référence 2023. La même population sert pour toutes les périodes.
+          que l’EPCI, département ou région) ; la distance et la durée, à la France. Les passagers pour 1 000 habitants
+          rapportent les passagers de la période à la population municipale de l’Insee reprise par la dernière édition
+          d’Admin Express (IGN) : l’édition 2026 porte les populations de référence 2023. Les passagers pour 100 actifs
+          en voiture rapportent la moyenne mensuelle des passagers aux actifs résidents qui vont travailler en voiture
+          (Insee, recensement 2023), sous réserve d’au moins 200 actifs en voiture. La même population sert pour toutes
+          les périodes.
         </Accordion>
         <Accordion label="Fraîcheur">
           Les plateformes transmettent leurs trajets avec quelques semaines de délai ; un mois est publié une fois

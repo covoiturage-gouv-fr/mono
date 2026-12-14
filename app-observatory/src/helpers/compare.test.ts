@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CompareEntry, compareUrl, entryValues, profileTable, referenceLine } from "./compare";
+import { CompareEntry, compareUrl, entryValues, referenceLine, territoryValues, tileHelp } from "./compare";
 
 const entry = (over: Partial<CompareEntry> & Pick<CompareEntry, "type" | "label">): CompareEntry => ({
   code: "x",
@@ -57,39 +57,31 @@ describe("referenceLine", () => {
   });
 });
 
-describe("profileTable", () => {
-  it("territoire, maille supérieure, France et écart avec la plus proche", () => {
-    const t = profileTable(ENTRIES)!;
-    expect(t.headers).toEqual(["Indicateur", "Grenoble", "EPCI (X)", "France (X)", "Écart"]);
-    const row = (label: string) => t.rows.find((r) => r[0] === label);
-    expect(row("Personnes par véhicule")).toEqual(["Personnes par véhicule", "1,5", "1,48", "1,46", "=" ]);
-    expect(row("Passagers pour 1 000 habitants")).toEqual(["Passagers pour 1 000 habitants", "30", "20", "15", "+50 %"]);
+const WITH_MOBPRO = ENTRIES.map((e, i) => ({ ...e, mobpro: [mobpro(30_000, 55.2), mobpro(60_000, 60.1), mobpro(250_000, 70), mobpro(15_000_000, 70.3)][i] }));
+
+describe("tuiles rapportées à la population", () => {
+  it("passagers pour 100 actifs en voiture face à la maille supérieure", () => {
+    expect(referenceLine("passagersActifsVoiture", WITH_MOBPRO)).toBe("EPCI 15");
+    expect(referenceLine("passagersHab", WITH_MOBPRO)).toBe("EPCI 20");
   });
 
-  it("distance face à la France seule", () => {
-    const row = profileTable(ENTRIES)!.rows.find((r) => r[0] === "Distance moyenne");
-    expect(row?.[2]).toBe("—");
-    expect(row?.[4]).toMatch(/km$/);
+  it("valeurs du territoire : par habitant et par actif en voiture, moyenne mensuelle", () => {
+    const v = territoryValues({ passagers: 4500 }, WITH_MOBPRO, 3);
+    expect(v.passagersHab).toBe(30);
+    expect(v.passagersActifsVoiture).toBe(5);
+    expect(v.partVoiture).toBe(55.2);
   });
 
-  it("sans réponse, pas de tableau", () => {
-    expect(profileTable([])).toBeUndefined();
-  });
-
-  const WITH_MOBPRO = ENTRIES.map((e, i) => ({ ...e, mobpro: [mobpro(30_000, 55.2), mobpro(60_000, 60.1), mobpro(250_000, 70), mobpro(15_000_000, 70.3)][i] }));
-
-  it("passagers par mois pour 100 actifs en voiture et part des actifs en voiture (INSEE)", () => {
-    const t = profileTable(WITH_MOBPRO, 3)!;
-    const row = (label: string) => t.rows.find((r) => r[0] === label);
-    expect(row("Passagers par mois pour 100 actifs en voiture")?.slice(1, 4)).toEqual(["5", "5", "2,3"]);
-    expect(row("Actifs allant travailler en voiture")?.slice(1, 4)).toEqual(["55,2 %", "60,1 %", "70,3 %"]);
-  });
-
-  it("pas d'indice INSEE sans recensement ou sous 200 actifs en voiture", () => {
-    const labels = (entries: CompareEntry[]) => profileTable(entries)!.rows.map((r) => r[0]);
-    expect(labels(ENTRIES)).not.toContain("Passagers par mois pour 100 actifs en voiture");
+  it("sans recensement ou sous 200 actifs en voiture, pas d'indice INSEE", () => {
+    expect(territoryValues({ passagers: 4500 }, ENTRIES, 1).passagersActifsVoiture).toBeUndefined();
     const small = [{ ...WITH_MOBPRO[0], mobpro: mobpro(150, 40) }, ...WITH_MOBPRO.slice(1)];
-    expect(labels(small)).not.toContain("Passagers par mois pour 100 actifs en voiture");
-    expect(labels(small)).toContain("Actifs allant travailler en voiture");
+    expect(territoryValues({ passagers: 4500 }, small, 1).passagersActifsVoiture).toBeUndefined();
+    expect(territoryValues({ passagers: 4500 }, [], 1).passagersHab).toBeUndefined();
+  });
+
+  it("la part des actifs en voiture complète la définition", () => {
+    expect(tileHelp("passagersActifsVoiture", { partVoiture: 55.2 })).toMatch(/55,2 % des actifs résidents vont travailler en voiture\.$/);
+    expect(tileHelp("passagersActifsVoiture", {})).not.toMatch(/résidents vont/);
+    expect(tileHelp("passagers", { partVoiture: 55.2 })).not.toMatch(/55,2/);
   });
 });

@@ -15,11 +15,8 @@ import {
   SENIORITY_LABELS,
   seniorityShares,
 } from "@/helpers/behaviour";
-import { entryName } from "@/helpers/compare";
-import { alignOn, curveReferences } from "@/helpers/comparedSeries";
 import { isMasked } from "@/helpers/indicators";
 import { DSFR_BLUE_FRANCE } from "@/helpers/palettes";
-import { useCompareEntries } from "@/hooks/useCompareEntries";
 import { useApi } from "@/hooks/useApi";
 import {
   BehaviourDataInterface,
@@ -30,7 +27,6 @@ import { fr } from "@codegouvfr/react-dsfr";
 import KeyFigures, { MASKED_TEXT } from "./KeyFigures";
 import { ViewBlock, ViewProps } from "./ViewSections";
 
-// Même couleur pour un indicateur, pointillé pour la référence.
 const EVOLUTION_COLORS = { regularShare: DSFR_BLUE_FRANCE, retention: "#6a6af4" };
 
 function EvolutionGraph(props: ViewProps) {
@@ -38,13 +34,7 @@ function EvolutionGraph(props: ViewProps) {
   const { data, error, loading } = useApi<BehaviourEvolDataInterface[]>(
     evolBehaviourUrl(props.code, props.type, role, props.yearMonth),
   );
-  const entries = useCompareEntries(props.code, props.type, props.yearMonth);
-  const reference = curveReferences(entries)[0];
-  const refData = useApi<BehaviourEvolDataInterface[]>(
-    reference ? evolBehaviourUrl(reference.code, reference.type, role, props.yearMonth) : null,
-  ).data;
   const evol = behaviourEvolution(data ?? [], props.yearMonth);
-  const refEvol = refData && reference ? behaviourEvolution(refData, props.yearMonth) : undefined;
   const cohorts = hasCohorts(props.type);
   const indicators = [
     {
@@ -62,20 +52,13 @@ function EvolutionGraph(props: ViewProps) {
         ]
       : []),
   ];
-  const series = indicators.flatMap((ind) => [
-    { label: ind.label, data: evol[ind.key], color: EVOLUTION_COLORS[ind.key], fill: false },
-    ...(refEvol && reference
-      ? [
-          {
-            label: `${ind.label}, ${entryName(reference)}`,
-            data: alignOn(evol.labels, { labels: refEvol.labels, values: refEvol[ind.key] }),
-            color: EVOLUTION_COLORS[ind.key],
-            dashed: true,
-            fill: false,
-          },
-        ]
-      : []),
-  ]);
+  // Sans la maille supérieure : quatre courbes de pourcentages proches se lisaient mal.
+  const series = indicators.map((ind) => ({
+    label: ind.label,
+    data: evol[ind.key],
+    color: EVOLUTION_COLORS[ind.key],
+    fill: false,
+  }));
   return (
     <Chart
       kind="line"
@@ -90,10 +73,7 @@ function EvolutionGraph(props: ViewProps) {
       formatValue={formatPercent}
       unitOnAxis
       download={{ data: data ?? [], filename: "comportements" }}
-      srIntro={[
-        ...indicators.map((i) => i.intro),
-        ...(reference ? [`En pointillé, le même indicateur pour ${entryName(reference)}.`] : []),
-      ]}
+      srIntro={indicators.map((i) => i.intro)}
       loading={loading}
       error={error}
     />
