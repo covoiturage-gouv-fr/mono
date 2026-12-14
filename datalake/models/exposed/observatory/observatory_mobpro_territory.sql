@@ -1,6 +1,9 @@
 {#
   Actifs résidant dans chaque territoire (recensement INSEE) : tous, ceux qui vont
-  travailler en voiture, ceux qui travaillent hors du territoire. Pas d'aomreg ni de custom.
+  travailler en voiture, ceux qui travaillent hors du territoire. Custom : communes du
+  dernier millésime, comme la population de /compare (table rebâtie chaque jour).
+  AOM régionales exposées en aom avec la règle des trajets (filtered_carpools) : toute
+  la région, hors navettes dont domicile et travail sont dans une même AOM.
 #}
 {{ config(
   materialized='table',
@@ -37,6 +40,14 @@ latest AS (
   INNER JOIN vintage AS v ON p.year = v.year
 ),
 
+custom_members AS (
+  SELECT
+    cp.code,
+    cp.arr
+  FROM {{ ref('observatory_custom_perimeters') }} AS cp
+  INNER JOIN vintage AS v ON cp.year = v.year
+),
+
 residents AS (
   {% for type, col in meshes %}
     SELECT
@@ -58,8 +69,35 @@ residents AS (
         -- Commune de Paris, Lyon, Marseille, en plus de ses arrondissements.
         AND h.com <> h.arr
       {% endif %}
-    {% if not loop.last %}UNION ALL{% endif %}
+      {% if col == 'aom' %}
+        AND h.aom NOT IN (SELECT r.aom FROM {{ ref('aom_region') }} AS r)
+      {% endif %}
+    UNION ALL
   {% endfor %}
+  SELECT
+    'aom' AS type,
+    r.aom AS code,
+    c.workers,
+    c.car_workers,
+    CASE
+      WHEN coalesce(w.reg <> h.reg, TRUE) THEN c.workers
+      ELSE 0
+    END   AS outside_workers
+  FROM {{ ref('mobpro') }} AS c
+  INNER JOIN latest AS h ON c.home_arr = h.arr
+  INNER JOIN {{ ref('aom_region') }} AS r ON h.reg = r.reg
+  LEFT JOIN latest AS w ON c.work_arr = w.arr
+  WHERE NOT coalesce(h.aom = w.aom, FALSE)
+  UNION ALL
+  SELECT
+    'custom'                                          AS type,
+    h.code,
+    c.workers,
+    c.car_workers,
+    CASE WHEN w.arr IS NULL THEN c.workers ELSE 0 END AS outside_workers
+  FROM {{ ref('mobpro') }} AS c
+  INNER JOIN custom_members AS h ON c.home_arr = h.arr
+  LEFT JOIN custom_members AS w ON c.work_arr = w.arr AND h.code = w.code
 )
 
 SELECT

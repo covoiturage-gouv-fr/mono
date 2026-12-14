@@ -3,7 +3,8 @@ models:
   - name: observatory_mobpro_od
     description: >
       Actifs domicile-travail (INSEE) par liaison non orientée, aux mailles de od_* (com,
-      epci, aom, dep, reg) : dénominateur du potentiel des liaisons de l'observatoire. Le
+      epci, aom avec les AOM régionales selon la règle aomreg, dep, reg ; pas de custom,
+      jamais comparés entre eux) : dénominateur du potentiel des liaisons de l'observatoire. Le
       recensement compte des personnes, le registre des trajets : à comparer, pas à
       additionner. L'INSEE déconseille d'interpréter les effectifs pondérés sous 200.
     data_tests:
@@ -24,7 +25,8 @@ models:
   - name: observatory_mobpro_territory
     description: >
       Actifs résidant dans chaque territoire (INSEE) : tous, en voiture, et part travaillant
-      hors du territoire. Mailles com, epci, aom, dep, reg, country.
+      hors du territoire. Mailles com, epci, aom (AOM régionales selon la règle aomreg des
+      trajets), dep, reg, country, custom (communes du dernier millésime).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
