@@ -1,6 +1,7 @@
 import { OBSERVATORY_API_URL } from "@/helpers/api";
 import {
   behaviourIndicatorValues,
+  variation,
   formatIndicatorValue,
   IndicatorId,
   indicators,
@@ -69,20 +70,48 @@ export const references = (id: IndicatorId, entries: CompareEntry[]) => {
     .filter((r): r is { entry: CompareEntry; value: number } => r.value !== undefined && !Number.isNaN(r.value));
 };
 
-/** « EPCI 12 % · France 9 % » sous une tuile ; rien pour un volume brut ou sans référence chiffrée. */
+/** « EPCI 12 % » sous une tuile : la maille supérieure seule ; rien pour un volume brut ou sans référence chiffrée. */
 export const referenceLine = (id: IndicatorId, entries: CompareEntry[]): string | undefined => {
-  const refs = references(id, entries);
-  if (!refs.length) return undefined;
+  const [ref] = references(id, entries);
+  if (!ref) return undefined;
   const def = indicators[id];
-  return refs
-    .map((r) => `${r.entry.label} ${formatIndicatorValue(r.value, def.format)}${def.unit ? ` ${def.unit}` : ""}`)
-    .join(" · ");
+  return `${ref.entry.label} ${formatIndicatorValue(ref.value, def.format)}${def.unit ? ` ${def.unit}` : ""}`;
 };
 
-/** Position (0 à 100) de chaque valeur sur la règle de sa ligne, du minimum au maximum. */
-export const positions = (values: (number | undefined)[]): (number | undefined)[] => {
-  const known = values.filter((v): v is number => v !== undefined);
-  const min = Math.min(...known);
-  const max = Math.max(...known);
-  return values.map((v) => (v === undefined ? undefined : max === min ? 50 : ((v - min) / (max - min)) * 100));
+export const PROFILE: IndicatorId[] = [
+  "passagersHab",
+  "actifsHab",
+  "personnesVehicule",
+  "partReguliers",
+  "retention3m",
+  "partIncites",
+  "distance",
+  "duree",
+];
+
+const formatWithUnit = (id: IndicatorId, v: number | undefined) => {
+  if (v === undefined || Number.isNaN(v)) return "—";
+  const def = indicators[id];
+  return `${formatIndicatorValue(v, def.format)}${def.unit ? ` ${def.unit}` : ""}`;
+};
+
+/**
+ * Tableau du profil comparé : territoire, maille supérieure, France, et l'écart avec la référence
+ * la plus proche de chaque indicateur (la France pour la distance et la durée).
+ */
+export const profileTable = (entries: CompareEntry[]) => {
+  const [own, ...refs] = entries;
+  if (!own) return undefined;
+  const upper = refs.find((e) => e.type !== "country");
+  const france = refs.find((e) => e.type === "country");
+  const columns = [upper, france].filter((e): e is CompareEntry => e !== undefined);
+  const rows = PROFILE.flatMap((id) => {
+    const value = entryValues(own)[id];
+    if (value === undefined || Number.isNaN(value)) return [];
+    const compared = references(id, entries);
+    const valueOf = (e: CompareEntry) => compared.find((r) => r.entry === e)?.value;
+    const gap = compared[0] && variation(id, value, compared[0].value);
+    return [[indicators[id].label, formatWithUnit(id, value), ...columns.map((e) => formatWithUnit(id, valueOf(e))), gap?.text ?? "—"]];
+  });
+  return { headers: ["Indicateur", ...[own, ...columns].map(entryName), "Écart"], rows };
 };

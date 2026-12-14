@@ -2,7 +2,6 @@
 import Frame, { DataTable } from "@/components/observatoire/Frame";
 import Link from "next/link";
 import { evolutionMarkers } from "@/helpers/graph";
-import { formatIndicatorValue, indicators } from "@/helpers/indicators";
 import { Comparison, defaultMesh, Filters, meshLevelsFor } from "@/helpers/territoryUrl";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { contourUrl } from "@/helpers/contour";
@@ -113,23 +112,18 @@ function OverviewCurve(props: ViewProps) {
 export function MonthSnapshot(props: ViewProps) {
   return (
     <>
-      <ViewBlock>
-        <ComparedProfile code={props.code} type={props.type} yearMonth={props.yearMonth} />
-      </ViewBlock>
+      {/* La France n'a pas de territoire de référence. */}
+      {props.type !== "country" && (
+        <ViewBlock>
+          <ComparedProfile code={props.code} type={props.type} yearMonth={props.yearMonth} />
+        </ViewBlock>
+      )}
       <KeyFigures
         code={props.code}
         type={props.type}
         periodKey={props.yearMonth}
         comparison={props.comparison}
-        groups={[{ ids: ["passagers", "actifs", "personnesVehicule", "partReguliers"] }]}
-        note={(values) =>
-          values.co2 !== undefined && (
-            <p className={fr.cx("fr-text--sm", "fr-mt-2w", "fr-mb-0")}>
-              Environ {formatIndicatorValue(values.co2, indicators.co2.format)} tonnes de CO₂ évitées sur la période :
-              un ordre de grandeur, voir Données & méthode.
-            </p>
-          )
-        }
+        groups={[{ ids: ["passagers", "actifs", "personnesVehicule", "partReguliers", "co2"] }]}
       />
       <ViewBlock>
         <OverviewCurve {...props} />
@@ -303,8 +297,9 @@ export function DataView(props: ViewProps) {
           seul : c’est un ordre de grandeur, pas une mesure.
         </Accordion>
         <Accordion label="Territoires de référence et indicateurs par habitant">
-          Chaque territoire est comparé à ceux qui le contiennent : EPCI, AOM (seulement si elle couvre plus d’habitants
-          que l’EPCI), département, région, France. La distance et la durée ne sont comparées qu’à la France. Les
+          Chaque territoire est comparé à la maille qui le contient (EPCI, AOM seulement si elle couvre plus d’habitants
+          que l’EPCI, département ou région) et, dans le profil comparé, à la France. La distance et la durée ne sont
+          comparées qu’à la France. Les
           indicateurs pour 1 000 habitants rapportent les passagers et les covoitureurs actifs du mois à la population
           municipale de l’Insee reprise par la dernière édition d’Admin Express (IGN) : l’édition 2026 porte les
           populations de référence 2023. La même population sert pour toutes les périodes.
