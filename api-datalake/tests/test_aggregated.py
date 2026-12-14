@@ -28,6 +28,7 @@ ALL_BUILDERS = [
     ("build_cohorts", agg.build_cohorts, ("dep", "38", "any", 2026, 10)),
     ("build_edge_tile", agg.build_edge_tile, (8, 130, 90, 2026, 10)),
     ("build_population", agg.build_population, ({"epci": "200040715", "country": "XXXXX"},)),
+    ("build_control", agg.build_control, (2026 * 12 + 11,)),
 ]
 
 
@@ -94,6 +95,14 @@ def test_flux_uses_od_table_and_kanon_filter():
     assert "territory_1 <> territory_2" in sql
     assert "type = %(observe)s" in sql        # filtre type = observe (lié)
     assert p == {"year": 2022, "code": "11", "tval": 6, "observe": "reg"}
+
+
+def test_flux_carries_insee_car_workers_of_the_link():
+    sql, _ = agg.build_flux("com", "com", "38185", 2022, month=6)
+    assert "zone_exposed.observatory_mobpro_od" in sql
+    assert "m.type = %(observe)s" in sql
+    assert "m.territory_1 = od.territory_1 AND m.territory_2 = od.territory_2" in sql
+    assert "AS car_workers" in sql
 
 
 def _assert_perimeter_any(sql):
@@ -299,3 +308,25 @@ def test_evol_series_endpoint_rejects_malformed_until(until):
 def test_occupation_returns_population(builder, args):
     sql, _ = builder(*args)
     assert "pop" in sql.split("FROM")[0]
+
+
+def test_control_national_by_year_only():
+    sql, p = agg.build_control(None)
+    assert "zone_exposed.observatory_control_year" in sql
+    assert "ORDER BY year" in sql
+    assert "operator" not in sql and "code" not in sql
+    assert p == {}
+
+
+def test_control_serves_only_fully_published_years():
+    sql, p = agg.build_control(2026 * 12 + 11)
+    assert "year * 12 + 12 <= %(max_ym)s" in sql
+    assert p == {"max_ym": 2026 * 12 + 11}
+
+
+def test_control_endpoint_takes_no_territory():
+    rows = [{"year": 2025, "months": 12, "carpools": 12_000_000, "invalid_share": 0.1}]
+    c = client(rows)
+    r = c.get("/observatory/control")
+    assert r.status_code == 200
+    assert r.json() == rows

@@ -73,8 +73,12 @@ def build_flux(type_: str, observe: str, code: str, year: int,
       SELECT
         l_territory_1 AS ter_1, lng_1, lat_1,
         l_territory_2 AS ter_2, lng_2, lat_2,
-        passengers, distance, duration
-      FROM zone_exposed.od_{suffix}
+        passengers, distance, duration,
+        (SELECT m.car_workers FROM zone_exposed.observatory_mobpro_od AS m
+          WHERE m.type = %(observe)s
+            AND m.territory_1 = od.territory_1 AND m.territory_2 = od.territory_2
+        ) AS car_workers
+      FROM zone_exposed.od_{suffix} AS od
       WHERE {' AND '.join(where)}
     """
     return sql, params
@@ -602,6 +606,24 @@ def compare_references(type_: str, code: str, rows: list[dict],
     return out
 
 
+def build_mobpro(keys: list[tuple[str, str]]) -> tuple[str, dict]:
+    """Actifs domicile-travail INSEE des territoires (type, code), en une requête."""
+    sql = """
+      SELECT type, code, workers, car_workers, car_share
+      FROM zone_exposed.observatory_mobpro_territory
+      WHERE (type, code) IN (SELECT * FROM unnest(%(types)s::text[], %(codes)s::text[]))
+    """
+    return sql, {"types": [t for t, _ in keys], "codes": [c for _, c in keys]}
+
+
+def attach_mobpro(entries: list[dict], rows: list[dict]) -> None:
+    """`mobpro` de chaque entrée ; None si le territoire manque au recensement."""
+    found = {(r["type"], r["code"]): r for r in rows}
+    for e in entries:
+        r = found.get((e["type"], e["code"]))
+        e["mobpro"] = r and {k: r[k] for k in ("workers", "car_workers", "car_share")}
+
+
 def build_population(codes: dict[str, str]) -> tuple[str, dict]:
     """Population totale, au dernier millésime, d'un code par échelon ({échelon: code})."""
     parts = [
@@ -672,6 +694,28 @@ def build_aires_covoiturage(type_: str, code: str | None = None) -> tuple[str, d
 
 
 # --------------------------------------------------------------------------- #
+# CONTRÔLE DES TRAJETS (national, par année)
+# --------------------------------------------------------------------------- #
+
+def build_control(max_ym: int | None) -> tuple[str, dict]:
+    """Trajets écartés au contrôle, au national par année : jamais par territoire.
+
+    Années dont décembre est publié seulement (`max_ym` = year * 12 + month du dernier mois publié).
+    """
+    where, params = "", {}
+    if max_ym is not None:
+        where, params = "WHERE year * 12 + 12 <= %(max_ym)s", {"max_ym": max_ym}
+    sql = f"""
+      SELECT year, months, carpools, carpools_invalid, invalid_share, carpools_fraud,
+             carpools_anomaly, carpools_terms_violation, avoided_incentives_euros
+      FROM zone_exposed.observatory_control_year
+      {where}
+      ORDER BY year
+    """
+    return sql, params
+
+
+# --------------------------------------------------------------------------- #
 # CARTE DES FLUX PAR TRONÇON (tuiles vectorielles)
 # --------------------------------------------------------------------------- #
 
@@ -724,3 +768,40 @@ def build_edge_tile(z: int, x: int, y: int, year: int, month: int | None) -> tup
     params = {"z": z, "x": x, "y": y, "year": year, "month": month,
               "pixel": pixel, "min_class": edge_min_class(z)}
     return sql, params
+
+
+
+def build_perimeter_tile(z: int, x: int, y: int, type_: str) -> tuple[str, dict]:
+    """Tuile MVT (couche perimeters, attribut code) des territoires d'une maille, dernier millésime.
+
+    Fond des cartes choroplèthes : le front colorie les polygones avec ses propres données,
+    jointes sur le code. Le rôle de l'API ne lit que zone_exposed : vue sur perimeters_agg,
+    dont l'index gist sur geom sert toujours. Les géométries sont en 4326 : filtre sur l'enveloppe reprojetée
+    (index gist), puis reprojection et simplification au pixel de la tuile.
+    """
+    pixel = 2 * _MERCATOR_HALF / (2 ** z) / TILE_EXTENT
+    sql = f"""
+        WITH bounds AS (
+          SELECT ST_TileEnvelope(%(z)s, %(x)s, %(y)s) AS env
+        ),
+        vintage AS (
+          SELECT max(year) AS year FROM zone_exposed.observatory_territory_contours WHERE type = %(type)s
+        ),
+        mvt AS (
+          SELECT
+            p.code,
+            ST_AsMVTGeom(ST_Simplify(ST_Transform(p.geom, 3857), %(pixel)s), b.env, {TILE_EXTENT}, 64) AS geom
+          FROM zone_exposed.observatory_territory_contours AS p
+          CROSS JOIN bounds AS b
+          INNER JOIN vintage AS v ON p.year = v.year
+          WHERE p.type = %(type)s
+            -- La maille com porte aussi la France entière (XXXXX, 99100) : posée sur les
+            -- communes, elle capterait le survol.
+            AND p.code NOT IN ('XXXXX', '99100')
+            AND p.geom && ST_Transform(b.env, 4326)
+        )
+        SELECT ST_AsMVT(mvt, 'perimeters', {TILE_EXTENT}, 'geom') AS tile
+        FROM mvt
+        WHERE geom IS NOT NULL
+    """
+    return sql, {"z": z, "x": x, "y": y, "type": type_, "pixel": pixel}

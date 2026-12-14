@@ -142,18 +142,30 @@ just test              # pytest
 - [x] **Endpoints agrégés** : `flux`, `best-flux`, `evol-flux`, `incentive`,
       `occupation`, `best-territories`, `evol-occupation`, `journeys-by-hours`,
       `journeys-by-distances`, `keyfigures`, `aires-covoiturage`
-      (code + tests ; validation données au fil de la matérialisation de l'exposé)
+      (code + tests ; validation données au fil de la matérialisation de l'exposé).
+      `flux` porte `car_workers`, actifs INSEE allant travailler en voiture sur la liaison
+      (`zone_exposed.observatory_mobpro_od` ; AOM régionales selon la règle aomreg des trajets ;
+      null en observe=custom, les territoires personnalisés n'étant jamais comparés entre eux)
 - [x] **Comportements** (vue Territoire V2, grain mois) : `behaviour` (indicateurs du mois,
       une ligne par rôle), `evol-behaviour` (série mensuelle d'un rôle, arrêtée au mois
       choisi `year`/`month` et bornée par la publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
       k = 1, 3, 6, 12) sur
       `zone_exposed.{behaviour,cohorts}_month`
+- [x] **Contrôle des trajets** : `control`, trajets reçus et écartés (fraude, anomalie, CGU) et
+      incitations évitées, au national par année complète publiée (décembre publié ;
+      `zone_exposed.observatory_control_year`).
+      Jamais par territoire : un opérateur y fait souvent l'essentiel des trajets.
 - [x] **Carte des flux par tronçon** : `edge-flows/{z}/{x}/{y}.mvt?year&month` (month absent =
       année), tuile vectorielle gzippée (couche `edge_flows`, attribut `flow_class` de 1 à 6)
       générée par PostGIS sur `zone_exposed.edge_flows_map`. Classe minimale selon le zoom
       (4 jusqu'au z5, 3 aux z6-7, 2 aux z8-9, toutes au-delà), géométrie simplifiée au pixel.
       Cache Redis versionné sans copie STALE, tuiles vides non cachées ; période non publiée ->
       tuile vide ; zoom 0 à 14.
+- [x] **Territoires d'une maille** : `perimeters/{z}/{x}/{y}.mvt?type=com|epci|aom|dep|reg`, tuile
+      vectorielle gzippée (couche `perimeters`, attribut `code`) des polygones du dernier millésime de
+      `zone_trusted.perimeters_agg`, reprojetés en 3857 et simplifiés au pixel. Fond des choroplèthes :
+      le front colorie avec ses propres données, jointes sur le code. Même cache que `edge-flows` ;
+      type inconnu -> 422 ; zoom 0 à 14.
 - [x] **Contour d'un territoire** : `territory/contour?code&type`, géométrie GeoJSON du dernier
       millésime lue sur la vue `zone_exposed.observatory_territory_contours` (union des
       `geom_simple` des communes) ; 404 si inconnu.
@@ -161,7 +173,8 @@ just test              # pytest
       ses références (commune : EPCI, AOM, département, France ; EPCI : AOM, département,
       France ; AOM : département, région, France ; département : région, France ; région et
       territoire personnalisé : France). Chaque entrée : libellé, `label`, population totale
-      au dernier millésime, `keyfigures` de la période et, au mois, `behaviour` tous rôles.
+      au dernier millésime, `keyfigures` de la période, au mois `behaviour` tous rôles, et
+      `mobpro` (actifs INSEE résidents, en voiture, part en voiture ; custom compris).
       L'AOM n'est gardée que si elle est plus peuplée que l'EPCI ; « Région
       (AOM) » pour les 13 régions AOM (liste de codes, `REGIONAL_AOM`), « AOM principale »
       quand elle ne couvre pas tout l'EPCI. 404 si inconnu.

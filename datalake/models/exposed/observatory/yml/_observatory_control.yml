@@ -1,0 +1,32 @@
+version: 2
+models:
+  - name: observatory_control_year
+    description: >
+      Contrôle des trajets reçus, au national et par année, tous opérateurs confondus (mois
+      terminés seulement). Jamais par territoire. Un trajet écarté peut relever de plusieurs
+      motifs : fraude, anomalie et non-respect des CGU ne s'additionnent pas.
+    columns:
+      - name: year
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: months
+        data_type: integer
+        description: Mois couverts ; moins de 12 pour l'année en cours.
+      - name: carpools
+        data_type: bigint
+        description: Trajets reçus.
+      - name: carpools_invalid
+        data_type: bigint
+        description: Trajets écartés au contrôle (statut d'acquisition non valide).
+      - name: invalid_share
+        data_type: numeric
+        description: Part des trajets écartés, en %.
+      - name: carpools_fraud
+        data_type: bigint
+      - name: carpools_anomaly
+        data_type: bigint
+      - name: carpools_terms_violation
+        data_type: bigint
+      - name: avoided_incentives_euros
+        data_type: bigint
+        description: Incitations des campagnes RPC non versées sur les trajets frauduleux, en euros.

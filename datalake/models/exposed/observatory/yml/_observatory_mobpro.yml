@@ -1,0 +1,48 @@
+version: 2
+models:
+  - name: observatory_mobpro_od
+    description: >
+      Actifs domicile-travail (INSEE) par liaison non orientée, aux mailles de od_* (com,
+      epci, aom avec les AOM régionales selon la règle aomreg, dep, reg ; pas de custom,
+      jamais comparés entre eux) : dénominateur du potentiel des liaisons de l'observatoire. Le
+      recensement compte des personnes, le registre des trajets : à comparer, pas à
+      additionner. L'INSEE déconseille d'interpréter les effectifs pondérés sous 200.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [type, territory_1, territory_2]
+    columns:
+      - name: type
+        data_type: text
+      - name: territory_1
+        data_type: character varying
+      - name: territory_2
+        data_type: character varying
+      - name: workers
+        data_type: numeric
+      - name: car_workers
+        data_type: numeric
+  - name: observatory_mobpro_territory
+    description: >
+      Actifs résidant dans chaque territoire (INSEE) : tous, en voiture, et part travaillant
+      hors du territoire. Mailles com, epci, aom (AOM régionales selon la règle aomreg des
+      trajets), dep, reg, country, custom (communes du dernier millésime).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [type, code]
+    columns:
+      - name: type
+        data_type: text
+      - name: code
+        data_type: character varying
+      - name: workers
+        data_type: numeric
+      - name: car_workers
+        data_type: numeric
+      - name: car_share
+        data_type: numeric
+        description: Part des actifs allant travailler en voiture, en %.
+      - name: outside_share
+        data_type: numeric
+        description: Part des actifs travaillant hors du territoire, en %.

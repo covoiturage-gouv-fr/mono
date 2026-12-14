@@ -558,6 +558,8 @@ async def compare(
             if month:
                 b = await agg.fetch(conn, *agg.build_behaviour(e["type"], e["code"], year, month))
                 e["behaviour"] = next((r for r in b if r.get("role") == "any"), None)
+        mobpro = await agg.fetch(conn, *agg.build_mobpro([(e["type"], e["code"]) for e in entries]))
+        agg.attach_mobpro(entries, mobpro)
         return entries
 
     params = {"code": code, "type": type_, "year": year,
@@ -602,6 +604,13 @@ async def aires_covoiturage(
     return await _serve_rows(redis, "/observatory/aires-covoiturage", params, sql, sp, acquire)
 
 
+@router.get("/control")
+async def control(acquire=Depends(get_conn), redis=Depends(get_redis)):
+    """Contrôle des trajets au national, par année complète publiée (rubrique Données & méthode)."""
+    sql, sp = agg.build_control(_published_max_ym())
+    return await _serve_rows(redis, "/observatory/control", {}, sql, sp, acquire)
+
+
 MVT_MEDIA_TYPE = "application/vnd.mapbox-vector-tile"
 
 
@@ -631,16 +640,38 @@ async def edge_flows_tile(
     if not is_published(published_until(), year, month):
         return _gzip_tile(gzip.compress(b""), "BYPASS")
 
-    route = "/observatory/edge-flows"
+    sql, sp = agg.build_edge_tile(z, x, y, year, month)
     params = {"z": z, "x": x, "y": y, "year": year, "month": month}
+    return await _serve_tile(redis, "/observatory/edge-flows", params, sql, sp, acquire)
+
+
+@router.get("/perimeters/{z}/{x}/{y}.mvt")
+async def perimeters_tile(
+    z: int = Path(..., ge=0, le=14),
+    x: int = Path(..., ge=0),
+    y: int = Path(..., ge=0),
+    type: Literal["com", "epci", "aom", "dep", "reg"] = Query(...),
+    acquire=Depends(get_conn),
+    redis=Depends(get_redis),
+):
+    """Tuile vectorielle des territoires d'une maille (couche perimeters, attribut code).
+
+    Fond des choroplèthes de l'observatoire, colorié côté client.
+    """
+    if x >= 2 ** z or y >= 2 ** z:
+        raise HTTPException(status_code=404, detail="tuile hors grille")
+    sql, sp = agg.build_perimeter_tile(z, x, y, type)
+    params = {"z": z, "x": x, "y": y, "type": type}
+    return await _serve_tile(redis, "/observatory/perimeters", params, sql, sp, acquire)
+
+
+async def _serve_tile(redis, route: str, params: dict, sql: str, sp: dict, acquire) -> Response:
     key = None
     if redis is not None:
         key = build_cache_key(await publication_version(redis, published_until()), route, params)
     hit, ok = await cache_get(redis, key)
     if hit is not None:
         return _gzip_tile(hit, "HIT")
-
-    sql, sp = agg.build_edge_tile(z, x, y, year, month)
     try:
         async with acquire() as conn:
             rows = await agg.fetch(conn, sql, sp)
