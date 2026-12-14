@@ -10,7 +10,8 @@
 
 SELECT
   year,
-  count(DISTINCT month)::int                                         AS months,
+  count(DISTINCT month)::int
+    AS months,
   sum(carpools)::bigint
     AS carpools,
   sum(carpools_invalid)::bigint
