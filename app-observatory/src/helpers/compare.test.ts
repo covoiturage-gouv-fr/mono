@@ -7,8 +7,11 @@ const entry = (over: Partial<CompareEntry> & Pick<CompareEntry, "type" | "label"
   pop: 100_000,
   keyfigures: null,
   behaviour: null,
+  mobpro: null,
   ...over,
 });
+
+const mobpro = (car_workers: number, car_share: number) => ({ workers: car_workers / (car_share / 100), car_workers, car_share });
 
 const kf = (passengers: number, journeys: number, occupation_rate: number, distance = 0) =>
   ({ passengers, journeys, occupation_rate, distance, duration: 0, intra_journeys: 0, has_incentive: 0 }) as unknown as CompareEntry["keyfigures"];
@@ -71,5 +74,22 @@ describe("profileTable", () => {
 
   it("sans réponse, pas de tableau", () => {
     expect(profileTable([])).toBeUndefined();
+  });
+
+  const WITH_MOBPRO = ENTRIES.map((e, i) => ({ ...e, mobpro: [mobpro(30_000, 55.2), mobpro(60_000, 60.1), mobpro(250_000, 70), mobpro(15_000_000, 70.3)][i] }));
+
+  it("passagers par mois pour 100 actifs en voiture et part des actifs en voiture (INSEE)", () => {
+    const t = profileTable(WITH_MOBPRO, 3)!;
+    const row = (label: string) => t.rows.find((r) => r[0] === label);
+    expect(row("Passagers par mois pour 100 actifs en voiture")?.slice(1, 4)).toEqual(["5", "5", "2,3"]);
+    expect(row("Actifs allant travailler en voiture")?.slice(1, 4)).toEqual(["55,2 %", "60,1 %", "70,3 %"]);
+  });
+
+  it("pas d'indice INSEE sans recensement ou sous 200 actifs en voiture", () => {
+    const labels = (entries: CompareEntry[]) => profileTable(entries)!.rows.map((r) => r[0]);
+    expect(labels(ENTRIES)).not.toContain("Passagers par mois pour 100 actifs en voiture");
+    const small = [{ ...WITH_MOBPRO[0], mobpro: mobpro(150, 40) }, ...WITH_MOBPRO.slice(1)];
+    expect(labels(small)).not.toContain("Passagers par mois pour 100 actifs en voiture");
+    expect(labels(small)).toContain("Actifs allant travailler en voiture");
   });
 });

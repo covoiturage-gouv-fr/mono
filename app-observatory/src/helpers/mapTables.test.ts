@@ -7,8 +7,15 @@ import {
 import { jenks } from "./analysis";
 import { parkingAreasTable, densityTable, flowsTable, linksTable, occupationTable } from "./mapTables";
 
-const flux = (ter_1: string, ter_2: string, passengers: number, distance: number): FluxDataInterface => ({
+const flux = (
+  ter_1: string,
+  ter_2: string,
+  passengers: number,
+  distance: number,
+  car_workers: number | null = null,
+): FluxDataInterface => ({
   ter_1,
+  car_workers,
   ter_2,
   passengers,
   distance,
@@ -41,16 +48,52 @@ describe("tableau des liaisons", () => {
       flux("Bruz", "Rennes", 60, 600),
     ];
     expect(linksTable(rows, 2)).toEqual({
-      headers: ["Liaison", "Passagers transportés", "Part des passagers", "Distance moyenne (km)"],
+      headers: [
+        "Liaison",
+        "Passagers transportés",
+        "Part des passagers",
+        "Distance moyenne (km)",
+        "Actifs en voiture (INSEE)",
+        "Passagers par mois pour 100 actifs en voiture",
+      ],
       rows: [
-        ["Bruz – Rennes", 60, "60,0 %", 10],
-        ["Vitré – Rennes", 30, "30,0 %", 40],
+        ["Bruz – Rennes", 60, "60,0 %", 10, "—", "—"],
+        ["Vitré – Rennes", 30, "30,0 %", 40, "—", "—"],
       ],
     });
   });
 
   test("aucun passager : pas de division par zéro", () => {
-    expect(linksTable([flux("A", "B", 0, 0)], 10).rows).toEqual([["A – B", 0, "—", "—"]]);
+    expect(linksTable([flux("A", "B", 0, 0)], 10).rows).toEqual([["A – B", 0, "—", "—", "—", "—"]]);
+  });
+
+  test("actifs en voiture et indice mensuel ; indice masqué sous 200 actifs", () => {
+    // L'API renvoie les effectifs pondérés en chaîne.
+    const rows = [flux("A", "B", 300, 0, "1499.6" as unknown as number), flux("C", "D", 90, 0, 150)];
+    const t = linksTable(rows, 10, { months: 3 });
+    expect(t.rows.map((r) => r.slice(4))).toEqual([
+      [1500, "6,7"],
+      [150, "—"],
+    ]);
+  });
+
+  test("tri par potentiel : fort potentiel d'abord, puis par actifs en voiture", () => {
+    const rows = [
+      flux("Gros", "Couvert", 900, 0, 1000),
+      flux("Petit", "X", 50, 0, 250),
+      flux("Fort", "Potentiel", 20, 0, 5000),
+      flux("Moyen", "Y", 300, 0, 3000),
+      flux("Sans", "Insee", 400, 0, null),
+    ];
+    const t = linksTable(rows, 10, { months: 1, sort: "potential" });
+    expect(t.rows.map((r) => r[0])).toEqual([
+      "Fort – Potentiel",
+      "Moyen – Y",
+      "Gros – Couvert",
+      "Petit – X",
+      "Sans – Insee",
+    ]);
+    expect(t.rows[0][5]).toEqual({ value: "0,4", badge: "fort potentiel" });
   });
 });
 

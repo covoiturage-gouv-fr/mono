@@ -99,6 +99,8 @@ export interface FluxDataInterface {
   passengers: number;
   distance: number;
   duration: number;
+  /** Actifs INSEE allant travailler en voiture sur la liaison ; null hors recensement. */
+  car_workers?: number | null;
 }
 
 export interface DensityDataInterface {
