@@ -7,8 +7,15 @@ import {
 import { jenks } from "./analysis";
 import { parkingAreasTable, densityTable, flowsTable, linksTable, occupationTable } from "./mapTables";
 
-const flux = (ter_1: string, ter_2: string, passengers: number, distance: number): FluxDataInterface => ({
+const flux = (
+  ter_1: string,
+  ter_2: string,
+  passengers: number,
+  distance: number,
+  car_workers: number | null = null,
+): FluxDataInterface => ({
   ter_1,
+  car_workers,
   ter_2,
   passengers,
   distance,
@@ -41,16 +48,40 @@ describe("tableau des liaisons", () => {
       flux("Bruz", "Rennes", 60, 600),
     ];
     expect(linksTable(rows, 2)).toEqual({
-      headers: ["Liaison", "Passagers transportés", "Part des passagers", "Distance moyenne (km)"],
+      headers: [
+        "Liaison",
+        "Passagers transportés",
+        "Part des passagers",
+        "Distance moyenne (km)",
+        "Actifs en voiture (INSEE)",
+        "Actifs covoiturés pour 1 000 actifs en voiture",
+      ],
       rows: [
-        ["Bruz – Rennes", 60, "60,0 %", 10],
-        ["Vitré – Rennes", 30, "30,0 %", 40],
+        ["Bruz – Rennes", 60, "60,0 %", 10, "—", "—"],
+        ["Vitré – Rennes", 30, "30,0 %", 40, "—", "—"],
       ],
     });
   });
 
   test("aucun passager : pas de division par zéro", () => {
-    expect(linksTable([flux("A", "B", 0, 0)], 10).rows).toEqual([["A – B", 0, "—", "—"]]);
+    expect(linksTable([flux("A", "B", 0, 0)], 10).rows).toEqual([["A – B", 0, "—", "—", "—", "—"]]);
+  });
+
+  test("actifs en voiture et indice mensuel ; indice masqué sous 200 actifs", () => {
+    // L'API renvoie les effectifs pondérés en chaîne.
+    const rows = [flux("A", "B", 300, 0, "1499.6" as unknown as number), flux("C", "D", 90, 0, 150)];
+    const t = linksTable(rows, 10, { months: 3 });
+    expect(t.rows.map((r) => r.slice(4))).toEqual([
+      [1500, "1,7"],
+      [150, "—"],
+    ]);
+  });
+
+  test("toujours triées par passagers, sans badge de potentiel", () => {
+    const rows = [flux("Gros", "Couvert", 900, 0, 1000), flux("Fort", "Potentiel", 20, 0, 5000)];
+    const t = linksTable(rows, 10, { months: 1 });
+    expect(t.rows.map((r) => r[0])).toEqual(["Gros – Couvert", "Fort – Potentiel"]);
+    expect(t.rows[1][5]).toBe("0,1");
   });
 });
 

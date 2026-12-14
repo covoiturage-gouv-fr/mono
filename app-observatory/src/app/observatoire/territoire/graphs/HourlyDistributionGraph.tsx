@@ -1,4 +1,7 @@
 import Chart, { ChartSeries } from "@/components/observatoire/charts/Chart";
+import { formatPercent } from "@/helpers/behaviour";
+import { CompareEntry } from "@/helpers/compare";
+import { shares } from "@/helpers/comparedSeries";
 import { useObservatoryData } from "@/hooks/useObservatoryData";
 import { Hour } from "@/interfaces/observatoire/Perimeter";
 import { HourlyDistributionDataInterface } from "@/interfaces/observatoire/dataInterfaces";
@@ -11,35 +14,29 @@ const fillHours = (hours: Hour[]): number[] => {
   return Array.from({ length: 24 }, (_, h) => byHour.get(h) ?? 0);
 };
 
-export default function HourlyDistributionGraph({ title }: { title: string }) {
-  const { data, error, loading, type } = useObservatoryData<
-    HourlyDistributionDataInterface[]
-  >("journeys-by-hours");
+const hoursFor = (data: HourlyDistributionDataInterface[] | undefined, direction: string) =>
+  shares(fillHours(data?.find((d) => d.direction === direction)?.hours ?? []));
 
-  const hoursFor = (direction: string) =>
-    fillHours(data?.find((d) => d.direction === direction)?.hours ?? []);
+/** Part des trajets par heure ; `france` : la France en ligne par-dessus (absente au national). */
+export default function HourlyDistributionGraph({ title, france }: { title: string; france?: CompareEntry }) {
+  const { data, error, loading, type } = useObservatoryData<HourlyDistributionDataInterface[]>("journeys-by-hours");
+  const national = type === "country";
+  const reference = useObservatoryData<HourlyDistributionDataInterface[]>(
+    "journeys-by-hours",
+    [],
+    national ? null : (france ?? null),
+  ).data;
 
   const series: ChartSeries[] = !data?.length
     ? []
-    : type === "country"
-      ? [
-          {
-            label: "Tout sens confondus",
-            data: hoursFor("both"),
-            color: "rgba(106, 106, 244, 0.8)",
-          },
-        ]
+    : national
+      ? [{ label: "Tout sens confondus", data: hoursFor(data, "both"), color: "rgba(106, 106, 244, 0.8)" }]
       : [
-          {
-            label: "Origine",
-            data: hoursFor("from"),
-            color: "rgba(106, 106, 244, 0.8)",
-          },
-          {
-            label: "Destination",
-            data: hoursFor("to"),
-            color: "rgba(183, 167, 63, 0.8)",
-          },
+          { label: "Origine", data: hoursFor(data, "from"), color: "rgba(106, 106, 244, 0.8)" },
+          { label: "Destination", data: hoursFor(data, "to"), color: "rgba(183, 167, 63, 0.8)" },
+          ...(reference?.length
+            ? [{ label: "France", data: hoursFor(reference, "both"), color: "#3a3a3a", line: true, dashed: true }]
+            : []),
         ];
 
   return (
@@ -49,10 +46,11 @@ export default function HourlyDistributionGraph({ title }: { title: string }) {
       axe="Heure"
       labels={LABELS}
       data={series}
-      unit="trajets"
+      formatValue={formatPercent}
+      unitOnAxis
       height={350}
-      legend={type !== "country"}
-      srIntro={series.map((s) => `Répartition horaire — ${s.label.toLowerCase()}`)}
+      legend={!national}
+      srIntro={series.map((s) => `Part des trajets par heure — ${s.label.toLowerCase()}`)}
       download={{ data: data ?? [], filename: "repartition_horaire" }}
       loading={loading}
       error={error}
