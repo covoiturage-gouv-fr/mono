@@ -47,8 +47,14 @@ def no_sleep(monkeypatch):
 
 def test_route_url_puts_lng_before_lat():
     assert route_url("http://osrm", PAIR) == (
-        "http://osrm/route/v1/driving/2.308475,48.850452;2.35,48.85"
+        "http://osrm/route/v1/driving/2.308475,48.850452;2.350000,48.850000"
     )
+
+
+def test_route_url_never_uses_scientific_notation():
+    url = route_url("http://osrm", Pair(1e-05, 48.85, -1e-05, 4.5e-05))
+
+    assert url == "http://osrm/route/v1/driving/0.000010,48.850000;-0.000010,0.000045"
 
 
 def test_route_url_ignores_trailing_slash():
