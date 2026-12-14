@@ -154,6 +154,11 @@ just test              # pytest
       (4 jusqu'au z5, 3 aux z6-7, 2 aux z8-9, toutes au-delà), géométrie simplifiée au pixel.
       Cache Redis versionné sans copie STALE, tuiles vides non cachées ; période non publiée ->
       tuile vide ; zoom 0 à 14.
+- [x] **Territoires d'une maille** : `perimeters/{z}/{x}/{y}.mvt?type=com|epci|aom|dep|reg`, tuile
+      vectorielle gzippée (couche `perimeters`, attribut `code`) des polygones du dernier millésime de
+      `zone_trusted.perimeters_agg`, reprojetés en 3857 et simplifiés au pixel. Fond des choroplèthes :
+      le front colorie avec ses propres données, jointes sur le code. Même cache que `edge-flows` ;
+      type inconnu -> 422 ; zoom 0 à 14.
 - [x] **Contour d'un territoire** : `territory/contour?code&type`, géométrie GeoJSON du dernier
       millésime lue sur la vue `zone_exposed.observatory_territory_contours` (union des
       `geom_simple` des communes) ; 404 si inconnu.

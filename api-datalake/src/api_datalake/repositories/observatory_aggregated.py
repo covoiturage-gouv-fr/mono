@@ -724,3 +724,39 @@ def build_edge_tile(z: int, x: int, y: int, year: int, month: int | None) -> tup
     params = {"z": z, "x": x, "y": y, "year": year, "month": month,
               "pixel": pixel, "min_class": edge_min_class(z)}
     return sql, params
+
+
+
+def build_perimeter_tile(z: int, x: int, y: int, type_: str) -> tuple[str, dict]:
+    """Tuile MVT (couche perimeters, attribut code) des territoires d'une maille, dernier millésime.
+
+    Fond des cartes choroplèthes : le front colorie les polygones avec ses propres données,
+    jointes sur le code. Les géométries sont en 4326 : filtre sur l'enveloppe reprojetée
+    (index gist), puis reprojection et simplification au pixel de la tuile.
+    """
+    pixel = 2 * _MERCATOR_HALF / (2 ** z) / TILE_EXTENT
+    sql = f"""
+        WITH bounds AS (
+          SELECT ST_TileEnvelope(%(z)s, %(x)s, %(y)s) AS env
+        ),
+        vintage AS (
+          SELECT max(year) AS year FROM zone_trusted.perimeters_agg WHERE type = %(type)s
+        ),
+        mvt AS (
+          SELECT
+            p.code,
+            ST_AsMVTGeom(ST_Simplify(ST_Transform(p.geom, 3857), %(pixel)s), b.env, {TILE_EXTENT}, 64) AS geom
+          FROM zone_trusted.perimeters_agg AS p
+          CROSS JOIN bounds AS b
+          INNER JOIN vintage AS v ON p.year = v.year
+          WHERE p.type = %(type)s
+            -- La maille com porte aussi la France entière (XXXXX, 99100) : posée sur les
+            -- communes, elle capterait le survol.
+            AND p.code NOT IN ('XXXXX', '99100')
+            AND p.geom && ST_Transform(b.env, 4326)
+        )
+        SELECT ST_AsMVT(mvt, 'perimeters', {TILE_EXTENT}, 'geom') AS tile
+        FROM mvt
+        WHERE geom IS NOT NULL
+    """
+    return sql, {"z": z, "x": x, "y": y, "type": type_, "pixel": pixel}
