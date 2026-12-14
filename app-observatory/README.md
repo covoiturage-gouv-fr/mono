@@ -66,6 +66,8 @@ Page `/observatoire/territoire/` en sept vues (menu latéral) : Vue d'ensemble, 
 - Périodes complètes uniquement, depuis janvier 2020 : mois, trimestre, semestre, année
 - Chaque indicateur n'a qu'une tuile dans la page (sauf la part de réguliers, aussi dans Usagers où elle suit le public choisi)
 - Vue d'ensemble (un mois) : passagers, covoitureurs actifs, personnes par véhicule, part de réguliers (tuiles `keyfigures` + `behaviour`, sources fusionnées dans `KeyFigures`), CO₂ évité en une ligne sans variation ; une courbe sur 24 mois dont on choisit l'indicateur
+- Profil comparé en tête de la Vue d'ensemble : 8 indicateurs (passagers et actifs pour 1 000 habitants, personnes par véhicule, réguliers, rétention, incités, distance, durée), territoire et références sur une règle par ligne, tableau dépliable ; route `compare` d'api-datalake, règles dans `src/helpers/compare.ts` (distance et durée comparées à la France seule)
+- Ligne de références sous les tuiles comparables (`compare` dans `src/helpers/indicators.ts`), tous publics seulement
 - Trajets (mois, trimestre, semestre, année) : distance, durée, part interne ; horaires, distances
 - Flux et Territoires (mois, trimestre, semestre, année) : cartes l'une sous l'autre, chargées à l'approche de l'écran, chacune avec sa maille
 - Flux :
