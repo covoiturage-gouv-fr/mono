@@ -345,6 +345,8 @@ duckdb -c "COPY (FROM 'RP2023_mobpro.parquet') TO 'insee_mobpro_2023.<ts>.csv' (
 
 Une ligne = un individu : compter avec `sum(poids_individu)`, jamais `count(*)`.
 
+Modèles : `zone_trusted.mobpro` (navettes par arrondissement de résidence et de travail, codes ramenés au dernier millésime, construit par `pipeline-trusted-geo`), puis `zone_exposed.observatory_mobpro_od` (actifs par liaison non orientée, mailles de `od_*`) et `zone_exposed.observatory_mobpro_territory` (actifs résidents, part en voiture, part travaillant hors du territoire). Voiture = `TRANS = 5` ; frontaliers exclus (`DCFLT <> 99999`).
+
 ### Étape 2 — Zone trusted géographique
 
 ```bash
