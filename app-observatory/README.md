@@ -72,6 +72,7 @@ Page `/observatoire/territoire/` en sept vues (menu latéral) : Vue d'ensemble, 
   - Liaisons (sauf au national) : tableau des 20 plus covoiturées (part des passagers, distance moyenne), carte des arcs derrière « Voir sur la carte » ; maille dans le bloc, gardée dans l'URL (`maille`)
   - Trafic par tronçon de route (tuiles vectorielles `edge-flows` d'api-datalake, calculées au mois et à l'année : un trimestre ou un semestre montre l'année entière, signalé dans la légende), en tête pour la France et une région
 - Territoires :
+  - Passagers pour 1 000 habitants : choroplèthe, polygones en tuiles vectorielles `perimeters` d'api-datalake coloriés avec `occupation` (passagers et population, jointure sur le code) ; maille EPCI par défaut (commune pour un EPCI, une AOM ou une commune), propre au bloc ; classement dans le tableau dépliable (`src/helpers/perHabitant.ts`)
   - Taux d'occupation et véhicules partagés, maille propre au bloc (non gardée dans l'URL), classement dans le tableau dépliable
   - Densité des départs et arrivées, aires de covoiturage
 - Maille par défaut EPCI pour la France et une région, commune en dessous (`defaultMesh`), remise à ce défaut quand on change de territoire
