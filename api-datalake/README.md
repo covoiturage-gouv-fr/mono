@@ -142,7 +142,10 @@ just test              # pytest
 - [x] **Endpoints agrégés** : `flux`, `best-flux`, `evol-flux`, `incentive`,
       `occupation`, `best-territories`, `evol-occupation`, `journeys-by-hours`,
       `journeys-by-distances`, `keyfigures`, `aires-covoiturage`
-      (code + tests ; validation données au fil de la matérialisation de l'exposé)
+      (code + tests ; validation données au fil de la matérialisation de l'exposé).
+      `flux` porte `car_workers`, actifs INSEE allant travailler en voiture sur la liaison
+      (`zone_exposed.observatory_mobpro_od` ; AOM régionales selon la règle aomreg des trajets ;
+      null en observe=custom, les territoires personnalisés n'étant jamais comparés entre eux)
 - [x] **Comportements** (vue Territoire V2, grain mois) : `behaviour` (indicateurs du mois,
       une ligne par rôle), `evol-behaviour` (série mensuelle d'un rôle, arrêtée au mois
       choisi `year`/`month` et bornée par la publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
@@ -166,7 +169,8 @@ just test              # pytest
       ses références (commune : EPCI, AOM, département, France ; EPCI : AOM, département,
       France ; AOM : département, région, France ; département : région, France ; région et
       territoire personnalisé : France). Chaque entrée : libellé, `label`, population totale
-      au dernier millésime, `keyfigures` de la période et, au mois, `behaviour` tous rôles.
+      au dernier millésime, `keyfigures` de la période, au mois `behaviour` tous rôles, et
+      `mobpro` (actifs INSEE résidents, en voiture, part en voiture ; custom compris).
       L'AOM n'est gardée que si elle est plus peuplée que l'EPCI ; « Région
       (AOM) » pour les 13 régions AOM (liste de codes, `REGIONAL_AOM`), « AOM principale »
       quand elle ne couvre pas tout l'EPCI. 404 si inconnu.

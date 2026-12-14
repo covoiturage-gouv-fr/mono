@@ -73,8 +73,12 @@ def build_flux(type_: str, observe: str, code: str, year: int,
       SELECT
         l_territory_1 AS ter_1, lng_1, lat_1,
         l_territory_2 AS ter_2, lng_2, lat_2,
-        passengers, distance, duration
-      FROM zone_exposed.od_{suffix}
+        passengers, distance, duration,
+        (SELECT m.car_workers FROM zone_exposed.observatory_mobpro_od AS m
+          WHERE m.type = %(observe)s
+            AND m.territory_1 = od.territory_1 AND m.territory_2 = od.territory_2
+        ) AS car_workers
+      FROM zone_exposed.od_{suffix} AS od
       WHERE {' AND '.join(where)}
     """
     return sql, params
@@ -600,6 +604,24 @@ def compare_references(type_: str, code: str, rows: list[dict],
                 label = "AOM principale"
         out.append({"type": level, "code": c["code"], "libelle": c["libelle"], "label": label, "pop": pop})
     return out
+
+
+def build_mobpro(keys: list[tuple[str, str]]) -> tuple[str, dict]:
+    """Actifs domicile-travail INSEE des territoires (type, code), en une requête."""
+    sql = """
+      SELECT type, code, workers, car_workers, car_share
+      FROM zone_exposed.observatory_mobpro_territory
+      WHERE (type, code) IN (SELECT * FROM unnest(%(types)s::text[], %(codes)s::text[]))
+    """
+    return sql, {"types": [t for t, _ in keys], "codes": [c for _, c in keys]}
+
+
+def attach_mobpro(entries: list[dict], rows: list[dict]) -> None:
+    """`mobpro` de chaque entrée ; None si le territoire manque au recensement."""
+    found = {(r["type"], r["code"]): r for r in rows}
+    for e in entries:
+        r = found.get((e["type"], e["code"]))
+        e["mobpro"] = r and {k: r[k] for k in ("workers", "car_workers", "car_share")}
 
 
 def build_population(codes: dict[str, str]) -> tuple[str, dict]:

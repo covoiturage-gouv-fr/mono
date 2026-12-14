@@ -74,7 +74,8 @@ def test_population_sql_reads_latest_vintage_per_level():
 
 def test_compare_endpoint_returns_territory_then_references_with_figures():
     # Le faux client renvoie les mêmes lignes à chaque requête : seule la forme compte ici.
-    rows = [dict(r, total_pop=1000, journeys=10, role="any", active_users=5) for r in COMMUNE]
+    rows = [dict(r, type=r["level"], total_pop=1000, journeys=10, role="any", active_users=5,
+                 workers=600, car_workers=400, car_share=66.7) for r in COMMUNE]
     r = client(rows).get("/observatory/compare",
                          params={"code": "38185", "type": "com", "year": 2026, "month": 10})
     assert r.status_code == 200
@@ -82,6 +83,7 @@ def test_compare_endpoint_returns_territory_then_references_with_figures():
     assert [e["type"] for e in body][:2] == ["com", "epci"]
     assert body[0]["label"] == "Territoire"
     assert "keyfigures" in body[0] and "behaviour" in body[0]
+    assert body[0]["mobpro"] == {"workers": 600, "car_workers": 400, "car_share": 66.7}
 
 
 def test_compare_unknown_territory_is_404():
@@ -95,3 +97,20 @@ def test_compare_unpublished_period_is_empty_without_query(monkeypatch):
     r = client([]).get("/observatory/compare", params={"code": "38185", "type": "com", "year": 2026, "month": 11})
     assert r.status_code == 200
     assert r.json() == []
+
+
+def test_mobpro_sql_reads_every_entry_in_one_query():
+    sql, p = agg.build_mobpro([("com", "38185"), ("country", "XXXXX")])
+    assert "zone_exposed.observatory_mobpro_territory" in sql
+    assert "unnest(%(types)s::text[], %(codes)s::text[])" in sql
+    assert p == {"types": ["com", "country"], "codes": ["38185", "XXXXX"]}
+
+
+def test_mobpro_is_matched_by_type_and_code_and_null_when_missing():
+    entries = [{"type": "com", "code": "38185"}, {"type": "epci", "code": "38185"},
+               {"type": "custom", "code": "12"}]
+    rows = [{"type": "com", "code": "38185", "workers": 9000, "car_workers": 5000, "car_share": 55.6}]
+    agg.attach_mobpro(entries, rows)
+    assert entries[0]["mobpro"] == {"workers": 9000, "car_workers": 5000, "car_share": 55.6}
+    assert entries[1]["mobpro"] is None
+    assert entries[2]["mobpro"] is None

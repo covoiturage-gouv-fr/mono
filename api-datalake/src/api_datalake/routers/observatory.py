@@ -558,6 +558,8 @@ async def compare(
             if month:
                 b = await agg.fetch(conn, *agg.build_behaviour(e["type"], e["code"], year, month))
                 e["behaviour"] = next((r for r in b if r.get("role") == "any"), None)
+        mobpro = await agg.fetch(conn, *agg.build_mobpro([(e["type"], e["code"]) for e in entries]))
+        agg.attach_mobpro(entries, mobpro)
         return entries
 
     params = {"code": code, "type": type_, "year": year,
