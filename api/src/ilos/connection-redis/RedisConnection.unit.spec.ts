@@ -21,6 +21,13 @@ describe("RedisConnection down", () => {
     assertEquals(connection.getClient().status, "end");
   });
 
+  it("resolves when the client is waiting to reconnect", async () => {
+    const connection = new RedisConnection("redis://redis.invalid:6379");
+    await connection.init();
+    await new Promise((resolve) => connection.getClient().once("reconnecting", resolve));
+    await connection.down();
+  });
+
   it("quits a ready client without disconnecting", async () => {
     const calls: string[] = [];
     const connection = new FakeClientConnection({

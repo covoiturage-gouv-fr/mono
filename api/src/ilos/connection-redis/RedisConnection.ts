@@ -46,10 +46,15 @@ export class RedisConnection implements ConnectionInterface<Redis>, DestroyHookI
     if (!this.client || this.client.status === "end") return;
 
     if (this.client.status !== "ready") {
-      // stops the reconnection loop that would keep the process alive
-      const ended = new Promise((resolve) => this.client!.once("end", resolve));
-      this.client.disconnect();
-      await ended;
+      // stops the reconnection loop; "end" never fires when disconnecting a "reconnecting" client
+      const client = this.client;
+      let onEnd = () => {};
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const ended = new Promise<void>((resolve) => client.once("end", onEnd = resolve));
+      client.disconnect();
+      await Promise.race([ended, new Promise<void>((resolve) => timer = setTimeout(resolve, quitTimeoutMs))]);
+      clearTimeout(timer);
+      client.off("end", onEnd);
       return;
     }
 
