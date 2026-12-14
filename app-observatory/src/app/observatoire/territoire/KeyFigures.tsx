@@ -1,6 +1,7 @@
 "use client";
 import { OBSERVATORY_API_URL } from "@/helpers/api";
 import { behaviourUrl, roleRow } from "@/helpers/behaviour";
+import { CompareEntry, compareUrl, dataSource, referenceLine, withPopulation } from "@/helpers/compare";
 import {
   behaviourIndicatorValues,
   formatIndicatorValue,
@@ -8,7 +9,6 @@ import {
   indicators,
   IndicatorValues,
   indicatorValues,
-  IndicatorSource,
   isMasked,
   rolesBalance,
   tileSeverity,
@@ -46,26 +46,36 @@ interface Fetched {
 }
 
 /** Valeurs des deux sources fusionnées ; la commune masquée vient de la ligne behaviour du rôle. */
-const mergeValues = (kf: Fetched, behaviour: Fetched, role: BehaviourRole) => {
+const mergeValues = (kf: Fetched, behaviour: Fetched, role: BehaviourRole, pop: number | null) => {
   const kfRow = kf.data?.[0] as KeyFiguresDataInterface | undefined;
   const rows = behaviour.data as BehaviourDataInterface[] | undefined;
   const row = roleRow(rows, role);
   const values: IndicatorValues | undefined =
     kfRow || row
-      ? {
-          ...(kfRow ? indicatorValues(kfRow) : {}),
-          ...(row ? { ...behaviourIndicatorValues(row), equilibre: rolesBalance(rows) } : {}),
-        }
+      ? withPopulation(
+          {
+            ...(kfRow ? indicatorValues(kfRow) : {}),
+            ...(row ? { ...behaviourIndicatorValues(row), equilibre: rolesBalance(rows) } : {}),
+          },
+          pop,
+        )
       : undefined;
   return { values, masked: row ? isMasked(row) : false };
 };
 
-const useFigures = (code: string, type: PerimeterType, periodKey: string | undefined, needs: Set<IndicatorSource>, role: BehaviourRole) => {
+const useFigures = (
+  code: string,
+  type: PerimeterType,
+  periodKey: string | undefined,
+  needs: Set<"keyfigures" | "behaviour">,
+  role: BehaviourRole,
+  pop: number | null,
+) => {
   const kf = useApi<unknown[]>(needs.has("keyfigures") ? keyfiguresUrl(code, type, periodKey) : null);
   const behaviour = useApi<unknown[]>(needs.has("behaviour") ? behaviourUrl(code, type, periodKey) : null);
   const needed = [needs.has("keyfigures") && kf, needs.has("behaviour") && behaviour].filter(Boolean) as Fetched[];
   return {
-    ...mergeValues(kf, behaviour, role),
+    ...mergeValues(kf, behaviour, role, pop),
     loading: needed.some((f) => f.loading),
     // Une source en panne n'efface pas l'autre : ses tuiles affichent « — ».
     error: needed.every((f) => f.error) ? needed.map((f) => f.error).join(" ; ") : null,
@@ -101,6 +111,8 @@ function KeyFigureTile(props: {
   indicatorValuesById: IndicatorValues;
   reference?: IndicatorValues;
   masked: boolean;
+  /** « EPCI 12 % · France 9 % » : mêmes indicateurs chez les territoires englobants. */
+  references?: string;
 }) {
   const { id, indicatorValuesById, reference } = props;
   const def = indicators[id];
@@ -144,6 +156,7 @@ function KeyFigureTile(props: {
           )}
         </p>
       )}
+      {props.references && <p className={fr.cx("fr-text--xs", "fr-mb-0", "fr-mt-1v")}>{props.references}</p>}
     </div>
   );
 }
@@ -165,10 +178,16 @@ export default function KeyFigures(props: {
   note?: (values: IndicatorValues) => React.ReactNode;
 }) {
   const role = props.role ?? "any";
-  const needs = new Set(props.groups.flatMap((g) => g.ids.map((id) => indicators[id].source)));
+  const ids = props.groups.flatMap((g) => g.ids);
+  const needs = new Set(ids.map(dataSource));
   const refPeriod = props.comparison && referencePeriod(props.periodKey, props.comparison);
-  const currentValue = useFigures(props.code, props.type, props.periodKey, needs, role);
-  const reference = useFigures(props.code, props.type, refPeriod, needs, role);
+  // Références englobantes : tous rôles seulement, la route n'a pas le détail conducteurs / passagers.
+  const compareNeeded = role === "any" && ids.some((id) => indicators[id].compare);
+  const compare = useApi<CompareEntry[]>(compareNeeded ? compareUrl(props.code, props.type, props.periodKey) : null);
+  const entries = compare.data ?? [];
+  const pop = entries[0]?.pop ?? null;
+  const currentValue = useFigures(props.code, props.type, props.periodKey, needs, role, pop);
+  const reference = useFigures(props.code, props.type, refPeriod, needs, role, pop);
 
   if (currentValue.loading) {
     return <p className={fr.cx("fr-text--sm")}>Chargement des indicateurs…</p>;
@@ -203,6 +222,7 @@ export default function KeyFigures(props: {
                 indicatorValuesById={currentValue.values!}
                 reference={reference.values}
                 masked={currentValue.masked}
+                references={referenceLine(id, entries)}
               />
             ))}
           </div>

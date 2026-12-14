@@ -24,6 +24,7 @@ import EdgeFlowsMap from "./maps/EdgeFlowsMap";
 import OccupationMap from "./maps/OccupationMap";
 import DeferredLoading from "@/components/observatoire/DeferredLoading";
 import KeyFigures from "./KeyFigures";
+import ComparedProfile from "./ComparedProfile";
 import IncentivesGraph from "./IncentivesGraph";
 import styles from "./Dashboard.module.scss";
 import { filterLabels } from "./views";
@@ -98,6 +99,9 @@ function OverviewCurve(props: ViewProps) {
 export function MonthSnapshot(props: ViewProps) {
   return (
     <>
+      <ViewBlock>
+        <ComparedProfile code={props.code} type={props.type} yearMonth={props.yearMonth} />
+      </ViewBlock>
       <KeyFigures
         code={props.code}
         type={props.type}
@@ -268,6 +272,13 @@ export function DataView(props: ViewProps) {
         <Accordion label="Émissions de CO₂ évitées">
           Estimation à 195 g de CO₂ par kilomètre parcouru par un passager, en supposant qu’il aurait sinon roulé
           seul : c’est un ordre de grandeur, pas une mesure.
+        </Accordion>
+        <Accordion label="Territoires de référence et indicateurs par habitant">
+          Chaque territoire est comparé à ceux qui le contiennent : EPCI, AOM (seulement si elle couvre plus d’habitants
+          que l’EPCI), département, région, France. La distance et la durée ne sont comparées qu’à la France. Les
+          indicateurs pour 1 000 habitants rapportent les passagers et les covoitureurs actifs du mois à la population
+          municipale de l’Insee reprise par la dernière édition d’Admin Express (IGN) : l’édition 2026 porte les
+          populations de référence 2023. La même population sert pour toutes les périodes.
         </Accordion>
         <Accordion label="Fraîcheur">
           Les plateformes transmettent leurs trajets avec quelques semaines de délai ; un mois est publié une fois

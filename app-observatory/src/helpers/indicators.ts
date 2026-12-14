@@ -13,12 +13,14 @@ export type IndicatorId =
   | "retention3m"
   | "primoCovoitureurs"
   | "nouveauxTerritoire"
-  | "equilibre";
+  | "equilibre"
+  | "passagersHab"
+  | "actifsHab";
 
 type Format = "int" | "d1" | "d2";
 
-/** keyfigures : toutes périodes ; behaviour : mois seulement, par rôle. */
-export type IndicatorSource = "keyfigures" | "behaviour";
+/** keyfigures : toutes périodes ; behaviour : mois seulement, par rôle ; compare : rapporté à la population. */
+export type IndicatorSource = "keyfigures" | "behaviour" | "compare";
 
 export interface IndicatorSpec {
   label: string;
@@ -29,6 +31,8 @@ export interface IndicatorSpec {
   threshold?: number;
   /** Ni la hausse ni la baisse ne sont un progrès : variation jamais colorée. */
   neutral?: true;
+  /** Références comparées (route compare) : toutes, la France seule ; absent = jamais (volume brut). */
+  compare?: "all" | "country";
   help: string;
 }
 
@@ -44,6 +48,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     label: "Personnes par véhicule",
     format: "d2",
     threshold: 0.05,
+    compare: "all",
     help: "Nombre moyen d’occupants d’une voiture covoiturée, conducteur compris.",
   },
   distance: {
@@ -52,6 +57,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     unit: "km",
     format: "int",
     neutral: true,
+    compare: "country",
     help: "Distance moyenne parcourue par passager transporté.",
   },
   duree: {
@@ -60,6 +66,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     unit: "min",
     format: "int",
     neutral: true,
+    compare: "country",
     help: "Durée moyenne d’un trajet par passager transporté.",
   },
   interne: {
@@ -82,6 +89,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     unit: "%",
     format: "d1",
     neutral: true,
+    compare: "all",
     help: "Part des trajets qui ont reçu une incitation financière, quel que soit le financeur.",
   },
   actifs: {
@@ -95,6 +103,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     label: "Part de réguliers",
     unit: "%",
     format: "d1",
+    compare: "all",
     help: "Part des covoitureurs actifs qui sont réguliers (au moins 4 jours actifs dans le mois).",
   },
   retention3m: {
@@ -102,6 +111,7 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     label: "Rétention à 3 mois",
     unit: "%",
     format: "d1",
+    compare: "all",
     help: "Part des covoitureurs arrivés sur le territoire 3 mois plus tôt qui y ont encore fait au moins un trajet ce mois-ci.",
   },
   primoCovoitureurs: {
@@ -122,7 +132,22 @@ export const indicators: Record<IndicatorId, IndicatorSpec> = {
     format: "d2",
     threshold: 0.05,
     neutral: true,
+    compare: "all",
     help: "Passagers actifs du mois pour un conducteur actif. Au-dessus de 1, l’offre de places manque ; en dessous, ce sont les passagers.",
+  },
+  passagersHab: {
+    source: "compare",
+    label: "Passagers pour 1 000 habitants",
+    format: "d1",
+    compare: "all",
+    help: "Passagers transportés sur la période pour 1 000 habitants du territoire (population municipale du dernier millésime).",
+  },
+  actifsHab: {
+    source: "compare",
+    label: "Covoitureurs actifs pour 1 000 habitants",
+    format: "d1",
+    compare: "all",
+    help: "Covoitureurs actifs du mois pour 1 000 habitants du territoire (population municipale du dernier millésime).",
   },
 };
 
