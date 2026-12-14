@@ -8,6 +8,7 @@ import {
   IndicatorValues,
   indicatorValues,
 } from "@/helpers/indicators";
+import { per100CarWorkers } from "@/helpers/mobpro";
 import { apiPeriod } from "@/helpers/territoryUrl";
 import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
@@ -23,6 +24,8 @@ export interface CompareEntry {
   keyfigures: KeyFiguresDataInterface | null;
   /** Mois seulement, tous rôles. */
   behaviour: BehaviourDataInterface | null;
+  /** Actifs résidents du recensement INSEE ; null si le territoire manque au recensement. */
+  mobpro: { workers: number; car_workers: number; car_share: number } | null;
 }
 
 /** « Rennes » pour le territoire, « EPCI (Rennes Métropole) » pour une référence. */
@@ -46,27 +49,53 @@ export const withPopulation = (values: IndicatorValues, pop: number | null): Ind
   actifsHab: perThousand(values.actifs, pop),
 });
 
-export const entryValues = (e: CompareEntry): IndicatorValues =>
-  withPopulation(
-    {
-      ...(e.keyfigures ? indicatorValues(e.keyfigures) : {}),
-      ...(e.behaviour ? behaviourIndicatorValues(e.behaviour) : {}),
-    },
-    e.pop,
+/** Ajoute les indicateurs rapportés aux actifs en voiture ; `months` : mois de la période. */
+export const withMobpro = (values: IndicatorValues, mobpro: CompareEntry["mobpro"], months: number): IndicatorValues => {
+  if (!mobpro) return values;
+  // Effectifs pondérés : l'API les renvoie en chaîne.
+  const carWorkers = Number(mobpro.car_workers);
+  return {
+    ...values,
+    passagersActifsVoiture: per100CarWorkers(values.passagers, carWorkers, months),
+    actifsActifsVoiture: per100CarWorkers(values.actifs, carWorkers, 1),
+    partVoiture: mobpro.car_share === null ? undefined : Number(mobpro.car_share),
+  };
+};
+
+export const entryValues = (e: CompareEntry, months = 1): IndicatorValues =>
+  withMobpro(
+    withPopulation(
+      {
+        ...(e.keyfigures ? indicatorValues(e.keyfigures) : {}),
+        ...(e.behaviour ? behaviourIndicatorValues(e.behaviour) : {}),
+      },
+      e.pop,
+    ),
+    e.mobpro,
+    months,
   );
 
 /** Source dont dépend la valeur du territoire (les indicateurs par habitant reprennent un volume). */
+const DERIVED_FROM: Partial<Record<IndicatorId, "keyfigures" | "behaviour">> = {
+  passagersHab: "keyfigures",
+  actifsHab: "behaviour",
+  passagersActifsVoiture: "keyfigures",
+  actifsActifsVoiture: "behaviour",
+  // Le recensement ne dépend pas de la période : les chiffres clés sont toujours là.
+  partVoiture: "keyfigures",
+};
+
 export const dataSource = (id: IndicatorId): "keyfigures" | "behaviour" =>
-  id === "passagersHab" ? "keyfigures" : id === "actifsHab" ? "behaviour" : (indicators[id].source as "keyfigures" | "behaviour");
+  DERIVED_FROM[id] ?? (indicators[id].source as "keyfigures" | "behaviour");
 
 /** Références d'un indicateur selon sa règle, avec leur valeur. */
-export const references = (id: IndicatorId, entries: CompareEntry[]) => {
+export const references = (id: IndicatorId, entries: CompareEntry[], months = 1) => {
   const rule = indicators[id].compare;
   if (!rule) return [];
   return entries
     .slice(1)
     .filter((e) => rule === "all" || e.type === "country")
-    .map((e) => ({ entry: e, value: entryValues(e)[id] }))
+    .map((e) => ({ entry: e, value: entryValues(e, months)[id] }))
     .filter((r): r is { entry: CompareEntry; value: number } => r.value !== undefined && !Number.isNaN(r.value));
 };
 
@@ -87,6 +116,9 @@ export const PROFILE: IndicatorId[] = [
   "partIncites",
   "distance",
   "duree",
+  "passagersActifsVoiture",
+  "actifsActifsVoiture",
+  "partVoiture",
 ];
 
 const formatWithUnit = (id: IndicatorId, v: number | undefined) => {
@@ -99,16 +131,16 @@ const formatWithUnit = (id: IndicatorId, v: number | undefined) => {
  * Tableau du profil comparé : territoire, maille supérieure, France, et l'écart avec la référence
  * la plus proche de chaque indicateur (la France pour la distance et la durée).
  */
-export const profileTable = (entries: CompareEntry[]) => {
+export const profileTable = (entries: CompareEntry[], months = 1) => {
   const [own, ...refs] = entries;
   if (!own) return undefined;
   const upper = refs.find((e) => e.type !== "country");
   const france = refs.find((e) => e.type === "country");
   const columns = [upper, france].filter((e): e is CompareEntry => e !== undefined);
   const rows = PROFILE.flatMap((id) => {
-    const value = entryValues(own)[id];
+    const value = entryValues(own, months)[id];
     if (value === undefined || Number.isNaN(value)) return [];
-    const compared = references(id, entries);
+    const compared = references(id, entries, months);
     const valueOf = (e: CompareEntry) => compared.find((r) => r.entry === e)?.value;
     const gap = compared[0] && variation(id, value, compared[0].value);
     return [[indicators[id].label, formatWithUnit(id, value), ...columns.map((e) => formatWithUnit(id, valueOf(e))), gap?.text ?? "—"]];

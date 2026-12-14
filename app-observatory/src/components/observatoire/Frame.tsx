@@ -12,10 +12,18 @@ export interface LinkCell {
   href: string;
 }
 
+/** Valeur suivie d'un badge DSFR (ex. « fort potentiel »). */
+export interface BadgeCell {
+  value: string;
+  badge: string;
+}
+
+export type Cell = string | number | LinkCell | BadgeCell;
+
 export interface DataTable {
   headers: string[];
   /** Première cellule de chaque ligne = en-tête de ligne. */
-  rows: (string | number | LinkCell)[][];
+  rows: Cell[][];
 }
 
 /** Une fonction : le tableau n'est calculé qu'au dépliage (cartes à plusieurs milliers de lignes). */
@@ -36,11 +44,16 @@ const MESSAGES = {
 // Lignes par page des tableaux dépliables (cartes : plusieurs milliers de lignes).
 const ROWS_PER_PAGE = 20;
 
-const cell = (v: string | number | LinkCell) =>
+const cell = (v: Cell) =>
   typeof v === "number" ? (
     v.toLocaleString("fr-FR")
   ) : typeof v === "string" ? (
     v
+  ) : "badge" in v ? (
+    <>
+      <span className={fr.cx("fr-badge", "fr-badge--sm", "fr-badge--new", "fr-mr-1w")}>{v.badge}</span>
+      {v.value}
+    </>
   ) : (
     <Link href={v.href} scroll={false}>
       {v.label}

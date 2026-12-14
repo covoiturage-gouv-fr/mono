@@ -10,6 +10,7 @@ const entry = (type: CompareEntry["type"], label: string): CompareEntry => ({
   pop: null,
   keyfigures: null,
   behaviour: null,
+  mobpro: null,
 });
 
 describe("curveReferences", () => {
