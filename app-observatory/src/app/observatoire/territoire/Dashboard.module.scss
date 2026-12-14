@@ -96,45 +96,10 @@
   }
 }
 
-// Profil comparé : une règle par indicateur, le territoire en point plein, les références en cercles.
-.profile {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profileRow {
-  display: grid;
-  grid-template-columns: minmax(10rem, 2fr) 6rem 3fr;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--border-default-grey);
-}
-
-.profileRule {
-  position: relative;
-  height: 1rem;
-  margin: 0 0.5rem;
-  background: linear-gradient(var(--border-plain-grey), var(--border-plain-grey)) center / 100% 1px no-repeat;
-}
-
-.profileOwn,
-.profileRef {
-  position: absolute;
-  top: 50%;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.profileOwn {
-  z-index: 1;
-  background-color: var(--background-action-high-blue-france);
-}
-
-.profileRef {
-  border: 2px solid var(--text-mention-grey);
-  background-color: var(--background-default-grey);
+// Choix de la courbe et de l'affichage côte à côte, l'un sous l'autre sur mobile.
+.curveControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: flex-end;
 }

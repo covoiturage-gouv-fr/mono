@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CompareEntry, compareUrl, entryValues, positions, referenceLine } from "./compare";
+import { CompareEntry, compareUrl, entryValues, profileTable, referenceLine } from "./compare";
 
 const entry = (over: Partial<CompareEntry> & Pick<CompareEntry, "type" | "label">): CompareEntry => ({
   code: "x",
@@ -35,8 +35,8 @@ describe("entryValues", () => {
 });
 
 describe("referenceLine", () => {
-  it("un taux se compare à toutes les références", () => {
-    expect(referenceLine("personnesVehicule", ENTRIES)).toBe("EPCI 1,48 · Département 1,44 · France 1,46");
+  it("un taux se compare à la maille supérieure seule", () => {
+    expect(referenceLine("personnesVehicule", ENTRIES)).toBe("EPCI 1,48");
   });
 
   it("distance et durée face à la France seule", () => {
@@ -54,13 +54,22 @@ describe("referenceLine", () => {
   });
 });
 
-describe("positions", () => {
-  it("place chaque valeur entre le minimum et le maximum de la ligne", () => {
-    expect(positions([10, 20, 15])).toEqual([0, 100, 50]);
+describe("profileTable", () => {
+  it("territoire, maille supérieure, France et écart avec la plus proche", () => {
+    const t = profileTable(ENTRIES)!;
+    expect(t.headers).toEqual(["Indicateur", "Grenoble", "EPCI (X)", "France (X)", "Écart"]);
+    const row = (label: string) => t.rows.find((r) => r[0] === label);
+    expect(row("Personnes par véhicule")).toEqual(["Personnes par véhicule", "1,5", "1,48", "1,46", "=" ]);
+    expect(row("Passagers pour 1 000 habitants")).toEqual(["Passagers pour 1 000 habitants", "30", "20", "15", "+50 %"]);
   });
 
-  it("valeurs égales ou seule : au milieu ; absente : non placée", () => {
-    expect(positions([3, 3])).toEqual([50, 50]);
-    expect(positions([3, undefined])).toEqual([50, undefined]);
+  it("distance face à la France seule", () => {
+    const row = profileTable(ENTRIES)!.rows.find((r) => r[0] === "Distance moyenne");
+    expect(row?.[2]).toBe("—");
+    expect(row?.[4]).toMatch(/km$/);
+  });
+
+  it("sans réponse, pas de tableau", () => {
+    expect(profileTable([])).toBeUndefined();
   });
 });
