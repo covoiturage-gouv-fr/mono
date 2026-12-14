@@ -22,6 +22,7 @@ import DensityMap from "./maps/DensityMap";
 import FluxMap from "./maps/FluxMap";
 import EdgeFlowsMap from "./maps/EdgeFlowsMap";
 import OccupationMap from "./maps/OccupationMap";
+import PerHabitantMap from "./maps/PerHabitantMap";
 import DeferredLoading from "@/components/observatoire/DeferredLoading";
 import KeyFigures from "./KeyFigures";
 import ComparedProfile from "./ComparedProfile";
@@ -215,7 +216,21 @@ export function Flux(props: ViewProps) {
 
 export function Territories(props: ViewProps) {
   const [mesh, setMesh] = useState<Mesh>(defaultMesh(props.type));
+  // EPCI par défaut : à la commune, le ratio s'envole sur les petites communes à zone d'emploi ou aire
+  // de covoiturage. Commune pour un EPCI ou plus petit, où l'EPCI ne serait qu'un aplat.
+  const [habitantMesh, setHabitantMesh] = useState<Mesh>(
+    ["country", "reg", "dep"].includes(props.type) ? "epci" : "com",
+  );
   const blocks: Block[] = [
+    {
+      title: "Passagers pour 1 000 habitants",
+      render: (c) => (
+        <>
+          <MeshControl legend="Territoires" type={props.type} value={habitantMesh} onChange={setHabitantMesh} />
+          <PerHabitantMap title="Passagers pour 1 000 habitants" contour={c} observe={habitantMesh} />
+        </>
+      ),
+    },
     {
       title: "Taux d’occupation et nombre de véhicules partagés",
       render: (c) => (

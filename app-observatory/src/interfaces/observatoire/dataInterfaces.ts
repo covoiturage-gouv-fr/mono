@@ -112,6 +112,8 @@ export interface OccupationDataInterface {
   journeys: number;
   has_incentive?: number;
   occupation_rate: number;
+  /** Population municipale (dernière édition d'Admin Express) ; null pour un territoire étranger. */
+  pop: number | null;
   geom: Geometry;
 }
 
