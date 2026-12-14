@@ -66,9 +66,18 @@ class TestFetchRoute(unittest.TestCase):
         url, kwargs = session.calls[0]
         self.assertEqual(
             url,
-            "http://osrm/route/v1/car/2.35,48.85;4.83,45.76?alternatives=true&overview=false",
+            "http://osrm/route/v1/car/2.350000,48.850000;4.830000,45.760000?alternatives=true&overview=false",
         )
         self.assertEqual(kwargs["timeout"], 10)
+
+    def test_should_format_tiny_coordinates_without_scientific_notation(self):
+        session = FakeSession(lambda url, **kw: FakeResponse(ok_payload()))
+        fetch_route(session, "http://osrm", 1e-05, 48.85, -1e-05, 4.5e-05)
+        url, _ = session.calls[0]
+        self.assertEqual(
+            url,
+            "http://osrm/route/v1/car/0.000010,48.850000;-0.000010,0.000045?alternatives=true&overview=false",
+        )
 
     def test_should_return_no_route_on_http_400(self):
         session = FakeSession(lambda url, **kw: FakeResponse({"code": "NoRoute"}, 400))
