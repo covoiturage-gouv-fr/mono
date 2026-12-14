@@ -1,4 +1,5 @@
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import process from "node:process";
 
 const log = taggedLogger("[boot]", { maxLength: 512 });
 
@@ -7,6 +8,45 @@ const reason = (e: unknown): string => e instanceof Error ? e.message : String(e
 export const exit = (code: number | undefined) => {
   Deno.exit(code);
 };
+
+export const MAX_SHUTDOWN_MS = 10_000;
+
+export async function runAndExit(
+  run: () => Promise<unknown>,
+  shutdown: () => Promise<unknown>,
+  { exit: exitFn = exit, maxShutdownMs = MAX_SHUTDOWN_MS }: {
+    exit?: (code: number) => void;
+    maxShutdownMs?: number;
+  } = {},
+) {
+  let code = 0;
+  try {
+    await run();
+  } catch (err) {
+    log.error("command failed", { error: reason(err) });
+    code = 1;
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      log.error("shutdown timeout", {
+        activeResources: (process as unknown as { getActiveResourcesInfo(): string[] }).getActiveResourcesInfo().join(
+          ",",
+        ),
+      });
+      resolve();
+    }, maxShutdownMs);
+  });
+  try {
+    await Promise.race([shutdown(), timedOut]);
+  } catch (err) {
+    log.error("shutdown failed", { error: reason(err) });
+    code = 1;
+  }
+  clearTimeout(timer);
+  exitFn(code);
+}
 
 export function cwd(): string {
   return Deno.cwd();

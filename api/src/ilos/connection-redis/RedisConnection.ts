@@ -42,15 +42,31 @@ export class RedisConnection implements ConnectionInterface<Redis>, DestroyHookI
     await this.down();
   }
 
-  async down() {
-    if (this.connected) {
-      try {
-        await this.getClient().quit();
-      } catch (e: any) {
-        if (e?.message !== "Connection is closed.") {
-          throw e;
-        }
-      }
+  async down(quitTimeoutMs = 2000) {
+    if (!this.client || this.client.status === "end") return;
+
+    if (this.client.status !== "ready") {
+      // stops the reconnection loop that would keep the process alive
+      const ended = new Promise((resolve) => this.client!.once("end", resolve));
+      this.client.disconnect();
+      await ended;
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        this.client.quit(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("quit timeout")), quitTimeoutMs);
+        }),
+      ]);
+    } catch (e) {
+      if ((e as Error)?.message === "Connection is closed.") return;
+      this.client.disconnect();
+      if ((e as Error)?.message !== "quit timeout") throw e;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
