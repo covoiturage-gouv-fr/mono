@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { highPotential, monthsOfPeriod, per100CarWorkers } from "./mobpro";
+import { carpoolersPer1000CarWorkers, highPotential, monthsOfPeriod } from "./mobpro";
 
-describe("per100CarWorkers", () => {
-  it("moyenne mensuelle pour 100 actifs en voiture", () => {
-    expect(per100CarWorkers(612, 3410, 1)).toBe(17.9);
-    expect(per100CarWorkers(3 * 612, 3410, 3)).toBe(17.9);
+describe("carpoolersPer1000CarWorkers", () => {
+  it("40 trajets passagers par mois font un actif, pour 1 000 actifs en voiture", () => {
+    expect(carpoolersPer1000CarWorkers(1364, 3410, 1)).toBe(10);
+    expect(carpoolersPer1000CarWorkers(3 * 1364, 3410, 3)).toBe(10);
   });
 
   it("masqué sous 200 actifs, sans recensement ou sans passagers connus", () => {
-    expect(per100CarWorkers(50, 199, 1)).toBeUndefined();
-    expect(per100CarWorkers(50, 200, 1)).toBe(25);
-    expect(per100CarWorkers(50, null, 1)).toBeUndefined();
-    expect(per100CarWorkers(undefined, 1000, 1)).toBeUndefined();
+    expect(carpoolersPer1000CarWorkers(40, 199, 1)).toBeUndefined();
+    expect(carpoolersPer1000CarWorkers(40, 200, 1)).toBe(5);
+    expect(carpoolersPer1000CarWorkers(40, null, 1)).toBeUndefined();
+    expect(carpoolersPer1000CarWorkers(undefined, 1000, 1)).toBeUndefined();
   });
 });
 
