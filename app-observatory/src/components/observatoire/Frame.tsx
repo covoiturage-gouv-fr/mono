@@ -12,13 +12,7 @@ export interface LinkCell {
   href: string;
 }
 
-/** Valeur suivie d'un badge DSFR (ex. « fort potentiel »). */
-export interface BadgeCell {
-  value: string;
-  badge: string;
-}
-
-export type Cell = string | number | LinkCell | BadgeCell;
+export type Cell = string | number | LinkCell;
 
 export interface DataTable {
   headers: string[];
@@ -49,11 +43,6 @@ const cell = (v: Cell) =>
     v.toLocaleString("fr-FR")
   ) : typeof v === "string" ? (
     v
-  ) : "badge" in v ? (
-    <>
-      <span className={fr.cx("fr-badge", "fr-badge--sm", "fr-badge--new", "fr-mr-1w")}>{v.badge}</span>
-      {v.value}
-    </>
   ) : (
     <Link href={v.href} scroll={false}>
       {v.label}

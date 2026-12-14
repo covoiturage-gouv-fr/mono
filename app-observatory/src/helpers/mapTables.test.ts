@@ -77,23 +77,11 @@ describe("tableau des liaisons", () => {
     ]);
   });
 
-  test("tri par potentiel : fort potentiel d'abord, puis par actifs en voiture", () => {
-    const rows = [
-      flux("Gros", "Couvert", 900, 0, 1000),
-      flux("Petit", "X", 50, 0, 250),
-      flux("Fort", "Potentiel", 20, 0, 5000),
-      flux("Moyen", "Y", 300, 0, 3000),
-      flux("Sans", "Insee", 400, 0, null),
-    ];
-    const t = linksTable(rows, 10, { months: 1, sort: "potential" });
-    expect(t.rows.map((r) => r[0])).toEqual([
-      "Fort – Potentiel",
-      "Moyen – Y",
-      "Gros – Couvert",
-      "Petit – X",
-      "Sans – Insee",
-    ]);
-    expect(t.rows[0][5]).toEqual({ value: "0,1", badge: "fort potentiel" });
+  test("toujours triées par passagers, sans badge de potentiel", () => {
+    const rows = [flux("Gros", "Couvert", 900, 0, 1000), flux("Fort", "Potentiel", 20, 0, 5000)];
+    const t = linksTable(rows, 10, { months: 1 });
+    expect(t.rows.map((r) => r[0])).toEqual(["Gros – Couvert", "Fort – Potentiel"]);
+    expect(t.rows[1][5]).toBe("0,1");
   });
 });
 
