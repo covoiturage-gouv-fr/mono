@@ -282,6 +282,8 @@ export const periodOptions = (kind: PeriodKind, lastMonth: string, since = FIRST
   });
 };
 
+export const monthsInPeriod = (periodKey: string): number => 12 / perYear[parsePeriod(periodKey)!.kind];
+
 export const apiPeriod = (periodKey: string): { year: number; month?: number; trimester?: number; semester?: number } => {
   const p = parsePeriod(periodKey)!;
   switch (p.kind) {

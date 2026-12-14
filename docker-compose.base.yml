@@ -28,7 +28,7 @@ services:
       - front
 
   mailer:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 'true'
       MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
