@@ -3116,8 +3116,8 @@
     "unpipe@1.0.0": {
       "integrity": "sha512-pjy2bYhSsufwWlKwPc+l3cN7+wuJlK6uz0YdJEOlQDbl6jo/YlPi4mb8agUkVC8BF7V8NuzeyPNqRksA3hztKQ=="
     },
-    "unzipper@0.12.4": {
-      "integrity": "sha512-JK9AqSNfRHg++uGJNEsFoovW0yhVFZ0gBIuVFILeM25/s7GR6Tq+IuLMm8QVNHjeZ8pMo9ZlAiJMsBKHPb427g==",
+    "unzipper@0.12.5": {
+      "integrity": "sha512-tXYOi9R57Uj/2Z25SOs5RRSzq886MBQj2gY8dPL+xl/kv6s6SvByoKfAtvfVeEuhntWDgjd2o9p2lb4TVPAz0A==",
       "dependencies": [
         "bluebird",
         "duplexer2",
@@ -3491,7 +3491,7 @@
     ],
     "packageJson": {
       "overrides": {
-        "unzipper": "0.12.4"
+        "unzipper": "0.12.5"
       }
     }
   }
