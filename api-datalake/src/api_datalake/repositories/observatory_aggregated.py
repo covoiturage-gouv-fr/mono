@@ -731,7 +731,8 @@ def build_perimeter_tile(z: int, x: int, y: int, type_: str) -> tuple[str, dict]
     """Tuile MVT (couche perimeters, attribut code) des territoires d'une maille, dernier millésime.
 
     Fond des cartes choroplèthes : le front colorie les polygones avec ses propres données,
-    jointes sur le code. Les géométries sont en 4326 : filtre sur l'enveloppe reprojetée
+    jointes sur le code. Le rôle de l'API ne lit que zone_exposed : vue sur perimeters_agg,
+    dont l'index gist sur geom sert toujours. Les géométries sont en 4326 : filtre sur l'enveloppe reprojetée
     (index gist), puis reprojection et simplification au pixel de la tuile.
     """
     pixel = 2 * _MERCATOR_HALF / (2 ** z) / TILE_EXTENT
@@ -740,13 +741,13 @@ def build_perimeter_tile(z: int, x: int, y: int, type_: str) -> tuple[str, dict]
           SELECT ST_TileEnvelope(%(z)s, %(x)s, %(y)s) AS env
         ),
         vintage AS (
-          SELECT max(year) AS year FROM zone_trusted.perimeters_agg WHERE type = %(type)s
+          SELECT max(year) AS year FROM zone_exposed.observatory_territory_contours WHERE type = %(type)s
         ),
         mvt AS (
           SELECT
             p.code,
             ST_AsMVTGeom(ST_Simplify(ST_Transform(p.geom, 3857), %(pixel)s), b.env, {TILE_EXTENT}, 64) AS geom
-          FROM zone_trusted.perimeters_agg AS p
+          FROM zone_exposed.observatory_territory_contours AS p
           CROSS JOIN bounds AS b
           INNER JOIN vintage AS v ON p.year = v.year
           WHERE p.type = %(type)s
