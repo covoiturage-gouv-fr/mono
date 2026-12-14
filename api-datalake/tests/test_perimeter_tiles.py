@@ -8,7 +8,8 @@ URL = "/observatory/perimeters/8/125/89.mvt"
 
 def test_sql_latest_vintage_of_the_mesh():
     sql, p = agg.build_perimeter_tile(8, 125, 89, "epci")
-    assert "zone_trusted.perimeters_agg" in sql
+    assert "zone_exposed.observatory_territory_contours" in sql
+    assert "zone_trusted" not in sql
     assert "max(year)" in sql
     assert "ST_TileEnvelope(%(z)s, %(x)s, %(y)s)" in sql
     assert "ST_Transform(b.env, 4326)" in sql
