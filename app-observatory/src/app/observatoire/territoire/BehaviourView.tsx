@@ -16,6 +16,7 @@ import {
   seniorityShares,
 } from "@/helpers/behaviour";
 import { isMasked } from "@/helpers/indicators";
+import { DSFR_BLUE_FRANCE } from "@/helpers/palettes";
 import { useApi } from "@/hooks/useApi";
 import {
   BehaviourDataInterface,
@@ -26,6 +27,8 @@ import { fr } from "@codegouvfr/react-dsfr";
 import KeyFigures, { MASKED_TEXT } from "./KeyFigures";
 import { ViewBlock, ViewProps } from "./ViewSections";
 
+const EVOLUTION_COLORS = { regularShare: DSFR_BLUE_FRANCE, retention: "#6a6af4" };
+
 function EvolutionGraph(props: ViewProps) {
   const role = props.filters.public;
   const { data, error, loading } = useApi<BehaviourEvolDataInterface[]>(
@@ -33,22 +36,29 @@ function EvolutionGraph(props: ViewProps) {
   );
   const evol = behaviourEvolution(data ?? [], props.yearMonth);
   const cohorts = hasCohorts(props.type);
-  const series = [
+  const indicators = [
     {
+      key: "regularShare" as const,
       label: "Part de réguliers",
-      data: evol.regularShare,
       intro: "Part des covoitureurs actifs du mois qui sont réguliers (au moins 4 jours actifs).",
     },
     ...(cohorts
       ? [
           {
+            key: "retention" as const,
             label: "Rétention à 3 mois",
-            data: evol.retention,
             intro: "Part des covoitureurs arrivés 3 mois plus tôt qui ont encore fait un trajet ce mois-ci.",
           },
         ]
       : []),
   ];
+  // Sans la maille supérieure : quatre courbes de pourcentages proches se lisaient mal.
+  const series = indicators.map((ind) => ({
+    label: ind.label,
+    data: evol[ind.key],
+    color: EVOLUTION_COLORS[ind.key],
+    fill: false,
+  }));
   return (
     <Chart
       kind="line"
@@ -59,11 +69,11 @@ function EvolutionGraph(props: ViewProps) {
       }
       axe="Mois"
       labels={evol.labels}
-      data={series.map(({ label, data }) => ({ label, data, fill: false }))}
+      data={series}
       formatValue={formatPercent}
       unitOnAxis
       download={{ data: data ?? [], filename: "comportements" }}
-      srIntro={series.map((s) => s.intro)}
+      srIntro={indicators.map((i) => i.intro)}
       loading={loading}
       error={error}
     />

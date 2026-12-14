@@ -110,7 +110,7 @@ const DeckMap = (props: DeckMapInterface) => {
   );
 
   return (
-    <Frame title={props.title} state={props.state} table={props.table} download={props.download} fullWidth>
+    <Frame title={props.title} state={props.state} table={props.table} download={props.download} actions={props.actions} fullWidth>
       <div className={fr.cx('fr-grid-row','fr-grid-row--gutters')}>
         {props.sidebar && props.sidebarPosition == 'left' &&
           <div className={fr.cx('fr-col', sidebarClass)}>

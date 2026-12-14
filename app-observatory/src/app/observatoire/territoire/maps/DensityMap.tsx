@@ -16,8 +16,8 @@ import { LngLatBoundsLike } from 'maplibre-gl';
 import { useCallback, useMemo } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
-// laisse lire les noms de lieux sous les mailles
-const OPACITY = 0.6;
+// Même opacité que les cercles du taux d'occupation : classes contrastées, noms de lieux encore lisibles.
+const OPACITY = 0.8;
 
 export default function DensityMap({ title, contour }: TerritoryMapProps) {
   const { dashboard } = useDashboardContext();

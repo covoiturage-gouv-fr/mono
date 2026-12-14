@@ -1,6 +1,7 @@
 import type { TerritoryMapProps } from '@/interfaces/observatoire/componentsInterfaces';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import { flowsTable, linksTable } from '@/helpers/mapTables';
+import { monthsOfPeriod } from '@/helpers/mobpro';
 import Frame from '@/components/observatoire/Frame';
 import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { Config } from '@/config';
@@ -14,7 +15,7 @@ import bbox from '@turf/bbox';
 import { multiPoint } from '@turf/helpers';
 import { LngLatBoundsLike } from 'maplibre-gl';
 import { fr } from '@codegouvfr/react-dsfr';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 // Seuil de diffusion : les flux de moins de 10 passagers ne sont pas affichés.
@@ -38,9 +39,13 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
     return data ? data.filter(d=>d.passengers >= PUBLICATION_THRESHOLD) : []
   }, [data]);
   const table = useCallback(() => flowsTable(filteredData), [filteredData]);
-  const links = useMemo(() => linksTable(filteredData, TOP_LINKS), [filteredData]);
+  const months = monthsOfPeriod(dashboard.params.period);
+  const links = useMemo(() => linksTable(filteredData, TOP_LINKS, { months }), [filteredData, months]);
+  // Territoire hors recensement : pas de note sur les actifs INSEE.
+  const hasMobpro = filteredData.some((d) => d.car_workers !== null && d.car_workers !== undefined);
   // Les arcs se lisent mal au-delà de quelques dizaines de liaisons : tableau d'abord.
   const [showMap, setShowMap] = useState(false);
+  const refocusToggle = useRef(false);
 
   const analysis = useMemo(() => {
     return filteredData ? jenks(
@@ -87,6 +92,28 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
         })
       : null;
 
+  // Dans la barre d'actions du cadre, à la même place en tableau et en carte. Le cadre change
+  // à la bascule : le focus clavier est rendu au nouveau bouton.
+  const toggle = (
+    <button
+      ref={(el) => {
+        if (el && refocusToggle.current) {
+          refocusToggle.current = false;
+          el.focus();
+        }
+      }}
+      type="button"
+      className={fr.cx('fr-btn', 'fr-btn--tertiary-no-outline', 'fr-btn--sm', 'fr-btn--icon-left', showMap ? 'fr-icon-table-line' : 'fr-icon-map-pin-2-line')}
+      aria-pressed={showMap}
+      onClick={() => {
+        refocusToggle.current = true;
+        setShowMap((v) => !v);
+      }}
+    >
+      {showMap ? 'Revenir au tableau' : 'Voir sur la carte'}
+    </button>
+  );
+
   return (
     <>
       {(loading || error !== null || !data?.length) && (
@@ -95,21 +122,24 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
       {!loading && !error && data && data.length > 0 && !showMap && (
         <Frame
           title={title}
-          summary={`Les ${Math.min(TOP_LINKS, filteredData.length)} liaisons les plus covoiturées sur ${filteredData.length.toLocaleString('fr-FR')} publiées.`}
+          summary={
+            <>
+              {`Les ${Math.min(TOP_LINKS, filteredData.length)} liaisons les plus covoiturées sur ${filteredData.length.toLocaleString('fr-FR')} publiées.`}
+              {hasMobpro && (
+                <>
+                  {' '}
+                  Actifs en voiture : recensement INSEE 2023. Actifs covoiturés : passagers du mois à raison de 40
+                  trajets par actif (un aller-retour par jour ouvré), masqués sous 200 actifs en voiture. Un ordre de
+                  grandeur pour comparer les liaisons entre elles, pas une part de marché.
+                </>
+              )}
+            </>
+          }
           table={links}
           tableOnly
           download={{ data: filteredData, filename: "flux" }}
+          actions={toggle}
         />
-      )}
-      {!loading && !error && data && data.length > 0 && (
-        <button
-          type="button"
-          className={fr.cx('fr-btn', 'fr-btn--secondary', 'fr-btn--sm', 'fr-btn--icon-left', showMap ? 'fr-icon-table-line' : 'fr-icon-map-pin-2-line', 'fr-mt-1w', 'fr-mb-2w')}
-          aria-pressed={showMap}
-          onClick={() => setShowMap((v) => !v)}
-        >
-          {showMap ? 'Revenir au tableau' : 'Voir sur la carte'}
-        </button>
       )}
       {!loading && !error && data && data.length > 0 && showMap && (
         <DeckMap 
@@ -129,6 +159,7 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
           ]}
           download={{ data: filteredData, filename: "flux" }}
           table={table}
+          actions={toggle}
         />
       )}
     </>
