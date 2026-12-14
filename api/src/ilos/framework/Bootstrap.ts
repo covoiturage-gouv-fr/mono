@@ -9,7 +9,7 @@ import {
 } from "@/ilos/common/index.ts";
 import { getTmpDir } from "@/lib/file/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { catchErrors, registerGracefulShutdown } from "@/lib/process/index.ts";
+import { catchErrors, registerGracefulShutdown, runAndExit } from "@/lib/process/index.ts";
 import { Kernel } from "./Kernel.ts";
 
 const log = taggedLogger("[boot]", { maxLength: 512 });
@@ -106,13 +106,19 @@ export class Bootstrap {
     this.registerShutdownHook(kernelInstance, transport);
 
     log.debug("transport starting");
+    if (shouldBeKilled) {
+      await runAndExit(
+        () => transport.up(options),
+        async () => {
+          await transport.down();
+          await kernelInstance.shutdown();
+        },
+      );
+      return transport;
+    }
+
     await transport.up(options);
     log.debug("transport started");
-
-    if (shouldBeKilled) {
-      await transport.down();
-      await kernelInstance.shutdown();
-    }
 
     return transport;
   }
