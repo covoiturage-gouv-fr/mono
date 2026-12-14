@@ -14,7 +14,7 @@ import bbox from '@turf/bbox';
 import { multiPoint } from '@turf/helpers';
 import { LngLatBoundsLike } from 'maplibre-gl';
 import { fr } from '@codegouvfr/react-dsfr';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useDashboardContext } from '../../../../context/DashboardProvider';
 
 // Seuil de diffusion : les flux de moins de 10 passagers ne sont pas affichés.
@@ -41,6 +41,7 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
   const links = useMemo(() => linksTable(filteredData, TOP_LINKS), [filteredData]);
   // Les arcs se lisent mal au-delà de quelques dizaines de liaisons : tableau d'abord.
   const [showMap, setShowMap] = useState(false);
+  const refocusToggle = useRef(false);
 
   const analysis = useMemo(() => {
     return filteredData ? jenks(
@@ -87,6 +88,28 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
         })
       : null;
 
+  // Dans la barre d'actions du cadre, à la même place en tableau et en carte. Le cadre change
+  // à la bascule : le focus clavier est rendu au nouveau bouton.
+  const toggle = (
+    <button
+      ref={(el) => {
+        if (el && refocusToggle.current) {
+          refocusToggle.current = false;
+          el.focus();
+        }
+      }}
+      type="button"
+      className={fr.cx('fr-btn', 'fr-btn--tertiary-no-outline', 'fr-btn--sm', 'fr-btn--icon-left', showMap ? 'fr-icon-table-line' : 'fr-icon-map-pin-2-line')}
+      aria-pressed={showMap}
+      onClick={() => {
+        refocusToggle.current = true;
+        setShowMap((v) => !v);
+      }}
+    >
+      {showMap ? 'Revenir au tableau' : 'Voir sur la carte'}
+    </button>
+  );
+
   return (
     <>
       {(loading || error !== null || !data?.length) && (
@@ -99,17 +122,8 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
           table={links}
           tableOnly
           download={{ data: filteredData, filename: "flux" }}
+          actions={toggle}
         />
-      )}
-      {!loading && !error && data && data.length > 0 && (
-        <button
-          type="button"
-          className={fr.cx('fr-btn', 'fr-btn--secondary', 'fr-btn--sm', 'fr-btn--icon-left', showMap ? 'fr-icon-table-line' : 'fr-icon-map-pin-2-line', 'fr-mt-1w', 'fr-mb-2w')}
-          aria-pressed={showMap}
-          onClick={() => setShowMap((v) => !v)}
-        >
-          {showMap ? 'Revenir au tableau' : 'Voir sur la carte'}
-        </button>
       )}
       {!loading && !error && data && data.length > 0 && showMap && (
         <DeckMap 
@@ -129,6 +143,7 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
           ]}
           download={{ data: filteredData, filename: "flux" }}
           table={table}
+          actions={toggle}
         />
       )}
     </>
