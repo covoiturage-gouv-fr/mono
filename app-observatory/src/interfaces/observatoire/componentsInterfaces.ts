@@ -44,6 +44,8 @@ export interface MapInterface {
   /** Équivalent texte de la carte (RGAA 1.x). */
   table?: DataTableSource;
   state?: FrameState;
+  /** Boutons propres au bloc, dans la barre d'actions du cadre. */
+  actions?: ReactNode;
   children?: ReactNode;
   legend?: LegendInterface[];
   sidebar?: ReactNode;

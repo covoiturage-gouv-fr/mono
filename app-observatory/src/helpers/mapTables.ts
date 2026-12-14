@@ -1,6 +1,7 @@
 import type { DataTable } from "@/components/observatoire/Frame";
 import { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
 import { getLegendClasses } from "@/helpers/analysis";
+import { carpoolersPer1000CarWorkers } from "@/helpers/mobpro";
 import {
   AiresCovoiturageDataInterface,
   DensityDataInterface,
@@ -23,21 +24,43 @@ export const flowsTable = (data: FluxDataInterface[]): DataTable =>
 
 const percent = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 
-/** Liaisons les plus fréquentées : part des passagers de toutes les liaisons publiées. */
-export const linksTable = (data: FluxDataInterface[], limit: number): DataTable => {
+const d1 = (v: number) => v.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * Liaisons les plus covoiturées : part des passagers de toutes les liaisons publiées, actifs INSEE allant
+ * travailler en voiture et actifs covoiturés pour 1 000 d'entre eux.
+ */
+export const linksTable = (
+  data: FluxDataInterface[],
+  limit: number,
+  { months = 1 }: { months?: number } = {},
+): DataTable => {
   const total = data.reduce((s, d) => s + Number(d.passengers), 0);
+  const links = data.map((d) => {
+    const carWorkers = d.car_workers === null || d.car_workers === undefined ? null : Number(d.car_workers);
+    return { d, carWorkers, index: carpoolersPer1000CarWorkers(Number(d.passengers), carWorkers, months) };
+  });
   return table(
-    ["Liaison", "Passagers transportés", "Part des passagers", "Distance moyenne (km)"],
-    [...data]
-      .sort((a, b) => Number(b.passengers) - Number(a.passengers))
+    [
+      "Liaison",
+      "Passagers transportés",
+      "Part des passagers",
+      "Distance moyenne (km)",
+      "Actifs en voiture (INSEE)",
+      "Actifs covoiturés pour 1 000 actifs en voiture",
+    ],
+    links
+      .sort((a, b) => Number(b.d.passengers) - Number(a.d.passengers))
       .slice(0, limit)
-      .map((d) => {
+      .map(({ d, carWorkers, index }) => {
         const passengers = Number(d.passengers);
         return [
           `${d.ter_1} – ${d.ter_2}`,
           passengers,
           total ? percent((100 * passengers) / total) : "—",
           passengers ? Math.round(Number(d.distance) / passengers) : "—",
+          carWorkers === null ? "—" : Math.round(carWorkers),
+          index === undefined ? "—" : d1(index),
         ];
       }),
   );

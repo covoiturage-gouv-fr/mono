@@ -2,19 +2,17 @@
 import Frame, { DataTable } from "@/components/observatoire/Frame";
 import Link from "next/link";
 import { evolutionMarkers } from "@/helpers/graph";
-import { formatIndicatorValue, indicators } from "@/helpers/indicators";
 import { Comparison, defaultMesh, Filters, meshLevelsFor } from "@/helpers/territoryUrl";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { contourUrl } from "@/helpers/contour";
 import { useApi } from "@/hooks/useApi";
+import { useCompareEntries } from "@/hooks/useCompareEntries";
 import type { Geometry } from "geojson";
 import { fr } from "@codegouvfr/react-dsfr";
 import Accordion from "@codegouvfr/react-dsfr/Accordion";
 import { SegmentedControl, SegmentedControlProps } from "@codegouvfr/react-dsfr/SegmentedControl";
 import { useState } from "react";
-import BehaviourSeriesGraph from "./graphs/BehaviourSeriesGraph";
-import FluxGraph from "./graphs/FluxGraph";
-import OccupationGraph from "./graphs/OccupationGraph";
+import ComparedCurve, { CurveId } from "./graphs/ComparedCurve";
 import DistanceDistributionGraph from "./graphs/DistanceDistributionGraph";
 import HourlyDistributionGraph from "./graphs/HourlyDistributionGraph";
 import AiresCovoiturageMap from "./maps/AiresMap";
@@ -22,6 +20,7 @@ import DensityMap from "./maps/DensityMap";
 import FluxMap from "./maps/FluxMap";
 import EdgeFlowsMap from "./maps/EdgeFlowsMap";
 import OccupationMap from "./maps/OccupationMap";
+import PerHabitantMap from "./maps/PerHabitantMap";
 import DeferredLoading from "@/components/observatoire/DeferredLoading";
 import KeyFigures from "./KeyFigures";
 import IncentivesGraph from "./IncentivesGraph";
@@ -48,48 +47,62 @@ export const ViewBlock = ({ children }: { children: React.ReactNode }) => (
   <div className={styles.block}>{children}</div>
 );
 
-type Curve = "passagers" | "actifs" | "partReguliers" | "personnesVehicule";
-
-const CURVES: { id: Curve; label: string }[] = [
-  { id: "passagers", label: "Passagers" },
-  { id: "actifs", label: "Covoitureurs actifs" },
-  { id: "partReguliers", label: "Part de réguliers" },
-  { id: "personnesVehicule", label: "Personnes par véhicule" },
+const CURVES: { id: CurveId; label: string; volume: boolean }[] = [
+  { id: "passagers", label: "Passagers", volume: true },
+  { id: "actifs", label: "Covoitureurs actifs", volume: true },
+  { id: "partReguliers", label: "Part de réguliers", volume: false },
+  { id: "personnesVehicule", label: "Personnes par véhicule", volume: false },
 ];
 
-/** Une seule courbe sur 24 mois, dont on choisit l'indicateur. */
+const segments = <T extends string>(options: { id: T; label: string }[], value: T, onChange: (id: T) => void) =>
+  options.map(
+    (o): SegmentedControlProps.SegmentWithoutIcon => ({
+      label: o.label,
+      nativeInputProps: { value: o.id, checked: value === o.id, onChange: () => onChange(o.id) },
+    }),
+  ) as SegmentedControlProps.Segments;
+
+/** Une seule courbe sur 24 mois, dont on choisit l'indicateur ; un volume se compare en indice 100. */
 function OverviewCurve(props: ViewProps) {
-  const [curve, setCurve] = useState<Curve>("passagers");
-  const until = props.yearMonth;
-  const markers = evolutionMarkers(until);
+  const [curve, setCurve] = useState<CurveId>("passagers");
+  const [display, setDisplay] = useState<"values" | "index">("values");
+  const volume = CURVES.find((c) => c.id === curve)!.volume;
+  const index = volume && display === "index";
   return (
     <>
-      <SegmentedControl
-        legend="Évolution sur 24 mois"
-        small
-        segments={
-          CURVES.map(
-            (c): SegmentedControlProps.SegmentWithoutIcon => ({
-              label: c.label,
-              nativeInputProps: { value: c.id, checked: curve === c.id, onChange: () => setCurve(c.id) },
-            }),
-          ) as SegmentedControlProps.Segments
-        }
-      />
-      <div className={fr.cx("fr-mt-2w")}>
-        {curve === "passagers" && (
-          <FluxGraph title="Passagers transportés sur 24 mois" indic="passengers" until={until} markers={markers} />
-        )}
-        {curve === "actifs" && <BehaviourSeriesGraph {...props} series="active" markers={markers} />}
-        {curve === "partReguliers" && <BehaviourSeriesGraph {...props} series="regularShare" markers={markers} />}
-        {curve === "personnesVehicule" && (
-          <OccupationGraph
-            title="Personnes par véhicule sur 24 mois"
-            indic="occupation_rate"
-            until={until}
-            markers={markers}
+      <div className={styles.curveControls}>
+        <SegmentedControl legend="Évolution sur 24 mois" small segments={segments(CURVES, curve, setCurve)} />
+        {volume && (
+          <SegmentedControl
+            legend="Affichage"
+            small
+            segments={segments(
+              [
+                { id: "values", label: "Valeurs" },
+                { id: "index", label: "Indice 100" },
+              ],
+              display,
+              setDisplay,
+            )}
           />
         )}
+      </div>
+      <p className={fr.cx("fr-text--sm", "fr-mt-2w", "fr-mb-0")}>
+        {index
+          ? "Chaque territoire part de 100 au premier mois affiché : la courbe compare les évolutions, pas les volumes."
+          : volume
+            ? "Pour comparer l’évolution avec les territoires de référence, passer en indice 100."
+            : "Le territoire, sa référence la plus proche et la France, en pointillé."}
+      </p>
+      <div className={fr.cx("fr-mt-2w")}>
+        <ComparedCurve
+          code={props.code}
+          type={props.type}
+          yearMonth={props.yearMonth}
+          curve={curve}
+          index={index}
+          markers={evolutionMarkers(props.yearMonth)}
+        />
       </div>
     </>
   );
@@ -103,15 +116,19 @@ export function MonthSnapshot(props: ViewProps) {
         type={props.type}
         periodKey={props.yearMonth}
         comparison={props.comparison}
-        groups={[{ ids: ["passagers", "actifs", "personnesVehicule", "partReguliers"] }]}
-        note={(values) =>
-          values.co2 !== undefined && (
-            <p className={fr.cx("fr-text--sm", "fr-mt-2w", "fr-mb-0")}>
-              Environ {formatIndicatorValue(values.co2, indicators.co2.format)} tonnes de CO₂ évitées sur la période :
-              un ordre de grandeur, voir Données & méthode.
-            </p>
-          )
-        }
+        groups={[
+          {
+            ids: [
+              "passagers",
+              "actifs",
+              "personnesVehicule",
+              "partReguliers",
+              "co2",
+              "passagersHab",
+              "actifsCovoitures",
+            ],
+          },
+        ]}
       />
       <ViewBlock>
         <OverviewCurve {...props} />
@@ -121,6 +138,7 @@ export function MonthSnapshot(props: ViewProps) {
 }
 
 export function FiguresView(props: ViewProps) {
+  const france = useCompareEntries(props.code, props.type, props.periodKey).find((e) => e.type === "country");
   return (
     <>
       <KeyFigures
@@ -131,10 +149,10 @@ export function FiguresView(props: ViewProps) {
         groups={[{ title: "Trajet type", ids: ["distance", "duree", "interne"] }]}
       />
       <ViewBlock>
-        <HourlyDistributionGraph title="Répartition horaire des trajets" />
+        <HourlyDistributionGraph title="Répartition horaire des trajets" france={france} />
       </ViewBlock>
       <ViewBlock>
-        <DistanceDistributionGraph title="Répartition des trajets par distance" />
+        <DistanceDistributionGraph title="Répartition des trajets par distance" france={france} />
       </ViewBlock>
     </>
   );
@@ -211,7 +229,21 @@ export function Flux(props: ViewProps) {
 
 export function Territories(props: ViewProps) {
   const [mesh, setMesh] = useState<Mesh>(defaultMesh(props.type));
+  // EPCI par défaut : à la commune, le ratio s'envole sur les petites communes à zone d'emploi ou aire
+  // de covoiturage. Commune pour un EPCI ou plus petit, où l'EPCI ne serait qu'un aplat.
+  const [habitantMesh, setHabitantMesh] = useState<Mesh>(
+    ["country", "reg", "dep"].includes(props.type) ? "epci" : "com",
+  );
   const blocks: Block[] = [
+    {
+      title: "Passagers pour 1 000 habitants",
+      render: (c) => (
+        <>
+          <MeshControl legend="Territoires" type={props.type} value={habitantMesh} onChange={setHabitantMesh} />
+          <PerHabitantMap title="Passagers pour 1 000 habitants" contour={c} observe={habitantMesh} />
+        </>
+      ),
+    },
     {
       title: "Taux d’occupation et nombre de véhicules partagés",
       render: (c) => (
@@ -268,6 +300,16 @@ export function DataView(props: ViewProps) {
         <Accordion label="Émissions de CO₂ évitées">
           Estimation à 195 g de CO₂ par kilomètre parcouru par un passager, en supposant qu’il aurait sinon roulé
           seul : c’est un ordre de grandeur, pas une mesure.
+        </Accordion>
+        <Accordion label="Territoires de référence et indicateurs par habitant">
+          Chaque territoire est comparé à la maille qui le contient (EPCI, AOM seulement si elle couvre plus d’habitants
+          que l’EPCI, département ou région) ; la distance et la durée, à la France. Les passagers pour 1 000 habitants
+          rapportent les passagers de la période à la population municipale de l’Insee reprise par la dernière édition
+          d’Admin Express (IGN) : l’édition 2026 porte les populations de référence 2023. Les actifs covoiturés pour 1 000
+          actifs en voiture convertissent les passagers du mois en actifs, à raison de 40 trajets passagers par mois (un
+          aller-retour par jour ouvré), et les rapportent aux actifs résidents qui vont travailler en voiture (Insee,
+          recensement 2023), sous réserve d’au moins 200 actifs en voiture. La même population sert pour toutes
+          les périodes.
         </Accordion>
         <Accordion label="Fraîcheur">
           Les plateformes transmettent leurs trajets avec quelques semaines de délai ; un mois est publié une fois
