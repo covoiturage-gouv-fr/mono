@@ -95,3 +95,11 @@
     top: var(--territory-levels-height, 0);
   }
 }
+
+// Choix de la courbe et de l'affichage côte à côte, l'un sous l'autre sur mobile.
+.curveControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: flex-end;
+}
