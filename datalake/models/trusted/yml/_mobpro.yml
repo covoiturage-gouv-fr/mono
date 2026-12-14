@@ -1,0 +1,24 @@
+version: 2
+models:
+  - name: mobpro
+    description: >
+      Navettes domicile-travail du recensement (INSEE, fichier détail MOBPRO RP2023), par
+      arrondissement de résidence et de travail au dernier millésime des périmètres. Effectifs
+      pondérés (somme de poids_individu), actifs travaillant en France seulement.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [home_arr, work_arr]
+    columns:
+      - name: home_arr
+        data_type: character varying
+        data_tests: [not_null]
+      - name: work_arr
+        data_type: character varying
+        data_tests: [not_null]
+      - name: workers
+        data_type: numeric
+        description: Actifs ayant un emploi.
+      - name: car_workers
+        data_type: numeric
+        description: Actifs allant travailler en voiture, camion ou fourgonnette (TRANS = 5).
