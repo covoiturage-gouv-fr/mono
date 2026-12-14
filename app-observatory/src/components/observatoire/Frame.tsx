@@ -12,10 +12,12 @@ export interface LinkCell {
   href: string;
 }
 
+export type Cell = string | number | LinkCell;
+
 export interface DataTable {
   headers: string[];
   /** Première cellule de chaque ligne = en-tête de ligne. */
-  rows: (string | number | LinkCell)[][];
+  rows: Cell[][];
 }
 
 /** Une fonction : le tableau n'est calculé qu'au dépliage (cartes à plusieurs milliers de lignes). */
@@ -36,7 +38,7 @@ const MESSAGES = {
 // Lignes par page des tableaux dépliables (cartes : plusieurs milliers de lignes).
 const ROWS_PER_PAGE = 20;
 
-const cell = (v: string | number | LinkCell) =>
+const cell = (v: Cell) =>
   typeof v === "number" ? (
     v.toLocaleString("fr-FR")
   ) : typeof v === "string" ? (
@@ -65,6 +67,8 @@ export default function Frame(props: {
   /** Le tableau est le contenu (tops) : affiché d'emblée, sans bouton. */
   tableOnly?: boolean;
   download?: Download;
+  /** Boutons propres au bloc, en tête de la barre d'actions (ex. bascule tableau / carte). */
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const id = useId().replace(/:/g, "");
@@ -72,7 +76,7 @@ export default function Frame(props: {
   const open = props.tableOnly ?? expanded;
   const ready = !props.state;
   const toggleable = props.table !== undefined && !props.tableOnly;
-  const actions = ready && (toggleable || props.download !== undefined);
+  const actions = ready && (toggleable || props.download !== undefined || props.actions !== undefined);
   // Rendu seulement déplié : un tableau masqué de plusieurs milliers de lignes fige la page.
   const source = props.table;
   const table = useMemo(
@@ -134,6 +138,7 @@ export default function Frame(props: {
       )}
       {actions && (
         <div className={styles.footer}>
+          {props.actions}
           {toggleable && (
             <button
               type="button"
