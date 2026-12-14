@@ -96,6 +96,14 @@ def test_flux_uses_od_table_and_kanon_filter():
     assert p == {"year": 2022, "code": "11", "tval": 6, "observe": "reg"}
 
 
+def test_flux_carries_insee_car_workers_of_the_link():
+    sql, _ = agg.build_flux("com", "com", "38185", 2022, month=6)
+    assert "zone_exposed.observatory_mobpro_od" in sql
+    assert "m.type = %(observe)s" in sql
+    assert "m.territory_1 = od.territory_1 AND m.territory_2 = od.territory_2" in sql
+    assert "AS car_workers" in sql
+
+
 def _assert_perimeter_any(sql):
     assert "WITH perim AS" in sql
     assert "ARRAY(SELECT DISTINCT" in sql
