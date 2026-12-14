@@ -1,7 +1,7 @@
 import type { DataTable } from "@/components/observatoire/Frame";
 import { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
 import { getLegendClasses } from "@/helpers/analysis";
-import { highPotential, per100CarWorkers } from "@/helpers/mobpro";
+import { carpoolersPer1000CarWorkers, highPotential } from "@/helpers/mobpro";
 import {
   AiresCovoiturageDataInterface,
   DensityDataInterface,
@@ -40,7 +40,7 @@ export const linksTable = (
   const total = data.reduce((s, d) => s + Number(d.passengers), 0);
   const links = data.map((d) => {
     const carWorkers = d.car_workers === null || d.car_workers === undefined ? null : Number(d.car_workers);
-    return { d, carWorkers, index: per100CarWorkers(Number(d.passengers), carWorkers, months) };
+    return { d, carWorkers, index: carpoolersPer1000CarWorkers(Number(d.passengers), carWorkers, months) };
   });
   const hot = highPotential(links);
   const ranked = links.map((l, i) => ({ ...l, hot: hot[i] }));
@@ -54,7 +54,7 @@ export const linksTable = (
       "Part des passagers",
       "Distance moyenne (km)",
       "Actifs en voiture (INSEE)",
-      "Passagers par mois pour 100 actifs en voiture",
+      "Actifs covoiturés pour 1 000 actifs en voiture",
     ],
     ranked
       .sort(sort === "potential" ? byPotential : byPassengers)

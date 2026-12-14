@@ -7,7 +7,7 @@ import {
   IndicatorValues,
   indicatorValues,
 } from "@/helpers/indicators";
-import { per100CarWorkers } from "@/helpers/mobpro";
+import { carpoolersPer1000CarWorkers } from "@/helpers/mobpro";
 import { apiPeriod } from "@/helpers/territoryUrl";
 import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
@@ -53,7 +53,7 @@ const withMobpro = (values: IndicatorValues, mobpro: CompareEntry["mobpro"], mon
   const carWorkers = Number(mobpro.car_workers);
   return {
     ...values,
-    passagersActifsVoiture: per100CarWorkers(values.passagers, carWorkers, months),
+    actifsCovoitures: carpoolersPer1000CarWorkers(values.passagers, carWorkers, months),
     partVoiture: mobpro.car_share === null ? undefined : Number(mobpro.car_share),
   };
 };
@@ -75,17 +75,17 @@ export const entryValues = (e: CompareEntry, months = 1): IndicatorValues =>
 export const territoryValues = (values: IndicatorValues, entries: CompareEntry[], months: number): IndicatorValues =>
   withMobpro(withPopulation(values, entries[0]?.pop ?? null), entries[0]?.mobpro ?? null, months);
 
-/** Définition d'une tuile ; la part des actifs en voiture situe l'indice INSEE. */
+/** Définition d'une tuile ; la part des actifs en voiture situe les actifs covoiturés. */
 export const tileHelp = (id: IndicatorId, values: IndicatorValues): string => {
   const help = indicators[id].help;
-  if (id !== "passagersActifsVoiture" || values.partVoiture === undefined) return help;
+  if (id !== "actifsCovoitures" || values.partVoiture === undefined) return help;
   return `${help} Sur ce territoire, ${formatIndicatorValue(values.partVoiture, "d1")} % des actifs résidents vont travailler en voiture.`;
 };
 
 /** Source dont dépend la valeur du territoire (les indicateurs par habitant reprennent un volume). */
 const DERIVED_FROM: Partial<Record<IndicatorId, "keyfigures" | "behaviour">> = {
   passagersHab: "keyfigures",
-  passagersActifsVoiture: "keyfigures",
+  actifsCovoitures: "keyfigures",
 };
 
 export const dataSource = (id: IndicatorId): "keyfigures" | "behaviour" =>

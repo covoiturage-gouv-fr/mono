@@ -60,28 +60,28 @@ describe("referenceLine", () => {
 const WITH_MOBPRO = ENTRIES.map((e, i) => ({ ...e, mobpro: [mobpro(30_000, 55.2), mobpro(60_000, 60.1), mobpro(250_000, 70), mobpro(15_000_000, 70.3)][i] }));
 
 describe("tuiles rapportées à la population", () => {
-  it("passagers pour 100 actifs en voiture face à la maille supérieure", () => {
-    expect(referenceLine("passagersActifsVoiture", WITH_MOBPRO)).toBe("EPCI 15");
+  it("actifs covoiturés pour 1 000 actifs en voiture face à la maille supérieure", () => {
+    expect(referenceLine("actifsCovoitures", WITH_MOBPRO)).toBe("EPCI 3,8");
     expect(referenceLine("passagersHab", WITH_MOBPRO)).toBe("EPCI 20");
   });
 
   it("valeurs du territoire : par habitant et par actif en voiture, moyenne mensuelle", () => {
     const v = territoryValues({ passagers: 4500 }, WITH_MOBPRO, 3);
     expect(v.passagersHab).toBe(30);
-    expect(v.passagersActifsVoiture).toBe(5);
+    expect(v.actifsCovoitures).toBe(1.3);
     expect(v.partVoiture).toBe(55.2);
   });
 
-  it("sans recensement ou sous 200 actifs en voiture, pas d'indice INSEE", () => {
-    expect(territoryValues({ passagers: 4500 }, ENTRIES, 1).passagersActifsVoiture).toBeUndefined();
+  it("sans recensement ou sous 200 actifs en voiture, pas d'actifs covoiturés", () => {
+    expect(territoryValues({ passagers: 4500 }, ENTRIES, 1).actifsCovoitures).toBeUndefined();
     const small = [{ ...WITH_MOBPRO[0], mobpro: mobpro(150, 40) }, ...WITH_MOBPRO.slice(1)];
-    expect(territoryValues({ passagers: 4500 }, small, 1).passagersActifsVoiture).toBeUndefined();
+    expect(territoryValues({ passagers: 4500 }, small, 1).actifsCovoitures).toBeUndefined();
     expect(territoryValues({ passagers: 4500 }, [], 1).passagersHab).toBeUndefined();
   });
 
   it("la part des actifs en voiture complète la définition", () => {
-    expect(tileHelp("passagersActifsVoiture", { partVoiture: 55.2 })).toMatch(/55,2 % des actifs résidents vont travailler en voiture\.$/);
-    expect(tileHelp("passagersActifsVoiture", {})).not.toMatch(/résidents vont/);
+    expect(tileHelp("actifsCovoitures", { partVoiture: 55.2 })).toMatch(/55,2 % des actifs résidents vont travailler en voiture\.$/);
+    expect(tileHelp("actifsCovoitures", {})).not.toMatch(/résidents vont/);
     expect(tileHelp("passagers", { partVoiture: 55.2 })).not.toMatch(/55,2/);
   });
 });

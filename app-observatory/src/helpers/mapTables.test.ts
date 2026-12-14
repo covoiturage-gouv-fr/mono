@@ -54,7 +54,7 @@ describe("tableau des liaisons", () => {
         "Part des passagers",
         "Distance moyenne (km)",
         "Actifs en voiture (INSEE)",
-        "Passagers par mois pour 100 actifs en voiture",
+        "Actifs covoiturés pour 1 000 actifs en voiture",
       ],
       rows: [
         ["Bruz – Rennes", 60, "60,0 %", 10, "—", "—"],
@@ -72,7 +72,7 @@ describe("tableau des liaisons", () => {
     const rows = [flux("A", "B", 300, 0, "1499.6" as unknown as number), flux("C", "D", 90, 0, 150)];
     const t = linksTable(rows, 10, { months: 3 });
     expect(t.rows.map((r) => r.slice(4))).toEqual([
-      [1500, "6,7"],
+      [1500, "1,7"],
       [150, "—"],
     ]);
   });
@@ -93,7 +93,7 @@ describe("tableau des liaisons", () => {
       "Petit – X",
       "Sans – Insee",
     ]);
-    expect(t.rows[0][5]).toEqual({ value: "0,4", badge: "fort potentiel" });
+    expect(t.rows[0][5]).toEqual({ value: "0,1", badge: "fort potentiel" });
   });
 });
 
