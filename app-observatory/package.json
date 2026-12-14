@@ -45,7 +45,7 @@
     "@eslint/js": "^10.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/geojson": "^7946.0.15",
-    "@types/node": "^22.10.7",
+    "@types/node": "^26.6.11",
     "@types/qs": "^6.15.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
