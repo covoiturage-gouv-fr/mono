@@ -61,9 +61,9 @@ class TestTooManyTripsWithoutTarget(unittest.TestCase):
         frame = empty_frame()
         frame.loc[0] = {
             "_id": 1, "identity_key": "a", "operator_trip_id": "t1", "operator_id": 1,
-            "start_datetime": pd.Timestamp("2026-12-01 10:00"),
+            "start_datetime": pd.Timestamp("2026-12-01 10:00", tz="UTC"),
         }
-        frame["start_datetime"] = pd.to_datetime(frame["start_datetime"])
+        frame["start_datetime"] = pd.to_datetime(frame["start_datetime"], utc=True)
         self.assertEqual(run_notebook("interoperators_too_many_trips_per_day", frame), (0, 0))
 
 
