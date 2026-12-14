@@ -84,11 +84,11 @@ class TestUnionColumnOrder(unittest.TestCase):
 
 class TestParameters(unittest.TestCase):
 
-    def test_delay_and_frame_come_from_the_environment(self):
+    def test_window_is_one_day_whatever_the_shared_secret_says(self):
         queries, _ = run(empty_frame(), {"DELAY": "12", "FRAME": "6"})
-        self.assertIn("'12 hours'", queries[0])
-        self.assertIn("'6 hours'", queries[0])
-        self.assertNotIn("'24 hours'", queries[0])
+        self.assertNotIn("'12 hours'", queries[0])
+        self.assertNotIn("'6 hours'", queries[0])
+        self.assertIn("NOW() - '24 hours'::interval - '24 hours'::interval", queries[0])
 
 
 class TestDetection(unittest.TestCase):
