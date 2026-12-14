@@ -23,21 +23,3 @@ export const carpoolersPer1000CarWorkers = (
   passengers === undefined || !carWorkers || carWorkers < MOBPRO_MIN_WORKERS
     ? undefined
     : Math.round((passengers / months / PASSENGER_TRIPS_PER_COMMUTER_MONTH / carWorkers) * 10_000) / 10;
-
-const quantile = (sorted: number[], q: number) => {
-  const pos = (sorted.length - 1) * q;
-  const lo = Math.floor(pos);
-  return sorted[lo] + (pos - lo) * ((sorted[lo + 1] ?? sorted[lo]) - sorted[lo]);
-};
-
-/**
- * Fort potentiel, parmi les liaisons qui ont un indice : plus d'actifs en voiture que la médiane et un
- * indice dans le quart le plus bas. Relatif aux liaisons affichées, donc au territoire.
- */
-export const highPotential = (links: { carWorkers?: number | null; index?: number }[]): boolean[] => {
-  const eligible = links.filter((l) => l.index !== undefined);
-  if (!eligible.length) return links.map(() => false);
-  const workers = quantile(eligible.map((l) => Number(l.carWorkers)).sort((a, b) => a - b), 0.5);
-  const index = quantile(eligible.map((l) => l.index!).sort((a, b) => a - b), 0.25);
-  return links.map((l) => l.index !== undefined && Number(l.carWorkers) > workers && l.index <= index);
-};

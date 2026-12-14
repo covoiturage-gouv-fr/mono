@@ -1,7 +1,7 @@
 import type { DataTable } from "@/components/observatoire/Frame";
 import { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
 import { getLegendClasses } from "@/helpers/analysis";
-import { carpoolersPer1000CarWorkers, highPotential } from "@/helpers/mobpro";
+import { carpoolersPer1000CarWorkers } from "@/helpers/mobpro";
 import {
   AiresCovoiturageDataInterface,
   DensityDataInterface,
@@ -26,27 +26,20 @@ const percent = (v: number) => `${v.toLocaleString("fr-FR", { minimumFractionDig
 
 const d1 = (v: number) => v.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-export type LinksSort = "passengers" | "potential";
-
 /**
- * Liaisons : part des passagers de toutes les liaisons publiées, actifs INSEE allant travailler en voiture
- * et passagers par mois pour 100 d'entre eux. « potential » : fort potentiel d'abord, puis par actifs.
+ * Liaisons les plus covoiturées : part des passagers de toutes les liaisons publiées, actifs INSEE allant
+ * travailler en voiture et actifs covoiturés pour 1 000 d'entre eux.
  */
 export const linksTable = (
   data: FluxDataInterface[],
   limit: number,
-  { months = 1, sort = "passengers" }: { months?: number; sort?: LinksSort } = {},
+  { months = 1 }: { months?: number } = {},
 ): DataTable => {
   const total = data.reduce((s, d) => s + Number(d.passengers), 0);
   const links = data.map((d) => {
     const carWorkers = d.car_workers === null || d.car_workers === undefined ? null : Number(d.car_workers);
     return { d, carWorkers, index: carpoolersPer1000CarWorkers(Number(d.passengers), carWorkers, months) };
   });
-  const hot = highPotential(links);
-  const ranked = links.map((l, i) => ({ ...l, hot: hot[i] }));
-  const byPassengers = (a: (typeof ranked)[0], b: (typeof ranked)[0]) => Number(b.d.passengers) - Number(a.d.passengers);
-  const byPotential = (a: (typeof ranked)[0], b: (typeof ranked)[0]) =>
-    Number(b.hot) - Number(a.hot) || (b.carWorkers ?? -1) - (a.carWorkers ?? -1) || byPassengers(a, b);
   return table(
     [
       "Liaison",
@@ -56,19 +49,18 @@ export const linksTable = (
       "Actifs en voiture (INSEE)",
       "Actifs covoiturés pour 1 000 actifs en voiture",
     ],
-    ranked
-      .sort(sort === "potential" ? byPotential : byPassengers)
+    links
+      .sort((a, b) => Number(b.d.passengers) - Number(a.d.passengers))
       .slice(0, limit)
-      .map(({ d, carWorkers, index, hot }) => {
+      .map(({ d, carWorkers, index }) => {
         const passengers = Number(d.passengers);
-        const indexText = index === undefined ? "—" : d1(index);
         return [
           `${d.ter_1} – ${d.ter_2}`,
           passengers,
           total ? percent((100 * passengers) / total) : "—",
           passengers ? Math.round(Number(d.distance) / passengers) : "—",
           carWorkers === null ? "—" : Math.round(carWorkers),
-          hot ? { value: indexText, badge: "fort potentiel" } : indexText,
+          index === undefined ? "—" : d1(index),
         ];
       }),
   );

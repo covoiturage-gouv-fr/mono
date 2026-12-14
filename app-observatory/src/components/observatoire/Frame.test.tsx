@@ -22,14 +22,6 @@ const table = {
 };
 
 describe("Cadre", () => {
-  test("cellule à badge : le badge puis la valeur", () => {
-    const badged = { headers: ["Liaison", "Indice"], rows: [["A – B", { value: "0,4", badge: "fort potentiel" }]] };
-    render(<Frame title="Liaisons" table={badged} tableOnly />);
-    const cell = screen.getByRole("cell");
-    expect(cell.textContent).toBe("fort potentiel0,4");
-    expect(cell.querySelector(".fr-badge")?.textContent).toBe("fort potentiel");
-  });
-
   test("titre de niveau 3 qui nomme la section", () => {
     render(<Frame title="Répartition horaire">contenu</Frame>);
     expect(screen.getByRole("heading", { level: 3, name: "Répartition horaire" })).toBeTruthy();
