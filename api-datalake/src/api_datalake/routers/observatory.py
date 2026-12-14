@@ -606,8 +606,8 @@ async def aires_covoiturage(
 
 @router.get("/control")
 async def control(acquire=Depends(get_conn), redis=Depends(get_redis)):
-    """Contrôle des trajets au national, par année (rubrique Données & méthode)."""
-    sql, sp = agg.build_control()
+    """Contrôle des trajets au national, par année complète publiée (rubrique Données & méthode)."""
+    sql, sp = agg.build_control(_published_max_ym())
     return await _serve_rows(redis, "/observatory/control", {}, sql, sp, acquire)
 
 

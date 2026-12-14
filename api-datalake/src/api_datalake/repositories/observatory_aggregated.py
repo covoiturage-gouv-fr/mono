@@ -697,15 +697,22 @@ def build_aires_covoiturage(type_: str, code: str | None = None) -> tuple[str, d
 # CONTRÔLE DES TRAJETS (national, par année)
 # --------------------------------------------------------------------------- #
 
-def build_control() -> tuple[str, dict]:
-    """Trajets écartés au contrôle, au national par année : jamais par territoire."""
-    sql = """
+def build_control(max_ym: int | None) -> tuple[str, dict]:
+    """Trajets écartés au contrôle, au national par année : jamais par territoire.
+
+    Années dont décembre est publié seulement (`max_ym` = year * 12 + month du dernier mois publié).
+    """
+    where, params = "", {}
+    if max_ym is not None:
+        where, params = "WHERE year * 12 + 12 <= %(max_ym)s", {"max_ym": max_ym}
+    sql = f"""
       SELECT year, months, carpools, carpools_invalid, invalid_share, carpools_fraud,
              carpools_anomaly, carpools_terms_violation, avoided_incentives_euros
       FROM zone_exposed.observatory_control_year
+      {where}
       ORDER BY year
     """
-    return sql, {}
+    return sql, params
 
 
 # --------------------------------------------------------------------------- #

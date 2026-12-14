@@ -28,7 +28,7 @@ ALL_BUILDERS = [
     ("build_cohorts", agg.build_cohorts, ("dep", "38", "any", 2026, 10)),
     ("build_edge_tile", agg.build_edge_tile, (8, 130, 90, 2026, 10)),
     ("build_population", agg.build_population, ({"epci": "200040715", "country": "XXXXX"},)),
-    ("build_control", agg.build_control, ()),
+    ("build_control", agg.build_control, (2026 * 12 + 11,)),
 ]
 
 
@@ -311,10 +311,17 @@ def test_occupation_returns_population(builder, args):
 
 
 def test_control_national_by_year_only():
-    sql, p = agg.build_control()
+    sql, p = agg.build_control(None)
     assert "zone_exposed.observatory_control_year" in sql
     assert "ORDER BY year" in sql
+    assert "operator" not in sql and "code" not in sql
     assert p == {}
+
+
+def test_control_serves_only_fully_published_years():
+    sql, p = agg.build_control(2026 * 12 + 11)
+    assert "year * 12 + 12 <= %(max_ym)s" in sql
+    assert p == {"max_ym": 2026 * 12 + 11}
 
 
 def test_control_endpoint_takes_no_territory():
