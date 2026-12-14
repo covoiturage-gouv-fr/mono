@@ -152,9 +152,9 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
               {hasMobpro && (
                 <>
                   {' '}
-                  Actifs en voiture : recensement INSEE 2023, indice masqué sous 200 actifs. Le recensement compte des
-                  personnes, le registre des trajets : l’indice compare les liaisons entre elles, ce n’est pas une part
-                  de marché.
+                  Actifs en voiture : recensement INSEE 2023. Actifs covoiturés : passagers du mois à raison de 40
+                  trajets par actif (un aller-retour par jour ouvré), masqués sous 200 actifs en voiture. Un ordre de
+                  grandeur pour comparer les liaisons entre elles, pas une part de marché.
                 </>
               )}
             </>

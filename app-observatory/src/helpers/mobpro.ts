@@ -8,18 +8,21 @@ const MONTHS: Record<PeriodType, number> = { month: 1, trimester: 3, semester: 6
 /** Seules des périodes complètes sont proposées : un trimestre compte toujours 3 mois. */
 export const monthsOfPeriod = (period: PeriodType) => MONTHS[period];
 
+/** Un aller-retour par jour ouvré : trajets passagers d'un actif qui covoiture tous les jours pour aller travailler. */
+export const PASSENGER_TRIPS_PER_COMMUTER_MONTH = 40;
+
 /**
- * Moyenne mensuelle de `value` pour 100 actifs allant travailler en voiture : le recensement compte des
- * personnes, une fois ; diviser par les mois garde le même ordre de grandeur au mois et à l'année.
+ * Passagers convertis en actifs (moyenne mensuelle ÷ 40) pour 1 000 actifs allant travailler en voiture : le
+ * recensement compte des personnes, le registre des trajets. Un ordre de grandeur, pas une part de marché.
  */
-export const per100CarWorkers = (
-  value: number | undefined,
+export const carpoolersPer1000CarWorkers = (
+  passengers: number | undefined,
   carWorkers: number | null | undefined,
   months: number,
 ): number | undefined =>
-  value === undefined || !carWorkers || carWorkers < MOBPRO_MIN_WORKERS
+  passengers === undefined || !carWorkers || carWorkers < MOBPRO_MIN_WORKERS
     ? undefined
-    : Math.round((value / months / carWorkers) * 1000) / 10;
+    : Math.round((passengers / months / PASSENGER_TRIPS_PER_COMMUTER_MONTH / carWorkers) * 10_000) / 10;
 
 const quantile = (sorted: number[], q: number) => {
   const pos = (sorted.length - 1) * q;
