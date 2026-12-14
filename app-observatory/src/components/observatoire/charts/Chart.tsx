@@ -142,7 +142,8 @@ export default function Chart({
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { display: showLegend },
+      // Les étiquettes des repères occupent le haut du graphique : la légende passe dessous.
+      legend: { display: showLegend, position: drawn.length ? ("bottom" as const) : ("top" as const) },
       goalLine: goal ? { value: goal, label: goalLabel } : { value: undefined },
       reperes: { markers: drawn },
     },
