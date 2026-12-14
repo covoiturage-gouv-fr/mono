@@ -24,6 +24,10 @@ export interface CompareEntry {
   behaviour: BehaviourDataInterface | null;
 }
 
+/** « Rennes » pour le territoire, « EPCI (Rennes Métropole) » pour une référence. */
+export const entryName = (e: CompareEntry) =>
+  e.label === "Territoire" ? (e.libelle ?? e.code) : `${e.label} (${e.libelle ?? e.code})`;
+
 export const compareUrl = (code: string, type: PerimeterType, periodKey: string | undefined): string | null => {
   if (!periodKey) return null;
   const params = new URLSearchParams({ code, type });

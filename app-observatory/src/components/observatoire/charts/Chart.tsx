@@ -6,6 +6,7 @@ import {
   ArcElement,
   BarElement,
   CategoryScale,
+  ChartData,
   Chart as ChartJS,
   Filler,
   Legend,
@@ -48,6 +49,10 @@ export interface ChartSeries {
   /** Couleurs par point — doughnut uniquement (défaut : palette). */
   colors?: string[];
   fill?: boolean;
+  /** Trait en pointillé (territoire de référence). */
+  dashed?: boolean;
+  /** Tracée en ligne par-dessus un graphique en barres. */
+  line?: boolean;
   /** Config `chartjs-plugin-datalabels` propre à la série (opt-in). */
   datalabels?: unknown;
 }
@@ -168,8 +173,10 @@ export default function Chart({
 
   const datasets = series.map((s, i) => {
     const color = s.color ?? PALETTE[i % PALETTE.length];
+    const asLine = kind === "line" || (kind === "bar" && s.line === true);
     const fill = s.fill ?? kind === "line";
     return {
+      ...(kind === "bar" && s.line && { type: "line" as const, order: -1 }),
       label: s.label,
       data: s.data,
       // Doughnut : liseré blanc entre les parts (défaut Chart.js), pas la couleur de série.
@@ -177,10 +184,11 @@ export default function Chart({
       backgroundColor:
         kind === "doughnut"
           ? (s.colors ?? s.data.map((_, j) => PALETTE[j % PALETTE.length]))
-          : kind === "line" && fill
+          : asLine && fill
             ? `${color}33`
             : color,
       fill,
+      borderDash: s.dashed ? [6, 4] : undefined,
       tension: 0.1,
       pointRadius: s.data.map((_, j) => (drawn.some((r) => r.index === j) ? 5 : 3)),
       spanGaps,
@@ -229,9 +237,10 @@ export default function Chart({
         {kind === "line" ? (
           <Line {...common} data={chartData} />
         ) : kind === "doughnut" ? (
-          <Doughnut {...common} data={chartData} />
+          <Doughnut {...common} data={chartData as ChartData<"doughnut">} />
         ) : (
-          <Bar {...common} data={chartData} />
+          // Barres avec, au besoin, une série tracée en ligne (`type: "line"`) : graphique mixte.
+          <Bar {...common} data={chartData as unknown as ChartData<"bar">} />
         )}
         <figcaption className={fr.cx("fr-sr-only")}>
           {intros.map((intro) => (

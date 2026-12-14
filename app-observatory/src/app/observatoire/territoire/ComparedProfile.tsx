@@ -1,6 +1,6 @@
 "use client";
 import Frame, { DataTable } from "@/components/observatoire/Frame";
-import { CompareEntry, compareUrl, entryValues, positions, references } from "@/helpers/compare";
+import { CompareEntry, compareUrl, entryName as name, entryValues, positions, references } from "@/helpers/compare";
 import { formatIndicatorValue, IndicatorId, indicators } from "@/helpers/indicators";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
 import { useApi } from "@/hooks/useApi";
@@ -23,8 +23,6 @@ const format = (id: IndicatorId, v: number | undefined) => {
   const def = indicators[id];
   return `${formatIndicatorValue(v, def.format)}${def.unit ? ` ${def.unit}` : ""}`;
 };
-
-const name = (e: CompareEntry) => (e.label === "Territoire" ? (e.libelle ?? e.code) : `${e.label} (${e.libelle ?? e.code})`);
 
 /** Le territoire et ses références sur une règle par indicateur ; le tableau en est l'équivalent texte. */
 export default function ComparedProfile(props: { code: string; type: PerimeterType; yearMonth: string }) {
