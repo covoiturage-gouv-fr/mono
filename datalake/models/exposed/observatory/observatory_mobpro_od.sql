@@ -2,7 +2,8 @@
   Actifs domicile-travail par liaison (recensement INSEE), à chaque maille de od_* :
   liaison non orientée (least / greatest), les deux sens additionnés, intra compris.
   com = arrondissements comme od_*_arr, plus les liaisons de Paris, Lyon, Marseille à la
-  commune (plm). Pas d'aomreg ni de custom.
+  commune (plm). Pas de custom. AOM régionales exposées en aom avec la règle des trajets
+  (filtered_carpools) : la région de chaque extrémité, hors navettes internes à une AOM.
 #}
 {{ config(
   materialized='table',
@@ -54,8 +55,24 @@ pairs AS (
       {% if only %}
         AND (h.{{ col }} IN {{ only }} OR w.{{ col }} IN {{ only }})
       {% endif %}
-    {% if not loop.last %}UNION ALL{% endif %}
+      {% if col == 'aom' %}
+        AND h.aom NOT IN (SELECT r.aom FROM {{ ref('aom_region') }} AS r)
+        AND w.aom NOT IN (SELECT r.aom FROM {{ ref('aom_region') }} AS r)
+      {% endif %}
+    UNION ALL
   {% endfor %}
+  SELECT
+    'aom'                    AS type,
+    least(rh.aom, rw.aom)    AS territory_1,
+    greatest(rh.aom, rw.aom) AS territory_2,
+    c.workers,
+    c.car_workers
+  FROM {{ ref('mobpro') }} AS c
+  INNER JOIN latest AS h ON c.home_arr = h.arr
+  INNER JOIN latest AS w ON c.work_arr = w.arr
+  INNER JOIN {{ ref('aom_region') }} AS rh ON h.reg = rh.reg
+  INNER JOIN {{ ref('aom_region') }} AS rw ON w.reg = rw.reg
+  WHERE NOT coalesce(h.aom = w.aom, FALSE)
 )
 
 SELECT
