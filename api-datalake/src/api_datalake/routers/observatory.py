@@ -604,6 +604,13 @@ async def aires_covoiturage(
     return await _serve_rows(redis, "/observatory/aires-covoiturage", params, sql, sp, acquire)
 
 
+@router.get("/control")
+async def control(acquire=Depends(get_conn), redis=Depends(get_redis)):
+    """Contrôle des trajets au national, par année (rubrique Données & méthode)."""
+    sql, sp = agg.build_control()
+    return await _serve_rows(redis, "/observatory/control", {}, sql, sp, acquire)
+
+
 MVT_MEDIA_TYPE = "application/vnd.mapbox-vector-tile"
 
 

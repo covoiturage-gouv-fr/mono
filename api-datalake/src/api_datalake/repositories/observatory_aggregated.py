@@ -694,6 +694,21 @@ def build_aires_covoiturage(type_: str, code: str | None = None) -> tuple[str, d
 
 
 # --------------------------------------------------------------------------- #
+# CONTRÔLE DES TRAJETS (national, par année)
+# --------------------------------------------------------------------------- #
+
+def build_control() -> tuple[str, dict]:
+    """Trajets écartés au contrôle, au national par année : jamais par territoire."""
+    sql = """
+      SELECT year, months, carpools, carpools_invalid, invalid_share, carpools_fraud,
+             carpools_anomaly, carpools_terms_violation, avoided_incentives_euros
+      FROM zone_exposed.observatory_control_year
+      ORDER BY year
+    """
+    return sql, {}
+
+
+# --------------------------------------------------------------------------- #
 # CARTE DES FLUX PAR TRONÇON (tuiles vectorielles)
 # --------------------------------------------------------------------------- #
 

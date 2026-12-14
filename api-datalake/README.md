@@ -151,6 +151,9 @@ just test              # pytest
       choisi `year`/`month` et bornée par la publication), `cohorts` (cohortes des 12 mois avant le mois choisi, EPCI et au-delà,
       k = 1, 3, 6, 12) sur
       `zone_exposed.{behaviour,cohorts}_month`
+- [x] **Contrôle des trajets** : `control`, trajets reçus et écartés (fraude, anomalie, CGU) et
+      incitations évitées, au national par année (`zone_exposed.observatory_control_year`).
+      Jamais par territoire : un opérateur y fait souvent l'essentiel des trajets.
 - [x] **Carte des flux par tronçon** : `edge-flows/{z}/{x}/{y}.mvt?year&month` (month absent =
       année), tuile vectorielle gzippée (couche `edge_flows`, attribut `flow_class` de 1 à 6)
       générée par PostGIS sur `zone_exposed.edge_flows_map`. Classe minimale selon le zoom

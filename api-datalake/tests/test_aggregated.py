@@ -28,6 +28,7 @@ ALL_BUILDERS = [
     ("build_cohorts", agg.build_cohorts, ("dep", "38", "any", 2026, 10)),
     ("build_edge_tile", agg.build_edge_tile, (8, 130, 90, 2026, 10)),
     ("build_population", agg.build_population, ({"epci": "200040715", "country": "XXXXX"},)),
+    ("build_control", agg.build_control, ()),
 ]
 
 
@@ -307,3 +308,18 @@ def test_evol_series_endpoint_rejects_malformed_until(until):
 def test_occupation_returns_population(builder, args):
     sql, _ = builder(*args)
     assert "pop" in sql.split("FROM")[0]
+
+
+def test_control_national_by_year_only():
+    sql, p = agg.build_control()
+    assert "zone_exposed.observatory_control_year" in sql
+    assert "ORDER BY year" in sql
+    assert p == {}
+
+
+def test_control_endpoint_takes_no_territory():
+    rows = [{"year": 2025, "months": 12, "carpools": 12_000_000, "invalid_share": 0.1}]
+    c = client(rows)
+    r = c.get("/observatory/control")
+    assert r.status_code == 200
+    assert r.json() == rows
