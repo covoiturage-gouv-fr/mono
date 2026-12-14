@@ -39,7 +39,7 @@ class TransientOsrmError(Exception):
 def route_url(base_url: str, pair: Pair) -> str:
   return (
     f"{base_url.rstrip('/')}/route/v1/driving/"
-    f"{pair.lng_1},{pair.lat_1};{pair.lng_2},{pair.lat_2}"
+    f"{pair.lng_1:.6f},{pair.lat_1:.6f};{pair.lng_2:.6f},{pair.lat_2:.6f}"
   )
 
 
