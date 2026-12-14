@@ -38,7 +38,7 @@ def _error(reason):
 
 
 def fetch_route(session, osrm_url, start_x, start_y, end_x, end_y, timeout=10):
-    url = f"{osrm_url}/route/v1/car/{start_x},{start_y};{end_x},{end_y}?alternatives=true&overview=false"
+    url = f"{osrm_url}/route/v1/car/{start_x:.6f},{start_y:.6f};{end_x:.6f},{end_y:.6f}?alternatives=true&overview=false"
     try:
         response = session.get(url, timeout=timeout)
         # OSRM answers NoRoute with HTTP 400 and a JSON body, so parse whatever the status.
