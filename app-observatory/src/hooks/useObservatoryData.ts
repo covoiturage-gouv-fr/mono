@@ -16,8 +16,8 @@ export function useObservatoryData<T>(
   const { dashboard } = useDashboardContext();
   const territory = target === undefined ? dashboard.params : target;
   const params = [
-    `code=${territory?.code}`,
-    `type=${territory?.type}`,
+    `code=${encodeURIComponent(territory?.code ?? "")}`,
+    `type=${encodeURIComponent(territory?.type ?? "")}`,
     `year=${dashboard.params.year}`,
     ...extra,
   ];
