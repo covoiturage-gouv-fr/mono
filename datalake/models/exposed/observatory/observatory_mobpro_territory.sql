@@ -103,9 +103,9 @@ residents AS (
 SELECT
   type,
   code,
-  sum(workers)                                                   AS workers,
-  sum(car_workers)                                               AS car_workers,
-  round(100 * sum(car_workers) / nullif(sum(workers), 0), 1)     AS car_share,
+  sum(workers)                                               AS workers,
+  sum(car_workers)                                           AS car_workers,
+  round(100 * sum(car_workers) / nullif(sum(workers), 0), 1) AS car_share,
   round(100 * sum(outside_workers) / nullif(sum(workers), 0), 1)
     AS outside_share
 FROM residents
