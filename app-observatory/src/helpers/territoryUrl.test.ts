@@ -9,6 +9,7 @@ import {
   relativeTo,
   parsePeriod,
   apiPeriod,
+  monthsInPeriod,
   periodLabel,
   periodOptions,
   referencePeriod,
@@ -460,5 +461,14 @@ describe("territoireHref : filtre de public", () => {
     const state = parse("code=200040715&type=epci&vue=comportements&public=passenger");
     expect(territoryHref(base, state)).toBe(`${base}?code=200040715&type=epci&vue=comportements&public=passenger`);
     expect(territoryHref(base, state, { view: "flux" })).toBe(`${base}?code=200040715&type=epci&vue=flux`);
+  });
+});
+
+describe("monthsInPeriod", () => {
+  test("mois d'une période", () => {
+    expect(monthsInPeriod("2026-09")).toBe(1);
+    expect(monthsInPeriod("2026-T3")).toBe(3);
+    expect(monthsInPeriod("2026-S2")).toBe(6);
+    expect(monthsInPeriod("2025")).toBe(12);
   });
 });

@@ -99,6 +99,8 @@ export interface FluxDataInterface {
   passengers: number;
   distance: number;
   duration: number;
+  /** Actifs INSEE allant travailler en voiture sur la liaison ; null hors recensement. */
+  car_workers?: number | null;
 }
 
 export interface DensityDataInterface {
@@ -112,6 +114,8 @@ export interface OccupationDataInterface {
   journeys: number;
   has_incentive?: number;
   occupation_rate: number;
+  /** Population municipale (dernière édition d'Admin Express) ; null pour un territoire étranger. */
+  pop: number | null;
   geom: Geometry;
 }
 
