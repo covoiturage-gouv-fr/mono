@@ -241,20 +241,22 @@ export function Territories(props: ViewProps) {
       title: "Covoiturage rapporté à la population",
       render: (c) => (
         <>
-          <MeshControl legend="Territoires" type={props.type} value={habitantMesh} onChange={setHabitantMesh} />
-          <SegmentedControl
-            legend="Rapporté à"
-            small
-            className={fr.cx("fr-mb-2w")}
-            segments={segments(
-              [
-                { id: "habitants", label: "Habitants" },
-                { id: "navetteurs", label: "Actifs en voiture" },
-              ],
-              measure,
-              setMeasure,
-            )}
-          />
+          <div className={styles.curveControls}>
+            <MeshControl legend="Territoires" type={props.type} value={habitantMesh} onChange={setHabitantMesh} />
+            <SegmentedControl
+              legend="Rapporté à"
+              small
+              className={fr.cx("fr-mb-2w")}
+              segments={segments(
+                [
+                  { id: "habitants", label: "Habitants" },
+                  { id: "navetteurs", label: "Actifs en voiture" },
+                ],
+                measure,
+                setMeasure,
+              )}
+            />
+          </div>
           <PerHabitantMap title={measureLabel} contour={c} observe={habitantMesh} measure={measure} />
         </>
       ),
