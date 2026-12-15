@@ -128,7 +128,7 @@ class CspReportTest(TestCase):
             response = self.client.post("/csp-report", data='{"csp-report": {}}', content_type="application/csp-report")
 
         self.assertEqual(response.status_code, 204)
-        self.assertIn("csp-report", logs.output[0])
+        self.assertIn("Violation CSP", logs.output[0])
 
     def test_only_post_is_accepted(self):
         self.assertEqual(self.client.get("/csp-report").status_code, 405)
@@ -140,17 +140,88 @@ class CspReportTest(TestCase):
 
         self.assertEqual(response.status_code, 204)
 
-    def test_oversized_body_is_truncated_in_the_log(self):
+    def post_report(self, payload, content_type="application/csp-report"):
+        data = payload if isinstance(payload, str) else json.dumps(payload)
         with self.assertLogs("rpc.csp_report", "WARNING") as logs:
-            self.client.post("/csp-report", data="a" * 50_000, content_type="application/json")
+            response = self.client.post("/csp-report", data=data, content_type=content_type)
+        return response, logs.output[0]
 
-        self.assertLess(len(logs.output[0]), 9_000)
+    def test_oversized_body_is_truncated_in_the_log(self):
+        _, line = self.post_report("a" * 50_000, "application/json")
+
+        self.assertLess(len(line), 500)
 
     def test_newlines_cannot_forge_log_lines(self):
-        with self.assertLogs("rpc.csp_report", "WARNING") as logs:
-            self.client.post("/csp-report", data="x\nINFO fake", content_type="text/plain")
+        report = {"csp-report": {"document-uri": "x\nINFO fake"}}
+        _, line = self.post_report(report)
 
-        self.assertNotIn("\n", logs.output[0])
+        self.assertNotIn("\n", line)
+
+    def test_other_content_types_are_rejected_with_415(self):
+        for content_type in ("text/plain", "application/x-www-form-urlencoded"):
+            response = self.client.post("/csp-report", data="{}", content_type=content_type)
+            self.assertEqual(response.status_code, 415)
+
+    def test_content_type_parameters_are_ignored(self):
+        response, _ = self.post_report({"csp-report": {}}, "application/csp-report; charset=utf-8")
+
+        self.assertEqual(response.status_code, 204)
+
+    def test_query_string_and_fragment_are_stripped(self):
+        report = {
+            "csp-report": {
+                "document-uri": "https://rpc.example/page?token=secret#frag",
+                "blocked-uri": "https://evil.example/x.js?k=v",
+                "violated-directive": "script-src",
+            }
+        }
+        _, line = self.post_report(report)
+
+        self.assertNotIn("secret", line)
+        self.assertNotIn("k=v", line)
+        self.assertNotIn("frag", line)
+        self.assertIn("https://rpc.example/page", line)
+        self.assertIn("https://evil.example/x.js", line)
+
+    def test_non_url_values_are_kept(self):
+        _, line = self.post_report({"csp-report": {"blocked-uri": "inline", "effective-directive": "script-src"}})
+
+        self.assertIn("inline", line)
+        self.assertIn("script-src", line)
+
+    def test_only_retained_fields_are_logged(self):
+        report = {"csp-report": {"blocked-uri": "inline", "script-sample": "alert(1)", "referrer": "https://r.example/"}}
+        _, line = self.post_report(report)
+
+        self.assertNotIn("alert(1)", line)
+        self.assertNotIn("r.example", line)
+
+    def test_reporting_api_list_shape_is_handled(self):
+        report = [
+            {
+                "type": "csp-violation",
+                "body": {
+                    "documentURL": "https://rpc.example/p?q=1",
+                    "blockedURL": "eval",
+                    "effectiveDirective": "script-src-elem",
+                    "sample": "secret-sample",
+                },
+            }
+        ]
+        _, line = self.post_report(report, "application/reports+json")
+
+        self.assertIn("https://rpc.example/p", line)
+        self.assertIn("eval", line)
+        self.assertIn("script-src-elem", line)
+        self.assertNotIn("q=1", line)
+        self.assertNotIn("secret-sample", line)
+
+    def test_invalid_json_answers_204_with_a_fixed_message(self):
+        response, line = self.post_report("{pas du json\nINFO fake", "application/json")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertIn("rapport CSP illisible", line)
+        self.assertNotIn("fake", line)
 
 
 class RpcTemplatesCspTest(TestCase):

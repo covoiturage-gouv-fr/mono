@@ -72,7 +72,7 @@ Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur 
 | `ALLOWED_HOSTS` | hôtes autorisés, séparés par des virgules | `127.0.0.1,.localhost` |
 | `HOST_URL`, `HOST_PROTO`, `HOST_PORT` | URL publique (liens absolus de l'admin) ; `HOST_PROTO=https` active les cookies `secure`, HSTS, la redirection https et `X-Forwarded-Proto` | `localhost`, `https`, vide |
 | `CSRF_TRUSTED_ORIGINS` | origines https autorisées pour les formulaires | vide |
-| `USE_X_FORWARDED_PROTO` | croire `X-Forwarded-Proto` (la passerelle doit l'écraser) | `true` si `HOST_PROTO=https` |
+| `USE_X_FORWARDED_PROTO` | croire `X-Forwarded-Proto` (la passerelle doit l'écraser et le pod ne doit être joignable que par elle) | `true` si `HOST_PROTO=https` |
 | `SECURE_HSTS_SECONDS` | durée HSTS (sous-domaines inclus si > 0) | `31536000` si `HOST_PROTO=https`, sinon `0` |
 | `SECURE_SSL_REDIRECT` | redirection http vers https (`/healthz` exemptée) | `true` si `HOST_PROTO=https` |
 | `SECURE_COOKIES` | cookies de session et CSRF `secure` | `true` si `HOST_PROTO=https` |
@@ -102,7 +102,7 @@ Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur 
 
 ### CSP
 
-Politique publique stricte (`default-src 'none'`, scripts et styles `'self'`, `connect-src` limité à la BAN et à l'origine de `ATTESTATION_API_URL`, médias S3 pour les images). Elle est appliquée (`Content-Security-Policy`) hors `DEBUG` ; `CSP_ENFORCE=false` la repasse en `Content-Security-Policy-Report-Only`. L'admin Wagtail a besoin de scripts et styles en ligne : politique plus large (`CSP_ADMIN`, appliquée par `rpc/csp.py`), enforcée ou en observation comme la politique publique. Les violations sont envoyées à `POST /csp-report` (`report-uri`) et journalisées en `WARNING` (logger `rpc.csp_report`, 8 Ko max par rapport). Les gabarits amont à JS en ligne (`notice`, `share`, `cookie_banner`) sont remplacés dans `rpc/overrides/` (JS dans `rpc/static/rpc/js/`) ; à revoir à chaque montée de `sites-conformes`. Conséquence connue : les scripts personnalisés, onclick et iframes saisis par les éditeurs sont bloqués.
+Politique publique stricte (`default-src 'none'`, scripts et styles `'self'`, `connect-src` limité à la BAN et à l'origine de `ATTESTATION_API_URL`, médias S3 pour les images). Elle est appliquée (`Content-Security-Policy`) hors `DEBUG` ; `CSP_ENFORCE=false` la repasse en `Content-Security-Policy-Report-Only`. L'admin Wagtail a besoin de scripts et styles en ligne : politique plus large (`CSP_ADMIN`, appliquée par `rpc/csp.py`), enforcée ou en observation comme la politique publique. Les violations sont envoyées à `POST /csp-report` (`report-uri`) et journalisées en `WARNING` (logger `rpc.csp_report`) : types de contenu `application/csp-report`, `application/reports+json` et `application/json` seulement (415 sinon), 2 Ko lus au maximum, champs retenus limités à `document-uri`, `blocked-uri` et la directive, sans paramètres d'URL. Le débit est à limiter à la passerelle. Les gabarits amont à JS en ligne (`notice`, `share`, `cookie_banner`) sont remplacés dans `rpc/overrides/` (JS dans `rpc/static/rpc/js/`) ; à revoir à chaque montée de `sites-conformes`. Conséquence connue : les scripts personnalisés, onclick et iframes saisis par les éditeurs sont bloqués. Les scripts saisis dans les réglages « scripts personnalisés » de l'admin sont bloqués par la CSP appliquée.
 
 ### Contenu éditorial retiré
 
