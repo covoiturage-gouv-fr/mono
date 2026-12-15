@@ -1,7 +1,7 @@
 import type { DataTable } from "@/components/observatoire/Frame";
 import { AnalysisInterface } from "@/interfaces/observatoire/helpersInterfaces";
 import { getLegendClasses } from "@/helpers/analysis";
-import { carpoolersPer1000CarWorkers } from "@/helpers/mobpro";
+import { carpoolerTrips, commutersPer1000CarWorkers } from "@/helpers/mobpro";
 import {
   AiresCovoiturageDataInterface,
   DensityDataInterface,
@@ -28,7 +28,7 @@ const d1 = (v: number) => v.toLocaleString("fr-FR", { minimumFractionDigits: 1, 
 
 /**
  * Liaisons les plus covoiturées : part des passagers de toutes les liaisons publiées, actifs INSEE allant
- * travailler en voiture et actifs covoiturés pour 1 000 d'entre eux.
+ * travailler en voiture et équivalent navetteurs pour 1 000 d'entre eux.
  */
 export const linksTable = (
   data: FluxDataInterface[],
@@ -38,7 +38,7 @@ export const linksTable = (
   const total = data.reduce((s, d) => s + Number(d.passengers), 0);
   const links = data.map((d) => {
     const carWorkers = d.car_workers === null || d.car_workers === undefined ? null : Number(d.car_workers);
-    return { d, carWorkers, index: carpoolersPer1000CarWorkers(Number(d.passengers), carWorkers, months) };
+    return { d, carWorkers, index: commutersPer1000CarWorkers(carpoolerTrips(d.passengers, d.trips), carWorkers, months) };
   });
   return table(
     [
@@ -47,7 +47,7 @@ export const linksTable = (
       "Part des passagers",
       "Distance moyenne (km)",
       "Actifs en voiture (INSEE)",
-      "Actifs covoiturés pour 1 000 actifs en voiture",
+      "Équivalent navetteurs pour 1 000 actifs en voiture",
     ],
     links
       .sort((a, b) => Number(b.d.passengers) - Number(a.d.passengers))

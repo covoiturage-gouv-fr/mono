@@ -7,7 +7,7 @@ import {
   IndicatorValues,
   indicatorValues,
 } from "@/helpers/indicators";
-import { carpoolersPer1000CarWorkers } from "@/helpers/mobpro";
+import { carpoolerTrips, commutersPer1000CarWorkers } from "@/helpers/mobpro";
 import { apiPeriod } from "@/helpers/territoryUrl";
 import { BehaviourDataInterface, KeyFiguresDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 import { PerimeterType } from "@/interfaces/observatoire/Perimeter";
@@ -46,14 +46,16 @@ const withPopulation = (values: IndicatorValues, pop: number | null): IndicatorV
   passagersHab: perThousand(values.passagers, pop),
 });
 
-/** `months` : mois de la période. */
-const withMobpro = (values: IndicatorValues, mobpro: CompareEntry["mobpro"], months: number): IndicatorValues => {
+/** `months` : mois de la période ; les trajets viennent des chiffres clés de la ligne /compare. */
+const withMobpro = (values: IndicatorValues, entry: CompareEntry | undefined, months: number): IndicatorValues => {
+  const mobpro = entry?.mobpro;
   if (!mobpro) return values;
   // Effectifs pondérés : l'API les renvoie en chaîne.
   const carWorkers = Number(mobpro.car_workers);
+  const kf = entry.keyfigures;
   return {
     ...values,
-    actifsCovoitures: carpoolersPer1000CarWorkers(values.passagers, carWorkers, months),
+    navetteurs: commutersPer1000CarWorkers(carpoolerTrips(kf?.passengers, kf?.trips), carWorkers, months),
     partVoiture: mobpro.car_share === null ? undefined : Number(mobpro.car_share),
   };
 };
@@ -67,25 +69,25 @@ export const entryValues = (e: CompareEntry, months = 1): IndicatorValues =>
       },
       e.pop,
     ),
-    e.mobpro,
+    e,
     months,
   );
 
 /** Valeurs du territoire complétées par sa population et ses actifs, tirés de sa ligne /compare. */
 export const territoryValues = (values: IndicatorValues, entries: CompareEntry[], months: number): IndicatorValues =>
-  withMobpro(withPopulation(values, entries[0]?.pop ?? null), entries[0]?.mobpro ?? null, months);
+  withMobpro(withPopulation(values, entries[0]?.pop ?? null), entries[0], months);
 
-/** Définition d'une tuile ; la part des actifs en voiture situe les actifs covoiturés. */
+/** Définition d'une tuile ; la part des actifs en voiture situe les navetteurs. */
 export const tileHelp = (id: IndicatorId, values: IndicatorValues): string => {
   const help = indicators[id].help;
-  if (id !== "actifsCovoitures" || values.partVoiture === undefined) return help;
+  if (id !== "navetteurs" || values.partVoiture === undefined) return help;
   return `${help} Sur ce territoire, ${formatIndicatorValue(values.partVoiture, "d1")} % des actifs résidents vont travailler en voiture.`;
 };
 
 /** Source dont dépend la valeur du territoire (les indicateurs par habitant reprennent un volume). */
 const DERIVED_FROM: Partial<Record<IndicatorId, "keyfigures" | "behaviour">> = {
   passagersHab: "keyfigures",
-  actifsCovoitures: "keyfigures",
+  navetteurs: "keyfigures",
 };
 
 export const dataSource = (id: IndicatorId): "keyfigures" | "behaviour" =>

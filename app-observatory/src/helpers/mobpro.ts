@@ -8,18 +8,22 @@ const MONTHS: Record<PeriodType, number> = { month: 1, trimester: 3, semester: 6
 /** Seules des périodes complètes sont proposées : un trimestre compte toujours 3 mois. */
 export const monthsOfPeriod = (period: PeriodType) => MONTHS[period];
 
-/** Un aller-retour par jour ouvré : trajets passagers d'un actif qui covoiture tous les jours pour aller travailler. */
-export const PASSENGER_TRIPS_PER_COMMUTER_MONTH = 40;
+/** Un aller-retour par jour ouvré : trajets d'un navetteur qui covoiture tous les jours pour aller travailler. */
+export const TRIPS_PER_COMMUTER_MONTH = 40;
+
+/** Trajets passagers et trajets conducteurs : l'INSEE range conducteurs et passagers parmi les actifs en voiture. */
+export const carpoolerTrips = (passengers: unknown, driverTrips: unknown): number | undefined =>
+  passengers == null || driverTrips == null ? undefined : Number(passengers) + Number(driverTrips);
 
 /**
- * Passagers convertis en actifs (moyenne mensuelle ÷ 40) pour 1 000 actifs allant travailler en voiture : le
- * recensement compte des personnes, le registre des trajets. Un ordre de grandeur, pas une part de marché.
+ * Trajets covoiturés convertis en navetteurs (moyenne mensuelle ÷ 40) pour 1 000 actifs allant travailler en
+ * voiture : le recensement compte des personnes, le registre des trajets. Un ordre de grandeur, pas une part de marché.
  */
-export const carpoolersPer1000CarWorkers = (
-  passengers: number | undefined,
+export const commutersPer1000CarWorkers = (
+  trips: number | undefined,
   carWorkers: number | null | undefined,
   months: number,
 ): number | undefined =>
-  passengers === undefined || !carWorkers || carWorkers < MOBPRO_MIN_WORKERS
+  trips === undefined || !carWorkers || carWorkers < MOBPRO_MIN_WORKERS
     ? undefined
-    : Math.round((passengers / months / PASSENGER_TRIPS_PER_COMMUTER_MONTH / carWorkers) * 10_000) / 10;
+    : Math.round((trips / months / TRIPS_PER_COMMUTER_MONTH / carWorkers) * 10_000) / 10;

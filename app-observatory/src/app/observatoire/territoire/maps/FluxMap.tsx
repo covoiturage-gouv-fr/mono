@@ -128,8 +128,8 @@ export default function FluxMap({ title, contour }: TerritoryMapProps) {
               {hasMobpro && (
                 <>
                   {' '}
-                  Actifs en voiture : recensement INSEE 2023. Actifs covoiturés : passagers du mois à raison de 40
-                  trajets par actif (un aller-retour par jour ouvré), masqués sous 200 actifs en voiture. Un ordre de
+                  Actifs en voiture : recensement INSEE 2023. Équivalent navetteurs : trajets du mois,
+                  conducteurs et passagers compris, à raison de 40 trajets par navetteur (un aller-retour par jour ouvré), masqués sous 200 actifs en voiture. Un ordre de
                   grandeur pour comparer les liaisons entre elles, pas une part de marché.
                 </>
               )}

@@ -125,7 +125,7 @@ export function MonthSnapshot(props: ViewProps) {
               "partReguliers",
               "co2",
               "passagersHab",
-              "actifsCovoitures",
+              "navetteurs",
             ],
           },
         ]}
@@ -305,9 +305,9 @@ export function DataView(props: ViewProps) {
           Chaque territoire est comparé à la maille qui le contient (EPCI, AOM seulement si elle couvre plus d’habitants
           que l’EPCI, département ou région) ; la distance et la durée, à la France. Les passagers pour 1 000 habitants
           rapportent les passagers de la période à la population municipale de l’Insee reprise par la dernière édition
-          d’Admin Express (IGN) : l’édition 2026 porte les populations de référence 2023. Les actifs covoiturés pour 1 000
-          actifs en voiture convertissent les passagers du mois en actifs, à raison de 40 trajets passagers par mois (un
-          aller-retour par jour ouvré), et les rapportent aux actifs résidents qui vont travailler en voiture (Insee,
+          d’Admin Express (IGN) : l’édition 2026 porte les populations de référence 2023. L’équivalent navetteurs pour 1 000
+          actifs en voiture convertit les trajets covoiturés du mois, conducteurs et passagers compris, en navetteurs, à
+          raison de 40 trajets par mois (un aller-retour par jour ouvré), et les rapporte aux actifs résidents qui vont travailler en voiture (Insee,
           recensement 2023), sous réserve d’au moins 200 actifs en voiture. La même population sert pour toutes
           les périodes.
         </Accordion>
