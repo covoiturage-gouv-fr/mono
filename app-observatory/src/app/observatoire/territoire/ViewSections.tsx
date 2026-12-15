@@ -20,7 +20,7 @@ import DensityMap from "./maps/DensityMap";
 import FluxMap from "./maps/FluxMap";
 import EdgeFlowsMap from "./maps/EdgeFlowsMap";
 import OccupationMap from "./maps/OccupationMap";
-import PerHabitantMap from "./maps/PerHabitantMap";
+import PerHabitantMap, { PER_HABITANT_MEASURES, PerHabitantMeasure } from "./maps/PerHabitantMap";
 import DeferredLoading from "@/components/observatoire/DeferredLoading";
 import KeyFigures from "./KeyFigures";
 import IncentivesGraph from "./IncentivesGraph";
@@ -234,13 +234,28 @@ export function Territories(props: ViewProps) {
   const [habitantMesh, setHabitantMesh] = useState<Mesh>(
     ["country", "reg", "dep"].includes(props.type) ? "epci" : "com",
   );
+  const [measure, setMeasure] = useState<PerHabitantMeasure>("habitants");
+  const measureLabel = PER_HABITANT_MEASURES.find((m) => m.id === measure)!.label;
   const blocks: Block[] = [
     {
-      title: "Passagers pour 1 000 habitants",
+      title: "Covoiturage rapporté à la population",
       render: (c) => (
         <>
           <MeshControl legend="Territoires" type={props.type} value={habitantMesh} onChange={setHabitantMesh} />
-          <PerHabitantMap title="Passagers pour 1 000 habitants" contour={c} observe={habitantMesh} />
+          <SegmentedControl
+            legend="Rapporté à"
+            small
+            className={fr.cx("fr-mb-2w")}
+            segments={segments(
+              [
+                { id: "habitants", label: "Habitants" },
+                { id: "navetteurs", label: "Actifs en voiture" },
+              ],
+              measure,
+              setMeasure,
+            )}
+          />
+          <PerHabitantMap title={measureLabel} contour={c} observe={habitantMesh} measure={measure} />
         </>
       ),
     },

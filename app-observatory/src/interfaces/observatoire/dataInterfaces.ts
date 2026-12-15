@@ -116,8 +116,12 @@ export interface OccupationDataInterface {
   code: INSEECode;
   libelle: PerimeterLabel;
   journeys: number;
+  /** Trajets conducteurs ; absent d'une API antérieure. */
+  trips?: number;
   has_incentive?: number;
   occupation_rate: number;
+  /** Actifs résidents allant travailler en voiture (INSEE) ; null hors recensement. */
+  car_workers?: number | null;
   /** Population municipale (dernière édition d'Admin Express) ; null pour un territoire étranger. */
   pop: number | null;
   geom: Geometry;
