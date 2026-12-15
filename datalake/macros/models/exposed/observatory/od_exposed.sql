@@ -50,6 +50,7 @@ od AS (
       {% for c in period.cols %}{{ c }},{% endfor %}
       carpools             AS journeys,
       passenger_seats      AS passengers,
+      trips,
       distance,
       duration
     FROM {{ ref('od_' ~ grain ~ '_' ~ model_type) }}
@@ -70,6 +71,7 @@ SELECT
   p2.libelle                     AS l_territory_2,
   od.journeys,
   od.passengers,
+  od.trips,
   round(od.distance / 1000.0, 2) AS distance,
   round(od.duration / 60.0, 2)   AS duration,
   st_x(p1.centroid)              AS lng_1,
