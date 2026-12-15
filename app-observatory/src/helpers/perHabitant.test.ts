@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { OccupationDataInterface } from "@/interfaces/observatoire/dataInterfaces";
 import {
   commuterClass,
+  commuterClasses,
   commutersOf,
   commutersTable,
   passengersPerThousand,
@@ -65,11 +66,13 @@ describe("équivalent navetteurs pour 1 000 actifs en voiture", () => {
     expect(commutersOf(row({ car_workers: "40000.4" as unknown as number }), 1)).toBe(3);
   });
 
-  test("classe de la légende : borne basse incluse", () => {
-    expect(commuterClass(0.5)?.label).toBe("moins de 1");
-    expect(commuterClass(2)?.label).toBe("2 à 5");
-    expect(commuterClass(42)?.label).toBe("10 et plus");
-    expect(commuterClass(undefined)).toBeUndefined();
+  test("classes de Jenks sur les territoires connus, borne basse incluse", () => {
+    const classes = commuterClasses([0.2, 0.4, undefined, 3.1, 3.3, 12, 12.4, 30, 31, 80, 82.5]);
+    expect(classes.map((c) => c.label)).toEqual(["0,2 à 0,4", "3,1 à 3,3", "12 à 12,4", "30 à 31", "80 à 82,5"]);
+    expect(commuterClass(3.2, classes)?.label).toBe("3,1 à 3,3");
+    expect(commuterClass(90, classes)?.label).toBe("80 à 82,5");
+    expect(commuterClass(undefined, classes)).toBeUndefined();
+    expect(commuterClasses([undefined])).toEqual([]);
   });
 
   test("classement par équivalent navetteurs, hors recensement en dernier", () => {

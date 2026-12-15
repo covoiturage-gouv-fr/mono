@@ -6,9 +6,9 @@ import { Config } from '@/config';
 import { GetApiUrl } from '@/helpers/api';
 import { carpoolerTrips, monthsOfPeriod } from '@/helpers/mobpro';
 import {
-  COMMUTER_CLASSES,
   PER_HABITANT_CLASSES,
   commuterClass,
+  commuterClasses,
   commutersOf,
   commutersTable,
   passengersPerThousand,
@@ -71,7 +71,11 @@ export default function PerHabitantMap({
     () => (commuters ? commutersTable(data ?? [], months) : perHabitantTable(data ?? [])),
     [data, commuters, months],
   );
-  const classOf = commuters ? commuterClass : perHabitantClass;
+  const classes = useMemo(
+    () => (commuters ? commuterClasses(Array.from(byCode.values(), (d) => d.ratio)) : PER_HABITANT_CLASSES),
+    [byCode, commuters],
+  );
+  const classOf = (v: number | undefined) => (commuters ? commuterClass(v, classes) : perHabitantClass(v));
 
   if (loading || error !== null || !data?.length) {
     return <Frame title={title} state={loading ? 'loading' : error !== null ? 'error' : 'empty'} />;
@@ -92,7 +96,7 @@ export default function PerHabitantMap({
     getLineColor: [255, 255, 255, 160],
     lineWidthUnits: 'pixels',
     getLineWidth: 0.5,
-    updateTriggers: { getFillColor: [byCode, commuters] },
+    updateTriggers: { getFillColor: [byCode, classes] },
   });
 
   const tooltip = ({ object }: PickingInfo<PerimeterFeature>) => {
@@ -154,7 +158,7 @@ export default function PerHabitantMap({
           ? {
               title: 'Équivalent navetteurs pour 1 000 actifs en voiture',
               type: 'interval',
-              classes: COMMUTER_CLASSES.map((c) => ({ color: [...c.color], val: c.label, width: 10 })),
+              classes: classes.map((c) => ({ color: [...c.color], val: c.label, width: 10 })),
               note: 'Trajets du mois, conducteurs et passagers compris, à raison de 40 trajets par navetteur, pour 1 000 actifs résidents allant travailler en voiture (Insee, recensement 2023). Territoires sous 200 actifs en voiture : non coloriés.',
             }
           : {

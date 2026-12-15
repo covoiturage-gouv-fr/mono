@@ -1,5 +1,5 @@
 import type { DataTable } from "@/components/observatoire/Frame";
-import { hexToRgb } from "@/helpers/analysis";
+import { hexToRgb, jenks } from "@/helpers/analysis";
 import { OBSERVATORY_API_URL } from "@/helpers/api";
 import { carpoolerTrips, commutersPer1000CarWorkers } from "@/helpers/mobpro";
 import { MAP_SEQUENTIAL } from "@/helpers/palettes";
@@ -18,23 +18,25 @@ export const PER_HABITANT_CLASSES = [
   { min: 80, label: "80 et plus" },
 ].map((c, i) => ({ ...c, color: hexToRgb(MAP_SEQUENTIAL[i]) }));
 
-// Provisoire, à caler sur les quantiles des communes une fois `/occupation` servi avec les actifs en voiture.
-export const COMMUTER_CLASSES = [
-  { min: 0, label: "moins de 1" },
-  { min: 1, label: "1 à 2" },
-  { min: 2, label: "2 à 5" },
-  { min: 5, label: "5 à 10" },
-  { min: 10, label: "10 et plus" },
-].map((c, i) => ({ ...c, color: hexToRgb(MAP_SEQUENTIAL[i]) }));
-
 type RatioClass = (typeof PER_HABITANT_CLASSES)[number];
+
+const d1 = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+
+// Jenks sur les territoires affichés, en attendant des bornes fixes calées sur les communes.
+export const commuterClasses = (values: (number | undefined)[]): RatioClass[] =>
+  jenks(
+    values.filter((v): v is number => v !== undefined).map((ratio) => ({ ratio })),
+    "ratio",
+    MAP_SEQUENTIAL,
+    MAP_SEQUENTIAL.map(() => 10),
+  ).map((c) => ({ min: c.val, label: c.max === undefined || c.val === c.max ? d1(c.val) : `${d1(c.val)} à ${d1(c.max)}`, color: c.color }));
 
 const ratioClass = (classes: RatioClass[], value: number | undefined) =>
   value === undefined ? undefined : classes.findLast((c) => value >= c.min);
 
 export const perHabitantClass = (value: number | undefined) => ratioClass(PER_HABITANT_CLASSES, value);
 
-export const commuterClass = (value: number | undefined) => ratioClass(COMMUTER_CLASSES, value);
+export const commuterClass = (value: number | undefined, classes: RatioClass[]) => ratioClass(classes, value);
 
 /** Équivalent navetteurs pour 1 000 actifs résidents allant travailler en voiture, sur `months` mois. */
 export const commutersOf = (d: OccupationDataInterface, months: number): number | undefined =>
