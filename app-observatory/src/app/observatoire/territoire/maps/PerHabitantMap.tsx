@@ -4,7 +4,7 @@ import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import { Config } from '@/config';
 import { GetApiUrl } from '@/helpers/api';
-import { monthsOfPeriod } from '@/helpers/mobpro';
+import { carpoolerTrips, monthsOfPeriod } from '@/helpers/mobpro';
 import {
   COMMUTER_CLASSES,
   PER_HABITANT_CLASSES,
@@ -103,7 +103,7 @@ export default function PerHabitantMap({
           rows: commuters
             ? [
                 ['Équivalent navetteurs pour 1 000 actifs en voiture', d.ratio?.toLocaleString('fr-FR') ?? '—'],
-                ['Trajets covoiturés', (Number(d.journeys) + Number(d.trips ?? 0)).toLocaleString('fr-FR')],
+                ['Trajets covoiturés', carpoolerTrips(d.journeys, d.trips)?.toLocaleString('fr-FR') ?? '—'],
                 ['Actifs en voiture (INSEE)', d.car_workers == null ? '—' : Math.round(Number(d.car_workers)).toLocaleString('fr-FR')],
               ]
             : [
