@@ -143,7 +143,7 @@ just test              # pytest
       `occupation`, `best-territories`, `evol-occupation`, `journeys-by-hours`,
       `journeys-by-distances`, `keyfigures`, `aires-covoiturage`
       (code + tests ; validation données au fil de la matérialisation de l'exposé).
-      `flux` porte `car_workers`, actifs INSEE allant travailler en voiture sur la liaison
+      `flux` et `keyfigures` portent `trips` (trajets conducteurs). `flux` porte `car_workers`, actifs INSEE allant travailler en voiture sur la liaison
       (`zone_exposed.observatory_mobpro_od` ; AOM régionales selon la règle aomreg des trajets ;
       null en observe=custom, les territoires personnalisés n'étant jamais comparés entre eux)
 - [x] **Comportements** (vue Territoire V2, grain mois) : `behaviour` (indicateurs du mois,

@@ -73,7 +73,7 @@ def build_flux(type_: str, observe: str, code: str, year: int,
       SELECT
         l_territory_1 AS ter_1, lng_1, lat_1,
         l_territory_2 AS ter_2, lng_2, lat_2,
-        passengers, distance, duration,
+        passengers, trips, distance, duration,
         (SELECT m.car_workers FROM zone_exposed.observatory_mobpro_od AS m
           WHERE m.type = %(observe)s
             AND m.territory_1 = od.territory_1 AND m.territory_2 = od.territory_2
@@ -365,6 +365,7 @@ def build_keyfigures(type_: str, code: str, year: int,
         o.code, o.libelle, 'both'::text AS direction,
         od_agg.passengers, od_agg.distance, od_agg.duration,
         o.journeys::int AS journeys,
+        o.trips::int AS trips,
         intra.intra_journeys,
         o.has_incentive::int AS has_incentive,
         o.occupation_rate::float AS occupation_rate,
