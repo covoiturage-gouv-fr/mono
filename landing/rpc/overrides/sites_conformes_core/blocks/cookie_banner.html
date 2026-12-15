@@ -1,0 +1,7 @@
+{% load static %}
+
+{% if settings.sites_conformes_core.CustomScriptsSettings.use_tarteaucitron %}
+  <script src="{% static 'lib/tarteaucitronjs/tarteaucitron.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/tac.css' %}">
+  <script src="{% static 'rpc/js/cookie-banner.js' %}"></script>
+{% endif %}

@@ -61,7 +61,7 @@ Image `ghcr.io/covoiturage-gouv-fr/landing-rpc`, construite depuis `docker/landi
 
 La numérotation est propre au site, indépendante des releases de l'API : la version est celle de `landing/pyproject.toml`. Depuis `next`, l'image est taguée `vX.Y.Z-rc.N` (N = numéro d'exécution du workflow, croissant) ; depuis `main`, `vX.Y.Z`, publiée une seule fois (le workflow échoue si le tag existe déjà). Après une version stable, incrémenter la version (`pyproject.toml`, puis `uv lock`) pour que les préversions suivantes lui soient supérieures.
 
- Sonde : `GET /healthz` (sans base de données). Avant chaque déploiement : `python manage.py migrate`.
+Sonde : `GET /healthz` (sans base de données, répond quel que soit le `Host` : IP du pod, sans redirection https). Avant chaque déploiement : `python manage.py migrate`. Hors `DEBUG`, le démarrage échoue sans stockage des médias (`S3_HOST` ou `SF_USE_DB_STORAGE=true`) : ces variables sont donc aussi requises pour `migrate`.
 
 Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur de Wagtail et de Sites Conformes (versions, notifications, tutoriels, oEmbed, Gravatar) sont désactivés dans `config/settings.py`. Reste hors réglage : l'import de pages depuis un autre site Sites Conformes (action explicite d'un éditeur) et les traducteurs automatiques de `wagtail_localize` s'ils sont configurés.
 
@@ -70,13 +70,16 @@ Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur 
 | `SECRET_KEY` | clé secrète Django (obligatoire) | |
 | `DATABASE_URL` | PostgreSQL (obligatoire) | |
 | `ALLOWED_HOSTS` | hôtes autorisés, séparés par des virgules | `127.0.0.1,.localhost` |
-| `HOST_URL`, `HOST_PROTO`, `HOST_PORT` | URL publique (liens absolus de l'admin) ; `HOST_PROTO=https` active les cookies `secure` | `localhost`, `https`, vide |
+| `HOST_URL`, `HOST_PROTO`, `HOST_PORT` | URL publique (liens absolus de l'admin) ; `HOST_PROTO=https` active les cookies `secure`, HSTS, la redirection https et `X-Forwarded-Proto` | `localhost`, `https`, vide |
 | `CSRF_TRUSTED_ORIGINS` | origines https autorisées pour les formulaires | vide |
-| `USE_X_FORWARDED_PROTO` | croire `X-Forwarded-Proto` (la passerelle doit l'écraser) | `false` |
-| `SECURE_HSTS_SECONDS` | durée HSTS (sous-domaines inclus si > 0) ; commencer par 3600 | `0` |
-| `SECURE_SSL_REDIRECT` | redirection http vers https (`/healthz` exemptée) | `false` |
+| `USE_X_FORWARDED_PROTO` | croire `X-Forwarded-Proto` (la passerelle doit l'écraser et le pod ne doit être joignable que par elle) | `true` si `HOST_PROTO=https` |
+| `SECURE_HSTS_SECONDS` | durée HSTS (sous-domaines inclus si > 0) | `31536000` si `HOST_PROTO=https`, sinon `0` |
+| `SECURE_SSL_REDIRECT` | redirection http vers https (`/healthz` exemptée) | `true` si `HOST_PROTO=https` |
 | `SECURE_COOKIES` | cookies de session et CSRF `secure` | `true` si `HOST_PROTO=https` |
-| `CSP_ENFORCE` | `true` : la CSP publique est appliquée au lieu d'être en observation | `false` |
+| `DEBUG` | mode développement (`true`) : CSP en observation, pas de TLS PostgreSQL, pas de 2FA, médias sur disque | `false` |
+| `DATABASE_SSL_REQUIRE` | connexion PostgreSQL en TLS (`sslmode=require`) | `true` hors `DEBUG` |
+| `WAGTAIL_2FA_REQUIRED` | 2FA obligatoire pour les éditeurs | `true` hors `DEBUG` et hors `REMOTE_USER_HEADER_AUTH` |
+| `CSP_ENFORCE` | `true` : la CSP est appliquée ; `false` : en observation seule | `true` hors `DEBUG` |
 | `SF_NOINDEX` | `true` : `X-Robots-Tag: noindex, nofollow` sur toutes les réponses | `false` |
 | `LOG_LEVEL` | niveau de journalisation (stderr) | `INFO` |
 | `S3_HOST`, `S3_BUCKET_NAME`, `S3_KEY_ID`, `S3_KEY_SECRET`, `S3_PROTOCOL`, `S3_BUCKET_REGION`, `S3_LOCATION` | médias sur S3 (sinon système de fichiers) | |
@@ -99,13 +102,14 @@ Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur 
 
 ### CSP
 
-Politique publique stricte (`default-src 'none'`, scripts et styles `'self'`, `connect-src` limité à la BAN et à l'origine de `ATTESTATION_API_URL`, médias S3 pour les images). Elle est envoyée en `Content-Security-Policy-Report-Only` ; relever les violations dans la console du navigateur pendant la recette, puis `CSP_ENFORCE=true`. L'admin Wagtail a besoin de scripts et styles en ligne : politique plus large, **toujours en observation seule** (`CSP_ADMIN`, appliquée par `rpc/csp.py`). Conséquence connue : les scripts personnalisés, onclick et iframes saisis par les éditeurs sont bloqués par la politique appliquée. Aucun point de collecte des rapports n'est configuré.
+Politique publique stricte (`default-src 'none'`, scripts et styles `'self'`, `connect-src` limité à la BAN et à l'origine de `ATTESTATION_API_URL`, médias S3 pour les images). Elle est appliquée (`Content-Security-Policy`) hors `DEBUG` ; `CSP_ENFORCE=false` la repasse en `Content-Security-Policy-Report-Only`. L'admin Wagtail a besoin de scripts et styles en ligne : politique plus large (`CSP_ADMIN`, appliquée par `rpc/csp.py`), enforcée ou en observation comme la politique publique. Les violations sont envoyées à `POST /csp-report` (`report-uri`) et journalisées en `WARNING` (logger `rpc.csp_report`) : types de contenu `application/csp-report`, `application/reports+json` et `application/json` seulement (415 sinon), 2 Ko lus au maximum, champs retenus limités à `document-uri`, `blocked-uri` et la directive, sans paramètres d'URL. Le débit est à limiter à la passerelle. Les gabarits amont à JS en ligne (`notice`, `share`, `cookie_banner`) sont remplacés dans `rpc/overrides/` (JS dans `rpc/static/rpc/js/`) ; à revoir à chaque montée de `sites-conformes`. Conséquence connue : les scripts personnalisés, onclick et iframes saisis par les éditeurs sont bloqués. Les scripts saisis dans les réglages « scripts personnalisés » de l'admin sont bloqués par la CSP appliquée.
 
 ### Contenu éditorial retiré
 
-- `RpcPage.body` n'offre plus le bloc « Iframe », y compris dans les blocs conteneurs (colonnes, onglets, fond pleine largeur, menu latéral) : `rpc/sanitize.py` en produit des copies filtrées, sans toucher aux blocs amont. Un test parcourt l'arbre des blocs et échoue si une future version amont ajoute un conteneur qui en contient. Le bloc « HTML » est conservé : un éditeur peut donc publier du HTML arbitraire, scripts compris tant que la CSP n'est pas appliquée (`CSP_ENFORCE=true` bloque les scripts en ligne).
+- `RpcPage.body` n'offre plus le bloc « Iframe », y compris dans les blocs conteneurs (colonnes, onglets, fond pleine largeur, menu latéral) : `rpc/sanitize.py` en produit des copies filtrées, sans toucher aux blocs amont. Un test parcourt l'arbre des blocs et échoue si une future version amont ajoute un conteneur qui en contient. Le bloc « HTML » est conservé : un éditeur peut donc publier du HTML arbitraire, scripts compris si la CSP est en observation (appliquée, elle bloque les scripts en ligne).
 - Les types de pages amont ne sont plus créables (liste `RPC_DISABLED_PAGE_TYPES` dans `config/settings.py`, appliquée par `rpc/apps.py`) : contenu, catalogue, blog (index, article), événements (index, article) et formulaires (`FormPage` conserve des réponses = données personnelles). Il ne reste que `RpcPage`. Les pages existantes restent servies. Pour réactiver un type : le retirer de la liste.
-- Documents : formats `pdf, docx, odt, xlsx, ods, pptx, odp, csv, txt`, 10 Mo ; images sans SVG.
+- Documents : formats `pdf, docx, odt, xlsx, ods, pptx, odp, csv, txt`, 10 Mo ; images sans SVG, 40 millions de pixels au plus.
+- En-tête `Permissions-Policy` : caméra, micro, géolocalisation, paiement et USB désactivés (`rpc/headers.py`).
 
 ## Hors périmètre
 
