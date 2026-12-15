@@ -1,10 +1,12 @@
 import os
+import sys
 from pathlib import Path
 
 from urllib.parse import urlsplit
 
 import dj_database_url
 import sites_conformes
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
 from dotenv import load_dotenv
 
@@ -26,11 +28,13 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 DEBUG = getenv_bool("DEBUG", False)
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,.localhost").split(",") if h.strip()]
 
+HOST_PROTO = os.getenv("HOST_PROTO", "https")
+HTTPS = HOST_PROTO == "https"
+
 USE_X_FORWARDED_HOST = getenv_bool("USE_X_FORWARDED_HOST", False)
-if getenv_bool("USE_X_FORWARDED_PROTO", False):
+if getenv_bool("USE_X_FORWARDED_PROTO", HTTPS):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-HOST_PROTO = os.getenv("HOST_PROTO", "https")
 HOST_URL = os.getenv("HOST_URL", "localhost")
 HOST_PORT = os.getenv("HOST_PORT", "")
 
@@ -105,7 +109,9 @@ if SF_USE_WHITENOISE:
     INSTALLED_APPS.insert(0, "whitenoise.runserver_nostatic")
 
 MIDDLEWARE = [
+    "rpc.health.HealthzMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "rpc.headers.PermissionsPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -122,7 +128,7 @@ MIDDLEWARE = [
 ]
 
 if SF_USE_WHITENOISE:
-    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    MIDDLEWARE.insert(2, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 # Admin derrière oauth2-proxy : compte créé depuis l'en-tête X-Forwarded-User (voir rpc/auth.py).
 REMOTE_USER_HEADER_AUTH = getenv_bool("REMOTE_USER_HEADER_AUTH", False)
@@ -146,7 +152,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [PACKAGE_DIR / "templates"],
+        # rpc/overrides en premier : remplace des gabarits amont qui contiennent du JS en ligne (CSP).
+        "DIRS": [BASE_DIR / "rpc" / "overrides", PACKAGE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -163,7 +170,14 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600, conn_health_checks=True)}
+DATABASES = {
+    "default": dj_database_url.parse(
+        os.environ["DATABASE_URL"],
+        conn_max_age=600,
+        conn_health_checks=True,
+        ssl_require=getenv_bool("DATABASE_SSL_REQUIRE", not DEBUG),
+    )
+}
 
 LANGUAGE_CODE = "fr"
 TIME_ZONE = "Europe/Paris"
@@ -205,10 +219,14 @@ if os.getenv("S3_HOST"):
         },
     }
     MEDIA_URL = f"{s3_endpoint}/"
+# Pods éphémères : sans S3 ni stockage en base, les médias téléversés seraient perdus (collectstatic du build : sans objet).
+elif not (DEBUG or SF_USE_DB_STORAGE or "collectstatic" in sys.argv):
+    raise ImproperlyConfigured("Aucun stockage des médias : définir S3_HOST ou SF_USE_DB_STORAGE=true.")
 
 # Téléversements : documents limités à quelques formats et 10 Mo ; le SVG reste exclu des images.
 WAGTAILDOCS_EXTENSIONS = ["pdf", "docx", "odt", "xlsx", "ods", "pptx", "odp", "csv", "txt"]
 WAGTAILDOCS_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+WAGTAILIMAGES_MAX_IMAGE_PIXELS = 40_000_000
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
@@ -224,7 +242,7 @@ WAGTAIL_PASSWORD_REQUIRED_TEMPLATE = "sites_conformes_core/password_required.htm
 WAGTAILMENUS_FLAT_MENUS_EDITABLE_IN_WAGTAILADMIN = False
 WAGTAILMENUS_MAIN_MENUS_EDITABLE_IN_WAGTAILADMIN = False
 HONEYPOT_ENABLED_DEFAULT = True
-WAGTAIL_2FA_REQUIRED = getenv_bool("WAGTAIL_2FA_REQUIRED", False)
+WAGTAIL_2FA_REQUIRED = getenv_bool("WAGTAIL_2FA_REQUIRED", not (REMOTE_USER_HEADER_AUTH or DEBUG))
 
 LOGIN_URL = f"/{WAGTAILADMIN_PATH}login/"
 LOGOUT_URL = f"/{WAGTAILADMIN_PATH}logout/"
@@ -246,15 +264,14 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # Cookies « secure » dès que le site est servi en https (le développement local reste en http).
-SECURE_COOKIES = getenv_bool("SECURE_COOKIES", HOST_PROTO == "https")
+SECURE_COOKIES = getenv_bool("SECURE_COOKIES", HTTPS)
 SESSION_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SECURE = SECURE_COOKIES
 SESSION_COOKIE_AGE = 12 * 3600
 
-SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "0"))
+SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000" if HTTPS else "0"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
-SECURE_SSL_REDIRECT = getenv_bool("SECURE_SSL_REDIRECT", False)
-SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+SECURE_SSL_REDIRECT = getenv_bool("SECURE_SSL_REDIRECT", HTTPS)
 # Pas de preload : décision de déploiement, pas du projet.
 SILENCED_SYSTEM_CHECKS = ["security.W021"]
 
@@ -277,7 +294,7 @@ RPC_DISABLED_PAGE_TYPES = [
     "sites_conformes_forms.FormPage",
 ]
 
-# CSP : observation (report-only) par défaut, appliquée avec CSP_ENFORCE=true.
+# CSP : appliquée par défaut hors DEBUG (CSP_ENFORCE=false pour observer seulement) ; violations journalisées via /csp-report.
 _api_origin = "{0.scheme}://{0.netloc}".format(urlsplit(ATTESTATION_API_URL)) if ATTESTATION_API_URL else None
 _media_origin = [MEDIA_URL.rstrip("/")] if MEDIA_URL.startswith("http") else []
 CSP_PUBLIC = {
@@ -294,8 +311,9 @@ CSP_PUBLIC = {
     "base-uri": [CSP.SELF],
     "form-action": [CSP.SELF],
     "object-src": [CSP.NONE],
+    "report-uri": ["/csp-report"],
 }
-# L'admin Wagtail a besoin de scripts et styles en ligne : politique plus large, toujours en observation.
+# L'admin Wagtail a besoin de scripts et styles en ligne : politique plus large, sous le chemin de l'admin.
 CSP_ADMIN = {
     "default-src": [CSP.SELF],
     "script-src": [CSP.SELF, CSP.UNSAFE_INLINE],
@@ -308,8 +326,10 @@ CSP_ADMIN = {
     "base-uri": [CSP.SELF],
     "form-action": [CSP.SELF],
     "object-src": [CSP.NONE],
+    "report-uri": ["/csp-report"],
 }
-if getenv_bool("CSP_ENFORCE", False):
+CSP_ENFORCE = getenv_bool("CSP_ENFORCE", not DEBUG)
+if CSP_ENFORCE:
     SECURE_CSP = CSP_PUBLIC
 else:
     SECURE_CSP_REPORT_ONLY = CSP_PUBLIC

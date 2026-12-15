@@ -1,4 +1,5 @@
 import json
+import re
 
 from django.apps import apps
 from django.conf import settings
@@ -47,15 +48,29 @@ class SecuritySettingsTest(TestCase):
             self.assertEqual(self.client.get("/").status_code, 301)
 
 
+class PermissionsPolicyTest(TestCase):
+    def test_sensitive_features_are_disabled_on_pages_and_admin(self):
+        for url in (make_page([]).url, f"/{settings.WAGTAILADMIN_PATH}login/"):
+            self.assertEqual(
+                self.client.get(url).headers["Permissions-Policy"],
+                "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+            )
+
+
 class NoIndexTest(TestCase):
     def test_header_only_when_enabled(self):
-        self.assertNotIn("X-Robots-Tag", self.client.get("/healthz").headers)
+        self.assertNotIn("X-Robots-Tag", self.client.get("/favicon.ico").headers)
         with self.settings(SF_NOINDEX=True):
-            self.assertEqual(self.client.get("/healthz").headers["X-Robots-Tag"], "noindex, nofollow")
+            self.assertEqual(self.client.get("/favicon.ico").headers["X-Robots-Tag"], "noindex, nofollow")
+
+
+PUBLIC_REPORT_ONLY = {"SECURE_CSP": {}, "SECURE_CSP_REPORT_ONLY": settings.CSP_PUBLIC, "CSP_ENFORCE": False}
+PUBLIC_ENFORCED = {"SECURE_CSP": settings.CSP_PUBLIC, "SECURE_CSP_REPORT_ONLY": {}, "CSP_ENFORCE": True}
 
 
 class CspTest(TestCase):
-    def test_public_policy_is_report_only_by_default(self):
+    @override_settings(**PUBLIC_REPORT_ONLY)
+    def test_public_policy_in_report_only_mode(self):
         response = self.client.get(make_page([]).url)
 
         self.assertNotIn("Content-Security-Policy", response.headers)
@@ -72,14 +87,17 @@ class CspTest(TestCase):
             self.assertIn(directive, policy)
         self.assertNotIn("unsafe-inline'; ", policy.split("script-src")[1].split(";")[0] + "; ")
 
-    @override_settings(SECURE_CSP=settings.CSP_PUBLIC, SECURE_CSP_REPORT_ONLY={})
-    def test_enforce_switches_the_header_name(self):
+    @override_settings(**PUBLIC_ENFORCED)
+    def test_enforce_switches_the_header_name_and_reports(self):
         response = self.client.get(make_page([]).url)
 
-        self.assertIn("default-src 'none'", response.headers["Content-Security-Policy"])
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("default-src 'none'", policy)
+        self.assertIn("report-uri /csp-report", policy)
         self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
 
-    def test_admin_gets_the_admin_policy_only_in_report_only(self):
+    @override_settings(**PUBLIC_REPORT_ONLY)
+    def test_admin_gets_the_admin_policy_in_report_only_when_not_enforced(self):
         response = self.client.get(f"/{settings.WAGTAILADMIN_PATH}login/")
 
         self.assertNotIn("Content-Security-Policy", response.headers)
@@ -87,21 +105,79 @@ class CspTest(TestCase):
         self.assertIn("script-src 'self' 'unsafe-inline'", policy)
         self.assertIn("frame-ancestors 'self'", policy)
 
-    @override_settings(SECURE_CSP=settings.CSP_PUBLIC)
-    def test_public_enforcement_does_not_apply_to_the_admin(self):
+    @override_settings(**PUBLIC_ENFORCED)
+    def test_admin_gets_the_admin_policy_enforced_when_enforcing(self):
         response = self.client.get(f"/{settings.WAGTAILADMIN_PATH}login/")
 
-        self.assertNotIn("Content-Security-Policy", response.headers)
-        self.assertIn("script-src 'self' 'unsafe-inline'", response.headers["Content-Security-Policy-Report-Only"])
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("script-src 'self' 'unsafe-inline'", policy)
+        self.assertIn("form-action 'self'", policy)
+        self.assertIn("report-uri /csp-report", policy)
+        self.assertNotIn("default-src 'none'", policy)
+        self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
 
     def test_api_and_media_origins_follow_the_settings(self):
-        from importlib import reload
-
-        import config.settings as module
-
         with self.settings():
             # Origine seule de l'API, sans chemin.
-            self.assertNotIn("/honor", " ".join(module.CSP_PUBLIC["connect-src"]))
+            self.assertNotIn("/honor", " ".join(settings.CSP_PUBLIC["connect-src"]))
+
+
+class CspReportTest(TestCase):
+    def test_post_is_logged_and_answers_204(self):
+        with self.assertLogs("rpc.csp_report", "WARNING") as logs:
+            response = self.client.post("/csp-report", data='{"csp-report": {}}', content_type="application/csp-report")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertIn("csp-report", logs.output[0])
+
+    def test_only_post_is_accepted(self):
+        self.assertEqual(self.client.get("/csp-report").status_code, 405)
+
+    def test_csrf_is_not_required(self):
+        from django.test import Client
+
+        response = Client(enforce_csrf_checks=True).post("/csp-report", data="{}", content_type="application/json")
+
+        self.assertEqual(response.status_code, 204)
+
+    def test_oversized_body_is_truncated_in_the_log(self):
+        with self.assertLogs("rpc.csp_report", "WARNING") as logs:
+            self.client.post("/csp-report", data="a" * 50_000, content_type="application/json")
+
+        self.assertLess(len(logs.output[0]), 9_000)
+
+    def test_newlines_cannot_forge_log_lines(self):
+        with self.assertLogs("rpc.csp_report", "WARNING") as logs:
+            self.client.post("/csp-report", data="x\nINFO fake", content_type="text/plain")
+
+        self.assertNotIn("\n", logs.output[0])
+
+
+class RpcTemplatesCspTest(TestCase):
+    def render_page(self):
+        from sites_conformes.core.models import CmsDsfrConfig, CustomScriptsSettings
+
+        site = Site.objects.get(is_default_site=True)
+        config = CmsDsfrConfig.for_site(site)
+        config.notice_title = "<p>Info</p>"
+        config.notice_is_collapsible = True
+        config.show_share_links = True
+        config.share_links_content_pages = True
+        for name in ("facebook", "twitter", "linkedin", "email", "clipboard"):
+            setattr(config, f"share_links_{name}", True)
+        config.save()
+        scripts = CustomScriptsSettings.for_site(site)
+        scripts.use_tarteaucitron = True
+        scripts.save()
+        return self.client.get(make_page([]).url).content.decode()
+
+    def test_upstream_inline_handlers_and_scripts_are_overridden(self):
+        content = self.render_page()
+
+        self.assertNotRegex(content, r"(?i)<[^>]+\son\w+\s*=")
+        self.assertEqual(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", content), [])
+        for expected in ("data-share-popup", "rpc/js/share.js", "rpc/js/notice.js", "rpc/js/cookie-banner.js"):
+            self.assertIn(expected, content)
 
 
 def walk(block, seen=None):

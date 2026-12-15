@@ -126,7 +126,7 @@ class EnabledSettingsTest(TestCase):
         self.assertFalse(User.objects.filter(username="octocat").exists())
 
     def test_spoofed_header_on_other_public_routes_is_ignored(self):
-        for path in ("/healthz", "/documents/1/file.pdf", "/cms-admin-not/", "/"):
+        for path in ("/sitemap.xml", "/documents/1/file.pdf", "/cms-admin-not/", "/"):
             response = get(self.client, path)
             self.assertFalse(is_logged_in(response), path)
         self.assertFalse(User.objects.filter(username="octocat").exists())
