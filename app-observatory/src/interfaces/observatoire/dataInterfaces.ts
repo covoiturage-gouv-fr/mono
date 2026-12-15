@@ -15,6 +15,8 @@ export interface KeyFiguresDataInterface {
   distance: number;
   duration: number;
   journeys: number;
+  /** Trajets conducteurs ; absent d'une API antérieure. */
+  trips?: number;
   intra_journeys: number;
   occupation_rate: number;
   new_drivers: number;
@@ -97,6 +99,8 @@ export interface FluxDataInterface {
   lng_2: number;
   lat_2: number;
   passengers: number;
+  /** Trajets conducteurs ; absent d'une API antérieure. */
+  trips?: number;
   distance: number;
   duration: number;
   /** Actifs INSEE allant travailler en voiture sur la liaison ; null hors recensement. */

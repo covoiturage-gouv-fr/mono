@@ -1,17 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { carpoolersPer1000CarWorkers, monthsOfPeriod } from "./mobpro";
+import { carpoolerTrips, commutersPer1000CarWorkers, monthsOfPeriod } from "./mobpro";
 
-describe("carpoolersPer1000CarWorkers", () => {
-  it("40 trajets passagers par mois font un actif, pour 1 000 actifs en voiture", () => {
-    expect(carpoolersPer1000CarWorkers(1364, 3410, 1)).toBe(10);
-    expect(carpoolersPer1000CarWorkers(3 * 1364, 3410, 3)).toBe(10);
+describe("carpoolerTrips", () => {
+  it("trajets passagers et conducteurs, sans trajets conducteurs connus rien", () => {
+    expect(carpoolerTrips(1200, "800")).toBe(2000);
+    expect(carpoolerTrips(1200, undefined)).toBeUndefined();
+    expect(carpoolerTrips(null, 800)).toBeUndefined();
+  });
+});
+
+describe("commutersPer1000CarWorkers", () => {
+  it("40 trajets par mois font un navetteur, pour 1 000 actifs en voiture", () => {
+    expect(commutersPer1000CarWorkers(1364, 3410, 1)).toBe(10);
+    expect(commutersPer1000CarWorkers(3 * 1364, 3410, 3)).toBe(10);
   });
 
-  it("masqué sous 200 actifs, sans recensement ou sans passagers connus", () => {
-    expect(carpoolersPer1000CarWorkers(40, 199, 1)).toBeUndefined();
-    expect(carpoolersPer1000CarWorkers(40, 200, 1)).toBe(5);
-    expect(carpoolersPer1000CarWorkers(40, null, 1)).toBeUndefined();
-    expect(carpoolersPer1000CarWorkers(undefined, 1000, 1)).toBeUndefined();
+  it("masqué sous 200 actifs, sans recensement ou sans trajets connus", () => {
+    expect(commutersPer1000CarWorkers(40, 199, 1)).toBeUndefined();
+    expect(commutersPer1000CarWorkers(40, 200, 1)).toBe(5);
+    expect(commutersPer1000CarWorkers(40, null, 1)).toBeUndefined();
+    expect(commutersPer1000CarWorkers(undefined, 1000, 1)).toBeUndefined();
   });
 });
 
