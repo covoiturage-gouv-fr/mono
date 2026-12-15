@@ -4,7 +4,18 @@ import DeckMap from '@/components/observatoire/maps/DeckMap';
 import { deckTooltip } from '@/components/observatoire/maps/MapTooltip';
 import { Config } from '@/config';
 import { GetApiUrl } from '@/helpers/api';
-import { PER_HABITANT_CLASSES, passengersPerThousand, perHabitantClass, perHabitantTable, perimeterTilesUrl } from '@/helpers/perHabitant';
+import { monthsOfPeriod } from '@/helpers/mobpro';
+import {
+  COMMUTER_CLASSES,
+  PER_HABITANT_CLASSES,
+  commuterClass,
+  commutersOf,
+  commutersTable,
+  passengersPerThousand,
+  perHabitantClass,
+  perHabitantTable,
+  perimeterTilesUrl,
+} from '@/helpers/perHabitant';
 import { useApi } from '@/hooks/useApi';
 import type { OccupationDataInterface } from '@/interfaces/observatoire/dataInterfaces';
 import type { PickingInfo } from '@deck.gl/core';
@@ -21,9 +32,23 @@ interface PerimeterFeature {
   properties: { code: string };
 }
 
-export default function PerHabitantMap({ title, contour, observe }: TerritoryMapProps) {
+export type PerHabitantMeasure = 'habitants' | 'navetteurs';
+
+export const PER_HABITANT_MEASURES: { id: PerHabitantMeasure; label: string }[] = [
+  { id: 'habitants', label: 'Passagers pour 1 000 habitants' },
+  { id: 'navetteurs', label: 'Équivalent navetteurs pour 1 000 actifs en voiture' },
+];
+
+export default function PerHabitantMap({
+  title,
+  contour,
+  observe,
+  measure = 'habitants',
+}: TerritoryMapProps & { measure?: PerHabitantMeasure }) {
   const { dashboard } = useDashboardContext();
   const mesh = observe ?? dashboard.params.observe;
+  const months = monthsOfPeriod(dashboard.params.period);
+  const commuters = measure === 'navetteurs';
   const url = GetApiUrl('occupation', [
     `code=${dashboard.params.code}`,
     `type=${dashboard.params.type}`,
@@ -33,10 +58,20 @@ export default function PerHabitantMap({ title, contour, observe }: TerritoryMap
   ]);
   const { data, error, loading } = useApi<OccupationDataInterface[]>(url);
   const byCode = useMemo(
-    () => new Map((data ?? []).map((d) => [d.code, { ...d, ratio: passengersPerThousand(d.journeys, d.pop) }])),
-    [data],
+    () =>
+      new Map(
+        (data ?? []).map((d) => [
+          d.code,
+          { ...d, ratio: commuters ? commutersOf(d, months) : passengersPerThousand(d.journeys, d.pop) },
+        ]),
+      ),
+    [data, commuters, months],
   );
-  const table = useCallback(() => perHabitantTable(data ?? []), [data]);
+  const table = useCallback(
+    () => (commuters ? commutersTable(data ?? [], months) : perHabitantTable(data ?? [])),
+    [data, commuters, months],
+  );
+  const classOf = commuters ? commuterClass : perHabitantClass;
 
   if (loading || error !== null || !data?.length) {
     return <Frame title={title} state={loading ? 'loading' : error !== null ? 'error' : 'empty'} />;
@@ -51,13 +86,13 @@ export default function PerHabitantMap({ title, contour, observe }: TerritoryMap
     binary: false,
     pickable: true,
     getFillColor: (f: PerimeterFeature) => {
-      const c = perHabitantClass(byCode.get(f.properties.code)?.ratio);
+      const c = classOf(byCode.get(f.properties.code)?.ratio);
       return c ? ([...c.color, 230] as [number, number, number, number]) : TRANSPARENT;
     },
     getLineColor: [255, 255, 255, 160],
     lineWidthUnits: 'pixels',
     getLineWidth: 0.5,
-    updateTriggers: { getFillColor: [byCode] },
+    updateTriggers: { getFillColor: [byCode, commuters] },
   });
 
   const tooltip = ({ object }: PickingInfo<PerimeterFeature>) => {
@@ -65,11 +100,17 @@ export default function PerHabitantMap({ title, contour, observe }: TerritoryMap
     return d
       ? deckTooltip({
           title: d.libelle,
-          rows: [
-            ['Passagers pour 1 000 habitants', d.ratio?.toLocaleString('fr-FR') ?? '—'],
-            ['Passagers', Number(d.journeys).toLocaleString('fr-FR')],
-            ['Population', d.pop?.toLocaleString('fr-FR') ?? '—'],
-          ],
+          rows: commuters
+            ? [
+                ['Équivalent navetteurs pour 1 000 actifs en voiture', d.ratio?.toLocaleString('fr-FR') ?? '—'],
+                ['Trajets covoiturés', (Number(d.journeys) + Number(d.trips ?? 0)).toLocaleString('fr-FR')],
+                ['Actifs en voiture (INSEE)', d.car_workers == null ? '—' : Math.round(Number(d.car_workers)).toLocaleString('fr-FR')],
+              ]
+            : [
+                ['Passagers pour 1 000 habitants', d.ratio?.toLocaleString('fr-FR') ?? '—'],
+                ['Passagers', Number(d.journeys).toLocaleString('fr-FR')],
+                ['Population', d.pop?.toLocaleString('fr-FR') ?? '—'],
+              ],
         })
       : null;
   };
@@ -84,17 +125,44 @@ export default function PerHabitantMap({ title, contour, observe }: TerritoryMap
       bounds={FRANCE}
       scrollZoom={false}
       table={table}
-      download={{
-        data: Array.from(byCode.values()).map((d) => ({ code: d.code, libelle: d.libelle, passagers: d.journeys, population: d.pop, passagers_pour_1000_habitants: d.ratio })),
-        filename: 'passagers-par-habitant',
-      }}
+      download={
+        commuters
+          ? {
+              data: Array.from(byCode.values()).map((d) => ({
+                code: d.code,
+                libelle: d.libelle,
+                trajets_passagers: d.journeys,
+                trajets_conducteurs: d.trips,
+                actifs_en_voiture: d.car_workers,
+                navetteurs_pour_1000_actifs_en_voiture: d.ratio,
+              })),
+              filename: 'navetteurs-par-actif-en-voiture',
+            }
+          : {
+              data: Array.from(byCode.values()).map((d) => ({
+                code: d.code,
+                libelle: d.libelle,
+                passagers: d.journeys,
+                population: d.pop,
+                passagers_pour_1000_habitants: d.ratio,
+              })),
+              filename: 'passagers-par-habitant',
+            }
+      }
       legend={[
-        {
-          title: 'Passagers pour 1 000 habitants',
-          type: 'interval',
-          classes: PER_HABITANT_CLASSES.map((c) => ({ color: [...c.color], val: c.label, width: 10 })),
-          note: 'Population municipale de l’Insee (dernière édition d’Admin Express). Territoires sans passager publié : non coloriés.',
-        },
+        commuters
+          ? {
+              title: 'Équivalent navetteurs pour 1 000 actifs en voiture',
+              type: 'interval',
+              classes: COMMUTER_CLASSES.map((c) => ({ color: [...c.color], val: c.label, width: 10 })),
+              note: 'Trajets du mois, conducteurs et passagers compris, à raison de 40 trajets par navetteur, pour 1 000 actifs résidents allant travailler en voiture (Insee, recensement 2023). Territoires sous 200 actifs en voiture : non coloriés.',
+            }
+          : {
+              title: 'Passagers pour 1 000 habitants',
+              type: 'interval',
+              classes: PER_HABITANT_CLASSES.map((c) => ({ color: [...c.color], val: c.label, width: 10 })),
+              note: 'Population municipale de l’Insee (dernière édition d’Admin Express). Territoires sans passager publié : non coloriés.',
+            },
       ]}
     />
   );
