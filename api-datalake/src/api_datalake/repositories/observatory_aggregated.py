@@ -179,8 +179,11 @@ def build_occupation(type_: str, observe: str, code: str, year: int,
         where.append(f"{tcol} = %(tval)s")
         params["tval"] = tval
     sql = f"""
-      SELECT year, type, code, libelle, journeys, occupation_rate, pop, geom
-      FROM zone_exposed.occupation_{suffix}
+      SELECT year, type, code, libelle, journeys, trips, occupation_rate, pop, geom,
+        (SELECT m.car_workers FROM zone_exposed.observatory_mobpro_territory AS m
+          WHERE m.type = o.type AND m.code = o.code
+        ) AS car_workers
+      FROM zone_exposed.occupation_{suffix} AS o
       WHERE {' AND '.join(where)}
     """
     return sql, params
