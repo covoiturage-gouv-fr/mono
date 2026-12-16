@@ -1,4 +1,5 @@
 import process from "node:process";
+import { confirm } from "@/lib/cli/index.ts";
 import { command, CommandInterface, ResultType } from "@/ilos/common/index.ts";
 import { castUserStringToUTC, toTzString } from "@/pdc/helpers/dates.helper.ts";
 import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
@@ -273,7 +274,7 @@ export class PerimeterCommand implements CommandInterface {
       if (process.stdin.isTTY !== true) {
         throw new Error("Hors TTY : --yes obligatoire");
       }
-      if (!confirm("Créer la nouvelle version ?")) {
+      if (!await confirm("Créer la nouvelle version ?")) {
         console.log("Annulé");
         return false;
       }
