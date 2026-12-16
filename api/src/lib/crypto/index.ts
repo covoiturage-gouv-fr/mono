@@ -1,7 +1,6 @@
 import { exists } from "@/lib/file/index.ts";
 import { compare, genSalt, hash } from "dep:bcrypt";
-import { Buffer } from "node:buffer";
-import { createHash as nodeCreateHash, createPrivateKey, sign } from "node:crypto";
+import { createHash as nodeCreateHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 
 // // This is a workaround to keep the bcrypt worker in the bundle
@@ -18,13 +17,6 @@ export async function bcrypt_hash(plaintext: string, round: number = 10): Promis
 
 export async function bcrypt_compare(plaintext: string, hash: string): Promise<boolean> {
   return await compare(plaintext, hash);
-}
-
-export async function createSignatory(privateKeyPem: string): Promise<(message: string) => Promise<string>> {
-  const key = createPrivateKey(String(privateKeyPem).trim());
-  if (key.asymmetricKeyType !== "rsa") throw new Error("RSA private key expected");
-
-  return async (message: string) => sign("sha512", Buffer.from(message), key).toString("base64");
 }
 
 /**
