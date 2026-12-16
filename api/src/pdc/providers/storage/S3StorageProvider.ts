@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { ConfigInterfaceResolver, provider, ProviderInterface } from "../../../ilos/common/index.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { filenameFromPath, getBucketCredentials, getBucketName } from "./helpers/buckets.ts";
+import { filenameFromPath, getBucketCredentials, getBucketName, isPlainHttpRemote } from "./helpers/buckets.ts";
 import { sha256File } from "./helpers/sha256File.ts";
 import { S3ObjectList } from "./index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
@@ -25,6 +25,9 @@ export class S3StorageProvider implements ProviderInterface {
   async init(): Promise<void> {
     this.endpoint = env_or_fail("AWS_ENDPOINT");
     this.region = env_or_fail("AWS_REGION");
+    if (isPlainHttpRemote(this.endpoint)) {
+      log.warn("plain http endpoint", { host: new URL(this.endpoint).hostname });
+    }
 
     // Create s3 instances for all buckets in the BucketName list
     this.s3Instances.set(BucketName.APDF, this.createInstance(BucketName.APDF));
