@@ -63,6 +63,7 @@ updates:
     # Liste explicite pour exclure docker/cms.
     directories:
       - /docker/api
+      - /docker/api-node
       - /docker/data
       - /docker/datalake/prod
       - /docker/datalake-api/prod
