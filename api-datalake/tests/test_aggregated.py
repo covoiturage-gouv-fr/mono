@@ -105,6 +105,11 @@ def test_flux_carries_insee_car_workers_of_the_link():
     assert "AS car_workers" in sql
 
 
+def test_flux_carries_driver_trips():
+    sql, _ = agg.build_flux("com", "com", "38185", 2022, month=6)
+    assert "passengers, trips, distance" in sql
+
+
 def _assert_perimeter_any(sql):
     assert "WITH perim AS" in sql
     assert "ARRAY(SELECT DISTINCT" in sql
@@ -179,6 +184,11 @@ def test_keyfigures_composes_od_occupation_users():
     assert "zone_exposed.occupation_month" in sql
     assert "zone_exposed.users_month" in sql
     assert "intra_journeys" in sql
+
+
+def test_keyfigures_carries_driver_trips_of_occupation():
+    sql, _ = agg.build_keyfigures("reg", "11", 2022, month=6)
+    assert "o.trips::int AS trips" in sql
 
 
 def test_aires_optional_code_filter():
@@ -308,6 +318,14 @@ def test_evol_series_endpoint_rejects_malformed_until(until):
 def test_occupation_returns_population(builder, args):
     sql, _ = builder(*args)
     assert "pop" in sql.split("FROM")[0]
+
+
+def test_occupation_carries_driver_trips_and_insee_car_workers():
+    sql, _ = agg.build_occupation("dep", "com", "35", 2026, 10)
+    assert "journeys, trips," in sql
+    assert "zone_exposed.observatory_mobpro_territory" in sql
+    assert "m.type = o.type AND m.code = o.code" in sql
+    assert "AS car_workers" in sql
 
 
 def test_control_national_by_year_only():
