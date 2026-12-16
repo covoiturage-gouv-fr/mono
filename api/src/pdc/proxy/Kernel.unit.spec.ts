@@ -1,11 +1,18 @@
 import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { identifierList } from "@/ilos/cli/constants.ts";
-import { HandlerMeta, NewableType, proxy, router, ServiceContainerInterface } from "@/ilos/common/index.ts";
+import {
+  NewableType,
+  proxy,
+  readHandlerMeta,
+  readIlos,
+  router,
+  ServiceContainerInterface,
+} from "@/ilos/common/index.ts";
 import { handlerListIdentifier } from "@/ilos/core/constants.ts";
 
-const meta = (ctor: object, key: string) => Reflect.getMetadata(Symbol.for(`extension:${key}`), ctor);
-const middlewaresOf = (h: object) => Reflect.getMetadata(HandlerMeta.MIDDLEWARES, h) ?? [];
+const meta = (ctor: object, key: string) => readIlos(ctor, key);
+const middlewaresOf = (h: object) => readHandlerMeta(h).middlewares ?? [];
 
 // Placeholders for the config read at import time; values are never used to connect.
 const requiredEnv = {

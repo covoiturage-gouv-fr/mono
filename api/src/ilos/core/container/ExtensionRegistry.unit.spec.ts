@@ -2,11 +2,11 @@ import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
   extension,
-  extensionConfigurationMetadataKey,
   ExtensionInterface,
   InitHookInterface,
   injectable,
   NewableType,
+  readExtensionConfig,
   ServiceContainerInterface,
   serviceProvider,
 } from "@/ilos/common/index.ts";
@@ -48,10 +48,7 @@ describe("ExtensionRegistry", () => {
         init(serviceContainer: ServiceContainerInterface) {
           const registry = serviceContainer.get<Registry>("registry");
           registry.db.add({
-            config: Reflect.getMetadata(
-              extensionConfigurationMetadataKey,
-              this.constructor,
-            ),
+            config: readExtensionConfig(this.constructor),
             data: this.data,
           });
         }
