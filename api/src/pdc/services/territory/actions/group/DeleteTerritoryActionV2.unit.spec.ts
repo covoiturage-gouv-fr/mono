@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { DeleteTerritoryActionV2 } from "./DeleteTerritoryActionV2.ts";
 
 function setup(failSessions = false) {
@@ -26,13 +27,13 @@ describe("DeleteTerritoryActionV2", () => {
   it("closes the sessions of the attached accounts after the soft delete", async () => {
     const { calls, action } = setup();
     await action.handle({ id: 5 });
-    assertEquals(calls, ["soft-delete:5", "sessions:7,8"]);
+    assert.deepStrictEqual(calls, ["soft-delete:5", "sessions:7,8"]);
   });
 
   it("still succeeds when the sessions cannot be closed", async () => {
     const { calls, action } = setup(true);
     await action.handle({ id: 5 });
-    assertEquals(calls, ["soft-delete:5"]);
+    assert.deepStrictEqual(calls, ["soft-delete:5"]);
   });
 
   it("does not touch sessions when the territory is not found", async () => {

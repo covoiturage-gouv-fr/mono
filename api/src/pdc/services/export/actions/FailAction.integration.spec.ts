@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { ContextType } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
@@ -59,7 +59,7 @@ describe("FailAction", () => {
     else c.bind(token).toConstantValue(value);
   }
 
-  beforeAll(async () => {
+  before(async () => {
     db = await denoDbBefore();
     kc = await kernelBefore();
     await kc.kernel.getContainer().get(DenoPostgresConnection).down();
@@ -83,7 +83,7 @@ describe("FailAction", () => {
     });
   });
 
-  afterAll(async () => {
+  after(async () => {
     await kernelAfter(kc);
     await denoDbAfter(db);
   });
@@ -97,14 +97,14 @@ describe("FailAction", () => {
       handlerConfig,
       { uuid, message: "boom" },
       async (response: ResultInterface) => {
-        assertEquals(response.status, "failure");
+        assert.deepStrictEqual(response.status, "failure");
 
         const row = await fetchByUuid(uuid);
-        assertEquals(row.status, "failure");
-        assertEquals(row.error?.message, "boom");
+        assert.deepStrictEqual(row.status, "failure");
+        assert.deepStrictEqual(row.error?.message, "boom");
 
-        assertEquals(errorCalls.length, 1);
-        assertEquals(supportCalls.length, 1);
+        assert.deepStrictEqual(errorCalls.length, 1);
+        assert.deepStrictEqual(supportCalls.length, 1);
       },
     );
 
@@ -115,9 +115,9 @@ describe("FailAction", () => {
       handlerConfig,
       { uuid, message: "boom again" },
       async (response: ResultInterface) => {
-        assertEquals(response.status, "failure");
-        assertEquals(errorCalls.length, 1);
-        assertEquals(supportCalls.length, 1);
+        assert.deepStrictEqual(response.status, "failure");
+        assert.deepStrictEqual(errorCalls.length, 1);
+        assert.deepStrictEqual(supportCalls.length, 1);
       },
     );
   });
@@ -140,10 +140,10 @@ describe("FailAction", () => {
       handlerConfig,
       { uuid, message: "boom" },
       async (response: ResultInterface) => {
-        assertEquals(response.status, "failure");
+        assert.deepStrictEqual(response.status, "failure");
         const row = await fetchByUuid(uuid);
-        assertEquals(row.status, "failure");
-        assertEquals(row.error?.message, "boom");
+        assert.deepStrictEqual(row.status, "failure");
+        assert.deepStrictEqual(row.error?.message, "boom");
       },
     );
   });

@@ -1,5 +1,6 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 
 import {
   CarpoolInterface,
@@ -45,7 +46,7 @@ async function setupStateful(
 it("should watchForGlobalMaxAmount", async () => {
   const [ctx] = setupStateless();
   watchForGlobalMaxAmount(ctx, "1");
-  assertEquals(ctx.meta.export(), [
+  assert.deepStrictEqual(ctx.meta.export(), [
     {
       uuid: "1",
       key: "max_amount_restriction.global.campaign.global",
@@ -58,7 +59,7 @@ it("should watchForGlobalMaxAmount", async () => {
 it("should watchForPersonMaxAmountByMonth", async () => {
   const [ctx] = setupStateless();
   watchForPersonMaxAmountByMonth(ctx, "1", LimitTargetEnum.Passenger);
-  assertEquals(ctx.meta.export(), [
+  assert.deepStrictEqual(ctx.meta.export(), [
     {
       uuid: "1",
       key: `max_amount_restriction.${LimitTargetEnum.Passenger}-${ctx.carpool.passenger_identity_key}.month.0-2019`,
@@ -71,7 +72,7 @@ it("should watchForPersonMaxAmountByMonth", async () => {
 it("should watchForPersonMaxAmountByYear", async () => {
   const [ctx] = setupStateless();
   watchForPersonMaxAmountByYear(ctx, "1", LimitTargetEnum.Passenger);
-  assertEquals(ctx.meta.export(), [
+  assert.deepStrictEqual(ctx.meta.export(), [
     {
       uuid: "1",
       key: `max_amount_restriction.${LimitTargetEnum.Passenger}-${ctx.carpool.passenger_identity_key}.year.2019`,
@@ -84,7 +85,7 @@ it("should watchForPersonMaxAmountByYear", async () => {
 it("should watchForPersonMaxTripByMonth", async () => {
   const [ctx] = setupStateless();
   watchForPersonMaxTripByMonth(ctx, "1", LimitTargetEnum.Passenger);
-  assertEquals(ctx.meta.export(), [
+  assert.deepStrictEqual(ctx.meta.export(), [
     {
       uuid: "1",
       key: `max_trip_restriction.${LimitTargetEnum.Passenger}-${ctx.carpool.passenger_identity_key}.month.0-2019`,
@@ -97,7 +98,7 @@ it("should watchForPersonMaxTripByMonth", async () => {
 it("should watchForPersonMaxTripByDay", async () => {
   const [ctx] = setupStateless();
   watchForPersonMaxTripByDay(ctx, "1", LimitTargetEnum.Driver);
-  assertEquals(ctx.meta.export(), [
+  assert.deepStrictEqual(ctx.meta.export(), [
     {
       uuid: "1",
       key: `max_trip_restriction.${LimitTargetEnum.Driver}-${ctx.carpool.driver_identity_key}.day.15-0-2019`,
@@ -118,8 +119,8 @@ it("should drop incentive if max is reached", async () => {
   });
   ctx.meta.set("uuid", 10);
   applyLimitOnStatefulStage(ctx, "uuid", 10, watchForGlobalMaxAmount);
-  assertEquals(ctx.incentive.get(), 0);
-  assertEquals(ctx.meta.export(), [{
+  assert.deepStrictEqual(ctx.incentive.get(), 0);
+  assert.deepStrictEqual(ctx.meta.export(), [{
     policy_id: 1,
     key: "max_amount_restriction.global.campaign.global",
     value: 10,
@@ -137,8 +138,8 @@ it("should partially drop incentive if max will be reached", async () => {
   });
   ctx.meta.set("uuid", 30);
   applyLimitOnStatefulStage(ctx, "uuid", 100, watchForGlobalMaxAmount);
-  assertEquals(ctx.incentive.get(), 70);
-  assertEquals(ctx.meta.export(), [{
+  assert.deepStrictEqual(ctx.incentive.get(), 70);
+  assert.deepStrictEqual(ctx.meta.export(), [{
     policy_id: 1,
     key: "max_amount_restriction.global.campaign.global",
     value: 100,
@@ -156,8 +157,8 @@ it("should increase meta if incentive is not null", async () => {
   });
   ctx.meta.set("uuid", 30);
   applyLimitOnStatefulStage(ctx, "uuid", 200, watchForGlobalMaxAmount);
-  assertEquals(ctx.incentive.get(), 100);
-  assertEquals(ctx.meta.export(), [{
+  assert.deepStrictEqual(ctx.incentive.get(), 100);
+  assert.deepStrictEqual(ctx.meta.export(), [{
     policy_id: 1,
     key: "max_amount_restriction.global.campaign.global",
     value: 130,
@@ -172,7 +173,7 @@ it("should watch and apply", async () => {
   ];
   const [ctxStateless, carpool] = setupStateless();
   applyLimitsOnStatelessStage([limit], ctxStateless);
-  assertEquals(ctxStateless.meta.export(), [
+  assert.deepStrictEqual(ctxStateless.meta.export(), [
     {
       uuid: "uuid",
       key: "max_amount_restriction.global.campaign.global",
@@ -198,7 +199,7 @@ it("should watch and apply", async () => {
     ...ctxStateless.incentive.export(),
     _id: 1,
   });
-  assertEquals(ctxStateful.meta.export(), [
+  assert.deepStrictEqual(ctxStateful.meta.export(), [
     {
       policy_id: 1,
       key: "max_amount_restriction.global.campaign.global",
@@ -206,8 +207,8 @@ it("should watch and apply", async () => {
     },
   ]);
   applyLimitsOnStatefulStage([limit], ctxStateful);
-  assertEquals(ctxStateful.incentive.get(), 100);
-  assertEquals(ctxStateful.meta.export(), [
+  assert.deepStrictEqual(ctxStateful.incentive.get(), 100);
+  assert.deepStrictEqual(ctxStateful.meta.export(), [
     {
       policy_id: 1,
       key: "max_amount_restriction.global.campaign.global",
@@ -215,7 +216,7 @@ it("should watch and apply", async () => {
     },
   ]);
   await store.save(ctxStateful.meta);
-  assertEquals(await store.store(MetadataLifetime.Day), [
+  assert.deepStrictEqual(await store.store(MetadataLifetime.Day), [
     {
       key: "max_amount_restriction.global.campaign.global",
       datetime: carpool.datetime,
@@ -224,8 +225,8 @@ it("should watch and apply", async () => {
     },
   ]);
   applyLimitsOnStatefulStage([limit], ctxStateful);
-  assertEquals(ctxStateful.incentive.get(), 50);
-  assertEquals(ctxStateful.meta.export(), [
+  assert.deepStrictEqual(ctxStateful.incentive.get(), 50);
+  assert.deepStrictEqual(ctxStateful.meta.export(), [
     {
       policy_id: 1,
       key: "max_amount_restriction.global.campaign.global",
@@ -233,7 +234,7 @@ it("should watch and apply", async () => {
     },
   ]);
   await store.save(ctxStateful.meta);
-  assertEquals(await store.store(MetadataLifetime.Day), [
+  assert.deepStrictEqual(await store.store(MetadataLifetime.Day), [
     {
       key: "max_amount_restriction.global.campaign.global",
       datetime: carpool.datetime,
@@ -251,7 +252,7 @@ it("should watch and apply for custom data", async () => {
   ];
   const [ctxStateless, carpool] = setupStateless();
   applyLimitsOnStatelessStage([limit], ctxStateless);
-  assertEquals(ctxStateless.meta.export(), [
+  assert.deepStrictEqual(ctxStateless.meta.export(), [
     {
       uuid: "uuid",
       key: `max_passenger_restriction.${carpool.operator_id}.${carpool.operator_trip_id}.day.15-0-2019`,
@@ -278,7 +279,7 @@ it("should watch and apply for custom data", async () => {
     ...ctxStateless.incentive.export(),
     _id: 1,
   });
-  assertEquals(ctxStateful.meta.export(), [
+  assert.deepStrictEqual(ctxStateful.meta.export(), [
     {
       policy_id: 1,
       key: `max_passenger_restriction.${carpool.operator_id}.${carpool.operator_trip_id}.day.15-0-2019`,
@@ -288,8 +289,8 @@ it("should watch and apply for custom data", async () => {
   ]);
 
   applyLimitsOnStatefulStage([limit], ctxStateful);
-  assertEquals(ctxStateful.incentive.get(), 100);
-  assertEquals(ctxStateful.meta.export(), [
+  assert.deepStrictEqual(ctxStateful.incentive.get(), 100);
+  assert.deepStrictEqual(ctxStateful.meta.export(), [
     {
       policy_id: 1,
       key: `max_passenger_restriction.${carpool.operator_id}.${carpool.operator_trip_id}.day.15-0-2019`,
@@ -298,11 +299,11 @@ it("should watch and apply for custom data", async () => {
     },
   ]);
   await store.save(ctxStateful.meta);
-  assertEquals(await store.store(MetadataLifetime.Day), []);
+  assert.deepStrictEqual(await store.store(MetadataLifetime.Day), []);
 
   applyLimitsOnStatefulStage([limit], ctxStateful);
-  assertEquals(ctxStateful.incentive.get(), 100);
-  assertEquals(ctxStateful.meta.export(), [
+  assert.deepStrictEqual(ctxStateful.incentive.get(), 100);
+  assert.deepStrictEqual(ctxStateful.meta.export(), [
     {
       policy_id: 1,
       key: `max_passenger_restriction.${carpool.operator_id}.${carpool.operator_trip_id}.day.15-0-2019`,
@@ -311,5 +312,5 @@ it("should watch and apply for custom data", async () => {
     },
   ]);
   await store.save(ctxStateful.meta);
-  assertEquals(await store.store(MetadataLifetime.Day), []);
+  assert.deepStrictEqual(await store.store(MetadataLifetime.Day), []);
 });

@@ -1,19 +1,19 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { env_or_fail } from "@/lib/env/index.ts";
 import { LegacyMigrator } from "./LegacyMigrator.ts";
 import { adminIleDeFrance, adminMaxiCovoit } from "./seeds/users.ts";
 
 describe("seed", () => {
   const mig = new LegacyMigrator(env_or_fail("APP_POSTGRES_URL"));
-  beforeAll(async () => {
+  before(async () => {
     await mig.create();
     await mig.up();
     await mig.migrate({ verbose: false });
     await mig.seed();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await mig.drop();
     await mig.down();
   });
@@ -22,7 +22,7 @@ describe("seed", () => {
     const result = await mig.testConn.getClient().query({
       text: "SELECT count(*) FROM geo.perimeters",
     });
-    assertEquals(result.rows[0].count, "17");
+    assert.deepStrictEqual(result.rows[0].count, "17");
   });
 
   it("should restore user scopes when seeding twice", async () => {
@@ -42,7 +42,7 @@ describe("seed", () => {
       values: [adminMaxiCovoit.email, adminIleDeFrance.email],
     });
 
-    assertEquals(result.rows, [
+    assert.deepStrictEqual(result.rows, [
       { email: adminMaxiCovoit.email, operator_id: 1, territory_id: null },
       { email: adminIleDeFrance.email, operator_id: null, territory_id: 1 },
     ]);

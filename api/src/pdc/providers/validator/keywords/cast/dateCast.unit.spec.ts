@@ -1,30 +1,31 @@
-import { assert, assertEquals, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 
 import { dateCast } from "./dateCast.ts";
 
 it("converts date full ISO", () => {
-  assertEquals(
+  assert.deepStrictEqual(
     dateCast()("2019-01-01T00:00:00Z").toISOString(),
     new Date("2019-01-01T00:00:00Z").toISOString(),
   );
-  assertEquals(
+  assert.deepStrictEqual(
     dateCast(true)("2019-01-01T00:00:00Z").toISOString(),
     new Date("2019-01-01T00:00:00Z").toISOString(),
   );
 });
 
 it("converts date Y-m-d", () => {
-  assertEquals(
+  assert.deepStrictEqual(
     dateCast()("2019-01-01").toISOString(),
     new Date("2019-01-01").toISOString(),
   );
   const err1 = assertThrows(() => dateCast(true)("2019-01-01"));
   assert(err1 instanceof Error);
-  assertEquals(err1.message, "Invalid Date format");
+  assert.deepStrictEqual(err1.message, "Invalid Date format");
   const err2 = assertThrows(() => dateCast(true)(1));
   assert(err2 instanceof Error);
-  assertEquals(err2.message, "Invalid Date format");
+  assert.deepStrictEqual(err2.message, "Invalid Date format");
 });
 
 it("fails string", () => {

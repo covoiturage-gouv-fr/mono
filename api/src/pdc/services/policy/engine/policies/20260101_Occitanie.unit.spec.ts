@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
 import { CarpoolInterface, OperatorsEnum, TerritoryCodeEnum } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
@@ -313,9 +313,9 @@ describe("Occitanie 2026 - Booster octobre 2026", () => {
   // read by the APDF export to split trips between normal and booster tables
   it("exposes booster dates in params", () => {
     const dates = new Handler(0).params().booster_dates ?? [];
-    assertEquals(dates.length, 31);
-    assertEquals(dates[0], "2026-10-01");
-    assertEquals(dates[30], "2026-10-31");
+    assert.deepStrictEqual(dates.length, 31);
+    assert.deepStrictEqual(dates[0], "2026-10-01");
+    assert.deepStrictEqual(dates[30], "2026-10-31");
   });
 
   it("period bounds (Europe/Paris)", async () =>
@@ -715,9 +715,9 @@ describe("Occitanie 2026 - Bascules de fin de campagne des AOM locales", () => {
 
   it("annexe 2 complète conservée dans inner et notEmployerSirens", () => {
     for (const siren of ["243400017", "243400470", "200066355"]) {
-      assertEquals(occitanie2026Data.inner.includes(siren as typeof TerritoryCodeEnum.Mobility), true);
-      assertEquals(occitanie2026Data.notEmployerSirens.has(siren), true);
+      assert.deepStrictEqual(occitanie2026Data.inner.includes(siren as typeof TerritoryCodeEnum.Mobility), true);
+      assert.deepStrictEqual(occitanie2026Data.notEmployerSirens.has(siren), true);
     }
-    assertEquals(occitanie2026Data.notEmployerSirens.has("393623939"), true);
+    assert.deepStrictEqual(occitanie2026Data.notEmployerSirens.has("393623939"), true);
   });
 });

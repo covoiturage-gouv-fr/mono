@@ -1,7 +1,8 @@
 import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
 import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
-import { assertEquals, assertRejects } from "dep:assert";
-import { beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { alias, create } from "./create.schema.ts";
 
 describe("territory create schema", () => {
@@ -14,7 +15,7 @@ describe("territory create schema", () => {
     ...extra,
   });
 
-  beforeAll(async () => {
+  before(async () => {
     validator = new AjvValidator({ get: () => ({}) } as never);
     validator.boot();
     const ext = new ValidatorExtension([[alias, create]] as [string, unknown][]);
@@ -23,7 +24,7 @@ describe("territory create schema", () => {
 
   it("accepte un nom de territoire courant", async () => {
     for (const name of ["Grand Lyon", "Métropole d'Aix-Marseille-Provence", "L’Isle & Vilaine, 35"]) {
-      assertEquals(await validator.validate(body({ name }), alias), true);
+      assert.deepStrictEqual(await validator.validate(body({ name }), alias), true);
     }
   });
 
@@ -40,11 +41,11 @@ describe("territory create schema", () => {
   });
 
   it("accepte accents, apostrophe, tiret interne, & et parenthèses", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await validator.validate(body({ name: "Île-de-France Mobilités (IDFM) & l’Étoile d'or" }), alias),
       true,
     );
-    assertEquals(await validator.validate(body({ name: "a".repeat(256) }), alias), true);
+    assert.deepStrictEqual(await validator.validate(body({ name: "a".repeat(256) }), alias), true);
   });
 
   it("refuse un nom qui commence par un signe", async () => {
@@ -54,12 +55,12 @@ describe("territory create schema", () => {
   });
 
   it("accepte le corps envoyé par le formulaire, sans contacts", async () => {
-    assertEquals(await validator.validate(body({ siret: "12345678901234" }), alias), true);
+    assert.deepStrictEqual(await validator.validate(body({ siret: "12345678901234" }), alias), true);
   });
 
   it("valide les contacts quand ils sont fournis", async () => {
     const technical = { firstname: "Jean", email: "jean@example.com" };
-    assertEquals(await validator.validate(body({ contacts: { technical } }), alias), true);
+    assert.deepStrictEqual(await validator.validate(body({ contacts: { technical } }), alias), true);
     await assertRejects(() => validator.validate(body({ contacts: { technical: { email: "pas-un-email" } } }), alias));
     await assertRejects(() => validator.validate(body({ contacts: { inconnu: technical } }), alias));
   });

@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { sanitize } from "./sanitize.ts";
 
 // sanitize campaign names
@@ -43,7 +43,7 @@ describe("sanitize helper", () => {
 
   for (const [src, trg] of list) {
     it(`Sanitize ${src}`, (t) => {
-      assertEquals(sanitize(src, 128), trg);
+      assert.deepStrictEqual(sanitize(src, 128), trg);
     });
   }
 });

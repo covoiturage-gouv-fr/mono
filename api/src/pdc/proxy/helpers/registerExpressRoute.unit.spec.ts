@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { ConflictException, InvalidParamsException } from "@/ilos/common/index.ts";
 import express, { Request, Response } from "dep:express";
 import { answer, privateRouteGuards } from "./registerExpressRoute.ts";
@@ -27,31 +27,31 @@ const created = { operator_journey_id: "abc", created_at: "2026-12-08T10:00:00.0
 describe("answer", () => {
   it("v3.4 : succès dans l'enveloppe JSON-RPC (inchangé)", async () => {
     const r = await call(rpc, () => Promise.resolve(created), false);
-    assertEquals(r.status, 201);
-    assertEquals(r.text, JSON.stringify({ jsonrpc: "2.0", id: 1, result: created }));
+    assert.deepStrictEqual(r.status, 201);
+    assert.deepStrictEqual(r.text, JSON.stringify({ jsonrpc: "2.0", id: 1, result: created }));
   });
 
   it("v3.5 : succès brut, sans enveloppe", async () => {
     const r = await call(rpc, () => Promise.resolve(created), true);
-    assertEquals(r.status, 201);
-    assertEquals(r.text, JSON.stringify(created));
+    assert.deepStrictEqual(r.status, 201);
+    assert.deepStrictEqual(r.text, JSON.stringify(created));
   });
 
   it("v3.5 : succès sans résultat, corps vide", async () => {
     const r = await call({ ...rpc, successHttpCode: 200 }, () => Promise.resolve(undefined), true);
-    assertEquals([r.status, r.text], [200, ""]);
+    assert.deepStrictEqual([r.status, r.text], [200, ""]);
   });
 
   it("v3.4 : erreur 409 en JSON-RPC (inchangé)", async () => {
     const e = new ConflictException("Carpool already registered at X", { type: "journey-already-exists" });
     const r = await call(rpc, () => Promise.reject(e), false);
-    assertEquals(r.status, 409);
-    assertEquals(JSON.parse(r.text), {
+    assert.deepStrictEqual(r.status, 409);
+    assert.deepStrictEqual(JSON.parse(r.text), {
       jsonrpc: "2.0",
       id: 1,
       error: { code: -32509, message: "Conflict", data: "Carpool already registered at X" },
     });
-    assertEquals(r.type?.startsWith("application/json"), true);
+    assert.deepStrictEqual(r.type?.startsWith("application/json"), true);
   });
 
   it("v3.5 : erreur 409 en problem+json", async () => {
@@ -60,9 +60,9 @@ describe("answer", () => {
       detail: "Ce trajet est déjà enregistré (reçu le X).",
     });
     const r = await call(rpc, () => Promise.reject(e), true);
-    assertEquals(r.status, 409);
-    assertEquals(r.type?.startsWith("application/problem+json"), true);
-    assertEquals(JSON.parse(r.text), {
+    assert.deepStrictEqual(r.status, 409);
+    assert.deepStrictEqual(r.type?.startsWith("application/problem+json"), true);
+    assert.deepStrictEqual(JSON.parse(r.text), {
       type: "https://tech.covoiturage.beta.gouv.fr/problems/journey-already-exists",
       title: "Trajet déjà enregistré",
       status: 409,
@@ -72,20 +72,20 @@ describe("answer", () => {
 
   it("v3.5 : une route sans drapeaux rpcAnswer répond aussi en problem+json", async () => {
     const r = await call({}, () => Promise.reject(new InvalidParamsException(["/a: bad"])), true);
-    assertEquals(r.status, 400);
-    assertEquals(JSON.parse(r.text).errors, [{ field: "/a", message: "bad" }]);
+    assert.deepStrictEqual(r.status, 400);
+    assert.deepStrictEqual(JSON.parse(r.text).errors, [{ field: "/a", message: "bad" }]);
   });
 
   it("v3.5 : erreur interne masquée", async () => {
     const r = await call(rpc, () => Promise.reject(new Error("secret")), true);
-    assertEquals(r.status, 500);
-    assertEquals(r.text.includes("secret"), false);
-    assertEquals(JSON.parse(r.text).type, "about:blank");
+    assert.deepStrictEqual(r.status, 500);
+    assert.deepStrictEqual(r.text.includes("secret"), false);
+    assert.deepStrictEqual(JSON.parse(r.text).type, "about:blank");
   });
 
   it("v3.4 : erreur interne inchangée", async () => {
     const r = await call(rpc, () => Promise.reject(new Error("secret")), false);
-    assertEquals(JSON.parse(r.text), {
+    assert.deepStrictEqual(JSON.parse(r.text), {
       jsonrpc: "2.0",
       id: 1,
       error: { code: 500, data: "Error", message: "Internal Server Error" },
@@ -100,7 +100,7 @@ describe("privateRouteGuards", () => {
   const guards = { preAuth: mw("preAuth"), auth: [mw("authGuard"), mw("requireUser")], limiter: mw("limiter") };
 
   it("IP limiter before authentication, route limiter after", () => {
-    assertEquals(tags(privateRouteGuards(guards)), ["preAuth", "authGuard", "requireUser", "limiter"]);
+    assert.deepStrictEqual(tags(privateRouteGuards(guards)), ["preAuth", "authGuard", "requireUser", "limiter"]);
   });
 
   it("an unauthenticated request is counted before the 401", async () => {
@@ -119,7 +119,7 @@ describe("privateRouteGuards", () => {
         await res.body?.cancel();
         codes.push(res.status);
       }
-      assertEquals(codes, [401, 429]);
+      assert.deepStrictEqual(codes, [401, 429]);
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }

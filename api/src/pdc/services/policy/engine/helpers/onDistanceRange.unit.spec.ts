@@ -1,5 +1,6 @@
-import { assert, assertFalse, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
 import { onDistanceRange, onDistanceRangeOrThrow } from "./onDistanceRange.ts";
@@ -9,11 +10,11 @@ function distance(distance: number) {
 }
 
 it("should return false if under range", async () => {
-  assertFalse(onDistanceRange(distance(10), { min: 14, max: 16 }));
+  assert.ok(!onDistanceRange(distance(10), { min: 14, max: 16 }));
 });
 
 it("should return false if above range", async () => {
-  assertFalse(onDistanceRange(distance(20), { min: 14, max: 16 }));
+  assert.ok(!onDistanceRange(distance(20), { min: 14, max: 16 }));
 });
 
 it("should return true if in range", async () => {
@@ -25,7 +26,7 @@ it("should return true if on min", async () => {
 });
 
 it("should return false if on max", async () => {
-  assertFalse(onDistanceRange(distance(16), { min: 14, max: 16 }));
+  assert.ok(!onDistanceRange(distance(16), { min: 14, max: 16 }));
 });
 
 it("should return true on missing params", () => {
@@ -37,7 +38,7 @@ it("should return true on missing min param if in range", () => {
 });
 
 it("should return false on missing min param if not in range", () => {
-  assertFalse(onDistanceRange(distance(20), { max: 15 }));
+  assert.ok(!onDistanceRange(distance(20), { max: 15 }));
 });
 
 it("should return true on missing max param if in range", () => {
@@ -45,7 +46,7 @@ it("should return true on missing max param if in range", () => {
 });
 
 it("should return false on missing max param if not in range", () => {
-  assertFalse(onDistanceRange(distance(10), { min: 15 }));
+  assert.ok(!onDistanceRange(distance(10), { min: 15 }));
 });
 
 it("should not throw if in range", async () => {

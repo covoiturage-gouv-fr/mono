@@ -1,19 +1,17 @@
 import process from "node:process";
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 
 import { EtalabBaseAdresseNationaleProvider } from "../providers/index.ts";
 import { geo, geoError, insee, inseeError } from "./data.ts";
 
 // Appels réels à une API externe, instables depuis la CI : opt-in.
-describe({
-  name: "EtalabBaseAdresseNationaleProvider (API externe)",
-  ignore: process.env["APP_TEST_EXTERNAL_API"] !== "true",
-}, () => {
+describe("EtalabBaseAdresseNationaleProvider (API externe)", { skip: process.env["APP_TEST_EXTERNAL_API"] !== "true" }, () => {
   const provider = new EtalabBaseAdresseNationaleProvider();
 
   it("EtalabBaseAdresseNationaleProvider: positionToInsee", async () => {
-    assertEquals(await provider.positionToInsee(insee.position), insee.code);
+    assert.deepStrictEqual(await provider.positionToInsee(insee.position), insee.code);
   });
 
   it("EtalabBaseAdresseNationaleProvider: positionToInsee not found", async () => {
@@ -22,8 +20,8 @@ describe({
 
   it("EtalabBaseAdresseNationaleProvider: literalToPosition", async () => {
     const { lat, lon } = await provider.literalToPosition(geo.literal);
-    assertEquals(lon, geo.position.lon);
-    assertEquals(lat, geo.position.lat);
+    assert.deepStrictEqual(lon, geo.position.lon);
+    assert.deepStrictEqual(lat, geo.position.lat);
   });
 
   it("EtalabBaseAdresseNationaleProvider: literalToPosition error", async () => {

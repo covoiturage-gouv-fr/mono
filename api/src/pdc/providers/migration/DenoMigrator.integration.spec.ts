@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { env_or_fail } from "../../../lib/env/index.ts";
 import sql from "../../../lib/pg/sql.ts";
 import { DenoMigrator } from "./DenoMigrator.ts";
@@ -7,21 +7,21 @@ import { adminIleDeFrance, adminMaxiCovoit } from "./seeds/users.ts";
 
 describe("seed", () => {
   const mig = new DenoMigrator(env_or_fail("APP_POSTGRES_URL"));
-  beforeAll(async () => {
+  before(async () => {
     await mig.create();
     await mig.up();
     await mig.migrate({ verbose: false });
     await mig.seed();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await mig.drop();
     await mig.down();
   });
 
   it("should seed territories", async () => {
     const rows = await mig.testConn.query<{ count: number }>(sql`SELECT count(*) FROM geo.perimeters`);
-    assertEquals(rows[0].count, 17);
+    assert.deepStrictEqual(rows[0].count, 17);
   });
 
   it("should let sequences hand out ids past the seeded ones", async () => {
@@ -34,8 +34,8 @@ describe("seed", () => {
         nextval('company.companies__id_seq')::int AS company_id,
         (SELECT MAX(_id) FROM company.companies)::int AS company_max
     `);
-    assertEquals(rows[0].operator_id > rows[0].operator_max, true);
-    assertEquals(rows[0].company_id > rows[0].company_max, true);
+    assert.deepStrictEqual(rows[0].operator_id > rows[0].operator_max, true);
+    assert.deepStrictEqual(rows[0].company_id > rows[0].company_max, true);
   });
 
   it("should restore user scopes when seeding twice", async () => {
@@ -54,7 +54,7 @@ describe("seed", () => {
       `,
     );
 
-    assertEquals(rows, [
+    assert.deepStrictEqual(rows, [
       { email: adminMaxiCovoit.email, operator_id: 1, territory_id: null },
       { email: adminIleDeFrance.email, operator_id: null, territory_id: 1 },
     ]);

@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects, assertStringIncludes } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before as beforeAll, describe, it } from "node:test";
+import { assertRejects, assertStringIncludes } from "@/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import { foldText } from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
@@ -77,20 +78,20 @@ describe("ExternalCampaignsRepository", () => {
     [op1, op2] = ops.map((o) => o._id);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(db);
   });
 
   it("crée une campagne en brouillon et la relit avec ses dates ISO", async () => {
     const { uuid } = await repository.create(campaign(), by(op1));
     const row = await repository.find(uuid);
-    assertEquals(row?.uuid, uuid);
-    assertEquals(row?.status, "draft");
-    assertEquals(row?.created_by_operator_id, op1);
-    assertEquals(row?.date_debut, "2026-01-01");
-    assertEquals(row?.date_fin, "2026-12-31");
-    assertEquals(row?.operator_ids, [op1]);
-    assertEquals(row?.trajet_classe_preuve, ["B", "C"]);
+    assert.deepStrictEqual(row?.uuid, uuid);
+    assert.deepStrictEqual(row?.status, "draft");
+    assert.deepStrictEqual(row?.created_by_operator_id, op1);
+    assert.deepStrictEqual(row?.date_debut, "2026-01-01");
+    assert.deepStrictEqual(row?.date_fin, "2026-12-31");
+    assert.deepStrictEqual(row?.operator_ids, [op1]);
+    assert.deepStrictEqual(row?.trajet_classe_preuve, ["B", "C"]);
   });
 
   it("refuse un doublon territoire + date de début pour le même auteur", async () => {
@@ -107,7 +108,7 @@ describe("ExternalCampaignsRepository", () => {
     await validateFresh(mine.uuid);
     const e = await assertRejects(() => validateFresh(other.uuid), ConflictException);
     assertStringIncludes(e.rpcError?.data, "campagne validée existe déjà");
-    assertEquals((await repository.find(other.uuid))?.status, "draft");
+    assert.deepStrictEqual((await repository.find(other.uuid))?.status, "draft");
     await repository.delete(other.uuid, RPC, true);
     await repository.update({ ...campaign(), uuid: mine.uuid }, by(op1), false);
   });
@@ -117,7 +118,7 @@ describe("ExternalCampaignsRepository", () => {
       campaign({ territory_code: "36710", budget_incitations: 5_000_000_000 }),
       by(op1),
     );
-    assertEquals((await repository.find(uuid))?.budget_incitations, 5_000_000_000);
+    assert.deepStrictEqual((await repository.find(uuid))?.budget_incitations, 5_000_000_000);
     await repository.delete(uuid, RPC, true);
   });
 
@@ -126,15 +127,15 @@ describe("ExternalCampaignsRepository", () => {
       campaign({ territory_code: "200067999", territory_type: "aom", operator_ids: [op1, op2] }),
       RPC,
     );
-    assertEquals((await repository.list({ operator_id: op1 })).length, 2);
-    assertEquals((await repository.list({ operator_id: op2 })).length, 1);
-    assertEquals((await repository.list({})).length, 2);
+    assert.deepStrictEqual((await repository.list({ operator_id: op1 })).length, 2);
+    assert.deepStrictEqual((await repository.list({ operator_id: op2 })).length, 1);
+    assert.deepStrictEqual((await repository.list({})).length, 2);
   });
 
   it("valide puis repasse en brouillon à la modification", async () => {
     const [row] = await repository.list({ operator_id: op2 });
     await validateFresh(row.uuid);
-    assertEquals((await repository.find(row.uuid))?.status, "validated");
+    assert.deepStrictEqual((await repository.find(row.uuid))?.status, "validated");
 
     await repository.update(
       { ...campaign({ territory_code: "200067999", territory_type: "aom" }), uuid: row.uuid },
@@ -142,9 +143,9 @@ describe("ExternalCampaignsRepository", () => {
       false,
     );
     const updated = await repository.find(row.uuid);
-    assertEquals(updated?.status, "draft");
-    assertEquals(updated?.validated_at, null);
-    assertEquals(updated?.operator_ids, [op1]);
+    assert.deepStrictEqual(updated?.status, "draft");
+    assert.deepStrictEqual(updated?.validated_at, null);
+    assert.deepStrictEqual(updated?.operator_ids, [op1]);
   });
 
   it("un PUT identique garde la campagne validée, un PUT modifié la repasse en brouillon", async () => {
@@ -164,8 +165,8 @@ describe("ExternalCampaignsRepository", () => {
       true,
     );
     const same = await repository.find(uuid);
-    assertEquals(same?.status, "validated");
-    assertEquals(same?.validated_at, before?.validated_at);
+    assert.deepStrictEqual(same?.status, "validated");
+    assert.deepStrictEqual(same?.validated_at, before?.validated_at);
 
     await repository.update(
       {
@@ -181,8 +182,8 @@ describe("ExternalCampaignsRepository", () => {
       true,
     );
     const changed = await repository.find(uuid);
-    assertEquals(changed?.status, "draft");
-    assertEquals(changed?.validated_at, null);
+    assert.deepStrictEqual(changed?.status, "draft");
+    assert.deepStrictEqual(changed?.validated_at, null);
     await repository.delete(uuid, RPC, true);
   });
 
@@ -202,7 +203,7 @@ describe("ExternalCampaignsRepository", () => {
     );
     const e = await assertRejects(() => repository.validate(uuid, stale, null), ConflictException);
     assertStringIncludes(e.rpcError?.data, "modifiée depuis votre lecture");
-    assertEquals((await repository.find(uuid))?.status, "draft");
+    assert.deepStrictEqual((await repository.find(uuid))?.status, "draft");
     await assertRejects(
       () => repository.validate("8a9d2da9-39e3-4db7-be8e-12b4d2179fda", stale, null),
       NotFoundException,
@@ -213,9 +214,9 @@ describe("ExternalCampaignsRepository", () => {
   it("supprime logiquement et libère le couple territoire + date", async () => {
     const [row] = await repository.list({ operator_id: op1 });
     await repository.delete(row.uuid, RPC, true);
-    assertEquals(await repository.find(row.uuid), null);
+    assert.deepStrictEqual(await repository.find(row.uuid), null);
     const e = await assertRejects(() => repository.delete(row.uuid, RPC, true), NotFoundException);
-    assertEquals(e.rpcError?.data, "Campagne introuvable");
+    assert.deepStrictEqual(e.rpcError?.data, "Campagne introuvable");
     await repository.create(
       { ...campaign(), territory_code: row.territory_code, territory_type: row.territory_type },
       by(op1),
@@ -242,17 +243,17 @@ describe("ExternalCampaignsRepository", () => {
     });
 
     it("résout un sélecteur unique et un périmètre versionné vers les codes du datalake", async () => {
-      assertEquals(await repository.resolveTerritory(aomGroup), {
+      assert.deepStrictEqual(await repository.resolveTerritory(aomGroup), {
         territory_type: "aom",
         territory_code: "200046977",
         territory_label: "AOM test",
       });
-      assertEquals(await repository.resolveTerritory(customGroup), {
+      assert.deepStrictEqual(await repository.resolveTerritory(customGroup), {
         territory_type: "custom",
         territory_code: String(customGroup),
         territory_label: "Custom test",
       });
-      assertEquals(await repository.resolveTerritory(999999), null);
+      assert.deepStrictEqual(await repository.resolveTerritory(999999), null);
     });
 
     it("liste les campagnes saisies par le territoire ou portant sur lui", async () => {
@@ -266,9 +267,9 @@ describe("ExternalCampaignsRepository", () => {
         by(op1),
       );
       const rows = await repository.list({ territory: { id: aomGroup, resolved } });
-      assertEquals(rows.length, 2);
-      assertEquals(rows.filter((r) => r.created_by_territory_id === aomGroup).length, 1);
-      assertEquals((await repository.list({ territory: { id: customGroup, resolved: null } })).length, 0);
+      assert.deepStrictEqual(rows.length, 2);
+      assert.deepStrictEqual(rows.filter((r) => r.created_by_territory_id === aomGroup).length, 1);
+      assert.deepStrictEqual((await repository.list({ territory: { id: customGroup, resolved: null } })).length, 0);
     });
   });
 
@@ -302,10 +303,10 @@ describe("ExternalCampaignsRepository", () => {
 
     it("pagine la liste : ordre stable, limite et décalage", async () => {
       const all = await repository.list({ operator_id: op3, limit: max });
-      assertEquals(all.length, max);
+      assert.deepStrictEqual(all.length, max);
       const page = await repository.list({ operator_id: op3, limit: 5, offset: 3 });
-      assertEquals(page.map((r) => r.uuid), all.slice(3, 8).map((r) => r.uuid));
-      assertEquals((await repository.list({ operator_id: op3, limit: max, offset: max })).length, 1);
+      assert.deepStrictEqual(page.map((r) => r.uuid), all.slice(3, 8).map((r) => r.uuid));
+      assert.deepStrictEqual((await repository.list({ operator_id: op3, limit: max, offset: max })).length, 1);
     });
   });
 
@@ -339,17 +340,17 @@ describe("ExternalCampaignsRepository", () => {
       const { uuid } = await repository.create(input, by(op4));
       await repository.reject(uuid, await stamp(uuid), "Doublon de la campagne 12", rpcUser);
       const rejected = await repository.find(uuid);
-      assertEquals(rejected?.status, "rejected");
-      assertEquals(rejected?.rejection_reason, "Doublon de la campagne 12");
-      assertEquals(rejected?.rejected_by, rpcUser);
+      assert.deepStrictEqual(rejected?.status, "rejected");
+      assert.deepStrictEqual(rejected?.rejection_reason, "Doublon de la campagne 12");
+      assert.deepStrictEqual(rejected?.rejected_by, rpcUser);
 
       // Même contenu : la resoumission repasse quand même en brouillon et efface le motif.
       const { status } = await repository.update({ ...input, uuid }, by(op4), false);
-      assertEquals(status, "draft");
+      assert.deepStrictEqual(status, "draft");
       const resubmitted = await repository.find(uuid);
-      assertEquals(resubmitted?.status, "draft");
-      assertEquals(resubmitted?.rejection_reason, null);
-      assertEquals(resubmitted?.rejected_by, rpcUser);
+      assert.deepStrictEqual(resubmitted?.status, "draft");
+      assert.deepStrictEqual(resubmitted?.rejection_reason, null);
+      assert.deepStrictEqual(resubmitted?.rejected_by, rpcUser);
       await repository.delete(uuid, by(op4), false);
     });
 
@@ -385,7 +386,7 @@ describe("ExternalCampaignsRepository", () => {
       await validateFresh(uuid);
       const stale = await stamp(uuid);
       await repository.update({ ...fresh({ operator_ids: [op4] }), uuid, budget_incitations: 8 }, by(op4), false);
-      assertEquals((await repository.find(uuid))?.status, "draft");
+      assert.deepStrictEqual((await repository.find(uuid))?.status, "draft");
       await validateFresh(uuid);
       assertStringIncludes(
         await message(async () => repository.publish(uuid, stale, rpcUser)),
@@ -393,7 +394,7 @@ describe("ExternalCampaignsRepository", () => {
       );
       await repository.publish(uuid, await stamp(uuid), rpcUser);
       const published = await repository.find(uuid);
-      assertEquals([published?.status, published?.published_by], ["published", rpcUser]);
+      assert.deepStrictEqual([published?.status, published?.published_by], ["published", rpcUser]);
       assertStringIncludes(
         await message(async () => repository.publish(uuid, await stamp(uuid), rpcUser)),
         "déjà publiée",
@@ -408,14 +409,17 @@ describe("ExternalCampaignsRepository", () => {
       await repository.publish(uuid, await stamp(uuid), rpcUser);
 
       const PUBLISHED = "Campagne publiée : contactez l'équipe RPC pour la modifier";
-      assertEquals(await message(async () => repository.update({ ...input, uuid }, by(op4), false)), PUBLISHED);
-      assertEquals(await message(async () => repository.delete(uuid, by(op4), false)), PUBLISHED);
+      assert.deepStrictEqual(
+        await message(async () => repository.update({ ...input, uuid }, by(op4), false)),
+        PUBLISHED,
+      );
+      assert.deepStrictEqual(await message(async () => repository.delete(uuid, by(op4), false)), PUBLISHED);
 
       const { status } = await repository.update({ ...input, uuid, budget_incitations: 9 }, RPC, true);
-      assertEquals(status, "published");
-      assertEquals((await repository.find(uuid))?.budget_incitations, 9);
+      assert.deepStrictEqual(status, "published");
+      assert.deepStrictEqual((await repository.find(uuid))?.budget_incitations, 9);
       await repository.delete(uuid, RPC, true);
-      assertEquals(await repository.find(uuid), null);
+      assert.deepStrictEqual(await repository.find(uuid), null);
     });
 
     it("une publiée garde sa place unique : une autre campagne ne peut pas être validée sur le même territoire et la même date", async () => {
@@ -470,7 +474,7 @@ describe("ExternalCampaignsRepository", () => {
         operator_ids: [op1],
       });
       const { uuid } = await repository.create(input, by(op1, user));
-      assertEquals(await row(uuid), {
+      assert.deepStrictEqual(await row(uuid), {
         created_by_user_id: user,
         created_by_operator_id: op1,
         updated_by_user_id: null,
@@ -482,22 +486,29 @@ describe("ExternalCampaignsRepository", () => {
         deleted: false,
       });
       const listed = await repository.find(uuid);
-      assertEquals([listed?.created_by_user_id, listed?.updated_by_user_id], [user, null]);
+      assert.deepStrictEqual([listed?.created_by_user_id, listed?.updated_by_user_id], [user, null]);
 
       // Un PUT sans changement ne touche ni updated_at ni l'auteur de la dernière modification.
       await repository.update({ ...input, uuid }, by(op1, user2), false);
-      assertEquals((await row(uuid)).updated_by_user_id, null);
+      assert.deepStrictEqual((await row(uuid)).updated_by_user_id, null);
 
       // Une clé d'API n'a pas d'utilisateur : l'opérateur est tracé.
       await repository.update({ ...input, uuid, budget_incitations: 3 }, by(op1), false);
-      assertEquals([(await row(uuid)).updated_by_user_id, (await row(uuid)).updated_by_operator_id], [null, op1]);
+      assert.deepStrictEqual([(await row(uuid)).updated_by_user_id, (await row(uuid)).updated_by_operator_id], [
+        null,
+        op1,
+      ]);
       await repository.update({ ...input, uuid, budget_incitations: 4 }, by(op1, user2), false);
-      assertEquals((await repository.find(uuid))?.updated_by_user_id, user2);
+      assert.deepStrictEqual((await repository.find(uuid))?.updated_by_user_id, user2);
 
       await repository.delete(uuid, by(op1, user), false);
       const deleted = await row(uuid);
-      assertEquals([deleted.deleted, deleted.deleted_by_user_id, deleted.deleted_by_operator_id], [true, user, op1]);
-      assertEquals(await repository.find(uuid), null);
+      assert.deepStrictEqual([deleted.deleted, deleted.deleted_by_user_id, deleted.deleted_by_operator_id], [
+        true,
+        user,
+        op1,
+      ]);
+      assert.deepStrictEqual(await repository.find(uuid), null);
     });
 
     it("retrouve l'auteur d'une suppression par un territoire", async () => {
@@ -509,7 +520,7 @@ describe("ExternalCampaignsRepository", () => {
         { user_id: user, operator_id: null, territory_id: group },
       );
       await repository.delete(uuid, { user_id: user, operator_id: null, territory_id: group }, false);
-      assertEquals((await row(uuid)).deleted_by_territory_id, group);
+      assert.deepStrictEqual((await row(uuid)).deleted_by_territory_id, group);
     });
 
     it("refuse l'état incohérent d'un motif sans refus", async () => {
@@ -538,38 +549,38 @@ describe("ExternalCampaignsRepository", () => {
     });
 
     it("déduit le libellé du millésime le plus récent du référentiel, pour chaque type géographique", async () => {
-      assertEquals(await repository.territoryLabel("com", "99001"), "Commune Test");
-      assertEquals(await repository.territoryLabel("epci", "299999999"), "CC Test");
-      assertEquals(await repository.territoryLabel("aom", "299999998"), "AOM Test");
-      assertEquals(await repository.territoryLabel("dep", "99"), "Département Test");
-      assertEquals(await repository.territoryLabel("reg", "98"), "Région Test");
-      assertEquals(await repository.territoryLabel("country", "99135"), "Pays Test");
+      assert.deepStrictEqual(await repository.territoryLabel("com", "99001"), "Commune Test");
+      assert.deepStrictEqual(await repository.territoryLabel("epci", "299999999"), "CC Test");
+      assert.deepStrictEqual(await repository.territoryLabel("aom", "299999998"), "AOM Test");
+      assert.deepStrictEqual(await repository.territoryLabel("dep", "99"), "Département Test");
+      assert.deepStrictEqual(await repository.territoryLabel("reg", "98"), "Région Test");
+      assert.deepStrictEqual(await repository.territoryLabel("country", "99135"), "Pays Test");
     });
 
     it("refuse un code inconnu, ou connu seulement sous un autre type", async () => {
-      assertEquals(await repository.territoryLabel("com", "99002"), null);
-      assertEquals(await repository.territoryLabel("epci", "299999998"), null);
+      assert.deepStrictEqual(await repository.territoryLabel("com", "99002"), null);
+      assert.deepStrictEqual(await repository.territoryLabel("epci", "299999998"), null);
     });
 
     it("déduit le nom du territoire RPC pour custom, sans tenir compte d'un territoire supprimé", async () => {
       const [{ _id: live }, { _id: gone }] = await db.connection.query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name, deleted_at) VALUES ('Territoire RPC', NULL), ('Supprimé', now()) RETURNING _id
       `);
-      assertEquals(await repository.territoryLabel("custom", String(live)), "Territoire RPC");
-      assertEquals(await repository.territoryLabel("custom", String(gone)), null);
-      assertEquals(await repository.territoryLabel("custom", "2147483647"), null);
+      assert.deepStrictEqual(await repository.territoryLabel("custom", String(live)), "Territoire RPC");
+      assert.deepStrictEqual(await repository.territoryLabel("custom", String(gone)), null);
+      assert.deepStrictEqual(await repository.territoryLabel("custom", "2147483647"), null);
     });
 
     it("liste les opérateurs inconnus ou supprimés", async () => {
       const [{ _id: removed }] = await db.connection.query<{ _id: number }>(sql`
         INSERT INTO operator.operators (name, siret, deleted_at) VALUES ('Supprimé', '55555555500055', now()) RETURNING _id
       `);
-      assertEquals(await repository.unknownOperatorIds([op1, op2]), []);
-      assertEquals(
+      assert.deepStrictEqual(await repository.unknownOperatorIds([op1, op2]), []);
+      assert.deepStrictEqual(
         await repository.unknownOperatorIds([removed, op1, 2147483000]),
         [removed, 2147483000],
       );
-      assertEquals(await repository.unknownOperatorIds([]), []);
+      assert.deepStrictEqual(await repository.unknownOperatorIds([]), []);
     });
   });
 
@@ -642,98 +653,98 @@ describe("ExternalCampaignsRepository", () => {
 
     it("ignore casse, accents, tirets et apostrophes", async () => {
       for (const q of ["saint zorbe", "SAINT-ZORBÉ", "saint-zorbe-sur", "zorbé"]) {
-        assertEquals(codes(await search(q, ["com"])).includes("com:99201"), true, q);
+        assert.deepStrictEqual(codes(await search(q, ["com"])).includes("com:99201"), true, q);
       }
-      assertEquals(codes(await search("l'isle zorbee", ["com"])), ["com:99202"]);
-      assertEquals(codes(await search("isle", ["com"])).includes("com:99202"), true);
+      assert.deepStrictEqual(codes(await search("l'isle zorbee", ["com"])), ["com:99202"]);
+      assert.deepStrictEqual(codes(await search("isle", ["com"])).includes("com:99202"), true);
     });
 
     it("st trouve Saint et St…, st-etienne trouve Saint-Étienne", async () => {
       const found = codes(await search("st zorq", ["com"], 100));
-      assertEquals(found, ["com:99210"]);
-      assertEquals(codes(await search("st zorbe", ["com"], 100)).includes("com:99201"), true);
-      assertEquals(codes(await search("st-zorbe-sur", ["com"])), ["com:99201"]);
+      assert.deepStrictEqual(found, ["com:99210"]);
+      assert.deepStrictEqual(codes(await search("st zorbe", ["com"], 100)).includes("com:99201"), true);
+      assert.deepStrictEqual(codes(await search("st-zorbe-sur", ["com"])), ["com:99201"]);
     });
 
     it("plie ß et ł, saisie pleine chasse ou décomposée", async () => {
-      assertEquals(codes(await search("zorqstrasse", ["com"])), ["com:99211"]);
-      assertEquals(codes(await search("ZORQSTRAßE", ["com"])), ["com:99211"]);
-      assertEquals(codes(await search("lodz zorq", ["com"])), ["com:99212"]);
-      assertEquals(codes(await search("ｌodz zorq", ["com"])), ["com:99212"]);
+      assert.deepStrictEqual(codes(await search("zorqstrasse", ["com"])), ["com:99211"]);
+      assert.deepStrictEqual(codes(await search("ZORQSTRAßE", ["com"])), ["com:99211"]);
+      assert.deepStrictEqual(codes(await search("lodz zorq", ["com"])), ["com:99212"]);
+      assert.deepStrictEqual(codes(await search("ｌodz zorq", ["com"])), ["com:99212"]);
     });
 
     it("exclut 99100, doublon de la France (XXXXX)", async () => {
-      assertEquals(codes(await search("zorqfrance", ["country"])), []);
-      assertEquals(codes(await search("99100", ["country"])), []);
+      assert.deepStrictEqual(codes(await search("zorqfrance", ["country"])), []);
+      assert.deepStrictEqual(codes(await search("99100", ["country"])), []);
     });
 
     it("plie œ en oe", async () => {
-      assertEquals(codes(await search("boeuf zorb", ["com"])), ["com:99203"]);
-      assertEquals(codes(await search("Bœuf", ["com"])).includes("com:99203"), true);
+      assert.deepStrictEqual(codes(await search("boeuf zorb", ["com"])), ["com:99203"]);
+      assert.deepStrictEqual(codes(await search("Bœuf", ["com"])).includes("com:99203"), true);
     });
 
     it("tous les mots doivent correspondre, chacun en préfixe", async () => {
-      assertEquals(codes(await search("saint inconnu", ["com"])), []);
-      assertEquals(codes(await search("orbland", ["com"])), []);
-      assertEquals((await search("zorbal", ["epci"])).map((r) => r.territory_label), ["CC Zorbaland"]);
+      assert.deepStrictEqual(codes(await search("saint inconnu", ["com"])), []);
+      assert.deepStrictEqual(codes(await search("orbland", ["com"])), []);
+      assert.deepStrictEqual((await search("zorbal", ["epci"])).map((r) => r.territory_label), ["CC Zorbaland"]);
     });
 
     it("ne cherche que le millésime le plus récent et les codes acceptés à la création", async () => {
       const found = codes(await search("zorb", ["com"], 100));
-      assertEquals(found.includes("com:99205"), false);
-      assertEquals(found.includes("com:ZZZ99"), false);
-      assertEquals(found.includes("com:99201"), true);
+      assert.deepStrictEqual(found.includes("com:99205"), false);
+      assert.deepStrictEqual(found.includes("com:ZZZ99"), false);
+      assert.deepStrictEqual(found.includes("com:99201"), true);
     });
 
     it("code exact d'abord, puis libellé", async () => {
-      assertEquals(codes(await search("99204", ["com"])), ["com:99204", "com:99206"]);
-      assertEquals(codes(await search("299999201")), ["epci:299999201"]);
-      assertEquals(codes(await search("96", ["dep"])), ["dep:96"]);
+      assert.deepStrictEqual(codes(await search("99204", ["com"])), ["com:99204", "com:99206"]);
+      assert.deepStrictEqual(codes(await search("299999201")), ["epci:299999201"]);
+      assert.deepStrictEqual(codes(await search("96", ["dep"])), ["dep:96"]);
     });
 
     it("filtre par type, y compris custom (territoire non supprimé, code = identifiant)", async () => {
-      assertEquals(codes(await search("zorbaland", ["epci"])), ["epci:299999201"]);
-      assertEquals(codes(await search("zorbaland", ["aom"])), ["aom:299999202"]);
-      assertEquals(codes(await search("zorbaland")).sort(), ["aom:299999202", "epci:299999201"]);
-      assertEquals(codes(await search("zorbaterritoire")), [`custom:${groupId}`]);
-      assertEquals(codes(await search("zorbasupprimé")), []);
-      assertEquals(codes(await search("zorbanie", ["country"])), ["country:99299"]);
-      assertEquals(codes(await search("zorbarégion", ["reg"])), ["reg:97"]);
+      assert.deepStrictEqual(codes(await search("zorbaland", ["epci"])), ["epci:299999201"]);
+      assert.deepStrictEqual(codes(await search("zorbaland", ["aom"])), ["aom:299999202"]);
+      assert.deepStrictEqual(codes(await search("zorbaland")).sort(), ["aom:299999202", "epci:299999201"]);
+      assert.deepStrictEqual(codes(await search("zorbaterritoire")), [`custom:${groupId}`]);
+      assert.deepStrictEqual(codes(await search("zorbasupprimé")), []);
+      assert.deepStrictEqual(codes(await search("zorbanie", ["country"])), ["country:99299"]);
+      assert.deepStrictEqual(codes(await search("zorbarégion", ["reg"])), ["reg:97"]);
     });
 
     it("libellé le plus court d'abord à pertinence égale, pagination stable", async () => {
       const all = await search("zorba", ["com"], 100);
-      assertEquals(codes(all).slice(0, 2), ["com:99204", "com:99206"]);
+      assert.deepStrictEqual(codes(all).slice(0, 2), ["com:99204", "com:99206"]);
       const paged = [
         ...(await search("zorba", ["com"], 2, 0)),
         ...(await search("zorba", ["com"], 2, 2)),
       ];
-      assertEquals(codes(paged), codes(all).slice(0, 4));
-      assertEquals(await search("zorba", ["com"], 5, 1000), []);
+      assert.deepStrictEqual(codes(paged), codes(all).slice(0, 4));
+      assert.deepStrictEqual(await search("zorba", ["com"], 5, 1000), []);
     });
 
     it("libellé égal à la saisie, puis commençant par la saisie, avant la pertinence", async () => {
-      assertEquals(codes(await search("zorbe", ["com"])).slice(0, 2), ["com:99208", "com:99209"]);
-      assertEquals(codes(await search("saint zorbe", ["com"])).slice(0, 2), ["com:99207", "com:99201"]);
+      assert.deepStrictEqual(codes(await search("zorbe", ["com"])).slice(0, 2), ["com:99208", "com:99209"]);
+      assert.deepStrictEqual(codes(await search("saint zorbe", ["com"])).slice(0, 2), ["com:99207", "com:99201"]);
     });
 
     it("st et ste sont développés", async () => {
-      assertEquals(codes(await search("st-zorbe", ["com"])).slice(0, 2), ["com:99207", "com:99201"]);
+      assert.deepStrictEqual(codes(await search("st-zorbe", ["com"])).slice(0, 2), ["com:99207", "com:99201"]);
     });
 
     it("une saisie hostile ou sans mot ne plante pas", async () => {
       for (const q of ["'):*|!", "x'); DROP TABLE geo.perimeters;--", "\\", "a".repeat(64), "é", "&&", "!", "<->"]) {
         await search(q);
       }
-      assertEquals(codes(await search("'):*|!")), []);
-      assertEquals(codes(await search("12\u0000")), []);
+      assert.deepStrictEqual(codes(await search("'):*|!")), []);
+      assert.deepStrictEqual(codes(await search("12\u0000")), []);
     });
 
     it("tout territoire proposé est accepté par territoryLabel, avec le même libellé", async () => {
       const found = await search("zorb", undefined, 100);
-      assertEquals(found.length >= 10, true);
+      assert.deepStrictEqual(found.length >= 10, true);
       for (const r of found) {
-        assertEquals(
+        assert.deepStrictEqual(
           await repository.territoryLabel(r.territory_type, r.territory_code),
           r.territory_label,
           r.territory_code,
@@ -755,7 +766,7 @@ describe("ExternalCampaignsRepository", () => {
         const [row] = await db.connection.query<{ folded: string }>(
           sql`SELECT geo.fold_label(${label}::text) AS folded`,
         );
-        assertEquals(row.folded, foldText(label), label);
+        assert.deepStrictEqual(row.folded, foldText(label), label);
       }
     });
 
@@ -763,45 +774,45 @@ describe("ExternalCampaignsRepository", () => {
       const rows = await db.connection.query<{ type: string; code: string }>(sql`
         SELECT type, code FROM geo.territory_search WHERE label ILIKE '%zorq%' OR label ILIKE '%invalide%'
       `);
-      assertEquals(rows.map((r) => `${r.type}:${r.code}`).sort(), ["com:99210", "com:99211", "com:99212"]);
+      assert.deepStrictEqual(rows.map((r) => `${r.type}:${r.code}`).sort(), ["com:99210", "com:99211", "com:99212"]);
       const [dup] = await db.connection.query<{ count: number }>(sql`
         SELECT count(*)::int AS count FROM (SELECT 1 FROM geo.territory_search GROUP BY type, code HAVING count(*) > 1) d
       `);
-      assertEquals(dup.count, 0);
+      assert.deepStrictEqual(dup.count, 0);
     });
 
     it("territoires RPC : création, renommage, suppression logique et physique suivent la table", async () => {
       const [{ _id }] = await db.connection.query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('Zorbasync') RETURNING _id
       `);
-      assertEquals(codes(await search("zorbasync")), [`custom:${_id}`]);
+      assert.deepStrictEqual(codes(await search("zorbasync")), [`custom:${_id}`]);
 
       await db.connection.query(sql`UPDATE territory.territory_group SET name = 'Zorbarenomme' WHERE _id = ${_id}`);
-      assertEquals(codes(await search("zorbasync")), []);
-      assertEquals(codes(await search("zorbarenomme")), [`custom:${_id}`]);
+      assert.deepStrictEqual(codes(await search("zorbasync")), []);
+      assert.deepStrictEqual(codes(await search("zorbarenomme")), [`custom:${_id}`]);
 
       await db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = now() WHERE _id = ${_id}`);
-      assertEquals(codes(await search("zorbarenomme")), []);
+      assert.deepStrictEqual(codes(await search("zorbarenomme")), []);
 
       await db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = NULL WHERE _id = ${_id}`);
-      assertEquals(codes(await search("zorbarenomme")), [`custom:${_id}`]);
+      assert.deepStrictEqual(codes(await search("zorbarenomme")), [`custom:${_id}`]);
       await db.connection.query(sql`DELETE FROM territory.territory_group WHERE _id = ${_id}`);
-      assertEquals(codes(await search("zorbarenomme")), []);
+      assert.deepStrictEqual(codes(await search("zorbarenomme")), []);
     });
 
     it("un nouveau millésime n'est cherché qu'après rafraîchissement, jamais au-delà de territoryLabel", async () => {
       await perimeter({ com: "99301", l_com: "Zorbnouveau" }, -1);
       try {
-        assertEquals(codes(await search("zorbnouveau", ["com"])), []);
+        assert.deepStrictEqual(codes(await search("zorbnouveau", ["com"])), []);
         await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
-        assertEquals(codes(await search("zorbnouveau", ["com"])), ["com:99301"]);
-        assertEquals(codes(await search("zorbe", ["com"])), []);
-        assertEquals(await repository.territoryLabel("com", "99301"), "Zorbnouveau");
+        assert.deepStrictEqual(codes(await search("zorbnouveau", ["com"])), ["com:99301"]);
+        assert.deepStrictEqual(codes(await search("zorbe", ["com"])), []);
+        assert.deepStrictEqual(await repository.territoryLabel("com", "99301"), "Zorbnouveau");
       } finally {
         await db.connection.query(sql`DELETE FROM geo.perimeters WHERE com = '99301'`);
         await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
       }
-      assertEquals(codes(await search("zorbe", ["com"])).includes("com:99208"), true);
+      assert.deepStrictEqual(codes(await search("zorbe", ["com"])).includes("com:99208"), true);
     });
   });
 });

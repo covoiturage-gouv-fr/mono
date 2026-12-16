@@ -1,4 +1,4 @@
-import { it } from "dep:testing-bdd";
+import { it } from "node:test";
 import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
 import sinon from "dep:sinon";
 import { OperatorsEnum } from "../../interfaces/index.ts";

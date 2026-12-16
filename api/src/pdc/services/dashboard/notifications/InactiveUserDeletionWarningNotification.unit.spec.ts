@@ -1,5 +1,6 @@
-import { assertEquals, assertStringIncludes } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertStringIncludes } from "@/lib/test/assert.ts";
 import { InactiveUserDeletionWarningNotification } from "./InactiveUserDeletionWarningNotification.ts";
 
 describe("InactiveUserDeletionWarningNotification", () => {
@@ -8,13 +9,13 @@ describe("InactiveUserDeletionWarningNotification", () => {
       fullname: "Jane Doe",
       action_href: "https://partenaire.covoiturage.beta.gouv.fr",
     });
-    assertEquals(
+    assert.deepStrictEqual(
       (n.constructor as typeof InactiveUserDeletionWarningNotification).subject,
       "Votre compte Registre de preuve de covoiturage va être supprimé",
     );
-    assertEquals(n.to, "Jane Doe <jane@example.com>");
-    assertEquals(n.data.action_message, "Je me connecte au RPC");
-    assertEquals(n.data.action_href, "https://partenaire.covoiturage.beta.gouv.fr");
+    assert.deepStrictEqual(n.to, "Jane Doe <jane@example.com>");
+    assert.deepStrictEqual(n.data.action_message, "Je me connecte au RPC");
+    assert.deepStrictEqual(n.data.action_href, "https://partenaire.covoiturage.beta.gouv.fr");
     assertStringIncludes(n.data.message_text ?? "", "RGPD");
     assertStringIncludes(n.data.message_text ?? "", "7 jours");
   });

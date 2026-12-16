@@ -1,5 +1,5 @@
-import { assertObjectMatch, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import { describe, it } from "node:test";
+import { assertObjectMatch, assertThrows } from "@/lib/test/assert.ts";
 import { ConfigStore } from "./Config.ts";
 
 describe("Config provider", () => {

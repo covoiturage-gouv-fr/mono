@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { getPermissions } from "./permissions.ts";
 
 // Permissions de chaque rôle connu, figées : toute évolution de la matrice doit être volontaire.
@@ -257,84 +257,90 @@ const EXPECTED_PERMISSIONS: Record<string, string[]> = {
 
 describe("permissions", () => {
   it("grants export.process to datalake.worker", () => {
-    assertEquals(getPermissions("datalake.worker").includes("datalake.export.process"), true);
+    assert.deepStrictEqual(getPermissions("datalake.worker").includes("datalake.export.process"), true);
   });
 
   it("datalake.worker is least-privilege: only export.process, no common.* inheritance", () => {
     const perms = getPermissions("datalake.worker");
-    assertEquals(perms, ["datalake.export.process"]);
-    assertEquals(perms.some((p) => p.startsWith("common.")), false);
+    assert.deepStrictEqual(perms, ["datalake.export.process"]);
+    assert.deepStrictEqual(perms.some((p) => p.startsWith("common.")), false);
   });
 
   it("human roles still inherit the common permission set", () => {
     const perms = getPermissions("operator.admin");
-    assertEquals(perms.some((p) => p.startsWith("common.")), true);
+    assert.deepStrictEqual(perms.some((p) => p.startsWith("common.")), true);
   });
 
   it("grants registry.user.manageScopes to registry.admin only", () => {
-    assertEquals(getPermissions("registry.admin").includes("registry.user.manageScopes"), true);
+    assert.deepStrictEqual(getPermissions("registry.admin").includes("registry.user.manageScopes"), true);
   });
 
   it("opens external campaigns to the operator API key, except validation", () => {
     const perms = getPermissions("operator.application");
     for (const action of ["list", "create", "update", "delete"]) {
-      assertEquals(perms.includes(`operator.external_campaign.${action}`), true);
+      assert.deepStrictEqual(perms.includes(`operator.external_campaign.${action}`), true);
     }
     for (const action of ["validate", "reject", "publish"]) {
-      assertEquals(perms.some((p) => p.endsWith(`external_campaign.${action}`)), false);
+      assert.deepStrictEqual(perms.some((p) => p.endsWith(`external_campaign.${action}`)), false);
     }
   });
 
   it("opens the territory search to the roles that can create a campaign", () => {
-    assertEquals(getPermissions("operator.application").includes("operator.external_campaign.territories"), true);
-    assertEquals(getPermissions("operator.admin").includes("operator.external_campaign.territories"), true);
-    assertEquals(getPermissions("territory.admin").includes("territory.external_campaign.territories"), true);
-    assertEquals(getPermissions("registry.admin").includes("registry.external_campaign.territories"), true);
-    assertEquals(getPermissions("operator.user").some((p) => p.endsWith("external_campaign.territories")), false);
+    assert.deepStrictEqual(
+      getPermissions("operator.application").includes("operator.external_campaign.territories"),
+      true,
+    );
+    assert.deepStrictEqual(getPermissions("operator.admin").includes("operator.external_campaign.territories"), true);
+    assert.deepStrictEqual(getPermissions("territory.admin").includes("territory.external_campaign.territories"), true);
+    assert.deepStrictEqual(getPermissions("registry.admin").includes("registry.external_campaign.territories"), true);
+    assert.deepStrictEqual(
+      getPermissions("operator.user").some((p) => p.endsWith("external_campaign.territories")),
+      false,
+    );
   });
 
   it("reserves external campaign validation, refusal and publication to registry.admin", () => {
     for (const action of ["validate", "reject", "publish"]) {
-      assertEquals(getPermissions("registry.admin").includes(`registry.external_campaign.${action}`), true);
+      assert.deepStrictEqual(getPermissions("registry.admin").includes(`registry.external_campaign.${action}`), true);
       for (const role of ["registry.user", "operator.admin", "territory.admin"]) {
-        assertEquals(getPermissions(role).some((p) => p.endsWith(`external_campaign.${action}`)), false);
+        assert.deepStrictEqual(getPermissions(role).some((p) => p.endsWith(`external_campaign.${action}`)), false);
       }
     }
   });
 
   it("denies manageScopes to territory.admin and operator.admin", () => {
-    assertEquals(getPermissions("territory.admin").some((p) => p.endsWith("user.manageScopes")), false);
-    assertEquals(getPermissions("operator.admin").some((p) => p.endsWith("user.manageScopes")), false);
+    assert.deepStrictEqual(getPermissions("territory.admin").some((p) => p.endsWith("user.manageScopes")), false);
+    assert.deepStrictEqual(getPermissions("operator.admin").some((p) => p.endsWith("user.manageScopes")), false);
   });
 
   it("reserves the company lookup to registry.admin", () => {
-    assertEquals(getPermissions("registry.admin").includes("registry.company.fetch"), true);
+    assert.deepStrictEqual(getPermissions("registry.admin").includes("registry.company.fetch"), true);
     for (const role of ["registry.user", "operator.admin", "operator.application", "territory.admin", "anonymous"]) {
-      assertEquals(getPermissions(role).some((p) => p.endsWith("company.fetch")), false);
+      assert.deepStrictEqual(getPermissions(role).some((p) => p.endsWith("company.fetch")), false);
     }
   });
 
   it("fige les permissions de chaque rôle connu", () => {
     for (const [role, expected] of Object.entries(EXPECTED_PERMISSIONS)) {
-      assertEquals([...getPermissions(role)].sort(), expected, role);
+      assert.deepStrictEqual([...getPermissions(role)].sort(), expected, role);
     }
   });
 
   it("territory.user et operator.user ne listent pas les utilisateurs", () => {
     for (const role of ["territory.user", "operator.user"]) {
-      assertEquals(getPermissions(role).some((p) => p.endsWith("user.list")), false, role);
+      assert.deepStrictEqual(getPermissions(role).some((p) => p.endsWith("user.list")), false, role);
     }
   });
 
   it("territory.demo ne détient que les permissions common", () => {
     const perms = getPermissions("territory.demo");
-    assertEquals(perms.length > 0, true);
-    assertEquals(perms.every((p) => p.startsWith("common.")), true);
+    assert.deepStrictEqual(perms.length > 0, true);
+    assert.deepStrictEqual(perms.every((p) => p.startsWith("common.")), true);
   });
 
   it("un rôle inconnu n'obtient aucune permission", () => {
     for (const role of ["anonymous", "application.admin", "inconnu", "", "constructor", "common"]) {
-      assertEquals(getPermissions(role), [], role);
+      assert.deepStrictEqual(getPermissions(role), [], role);
     }
   });
 });

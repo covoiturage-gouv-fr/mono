@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { StatelessContext } from "../entities/Context.ts";
@@ -16,7 +16,7 @@ it("should return false if start list is empty", async () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
   );
   const res = startsAt(ctx, {});
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });
 
 it("should return false if starts not in list", async () => {
@@ -25,7 +25,7 @@ it("should return false if starts not in list", async () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
   );
   const res = startsAt(ctx, { com: ["91377"] });
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });
 
 it("should return true if starts in list", async () => {
@@ -34,7 +34,7 @@ it("should return true if starts in list", async () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
   );
   const res = startsAt(ctx, { com: ["91471"] });
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });
 
 it("should return false if ends not in list", async () => {
@@ -43,7 +43,7 @@ it("should return false if ends not in list", async () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
   );
   const res = endsAt(ctx, { epci: ["999056233"] });
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });
 
 it("should return true if ends in list", async () => {
@@ -52,7 +52,7 @@ it("should return true if ends in list", async () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
   );
   const res = endsAt(ctx, { epci: ["200056232"] });
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });
 
 it("should return false if a position has no territory", () => {
@@ -60,6 +60,6 @@ it("should return false if a position has no territory", () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
     null as unknown as TerritoryCodeInterface,
   );
-  assertEquals(endsAt(ctx, { aom: ["217500016"] }), false);
-  assertEquals(startsAt(ctx, { aom: ["217500016"] }), true);
+  assert.deepStrictEqual(endsAt(ctx, { aom: ["217500016"] }), false);
+  assert.deepStrictEqual(startsAt(ctx, { aom: ["217500016"] }), true);
 });

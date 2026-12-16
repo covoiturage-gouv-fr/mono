@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import sinon from "dep:sinon";
 import { Policy } from "../engine/entities/Policy.ts";
 import { generateCarpool } from "../engine/tests/helpers.ts";
@@ -79,8 +80,8 @@ describe("ApplyAction", () => {
 
     await action.handle({ policy_id: 1, from, to });
 
-    assertEquals(stored, ["ok-1", "ok-2"]);
-    assertEquals(released, true);
+    assert.deepStrictEqual(stored, ["ok-1", "ok-2"]);
+    assert.deepStrictEqual(released, true);
   });
 
   it("should release the cursor when processing fails", async () => {
@@ -89,7 +90,7 @@ describe("ApplyAction", () => {
 
     await assertRejects(() => action.handle({ policy_id: 1, from, to }), Error, "store failed");
 
-    assertEquals(released, true);
+    assert.deepStrictEqual(released, true);
   });
 
   it("should report every trip and replace the perimeter when asked", async () => {
@@ -105,8 +106,8 @@ describe("ApplyAction", () => {
       onTrip: (c, incentive, reason) => seen.push([c.operator_journey_id, !!incentive, reason]),
     });
 
-    assertEquals(seen, [["ok-1", true, undefined], ["ko", false, "TypeError"]]);
-    assertEquals((Policy.import as sinon.SinonStub).firstCall.args[0].perimeters, perimeters);
-    assertEquals(tripArgs[5], ["34172"]);
+    assert.deepStrictEqual(seen, [["ok-1", true, undefined], ["ko", false, "TypeError"]]);
+    assert.deepStrictEqual((Policy.import as sinon.SinonStub).firstCall.args[0].perimeters, perimeters);
+    assert.deepStrictEqual(tripArgs[5], ["34172"]);
   });
 });

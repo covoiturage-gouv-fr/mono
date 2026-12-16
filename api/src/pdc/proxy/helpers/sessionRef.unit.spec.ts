@@ -1,5 +1,5 @@
-import { assertEquals, assertMatch, assertNotEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { sessionRef } from "./sessionRef.ts";
 
 describe("sessionRef", () => {
@@ -7,18 +7,18 @@ describe("sessionRef", () => {
 
   it("donne une empreinte courte et stable", async () => {
     const ref = await sessionRef(sid);
-    assertMatch(ref!, /^[0-9a-f]{8}$/);
-    assertEquals(await sessionRef(sid), ref);
+    assert.match(ref!, /^[0-9a-f]{8}$/);
+    assert.deepStrictEqual(await sessionRef(sid), ref);
   });
 
   it("ne contient pas l'identifiant de session", async () => {
     const ref = await sessionRef(sid);
-    assertEquals(sid.includes(ref!), false);
-    assertNotEquals(await sessionRef(`${sid}x`), ref);
+    assert.deepStrictEqual(sid.includes(ref!), false);
+    assert.notDeepStrictEqual(await sessionRef(`${sid}x`), ref);
   });
 
   it("ne renvoie rien sans session", async () => {
-    assertEquals(await sessionRef(undefined), undefined);
-    assertEquals(await sessionRef(""), undefined);
+    assert.deepStrictEqual(await sessionRef(undefined), undefined);
+    assert.deepStrictEqual(await sessionRef(""), undefined);
   });
 });

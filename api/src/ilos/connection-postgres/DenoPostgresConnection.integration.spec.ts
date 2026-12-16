@@ -1,6 +1,7 @@
-import { assert, assertRejects } from "dep:assert";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import pg from "dep:pg";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { env } from "../../lib/env/index.ts";
 import sql from "../../lib/pg/sql.ts";
 import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";
@@ -9,7 +10,7 @@ describe("DenoPostgresConnection - connection", () => {
   // Restore the original CA when done
   // as manipulating the env variables impacts the whole process.
   const originalCA = Deno.env.get("APP_POSTGRES_CA");
-  afterAll(() => {
+  after(() => {
     if (originalCA) Deno.env.set("APP_POSTGRES_CA", originalCA);
     else Deno.env.delete("APP_POSTGRES_CA");
   });
@@ -121,11 +122,11 @@ describe("DenoPostgresConnection - query helpers", () => {
   const connection = new DenoPostgresConnection();
   const query = sql`SELECT * FROM generate_series(1, 10)`;
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.down();
   });
 
@@ -158,12 +159,12 @@ describe("DenoPostgresConnection - transaction", () => {
 
   const connection = new DenoPostgresConnection();
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
     await connection.query(sql`CREATE TABLE IF NOT EXISTS test_transaction (id SERIAL PRIMARY KEY)`);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.query(sql`DROP TABLE IF EXISTS test_transaction`);
     await connection.down();
   });
@@ -212,14 +213,14 @@ describe("DenoPostgresConnection - cursor", () => {
   Deno.env.set("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection();
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
     await connection.query(sql`CREATE TABLE IF NOT EXISTS test_cursor (id SERIAL PRIMARY KEY)`);
     await connection.query(sql`TRUNCATE TABLE test_cursor`);
     await connection.query(sql`INSERT INTO test_cursor (id) SELECT generate_series AS id FROM generate_series(1, 100)`);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.query(sql`DROP TABLE IF EXISTS test_cursor`);
     await connection.down();
   });
@@ -257,11 +258,11 @@ describe("DenoPostgresConnection - int8 decoder", () => {
   Deno.env.set("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection();
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.down();
   });
 

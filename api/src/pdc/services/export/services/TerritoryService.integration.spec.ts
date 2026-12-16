@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { TerritoryRepository } from "@/pdc/services/export/repositories/TerritoryRepository.ts";
 import { TerritoryCodeEnum } from "@/pdc/services/policy/interfaces/index.ts";
@@ -12,32 +12,32 @@ describe("TerritoryService: geoStringToObject", () => {
 
   it("should return the correct result when no params are provided", () => {
     const result = service.geoStringToObject([]);
-    assertEquals(result, null);
+    assert.deepStrictEqual(result, null);
   });
 
   it("should return the correct result when geo param is empty", () => {
     const result = service.geoStringToObject([]);
-    assertEquals(result, null);
+    assert.deepStrictEqual(result, null);
   });
 
   it("should return the correct result when code is not in the TerritoryCodeEnum list", () => {
     const result = service.geoStringToObject(["invalid_code"]);
-    assertEquals(result, null);
+    assert.deepStrictEqual(result, null);
   });
 
   it("should return the correct result when geo param is an AOM", () => {
     const result = service.geoStringToObject(["aom:code"]);
-    assertEquals(result, { [TerritoryCodeEnum.Mobility]: ["CODE"] });
+    assert.deepStrictEqual(result, { [TerritoryCodeEnum.Mobility]: ["CODE"] });
   });
 
   it("should return the correct result when geo param is many AOM", () => {
     const result = service.geoStringToObject(["aom:codeA", "aom:codeB"]);
-    assertEquals(result, { [TerritoryCodeEnum.Mobility]: ["CODEA", "CODEB"] });
+    assert.deepStrictEqual(result, { [TerritoryCodeEnum.Mobility]: ["CODEA", "CODEB"] });
   });
 
   it("should return the correct result when geo param is an AOM and a COM", () => {
     const result = service.geoStringToObject(["aom:code", "com:code"]);
-    assertEquals(result, {
+    assert.deepStrictEqual(result, {
       [TerritoryCodeEnum.Mobility]: ["CODE"],
       [TerritoryCodeEnum.City]: ["CODE"],
     });
@@ -51,14 +51,14 @@ describe("TerritoryService: mergeSelectors", () => {
 
   it("should return the correct result when no params are provided", () => {
     const result = service.mergeSelectors([]);
-    assertEquals(result, {});
+    assert.deepStrictEqual(result, {});
   });
 
   it("should return the correct result when only one param is provided", () => {
     const result = service.mergeSelectors([
       { [TerritoryCodeEnum.City]: ["CODE"] },
     ]);
-    assertEquals(result, { [TerritoryCodeEnum.City]: ["CODE"] });
+    assert.deepStrictEqual(result, { [TerritoryCodeEnum.City]: ["CODE"] });
   });
 
   it("should return the correct result when two params are provided", () => {
@@ -66,7 +66,7 @@ describe("TerritoryService: mergeSelectors", () => {
       { [TerritoryCodeEnum.City]: ["CODEA"] },
       { [TerritoryCodeEnum.City]: ["CODEB"] },
     ]);
-    assertEquals(result, { [TerritoryCodeEnum.City]: ["CODEA", "CODEB"] });
+    assert.deepStrictEqual(result, { [TerritoryCodeEnum.City]: ["CODEA", "CODEB"] });
   });
 
   it("should return the correct result when two params are provided with the same code", () => {
@@ -74,7 +74,7 @@ describe("TerritoryService: mergeSelectors", () => {
       { [TerritoryCodeEnum.City]: ["CODE"] },
       { [TerritoryCodeEnum.City]: ["CODE"] },
     ]);
-    assertEquals(result, { [TerritoryCodeEnum.City]: ["CODE"] });
+    assert.deepStrictEqual(result, { [TerritoryCodeEnum.City]: ["CODE"] });
   });
 
   it("should return the correct result when two params are provided with the same code and different type", () => {
@@ -82,7 +82,7 @@ describe("TerritoryService: mergeSelectors", () => {
       { [TerritoryCodeEnum.City]: ["CODEA"] },
       { [TerritoryCodeEnum.Mobility]: ["CODEB"] },
     ]);
-    assertEquals(result, {
+    assert.deepStrictEqual(result, {
       [TerritoryCodeEnum.City]: ["CODEA"],
       [TerritoryCodeEnum.Mobility]: ["CODEB"],
     });

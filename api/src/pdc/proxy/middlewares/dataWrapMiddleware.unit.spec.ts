@@ -1,5 +1,5 @@
-import { assertObjectMatch } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import { it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 
 import { mapResults } from "./dataWrapMiddleware.ts";
 

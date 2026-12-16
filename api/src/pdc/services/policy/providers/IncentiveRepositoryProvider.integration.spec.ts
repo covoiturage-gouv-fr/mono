@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 
@@ -10,13 +10,13 @@ describe("IncentiveRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: IncentiveRepositoryProvider | undefined;
   const { before, after } = makeDenoDbBeforeAfter();
-  beforeAll(async () => {
+  before(async () => {
     db = await before();
     repository = new IncentiveRepositoryProvider(
       db.connection,
     );
   });
-  afterAll(async () => {
+  after(async () => {
     repository = undefined;
     await after(db);
   });
@@ -75,12 +75,12 @@ describe("IncentiveRepositoryProvider", () => {
     const incentiveResults = await db.connection.query<IncentiveRow>(sql`
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}
     `);
-    assertEquals(incentiveResults.length, 2);
-    assertEquals(
+    assert.deepStrictEqual(incentiveResults.length, 2);
+    assert.deepStrictEqual(
       incentiveResults.find((i) => i.operator_journey_id === "operator_journey_id-1")?.result,
       100,
     );
-    assertEquals(
+    assert.deepStrictEqual(
       incentiveResults.find((i) => i.operator_journey_id === "operator_journey_id-2")?.result,
       200,
     );
@@ -143,20 +143,20 @@ describe("IncentiveRepositoryProvider", () => {
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}
     `);
 
-    assertEquals(incentiveResults.length, 3);
-    assertEquals(
+    assert.deepStrictEqual(incentiveResults.length, 3);
+    assert.deepStrictEqual(
       incentiveResults.find((i) => i.operator_journey_id === "operator_journey_id-1")?.result,
       0,
     );
-    assertEquals(
+    assert.deepStrictEqual(
       incentiveResults.find((i) => i.operator_journey_id === "operator_journey_id-1")?.state,
       "null",
     );
-    assertEquals(
+    assert.deepStrictEqual(
       incentiveResults.find((i) => i.operator_journey_id === "operator_journey_id-2")?.result,
       500,
     );
-    assertEquals(
+    assert.deepStrictEqual(
       incentiveResults.find((i) => i.operator_journey_id === "operator_journey_id-3")?.result,
       100,
     );
@@ -175,8 +175,8 @@ describe("IncentiveRepositoryProvider", () => {
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}
     `);
 
-    assertEquals(incentiveResults.length, 3);
-    assertEquals(
+    assert.deepStrictEqual(incentiveResults.length, 3);
+    assert.deepStrictEqual(
       incentiveResults.filter((i) => i.state === "null").length,
       3,
     );
@@ -201,14 +201,14 @@ describe("IncentiveRepositoryProvider", () => {
       meta: [],
     });
 
-    beforeAll(async () => {
+    before(async () => {
       await repository!.createOrUpdateMany([
         draft("inside", new Date(to.getTime() - 60_000)),
         draft("boundary", to),
       ]);
     });
 
-    afterAll(async () => {
+    after(async () => {
       await db.connection.query(sql`
         DELETE FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${policy_id}
       `);
@@ -219,7 +219,7 @@ describe("IncentiveRepositoryProvider", () => {
       for await (const rows of repository!.findDraftIncentive(to, 100, from)) {
         ids.push(...rows.filter((r) => r.policy_id === policy_id).map((r) => r.operator_journey_id));
       }
-      assertEquals(ids, ["inside"]);
+      assert.deepStrictEqual(ids, ["inside"]);
     });
 
     it("latestDraft starts from orphan pending incentives", async () => {
@@ -232,7 +232,7 @@ describe("IncentiveRepositoryProvider", () => {
         SELECT datetime FROM ${raw(repository!.incentivesTable)}
         WHERE policy_id = ${policy_id} AND operator_journey_id = 'inside'
       `);
-      assertEquals((await repository!.latestDraft())?.getTime(), inside.datetime.getTime());
+      assert.deepStrictEqual((await repository!.latestDraft())?.getTime(), inside.datetime.getTime());
     });
   });
 });

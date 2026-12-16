@@ -1,5 +1,6 @@
-import { assertEquals, assertStringIncludes } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertStringIncludes } from "@/lib/test/assert.ts";
 import { Sql } from "@/lib/pg/sql.ts";
 import { CampaignsRepository } from "./CampaignsRepository.ts";
 
@@ -19,7 +20,7 @@ describe("CampaignsRepository.getCampaigns", () => {
   it("exclut les campagnes supprimées, dans la liste et dans le comptage", async () => {
     const { queries, repository } = setup();
     await repository.getCampaigns({ territory_id: 1 });
-    assertEquals(queries.length, 2);
+    assert.deepStrictEqual(queries.length, 2);
     for (const q of queries) assertStringIncludes(q, "a.deleted_at IS NULL");
   });
 
@@ -32,6 +33,6 @@ describe("CampaignsRepository.getCampaigns", () => {
   it("garde les brouillons pour un territoire", async () => {
     const { queries, repository } = setup();
     await repository.getCampaigns({ territory_id: 1 });
-    for (const q of queries) assertEquals(q.includes("draft"), false);
+    for (const q of queries) assert.deepStrictEqual(q.includes("draft"), false);
   });
 });

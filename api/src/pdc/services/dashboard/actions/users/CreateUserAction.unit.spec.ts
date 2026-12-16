@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
 import { SendWelcomeEmailParams } from "@/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
 import { CreateUserAction } from "./CreateUserAction.ts";
@@ -41,7 +42,7 @@ describe("CreateUserAction", () => {
     // deno-lint-ignore no-explicit-any
     await action.handle(params as any, ctx);
 
-    assertEquals(sent, [{ email: "u@example.com", siret: "12345678901234", login_url: appUrl }]);
+    assert.deepStrictEqual(sent, [{ email: "u@example.com", siret: "12345678901234", login_url: appUrl }]);
   });
 
   it("l'e-mail affiche le SIRET de connexion saisi quand il existe", async () => {
@@ -51,7 +52,7 @@ describe("CreateUserAction", () => {
     // deno-lint-ignore no-explicit-any
     await action.handle({ ...params, login_siret: "98765432100012" } as any, ctx);
 
-    assertEquals(sent[0].siret, "98765432100012");
+    assert.deepStrictEqual(sent[0].siret, "98765432100012");
   });
 
   it("un échec Brevo ne fait pas échouer la création", async () => {
@@ -60,7 +61,7 @@ describe("CreateUserAction", () => {
     // deno-lint-ignore no-explicit-any
     const result = await action.handle(params as any, ctx);
 
-    assertEquals(result.id, 7);
+    assert.deepStrictEqual(result.id, 7);
   });
 
   describe("cohérence rôle / périmètre", () => {
@@ -88,17 +89,17 @@ describe("CreateUserAction", () => {
 
     it("accepte un rôle territoire avec territory_id seul", async () => {
       const body = { ...params, role: "territory.admin", operator_id: null, territory_id: 5 };
-      assertEquals((await create(body, registryCtx)).id, 7);
+      assert.deepStrictEqual((await create(body, registryCtx)).id, 7);
     });
 
     it("accepte un rôle territoire avec scopes", async () => {
       const body = { ...params, role: "territory.user", operator_id: null, scopes: [{ territory_id: 5 }] };
-      assertEquals((await create(body, registryCtx)).id, 7);
+      assert.deepStrictEqual((await create(body, registryCtx)).id, 7);
     });
 
     it("accepte un rôle registry sans périmètre", async () => {
       const body = { ...params, role: "registry.admin", operator_id: null, territory_id: null };
-      assertEquals((await create(body, registryCtx)).id, 7);
+      assert.deepStrictEqual((await create(body, registryCtx)).id, 7);
     });
 
     it("le périmètre de la session de l'appelant satisfait le contrôle", async () => {
@@ -107,7 +108,7 @@ describe("CreateUserAction", () => {
         channel: { service: "proxy" },
       };
       const body = { ...params, role: "territory.user", operator_id: 1, territory_id: null };
-      assertEquals((await create(body, territoryCtx)).id, 7);
+      assert.deepStrictEqual((await create(body, territoryCtx)).id, 7);
     });
   });
 });

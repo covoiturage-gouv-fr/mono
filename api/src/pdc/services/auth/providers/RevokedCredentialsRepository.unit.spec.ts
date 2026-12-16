@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { REVOCATION_TTL_SECONDS, RevokedCredentialsRepository } from "./RevokedCredentialsRepository.ts";
 
 // key -> TTL in seconds, null = no expiry
@@ -34,19 +35,19 @@ describe("RevokedCredentialsRepository", () => {
     const { store, repo } = fakeRedis();
 
     await repo.revoke(["a", "b"]);
-    assertEquals(store.get("auth:revoked:a"), null);
-    assertEquals(await repo.isRevoked("b"), true);
-    assertEquals(await repo.isRevoked("c"), false);
+    assert.deepStrictEqual(store.get("auth:revoked:a"), null);
+    assert.deepStrictEqual(await repo.isRevoked("b"), true);
+    assert.deepStrictEqual(await repo.isRevoked("c"), false);
 
     await repo.expire(["a"]);
-    assertEquals(store.get("auth:revoked:a"), REVOCATION_TTL_SECONDS);
-    assertEquals(store.get("auth:revoked:b"), null);
+    assert.deepStrictEqual(store.get("auth:revoked:a"), REVOCATION_TTL_SECONDS);
+    assert.deepStrictEqual(store.get("auth:revoked:b"), null);
   });
 
   it("does nothing on an empty list", async () => {
     const { store, repo } = fakeRedis();
     await repo.revoke([]);
-    assertEquals(store.size, 0);
+    assert.deepStrictEqual(store.size, 0);
   });
 
   it("throws when Redis rejects a command", async () => {

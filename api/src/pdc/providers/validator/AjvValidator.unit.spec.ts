@@ -1,5 +1,6 @@
-import { assert, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { InvalidParamsException } from "@/ilos/common/exceptions/index.ts";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import sinon from "dep:sinon";

@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { ContextType, ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
 import { DeleteUserAction } from "./DeleteUserAction.ts";
 
@@ -35,14 +36,14 @@ describe("DeleteUserAction", () => {
 
   it("403 sur son propre compte", async () => {
     await assertRejects(() => action.handle({ id: 9 }, ctx(9)), ForbiddenException);
-    assertEquals(deleted, []);
-    assertEquals(purged, []);
+    assert.deepStrictEqual(deleted, []);
+    assert.deepStrictEqual(purged, []);
   });
 
   it("supprime un autre compte et purge ses sessions", async () => {
-    assertEquals((await action.handle({ id: 4 }, ctx(9))).outcome, "user_deleted");
-    assertEquals(deleted, [4]);
-    assertEquals(purged, [4]);
+    assert.deepStrictEqual((await action.handle({ id: 4 }, ctx(9))).outcome, "user_deleted");
+    assert.deepStrictEqual(deleted, [4]);
+    assert.deepStrictEqual(purged, [4]);
   });
 
   it("répond quand même si la purge des sessions échoue", async () => {
@@ -51,8 +52,8 @@ describe("DeleteUserAction", () => {
     };
     // deno-lint-ignore no-explicit-any
     const degraded = new DeleteUserAction(repository as any, failing as any, userScopeRepository as any);
-    assertEquals((await degraded.handle({ id: 5 }, ctx(9))).outcome, "user_deleted");
-    assertEquals(deleted, [4, 5]);
+    assert.deepStrictEqual((await degraded.handle({ id: 5 }, ctx(9))).outcome, "user_deleted");
+    assert.deepStrictEqual(deleted, [4, 5]);
   });
 
   it("404 sur un compte hors périmètre, même d'une autre famille", async () => {
@@ -60,7 +61,7 @@ describe("DeleteUserAction", () => {
     access = { role: "operator.user", foreign_scopes: 0 };
     await assertRejects(() => action.handle({ id: 6 }, territoryAdmin), NotFoundException);
     inScope = true;
-    assertEquals(deleted.includes(6), false);
+    assert.deepStrictEqual(deleted.includes(6), false);
   });
 
   it("404 sur un compte inexistant", async () => {
@@ -74,23 +75,23 @@ describe("DeleteUserAction", () => {
   it("403 sur un compte de rang supérieur, sans suppression", async () => {
     access = { role: "registry.admin", foreign_scopes: 0 };
     await assertRejects(() => action.handle({ id: 6 }, territoryAdmin), ForbiddenException);
-    assertEquals(deleted.includes(6), false);
+    assert.deepStrictEqual(deleted.includes(6), false);
   });
 
   it("403 sur un compte d'une autre famille", async () => {
     access = { role: "operator.user", foreign_scopes: 0 };
     await assertRejects(() => action.handle({ id: 6 }, territoryAdmin), ForbiddenException);
-    assertEquals(deleted.includes(6), false);
+    assert.deepStrictEqual(deleted.includes(6), false);
   });
 
   it("un compte rattaché à plusieurs périmètres reste supprimable (libère le périmètre)", async () => {
     access = { role: "territory.user", foreign_scopes: 2 };
-    assertEquals((await action.handle({ id: 7 }, territoryAdmin)).outcome, "user_deleted");
-    assertEquals(deleted.includes(7), true);
+    assert.deepStrictEqual((await action.handle({ id: 7 }, territoryAdmin)).outcome, "user_deleted");
+    assert.deepStrictEqual(deleted.includes(7), true);
   });
 
   it("la permission manageScopes lève le contrôle de rôle", async () => {
     access = { role: "registry.admin", foreign_scopes: 0 };
-    assertEquals((await action.handle({ id: 8 }, ctx(2))).outcome, "user_deleted");
+    assert.deepStrictEqual((await action.handle({ id: 8 }, ctx(2))).outcome, "user_deleted");
   });
 });

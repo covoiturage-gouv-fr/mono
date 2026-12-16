@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { IFilterXSSOptions } from "dep:xss";
 
 import { sanitizeKeyword } from "./sanitizeKeyword.ts";
@@ -16,7 +16,7 @@ function test(
     const ctx = { parentData: { foo: input }, parentDataProperty: "foo" };
     xss(input, ctx);
 
-    assertEquals((ctx.parentData as any)[ctx.parentDataProperty], expected);
+    assert.deepStrictEqual((ctx.parentData as any)[ctx.parentDataProperty], expected);
   };
 }
 

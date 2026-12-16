@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { HookRegistry } from "@/ilos/core/container/index.ts";
 import { ServiceContainerInterface } from "@/ilos/common/index.ts";
 import { SessionRepository } from "./SessionRepository.ts";
@@ -9,9 +9,9 @@ describe("SessionRepository lifecycle", () => {
 
   it("liste vide : aucune connexion Redis ouverte", async () => {
     const repository = new SessionRepository(config);
-    assertEquals(await repository.destroyByUsers([]), 0);
+    assert.deepStrictEqual(await repository.destroyByUsers([]), 0);
     // deno-lint-ignore no-explicit-any
-    assertEquals((repository as any).client, null);
+    assert.deepStrictEqual((repository as any).client, null);
   });
 
   it("le destroy du conteneur ferme la connexion Redis", async () => {
@@ -28,8 +28,8 @@ describe("SessionRepository lifecycle", () => {
     } as unknown as ServiceContainerInterface;
     await registry.dispatch(container);
 
-    assertEquals(quit, 1);
+    assert.deepStrictEqual(quit, 1);
     // deno-lint-ignore no-explicit-any
-    assertEquals((repository as any).client, null);
+    assert.deepStrictEqual((repository as any).client, null);
   });
 });

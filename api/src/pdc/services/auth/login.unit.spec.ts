@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { LOGIN_SESSION_MAX_AGE, loginRoute } from "./login.ts";
 
 const provider = {
@@ -15,10 +15,10 @@ describe("auth: début de connexion", () => {
     // deno-lint-ignore no-explicit-any
     await loginRoute(provider, false)(req as any, res as any, () => {});
 
-    assertEquals((req.session.cookie as { maxAge: number }).maxAge, LOGIN_SESSION_MAX_AGE);
+    assert.deepStrictEqual((req.session.cookie as { maxAge: number }).maxAge, LOGIN_SESSION_MAX_AGE);
     const auth = req.session.auth as { state: string; nonce: string };
-    assertEquals([auth.state, auth.nonce], ["s", "n"]);
-    assertEquals(redirected, "https://idp.test/authorize");
+    assert.deepStrictEqual([auth.state, auth.nonce], ["s", "n"]);
+    assert.deepStrictEqual(redirected, "https://idp.test/authorize");
   });
 
   it("fonctionne sur une session régénérée (vide, sans utilisateur)", async () => {
@@ -28,8 +28,8 @@ describe("auth: début de connexion", () => {
     // deno-lint-ignore no-explicit-any
     await loginRoute(provider, false)(req as any, res as any, () => {});
 
-    assertEquals(req.session.user, undefined);
-    assertEquals((req.session.auth as { state: string }).state, "s");
+    assert.deepStrictEqual(req.session.user, undefined);
+    assert.deepStrictEqual((req.session.auth as { state: string }).state, "s");
   });
 
   it("refuse l'absence de session au lieu de fabriquer un objet simple", async () => {
@@ -39,7 +39,7 @@ describe("auth: début de connexion", () => {
     // deno-lint-ignore no-explicit-any
     await loginRoute(provider, false)(req as any, { redirect: () => {} } as any, (e: unknown) => (error = e));
 
-    assertEquals(req.session, undefined);
-    assertEquals(error instanceof Error, true);
+    assert.deepStrictEqual(req.session, undefined);
+    assert.deepStrictEqual(error instanceof Error, true);
   });
 });

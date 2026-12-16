@@ -1,11 +1,7 @@
-import { expect } from "dep:expect";
-import { beforeEach, describe, it } from "dep:testing-bdd";
-import {
-  OPERATOR_EMAIL,
-  OPERATOR_PASSWORD,
-  TERRITORY_EMAIL,
-  TERRITORY_PASSWORD,
-} from "../../config.ts";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
+import { OPERATOR_EMAIL, OPERATOR_PASSWORD, TERRITORY_EMAIL, TERRITORY_PASSWORD } from "../../config.ts";
 import { API } from "../../lib/API.ts";
 
 /**
@@ -39,11 +35,11 @@ describe("H3: Error responses do not leak internals", () => {
 
     // If the server returns 500, internal details must be hidden
     if (response.status === 500) {
-      expect(response.body.error.data).toBe("Error");
-      expect(response.body.error.message).toBe("Internal Server Error");
+      assert.strictEqual(response.body.error.data, "Error");
+      assert.strictEqual(response.body.error.message, "Internal Server Error");
       // Must not contain stack traces or internal class names
-      expect(response.body.error.message).not.toContain("\n");
-      expect(response.body.error.message).not.toContain("at ");
+      assert.ok(!response.body.error.message.includes("\n"));
+      assert.ok(!response.body.error.message.includes("at "));
     }
   });
 
@@ -55,10 +51,10 @@ describe("H3: Error responses do not leak internals", () => {
       error: { code: number; data: string; message: string };
     }>("/auth/me");
 
-    expect(response.status).toBe(401);
-    expect(response.body.error.message).toBe("Unauthorized Error");
+    assert.strictEqual(response.status, 401);
+    assert.strictEqual(response.body.error.message, "Unauthorized Error");
     // 4xx errors should still have meaningful messages
-    expect(response.body.error.data).toBeDefined();
+    assert.notStrictEqual(response.body.error.data, undefined);
   });
 });
 
@@ -75,14 +71,14 @@ describe("H1/H2: Logout properly destroys session", () => {
 
   it("should have a valid session after login", async () => {
     const response = await http.get("/auth/me");
-    expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ email: OPERATOR_EMAIL });
+    assert.strictEqual(response.status, 200);
+    assertObjectMatch(response.body, { email: OPERATOR_EMAIL });
   });
 
   it("should invalidate the session after logout callback", async () => {
     // Verify session is active
     const before = await http.get("/auth/me");
-    expect(before.status).toBe(200);
+    assert.strictEqual(before.status, 200);
 
     // Simulate the logout callback (without valid OIDC state).
     // After H2 fix, session must be destroyed regardless of state mismatch.
@@ -91,7 +87,7 @@ describe("H1/H2: Logout properly destroys session", () => {
     // Session should be destroyed -- /auth/me must return 401
     // Note: the redirect may clear cookies; re-check auth status
     const after = await http.get("/auth/me");
-    expect(after.status).toBe(401);
+    assert.strictEqual(after.status, 401);
   });
 });
 
@@ -109,7 +105,7 @@ describe("C1: Session cookies are unpredictable", () => {
 
       // Get the session cookie by reading /auth/me (the cookie is set internally)
       const response = await http.get("/auth/me");
-      expect(response.status).toBe(200);
+      assert.strictEqual(response.status, 200);
 
       // Extract cookie from the callback response headers
       // The API class stores the cookie internally; we verify uniqueness
@@ -120,7 +116,7 @@ describe("C1: Session cookies are unpredictable", () => {
 
     // All sessions should be independent (different timestamps at minimum)
     const unique = new Set(cookies);
-    expect(unique.size).toBe(cookies.length);
+    assert.strictEqual(unique.size, cookies.length);
   });
 });
 
@@ -138,7 +134,7 @@ describe("Access control: role isolation", () => {
       name: "Test",
       siret: "12345678901234",
     });
-    expect([401, 403]).toContain(response.status);
+    assert.ok([401, 403].includes(response.status));
   });
 
   it("should not allow territory to access operator-only endpoints", async () => {
@@ -147,12 +143,12 @@ describe("Access control: role isolation", () => {
 
     // Territory should not be able to create credentials (operator-only)
     const response = await http.post("/v3/auth/credentials", { operator_id: 1 });
-    expect([401, 403]).toContain(response.status);
+    assert.ok([401, 403].includes(response.status));
   });
 
   it("should not allow unauthenticated access to dashboard", async () => {
     const http = new API();
     const response = await http.get("/v3/dashboard/operators");
-    expect([401, 403]).toContain(response.status);
+    assert.ok([401, 403].includes(response.status));
   });
 });

@@ -1,7 +1,8 @@
 import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
 import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
-import { assertEquals, assertRejects } from "dep:assert";
-import { beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { isAtLeastV3_5 } from "./apiVersion.ts";
 import { alias as cancelAlias, binding as cancelBinding, bindingV3_5 as cancelBindingV3_5 } from "./cancel.schema.ts";
 import { alias as listAlias, binding as listBinding, bindingV3_5 as listBindingV3_5 } from "./list.schema.ts";
@@ -25,7 +26,7 @@ const patchBody = () => ({
 describe("acquisition schemas", () => {
   let validator: AjvValidator;
 
-  beforeAll(async () => {
+  before(async () => {
     validator = new AjvValidator({ get: () => ({}) } as never);
     validator.boot();
     const ext = new ValidatorExtension(
@@ -48,21 +49,21 @@ describe("acquisition schemas", () => {
 
   describe("PATCH", () => {
     it("v3.5 accepts a valid body", async () => {
-      assertEquals(await validator.validate(patchBody(), patchV3_5), true);
+      assert.deepStrictEqual(await validator.validate(patchBody(), patchV3_5), true);
     });
     it("v3.5 refuses operator_id, v3.4 still accepts it", async () => {
-      assertEquals(await validator.validate({ ...patchBody(), operator_id: 2 }, patchAlias), true);
+      assert.deepStrictEqual(await validator.validate({ ...patchBody(), operator_id: 2 }, patchAlias), true);
       await assertRejects(() => validator.validate({ ...patchBody(), operator_id: 2 }, patchV3_5));
     });
     for (const id of ["-ab", "a/b", "é", "<script>"]) {
       it(`v3.5 refuses operator_journey_id ${id}, v3.4 accepts it`, async () => {
-        assertEquals(await validator.validate({ ...patchBody(), operator_journey_id: id }, patchAlias), true);
+        assert.deepStrictEqual(await validator.validate({ ...patchBody(), operator_journey_id: id }, patchAlias), true);
         await assertRejects(() => validator.validate({ ...patchBody(), operator_journey_id: id }, patchV3_5));
       });
     }
     it("v3.5 refuses a date with a space separator, v3.4 accepts it", async () => {
       const body = () => ({ ...patchBody(), start: { ...patchBody().start, datetime: "2024-01-01 09:00:00Z" } });
-      assertEquals(await validator.validate(body(), patchAlias), true);
+      assert.deepStrictEqual(await validator.validate(body(), patchAlias), true);
       await assertRejects(() => validator.validate(body(), patchV3_5));
     });
     it("NUL in operator_trip_id: refused in v3.4 and v3.5", async () => {
@@ -84,17 +85,17 @@ describe("acquisition schemas", () => {
   describe("cancel and status", () => {
     it("v3.5 refuses an operator_journey_id outside the identifier pattern, v3.4 accepts it", async () => {
       for (const id of ["a/b", "a\\b", "-ab", "a b", "é1"]) {
-        assertEquals(await validator.validate({ operator_journey_id: id, code: "x" }, cancelAlias), true);
+        assert.deepStrictEqual(await validator.validate({ operator_journey_id: id, code: "x" }, cancelAlias), true);
         await assertRejects(() => validator.validate({ operator_journey_id: id, code: "x" }, cancelV3_5));
-        assertEquals(await validator.validate({ operator_journey_id: id }, statusAlias), true);
+        assert.deepStrictEqual(await validator.validate({ operator_journey_id: id }, statusAlias), true);
         await assertRejects(() => validator.validate({ operator_journey_id: id }, statusV3_5));
       }
     });
     it("v3.5 accepts a valid operator_journey_id", async () => {
-      assertEquals(await validator.validate({ operator_journey_id: "abc123", code: "x" }, cancelV3_5), true);
-      assertEquals(await validator.validate({ operator_journey_id: "abc123" }, statusV3_5), true);
+      assert.deepStrictEqual(await validator.validate({ operator_journey_id: "abc123", code: "x" }, cancelV3_5), true);
+      assert.deepStrictEqual(await validator.validate({ operator_journey_id: "abc123" }, statusV3_5), true);
       for (const id of ["cb82956e-3a43-4925-9891-47d9b2ba0186", "ABC_def-12", "a".repeat(256)]) {
-        assertEquals(await validator.validate({ operator_journey_id: id }, statusV3_5), true, id);
+        assert.deepStrictEqual(await validator.validate({ operator_journey_id: id }, statusV3_5), true, id);
       }
     });
   });
@@ -105,10 +106,10 @@ describe("acquisition schemas", () => {
       await assertRejects(() => validator.validate({ status: "ok", offset: -1 }, listAlias));
     });
     it("keeps accepting limit above 100 before v3.5", async () => {
-      assertEquals(await validator.validate({ status: "ok", limit: 500, offset: 0 }, listAlias), true);
+      assert.deepStrictEqual(await validator.validate({ status: "ok", limit: 500, offset: 0 }, listAlias), true);
     });
     it("v3.5 caps limit at 100", async () => {
-      assertEquals(await validator.validate({ status: "ok", limit: 100, offset: 0 }, listV3_5), true);
+      assert.deepStrictEqual(await validator.validate({ status: "ok", limit: 100, offset: 0 }, listV3_5), true);
       await assertRejects(() => validator.validate({ status: "ok", limit: 101 }, listV3_5));
     });
     it("v3.5 still refuses a negative limit or offset", async () => {
@@ -119,11 +120,11 @@ describe("acquisition schemas", () => {
 
   describe("isAtLeastV3_5", () => {
     it("v3.5 and later are concerned, broad ranges are not", () => {
-      assertEquals(isAtLeastV3_5(">=3.5.0 <3.6.0"), true);
-      assertEquals(isAtLeastV3_5(">=3.6.0 <3.7.0"), true);
-      assertEquals(isAtLeastV3_5(">=3.4.0 <3.5.0"), false);
-      assertEquals(isAtLeastV3_5(">=3.0.0 <4.0.0"), false);
-      assertEquals(isAtLeastV3_5(undefined), false);
+      assert.deepStrictEqual(isAtLeastV3_5(">=3.5.0 <3.6.0"), true);
+      assert.deepStrictEqual(isAtLeastV3_5(">=3.6.0 <3.7.0"), true);
+      assert.deepStrictEqual(isAtLeastV3_5(">=3.4.0 <3.5.0"), false);
+      assert.deepStrictEqual(isAtLeastV3_5(">=3.0.0 <4.0.0"), false);
+      assert.deepStrictEqual(isAtLeastV3_5(undefined), false);
     });
   });
 });

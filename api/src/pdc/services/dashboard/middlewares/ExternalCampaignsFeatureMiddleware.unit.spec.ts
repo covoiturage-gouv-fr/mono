@@ -1,6 +1,7 @@
 import process from "node:process";
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { ExternalCampaignsFeatureMiddleware } from "./ExternalCampaignsFeatureMiddleware.ts";
 
@@ -26,7 +27,7 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
 
   it("passe quand la variable vaut true", async () => {
     process.env[KEY] = "true";
-    assertEquals(await middleware.process({}, ctx, next, undefined), "next() called");
+    assert.deepStrictEqual(await middleware.process({}, ctx, next, undefined), "next() called");
   });
 
   describe("clé d'API opérateur", () => {
@@ -41,7 +42,7 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
     it("passe en v3.6", async () => {
       process.env[KEY] = "true";
       for (const v of ["3.6", "3.6.0", "v3.6"]) {
-        assertEquals(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
+        assert.deepStrictEqual(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
       }
     });
 
@@ -54,7 +55,7 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
 
     it("l'espace partenaires (session) reste en /v3", async () => {
       process.env[KEY] = "true";
-      assertEquals(await middleware.process({}, session("3"), next, undefined), "next() called");
+      assert.deepStrictEqual(await middleware.process({}, session("3"), next, undefined), "next() called");
     });
   });
 });

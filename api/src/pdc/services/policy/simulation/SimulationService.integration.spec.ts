@@ -1,5 +1,5 @@
-import { assert, assertEquals, assertNotEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before as beforeAll, describe, it } from "node:test";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
@@ -149,25 +149,32 @@ describe("SimulationService", () => {
     );
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(db);
   });
 
   it("writes nothing and matches a real apply --override then finalize", async () => {
     const before = await snapshot();
     const rows = await simulation.simulate({ policy_id: policyId, from, to });
-    assertEquals(await snapshot(), before, "dry-run must not write");
+    assert.deepStrictEqual(await snapshot(), before, "dry-run must not write");
 
-    assertEquals(rows.length, 13);
+    assert.deepStrictEqual(rows.length, 13);
     const byJourney = new Map(rows.map((r) => [r.operator_journey_id, r]));
     assert(!byJourney.has("outside"));
-    assertEquals(byJourney.get("d1-0")?.simulated_final_amount, byJourney.get("d1-0")?.simulated_stateless_amount);
-    assertEquals(byJourney.get("d1-7")?.simulated_final_amount, 0, "7th trip of the day is cut by the stateful step");
-    assertNotEquals(byJourney.get("d1-7")?.simulated_stateless_amount, 0);
-    assertEquals(byJourney.get("too-short")?.simulated_stateless_amount, 0);
+    assert.deepStrictEqual(
+      byJourney.get("d1-0")?.simulated_final_amount,
+      byJourney.get("d1-0")?.simulated_stateless_amount,
+    );
+    assert.deepStrictEqual(
+      byJourney.get("d1-7")?.simulated_final_amount,
+      0,
+      "7th trip of the day is cut by the stateful step",
+    );
+    assert.notDeepStrictEqual(byJourney.get("d1-7")?.simulated_stateless_amount, 0);
+    assert.deepStrictEqual(byJourney.get("too-short")?.simulated_stateless_amount, 0);
     assert(byJourney.get("too-short")?.rejection_reason);
-    assertEquals(byJourney.get("canceled")?.simulated_final_status, "error");
-    assertEquals(byJourney.get("d1-0")?.current_amount, undefined);
+    assert.deepStrictEqual(byJourney.get("canceled")?.simulated_final_status, "error");
+    assert.deepStrictEqual(byJourney.get("d1-0")?.current_amount, undefined);
 
     const apply = new ApplyAction(policyRepository, incentiveRepository, tripRepository, territoryRepository);
     await apply.processPolicy(policyId, from, to, true);
@@ -185,10 +192,10 @@ describe("SimulationService", () => {
     >(
       sql`SELECT operator_journey_id, result, amount, status FROM policy.incentives WHERE policy_id = ${policyId}`,
     );
-    assertEquals(stored.length, rows.length);
+    assert.deepStrictEqual(stored.length, rows.length);
     for (const s of stored) {
       const r = byJourney.get(s.operator_journey_id)!;
-      assertEquals(
+      assert.deepStrictEqual(
         [r.simulated_stateless_amount, r.simulated_final_amount, r.simulated_final_status],
         [s.result, s.amount, s.status],
         s.operator_journey_id,
@@ -199,18 +206,18 @@ describe("SimulationService", () => {
   it("reports the current amounts of an existing run and still writes nothing", async () => {
     const before = await snapshot();
     const rows = await simulation.simulate({ policy_id: policyId, from, to });
-    assertEquals(await snapshot(), before);
+    assert.deepStrictEqual(await snapshot(), before);
 
     const row = rows.find((r) => r.operator_journey_id === "d1-0")!;
-    assertEquals([row.current_amount, row.current_status], [row.simulated_final_amount, "validated"]);
+    assert.deepStrictEqual([row.current_amount, row.current_status], [row.simulated_final_amount, "validated"]);
   });
 
   it("restricts the trips to --perimeter without writing the territory perimeter", async () => {
     const before = await snapshot();
     const rows = await simulation.simulate({ policy_id: policyId, from, to, perimeter: `aom:${OTHER_AOM}` });
-    assertEquals(await snapshot(), before);
+    assert.deepStrictEqual(await snapshot(), before);
 
-    assertEquals(rows.map((r) => r.operator_journey_id), ["d2-1", "outside"]);
+    assert.deepStrictEqual(rows.map((r) => r.operator_journey_id), ["d2-1", "outside"]);
   });
 
   it("rejects unknown perimeter codes", async () => {
