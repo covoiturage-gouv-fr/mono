@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
   UnexpectedException,
   UnprocessableRequestException,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { formatRouteError, violationMessages } from "./formatRouteError.ts";
 
 describe("formatRouteError", () => {

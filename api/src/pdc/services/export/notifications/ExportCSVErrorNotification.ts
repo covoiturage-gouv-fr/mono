@@ -2,7 +2,7 @@ import {
   DefaultNotification,
   type DefaultTemplateData,
   type MailRecipient,
-} from "@/pdc/providers/notification/index.ts";
+} from "#/pdc/providers/notification/index.ts";
 import { Export, type ExportError } from "../models/Export.ts";
 
 export interface ExportCSVErrorTemplateData extends Pick<Export, "_id" | "uuid" | "target" | "status"> {

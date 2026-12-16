@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import { assertJourneyDates, assertJourneyDatesLegacy, assertJourneyNotExpired, termsProblem } from "./journeyDates.ts";
 
 const now = new Date("2026-12-07T12:00:00Z");

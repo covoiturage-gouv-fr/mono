@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { setEnv } from "@/lib/env/index.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
+import { setEnv } from "#/lib/env/index.ts";
 import { BucketName } from "../interfaces/BucketName.ts";
 import {
   getBucketCredentials,

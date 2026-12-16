@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { createHash, sha1sum, sha256sum, shaSum } from "@/lib/crypto/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { createHash, sha1sum, sha256sum, shaSum } from "#/lib/crypto/index.ts";
 import { createHash as nodeCreateHash } from "node:crypto";
-import { getTmpDir, remove, writeSync } from "@/lib/file/index.ts";
+import { getTmpDir, remove, writeSync } from "#/lib/file/index.ts";
 
 describe("crypto:sha256sum", () => {
   const str = "Hello World!";

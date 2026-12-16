@@ -1,7 +1,7 @@
-import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
-import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
-import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
-import type { Request, Response } from "dep:express";
+import { asyncHandler } from "#/pdc/proxy/helpers/asyncHandler.ts";
+import { sessionRef } from "#/pdc/proxy/helpers/sessionRef.ts";
+import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
+import type { Request, Response } from "express";
 import { proconnectLog } from "./providers/proconnectLog.ts";
 
 function unauthorized(res: Response) {

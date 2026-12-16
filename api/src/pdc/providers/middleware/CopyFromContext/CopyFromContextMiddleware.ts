@@ -4,8 +4,8 @@ import {
   type MiddlewareInterface,
   type ParamsType,
   type ResultType,
-} from "@/ilos/common/index.ts";
-import { get, set } from "@/lib/object/index.ts";
+} from "#/ilos/common/index.ts";
+import { get, set } from "#/lib/object/index.ts";
 import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /*

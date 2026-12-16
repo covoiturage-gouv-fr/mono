@@ -4,7 +4,7 @@ import {
   type NewableType,
   type RegisterHookInterface,
   type ServiceContainerInterface,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 
 export class Middlewares implements RegisterHookInterface {
   static readonly ilos = extension({

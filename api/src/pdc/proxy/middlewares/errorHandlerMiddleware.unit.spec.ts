@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { stub } from "@/lib/test/mock.ts";
-import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
+import { stub } from "#/lib/test/mock.ts";
+import { ServiceUnavailableException, UnauthorizedException } from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
 import { errorHandlerMiddleware } from "./errorHandlerMiddleware.ts";
 
 function callHandler(errMessage: string, errName = "Error", extra: object = {}, originalUrl?: string) {

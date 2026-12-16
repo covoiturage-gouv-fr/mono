@@ -252,8 +252,8 @@ export function convert(fileName: string, source: string): Result {
   if (nodeAssertNames.size) lines.push(`import assert from "node:assert/strict";`);
   if (nodeTestNames.size) lines.push(`import { ${[...nodeTestNames].sort().join(", ")} } from "node:test";`);
   const helpers = [...helperNames].sort();
-  if (helpers.length) lines.push(`import { ${helpers.join(", ")} } from "@/lib/test/assert.ts";`);
-  if (mocks.size) lines.push(`import { ${[...mocks].sort().join(", ")} } from "@/lib/test/mock.ts";`);
+  if (helpers.length) lines.push(`import { ${helpers.join(", ")} } from "#/lib/test/assert.ts";`);
+  if (mocks.size) lines.push(`import { ${[...mocks].sort().join(", ")} } from "#/lib/test/mock.ts";`);
 
   imports.forEach((imp, i) => {
     const start = imp.getStart();

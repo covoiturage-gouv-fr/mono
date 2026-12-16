@@ -1,4 +1,4 @@
-import type { StaticTemplateInterface } from "@/pdc/providers/template/index.ts";
+import type { StaticTemplateInterface } from "#/pdc/providers/template/index.ts";
 
 export type MailRecipient = string | { name: string; address: string };
 

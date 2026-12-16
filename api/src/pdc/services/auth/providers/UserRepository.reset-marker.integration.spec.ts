@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import sql from "@/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { UserRepository } from "./UserRepository.ts";
 import { UserScopeRepository } from "./UserScopeRepository.ts";
 

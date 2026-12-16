@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from "dep:express";
+import type { NextFunction, Request, Response } from "express";
 import { problem, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
 
 export function notFoundMiddleware(req: Request, res: Response, _next: NextFunction): void {

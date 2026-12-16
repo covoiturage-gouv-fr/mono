@@ -1,14 +1,14 @@
-import { env_or_default, env_or_fail } from "@/lib/env/index.ts";
-import type { Request, Response } from "dep:express";
+import { env_or_default, env_or_fail } from "#/lib/env/index.ts";
+import type { Request, Response } from "express";
 import rateLimit, {
   ipKeyGenerator,
   type Options as RateLimiterOptions,
   type RateLimitRequestHandler,
-} from "dep:express-rate-limit";
-import RateLimitRedisStore from "dep:rate-limit-redis";
-import { Redis as RedisClient } from "dep:redis";
+} from "express-rate-limit";
+import RateLimitRedisStore from "rate-limit-redis";
+import { Redis as RedisClient } from "ioredis";
 import { problem, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
-import { redis as redisConfig } from "@/config/connections.ts";
+import { redis as redisConfig } from "#/config/connections.ts";
 
 const minute = 60000;
 

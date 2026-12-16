@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertStringIncludes } from "@/lib/test/assert.ts";
+import { assertStringIncludes } from "#/lib/test/assert.ts";
 import { WelcomeUserNotification } from "./WelcomeUserNotification.ts";
 
 describe("WelcomeUserNotification", () => {

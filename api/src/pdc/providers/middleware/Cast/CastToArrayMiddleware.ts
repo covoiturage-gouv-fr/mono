@@ -4,9 +4,9 @@ import {
   type MiddlewareInterface,
   type ParamsType,
   type ResultType,
-} from "@/ilos/common/index.ts";
-import { get, set } from "@/lib/object/index.ts";
-import type { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { get, set } from "#/lib/object/index.ts";
+import type { NextFunction } from "express";
 import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 export class CastToArrayMiddleware implements MiddlewareInterface<HelperArgs> {

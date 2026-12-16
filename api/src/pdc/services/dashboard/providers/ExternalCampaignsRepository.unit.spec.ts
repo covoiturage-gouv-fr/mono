@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { ServiceUnavailableException } from "@/ilos/common/index.ts";
-import type { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { ServiceUnavailableException } from "#/ilos/common/index.ts";
+import type { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { ExternalCampaignsRepository } from "./ExternalCampaignsRepository.ts";
 
 const search = { q: "saint", types: ["com"] as const, limit: 20, offset: 0 };

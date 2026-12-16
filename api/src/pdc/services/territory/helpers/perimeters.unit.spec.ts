@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { applyOperation, diffArr, findVersionAt, parseTerritoryCodes, successors } from "./perimeters.ts";
 

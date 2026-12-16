@@ -1,8 +1,8 @@
-import { provider } from "@/ilos/common/index.ts";
-import { env_or_fail } from "@/lib/env/index.ts";
-import fetcher from "@/lib/fetcher/index.ts";
-import { coarse, errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { get } from "@/lib/object/index.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
+import fetcher from "#/lib/fetcher/index.ts";
+import { coarse, errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { get } from "#/lib/object/index.ts";
 import type { PointInterface, RouteMeta, RouteMetaProviderInterface } from "../interfaces/index.ts";
 
 const log = taggedLogger("[geo]");

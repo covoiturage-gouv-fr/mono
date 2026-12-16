@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { NotFoundException } from "@/ilos/common/index.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { NotFoundException } from "#/ilos/common/index.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { OperatorsRepository } from "./OperatorsRepository.ts";
 
 describe("OperatorsRepository (siret et suppression)", () => {

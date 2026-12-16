@@ -1,9 +1,9 @@
-import { provider } from "@/ilos/common/meta.ts";
-import type { ProviderInterface } from "@/ilos/common/index.ts";
-import { getTmpDir } from "@/lib/file/index.ts";
-import { join } from "@/lib/path/index.ts";
-import { toTzString } from "@/pdc/helpers/dates.helper.ts";
-import { sanitize } from "@/pdc/helpers/string.helper.ts";
+import { provider } from "#/ilos/common/meta.ts";
+import type { ProviderInterface } from "#/ilos/common/index.ts";
+import { getTmpDir } from "#/lib/file/index.ts";
+import { join } from "#/lib/path/index.ts";
+import { toTzString } from "#/pdc/helpers/dates.helper.ts";
+import { sanitize } from "#/pdc/helpers/string.helper.ts";
 
 export interface APDFNameParamsInterface {
   name: string;

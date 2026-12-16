@@ -1,6 +1,6 @@
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { args } from "@/lib/cli/index.ts";
-import { env, env_or_fail } from "@/lib/env/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { args } from "#/lib/cli/index.ts";
+import { env, env_or_fail } from "#/lib/env/index.ts";
 import { assertEnvAllowed } from "./synthetic/guard.ts";
 import { parseReferenceDate } from "./synthetic/profile.ts";
 import { getProfile } from "./synthetic/profiles/index.ts";

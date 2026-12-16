@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validate } from "@/lib/superstruct/index.ts";
+import { validate } from "#/lib/superstruct/index.ts";
 import { CreateCredentialsParams } from "./Credentials.ts";
 
 const label = (v: unknown) => validate({ operator_id: 1, label: v }, CreateCredentialsParams, { coerce: true });

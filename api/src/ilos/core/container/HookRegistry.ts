@@ -1,4 +1,4 @@
-import type { HookInterface, IdentifierType, ServiceContainerInterface } from "@/ilos/common/index.ts";
+import type { HookInterface, IdentifierType, ServiceContainerInterface } from "#/ilos/common/index.ts";
 import { hasInterface } from "../helpers/types/hasInterface.ts";
 
 export class HookRegistry<T> {

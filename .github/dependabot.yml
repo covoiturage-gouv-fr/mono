@@ -1,4 +1,4 @@
-# API Deno (deno.jsonc) non géré par Dependabot : à couvrir à part.
+# deno.jsonc (API) non géré par Dependabot : à couvrir à part. L'API n'est suivie que via package.json.
 # Mises à jour de version vers next ; les correctifs de sécurité ciblent toujours main.
 version: 2
 
@@ -7,6 +7,7 @@ updates:
     directories:
       - /app-partners
       - /app-observatory
+      - /api
     target-branch: next
     schedule:
       interval: daily
@@ -63,6 +64,7 @@ updates:
     # Liste explicite pour exclure docker/cms.
     directories:
       - /docker/api
+      - /docker/api-node
       - /docker/data
       - /docker/datalake/prod
       - /docker/datalake-api/prod

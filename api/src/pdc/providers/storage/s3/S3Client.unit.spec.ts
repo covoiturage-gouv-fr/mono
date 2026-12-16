@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { assertRejects, assertStringIncludes, assertThrows } from "@/lib/test/assert.ts";
+import { assertRejects, assertStringIncludes, assertThrows } from "#/lib/test/assert.ts";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";

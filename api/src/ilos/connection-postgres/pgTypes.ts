@@ -1,4 +1,4 @@
-import pg from "dep:pg";
+import pg from "pg";
 
 const toNumber = (value: string): number => Number(value);
 const toText = (value: string): string => value;

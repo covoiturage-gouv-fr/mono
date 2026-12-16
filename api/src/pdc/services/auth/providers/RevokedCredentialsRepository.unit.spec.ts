@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import { REVOCATION_TTL_SECONDS, RevokedCredentialsRepository } from "./RevokedCredentialsRepository.ts";
 
 // key -> TTL in seconds, null = no expiry

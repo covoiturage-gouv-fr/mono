@@ -1,7 +1,7 @@
-import { provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw } from "@/lib/pg/sql.ts";
-import { CarpoolAcquisitionStatusEnum, CarpoolFraudStatusEnum } from "@/pdc/providers/carpool/interfaces/common.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import sql, { join, raw } from "#/lib/pg/sql.ts";
+import { CarpoolAcquisitionStatusEnum, CarpoolFraudStatusEnum } from "#/pdc/providers/carpool/interfaces/common.ts";
 import type { CarpoolStatus } from "../interfaces/database/label.ts";
 import type { Id, InsertableCarpoolAcquisitionStatus } from "../interfaces/index.ts";
 

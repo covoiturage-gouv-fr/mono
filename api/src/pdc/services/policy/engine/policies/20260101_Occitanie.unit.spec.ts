@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
+import { v4 as uuidV4 } from "#/lib/uuid/index.ts";
 import { type CarpoolInterface, OperatorsEnum, TerritoryCodeEnum } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
 import { Occitanie20262027 as Handler } from "./20260101_Occitanie.ts";

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import sinon from "dep:sinon";
-import { logger } from "@/lib/logger/index.ts";
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import sinon from "sinon";
+import { logger } from "#/lib/logger/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
 import { ProcessGeoCommand } from "./ProcessGeoCommand.ts";
 
 describe("ProcessGeoCommand", () => {

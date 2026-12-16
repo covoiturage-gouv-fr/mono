@@ -1,9 +1,9 @@
-import sinon from "dep:sinon";
+import sinon from "sinon";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { provider, serviceProvider as serviceProviderDecorator } from "@/ilos/common/meta.ts";
-import { Extensions } from "@/ilos/core/index.ts";
-import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
+import { provider, serviceProvider as serviceProviderDecorator } from "#/ilos/common/meta.ts";
+import { Extensions } from "#/ilos/core/index.ts";
+import { ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
 import { command } from "../command.ts";
 import { runCommand } from "../commander.ts";
 import { CommandExtension } from "./CommandExtension.ts";

@@ -1,4 +1,4 @@
-import { middleware } from "@/ilos/common/meta.ts";
+import { middleware } from "#/ilos/common/meta.ts";
 import {
   type ContextType,
   ForbiddenException,
@@ -6,9 +6,9 @@ import {
   type MiddlewareInterface,
   type ParamsType,
   UnauthorizedException,
-} from "@/ilos/common/index.ts";
-import { get } from "@/lib/object/index.ts";
-import type { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { get } from "#/lib/object/index.ts";
+import type { NextFunction } from "express";
 import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 export class EnforceOperatorMiddleware implements MiddlewareInterface<void> {

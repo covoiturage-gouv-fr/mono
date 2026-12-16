@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
 
 import {
   type CarpoolInterface,

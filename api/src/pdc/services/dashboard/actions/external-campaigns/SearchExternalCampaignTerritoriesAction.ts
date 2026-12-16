@@ -1,16 +1,16 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import {
   SEARCH_LIMITS,
   SearchExternalCampaignTerritories,
   TERRITORY_TYPES,
-} from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+} from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   ExternalCampaignsRepositoryInterfaceResolver,
   type TerritorySearchResult,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
-import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "#/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
 export class SearchExternalCampaignTerritoriesAction extends AbstractAction {
   static readonly ilos = handler({

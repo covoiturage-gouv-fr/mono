@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { InvalidParamsException } from "@/ilos/common/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { InvalidParamsException } from "#/ilos/common/index.ts";
 import { assertOperatorsExist, resolveDeclaredTerritory } from "./externalCampaignReferences.ts";
 
 describe("externalCampaignReferences", () => {

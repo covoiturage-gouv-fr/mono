@@ -1,10 +1,10 @@
-import { NotFoundException, provider } from "@/ilos/common/index.ts";
-import type { ExportGeoSelectorInterface } from "@/pdc/services/export/contracts/create.contract.ts";
-import { TerritoryRepositoryInterfaceResolver } from "@/pdc/services/export/repositories/TerritoryRepository.ts";
+import { NotFoundException, provider } from "#/ilos/common/index.ts";
+import type { ExportGeoSelectorInterface } from "#/pdc/services/export/contracts/create.contract.ts";
+import { TerritoryRepositoryInterfaceResolver } from "#/pdc/services/export/repositories/TerritoryRepository.ts";
 import {
   TerritoryCodeEnum,
   type TerritorySelectorsInterface,
-} from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
+} from "#/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 export type ResolveParams =
   & { start_at: Date; end_at: Date }
   & Partial<{

@@ -1,7 +1,7 @@
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql from "@/lib/pg/sql.ts";
-import { parseTerritoryCodes } from "@/pdc/services/territory/helpers/perimeters.ts";
-import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { parseTerritoryCodes } from "#/pdc/services/territory/helpers/perimeters.ts";
+import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { type Commune, generateCarpools } from "./carpools.ts";
 import { profileErrors } from "./profile.ts";
 import type { SyntheticCampaign, SyntheticProfile, SyntheticTerritory, SyntheticUser } from "./types.ts";

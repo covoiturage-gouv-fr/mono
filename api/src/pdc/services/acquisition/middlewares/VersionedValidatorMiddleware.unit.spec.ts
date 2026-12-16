@@ -1,4 +1,4 @@
-import type { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "#/ilos/common/index.ts";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { VersionedValidatorMiddleware } from "./VersionedValidatorMiddleware.ts";

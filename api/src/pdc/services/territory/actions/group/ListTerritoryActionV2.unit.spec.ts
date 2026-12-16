@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 import { TerritoryRepositoryProviderInterfaceResolver } from "../../interfaces/TerritoryRepositoryProviderInterface.ts";
 import { ListTerritoryActionV2 } from "./ListTerritoryActionV2.ts";
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import type { IFilterXSSOptions } from "dep:xss";
+import type { IFilterXSSOptions } from "xss";
 
 import { sanitizeKeyword } from "./sanitizeKeyword.ts";
 

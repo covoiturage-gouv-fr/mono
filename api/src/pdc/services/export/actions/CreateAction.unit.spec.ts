@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import {
   type ContextType,
   ForbiddenException,
   InvalidParamsException,
   TooManyRequestsException,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { maxActivePerUser } from "../config/export.ts";
 import { ExportParams } from "../models/ExportParams.ts";
 import { CreateAction, exportEndLimit } from "./CreateAction.ts";

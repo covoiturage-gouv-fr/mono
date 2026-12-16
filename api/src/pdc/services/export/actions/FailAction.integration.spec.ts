@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import type { ContextType } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql from "@/lib/pg/sql.ts";
+import type { ContextType } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql from "#/lib/pg/sql.ts";
 import {
   assertHandler,
   type DenoDbContext,
   type KernelContext,
   makeDenoDbBeforeAfter,
   makeKernelBeforeAfter,
-} from "@/pdc/providers/test/index.ts";
-import { ExportServiceProvider as ExportSP } from "@/pdc/services/export/ExportServiceProvider.ts";
-import { NotificationService } from "@/pdc/services/export/services/NotificationService.ts";
+} from "#/pdc/providers/test/index.ts";
+import { ExportServiceProvider as ExportSP } from "#/pdc/services/export/ExportServiceProvider.ts";
+import { NotificationService } from "#/pdc/services/export/services/NotificationService.ts";
 import { handlerConfig, type ResultInterface } from "../contracts/fail.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);

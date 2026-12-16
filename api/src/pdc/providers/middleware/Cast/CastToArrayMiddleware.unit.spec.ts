@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "#/ilos/common/index.ts";
 import { CastToArrayMiddleware, type HelperArgs } from "./CastToArrayMiddleware.ts";
 
 // typescript brainf???

@@ -2,7 +2,7 @@ import {
   DefaultNotification,
   type DefaultTemplateData,
   type MailRecipient,
-} from "@/pdc/providers/notification/index.ts";
+} from "#/pdc/providers/notification/index.ts";
 
 export interface InactiveUserDeletionWarningTemplateData extends DefaultTemplateData {
   action_href: string;

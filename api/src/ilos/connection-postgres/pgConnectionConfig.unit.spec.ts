@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { assertObjectMatch, assertThrows } from "@/lib/test/assert.ts";
-import { setEnv } from "@/lib/env/index.ts";
+import { assertObjectMatch, assertThrows } from "#/lib/test/assert.ts";
+import { setEnv } from "#/lib/env/index.ts";
 import { pgConnectionConfig } from "./pgConnectionConfig.ts";
 
 const CA = "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----";

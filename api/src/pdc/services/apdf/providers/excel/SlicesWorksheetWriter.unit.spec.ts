@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertStringIncludes } from "@/lib/test/assert.ts";
-import excel from "dep:excel";
+import { assertStringIncludes } from "#/lib/test/assert.ts";
+import excel from "exceljs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

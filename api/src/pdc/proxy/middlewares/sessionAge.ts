@@ -1,4 +1,4 @@
-import type { Request } from "dep:express";
+import type { Request } from "express";
 
 // regenerate : supprime l'entrée du store et laisse une session vide valide pour les handlers suivants.
 // express-session repousse le TTL Redis à chaque requête : le plafond absolu se contrôle sur l'heure de connexion.

@@ -1,4 +1,4 @@
-import type { NextFunction } from "dep:express";
+import type { NextFunction } from "express";
 import type { ContextType, ParamsType, ResultType } from "../call/index.ts";
 
 export interface MiddlewareInterface<T = unknown> {

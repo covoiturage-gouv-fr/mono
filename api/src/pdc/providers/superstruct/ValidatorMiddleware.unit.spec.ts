@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { handler, kernel as kernelDecorator, serviceProvider } from "@/ilos/common/meta.ts";
-import { Exception } from "@/ilos/common/index.ts";
-import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
-import { Kernel as AbstractKernel } from "@/ilos/framework/index.ts";
-import { ValidatorMiddleware } from "@/pdc/providers/superstruct/ValidatorMiddleware.ts";
-import * as superstruct from "dep:superstruct";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { handler, kernel as kernelDecorator, serviceProvider } from "#/ilos/common/meta.ts";
+import { Exception } from "#/ilos/common/index.ts";
+import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
+import { Kernel as AbstractKernel } from "#/ilos/framework/index.ts";
+import { ValidatorMiddleware } from "#/pdc/providers/superstruct/ValidatorMiddleware.ts";
+import * as superstruct from "superstruct";
 
 describe("Validator Middleware v2", () => {
   const Test = superstruct.object({

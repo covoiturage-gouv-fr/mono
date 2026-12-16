@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import express from "dep:express";
+import express from "express";
 import { problemDocHandler } from "./problemDocHandler.ts";
 
 async function get(path: string, served = ["3.4.0", "3.5.0", "3.6.0"]) {

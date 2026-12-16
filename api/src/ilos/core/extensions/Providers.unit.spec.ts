@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { type InitHookInterface, provider, serviceProvider } from "@/ilos/common/index.ts";
+import { type InitHookInterface, provider, serviceProvider } from "#/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
 import { Providers } from "./Providers.ts";
 

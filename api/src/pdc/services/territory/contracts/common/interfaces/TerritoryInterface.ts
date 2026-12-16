@@ -1,4 +1,4 @@
-import type { ContactsInterface } from "@/shared/common/interfaces/ContactsInterface.ts";
+import type { ContactsInterface } from "#/shared/common/interfaces/ContactsInterface.ts";
 import type { TerritorySelectorsInterface } from "./TerritoryCodeInterface.ts";
 
 export interface TerritoryGroupInterface {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
-import type { NextFunction } from "dep:express";
-import { type ContextType, handler, middleware, type ParamsType } from "@/ilos/common/index.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
+import type { NextFunction } from "express";
+import { type ContextType, handler, middleware, type ParamsType } from "#/ilos/common/index.ts";
 import { Action } from "../foundation/Action.ts";
 import { Container } from "../index.ts";
 import { HandlerRegistry } from "./HandlerRegistry.ts";

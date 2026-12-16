@@ -5,11 +5,11 @@ import {
   NotFoundException,
   type ParamsType,
   type ResultType,
-} from "@/ilos/common/index.ts";
-import { env_or_false } from "@/lib/env/index.ts";
-import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
-import type { ConfiguredMiddleware } from "@/pdc/providers/middleware/interfaces.ts";
-import type { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { env_or_false } from "#/lib/env/index.ts";
+import { isAtLeast } from "#/lib/semver/isAtLeast.ts";
+import type { ConfiguredMiddleware } from "#/pdc/providers/middleware/interfaces.ts";
+import type { NextFunction } from "express";
 
 // Lu à chaque appel : éteint tant que APP_FEATURE_EXTERNAL_CAMPAIGNS n'est pas "true".
 export const externalCampaignsEnabled = (): boolean => env_or_false("APP_FEATURE_EXTERNAL_CAMPAIGNS");

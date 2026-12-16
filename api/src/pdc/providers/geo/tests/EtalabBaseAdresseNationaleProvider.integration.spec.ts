@@ -1,7 +1,7 @@
 import process from "node:process";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 
 import { EtalabBaseAdresseNationaleProvider } from "../providers/index.ts";
 import { geo, geoError, insee, inseeError } from "./data.ts";

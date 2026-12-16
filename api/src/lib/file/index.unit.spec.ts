@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertRejects, assertThrows } from "@/lib/test/assert.ts";
+import { assertRejects, assertThrows } from "#/lib/test/assert.ts";
 import { chmod, mkdir, mkdtemp, readFile as nodeReadFile, rm, stat as nodeStat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import process from "node:process";

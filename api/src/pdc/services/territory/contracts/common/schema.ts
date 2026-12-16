@@ -1,4 +1,4 @@
-import { contacts } from "@/shared/common/schemas/contacts.ts";
+import { contacts } from "#/shared/common/schemas/contacts.ts";
 import { TerritoryCodeEnum } from "./interfaces/TerritoryCodeInterface.ts";
 
 export const territoryCodeSchema = {

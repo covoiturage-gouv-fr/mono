@@ -1,5 +1,5 @@
-import sql, { type Sql } from "@/lib/pg/sql.ts";
-import { TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import sql, { type Sql } from "#/lib/pg/sql.ts";
+import { TERRITORY_TYPES } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 
 export type TerritoryType = (typeof TERRITORY_TYPES)[number];
 export type TerritorySearch = { q: string; types: readonly TerritoryType[]; limit: number; offset: number };

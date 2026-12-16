@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import sql, { raw } from "@/lib/pg/sql.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { CarpoolLabelRepository } from "./CarpoolLabelRepository.ts";
 import { CarpoolRepository } from "./CarpoolRepository.ts";

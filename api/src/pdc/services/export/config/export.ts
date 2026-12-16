@@ -1,4 +1,4 @@
-import { env_or_default, env_or_int } from "@/lib/env/index.ts";
+import { env_or_default, env_or_int } from "#/lib/env/index.ts";
 
 /**
  * -----------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { env_or_fail, env_or_false } from "@/lib/env/index.ts";
+import { env_or_fail, env_or_false } from "#/lib/env/index.ts";
 import { LegacyMigrator } from "../pdc/providers/migration/LegacyMigrator.ts";
 
 /**

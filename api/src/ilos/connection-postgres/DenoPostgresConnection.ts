@@ -1,6 +1,6 @@
-import type { PoolClient, PoolConfig } from "dep:pg";
-import pg from "dep:pg";
-import { assert, number, pattern, refine, string, type } from "dep:superstruct";
+import type { PoolClient, PoolConfig } from "pg";
+import pg from "pg";
+import { assert, number, pattern, refine, string, type } from "superstruct";
 import { env_or_default } from "../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "../../lib/logger/tagged.ts";
 import sql, { Sql } from "../../lib/pg/sql.ts";

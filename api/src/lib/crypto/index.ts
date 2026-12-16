@@ -1,5 +1,5 @@
-import { exists } from "@/lib/file/index.ts";
-import bcrypt from "dep:bcrypt";
+import { exists } from "#/lib/file/index.ts";
+import bcrypt from "bcryptjs";
 import { createHash as nodeCreateHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 

@@ -1,7 +1,7 @@
-import { ConfigInterfaceResolver, provider } from "@/ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { SESSION_KEY_PREFIX } from "@/pdc/proxy/middlewares/sessionMiddleware.ts";
-import { Redis } from "dep:redis";
+import { ConfigInterfaceResolver, provider } from "#/ilos/common/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { SESSION_KEY_PREFIX } from "#/pdc/proxy/middlewares/sessionMiddleware.ts";
+import { Redis } from "ioredis";
 
 const log = taggedLogger("[session]");
 

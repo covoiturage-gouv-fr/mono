@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { CarpoolAnomalyStatusEnum } from "@/pdc/providers/carpool/interfaces/common.ts";
+import { CarpoolAnomalyStatusEnum } from "#/pdc/providers/carpool/interfaces/common.ts";
 import { CarpoolAcquisitionStatusEnum, CarpoolFraudStatusEnum, CarpoolStatusEnum } from "../interfaces/index.ts";
 import { castFromStatusEnum, castToStatusEnum } from "./castStatus.ts";
 

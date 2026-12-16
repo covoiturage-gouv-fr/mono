@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import {
   env,
   env_or_default,

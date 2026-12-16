@@ -1,8 +1,8 @@
-import { type ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { type ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
 import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/cancel.contract.ts";
 import { alias, v3_5alias } from "../contracts/cancel.schema.ts";
 

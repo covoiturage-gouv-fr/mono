@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { ForbiddenException } from "@/ilos/common/index.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
+import { ForbiddenException } from "#/ilos/common/index.ts";
 import { assertCallerHasScope } from "./assertCallerHasScope.ts";
 
 describe("assertCallerHasScope", () => {

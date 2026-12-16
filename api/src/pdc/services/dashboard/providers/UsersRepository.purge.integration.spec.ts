@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import sql from "@/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
+import sql from "#/lib/pg/sql.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
 describe("auth.users deletion_warned_at", () => {

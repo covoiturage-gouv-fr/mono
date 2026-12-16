@@ -1,9 +1,9 @@
 import Handlebars, {
   type HbsHelperDelegate as HelperDelegate,
   type HbsTemplateDelegate as TemplateDelegate,
-} from "dep:handlebars";
+} from "handlebars";
 
-import { type InitHookInterface, provider } from "@/ilos/common/index.ts";
+import { type InitHookInterface, provider } from "#/ilos/common/index.ts";
 
 import { TemplateRenderingException } from "./exceptions/index.ts";
 import { currency } from "./helpers/currency.ts";

@@ -2,9 +2,9 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { assertInstanceOf, assertRejects } from "@/lib/test/assert.ts";
-import { createRemoteJWKSet, errors, exportJWK, generateKeyPair, jwtVerify, SignJWT } from "dep:jose";
-import { UnauthorizedException } from "@/ilos/common/index.ts";
+import { assertInstanceOf, assertRejects } from "#/lib/test/assert.ts";
+import { createRemoteJWKSet, errors, exportJWK, generateKeyPair, jwtVerify, SignJWT } from "jose";
+import { UnauthorizedException } from "#/ilos/common/index.ts";
 import { DexOIDCProvider } from "./DexOIDCProvider.ts";
 
 const CLIENT_ID = "rpc-client";

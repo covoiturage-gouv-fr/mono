@@ -1,6 +1,6 @@
-import { provider } from "@/ilos/common/meta.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/meta.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql from "#/lib/pg/sql.ts";
 
 export type CredentialsMeta = {
   label: string | null;

@@ -1,4 +1,4 @@
-import { env_or_fail, env_or_int } from "@/lib/env/index.ts";
+import { env_or_fail, env_or_int } from "#/lib/env/index.ts";
 
 export const collectionName = env_or_fail("APP_JOURNEY_DB", "journeys");
 export const costByKm = 0.558;

@@ -1,4 +1,4 @@
-import type { ProviderInterface } from "@/ilos/common/index.ts";
+import type { ProviderInterface } from "#/ilos/common/index.ts";
 import type { TemplateInterface } from "../index.ts";
 
 export interface TemplateProviderInterface extends ProviderInterface {

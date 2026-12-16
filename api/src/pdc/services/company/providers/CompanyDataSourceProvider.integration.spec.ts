@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 
-import { Extensions } from "@/ilos/core/index.ts";
-import { env } from "@/lib/env/index.ts";
+import { Extensions } from "#/ilos/core/index.ts";
+import { env } from "#/lib/env/index.ts";
 import * as dataSource from "../config/dataSource.ts";
 import { CompanyDataSourceProvider } from "./CompanyDataSourceProvider.ts";
 

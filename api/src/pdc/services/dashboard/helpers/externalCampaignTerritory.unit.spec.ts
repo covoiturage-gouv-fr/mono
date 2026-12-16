@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { InvalidRequestException } from "@/ilos/common/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { InvalidRequestException } from "#/ilos/common/index.ts";
 import { resolveSimulatedTerritory, toCampaignTerritory } from "./externalCampaignTerritory.ts";
 
 describe("toCampaignTerritory", () => {

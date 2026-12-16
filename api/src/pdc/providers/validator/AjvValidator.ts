@@ -4,14 +4,14 @@ import {
   type NewableType,
   provider,
   type ValidatorInterface,
-} from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { uuid } from "@/pdc/providers/test/helpers.ts";
-import { Ajv, type ErrorObject, type Format, type KeywordDefinition, type ValidateFunction } from "dep:ajv";
-import ajvErrors from "dep:ajverrors";
-import addFormats from "dep:ajvformats";
-import ajvKeywords from "dep:ajvkeywords";
+} from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { uuid } from "#/pdc/providers/test/helpers.ts";
+import { Ajv, type ErrorObject, type Format, type KeywordDefinition, type ValidateFunction } from "ajv";
+import ajvErrors from "ajv-errors";
+import addFormats from "ajv-formats";
+import ajvKeywords from "ajv-keywords";
 
 const log = taggedLogger("[validator]", { maxLength: 512 });
 

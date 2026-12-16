@@ -1,6 +1,6 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyFromContextMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/index.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyFromContextMiddleware, hasPermissionByScopeMiddleware } from "#/pdc/providers/middleware/index.ts";
 
 import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/update.contract.ts";
 import { alias } from "../contracts/update.schema.ts";

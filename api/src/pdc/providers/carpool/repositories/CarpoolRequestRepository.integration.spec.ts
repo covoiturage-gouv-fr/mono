@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { insertableCarpoolCancelRequest, insertableCarpoolCreateRequest } from "../mocks/database/request.ts";

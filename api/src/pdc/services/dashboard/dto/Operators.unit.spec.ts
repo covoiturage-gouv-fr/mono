@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { is, type Struct, validate } from "@/lib/superstruct/index.ts";
+import { is, type Struct, validate } from "#/lib/superstruct/index.ts";
 import { CreateOperator, UpdateOperator } from "./Operators.ts";
 
 describe("Operators DTO", () => {

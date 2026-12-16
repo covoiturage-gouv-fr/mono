@@ -1,7 +1,7 @@
-import { logger } from "@/lib/logger/index.ts";
-import { safeValue } from "@/lib/logger/tagged.ts";
-import type { NextFunction, Request, Response } from "dep:express";
-import { tryParseRange } from "@/lib/semver/index.ts";
+import { logger } from "#/lib/logger/index.ts";
+import { safeValue } from "#/lib/logger/tagged.ts";
+import type { NextFunction, Request, Response } from "express";
+import { tryParseRange } from "#/lib/semver/index.ts";
 import { requestPath, routeApiVersion, routePattern } from "./requestRoute.ts";
 
 export type AccessLogFields = {

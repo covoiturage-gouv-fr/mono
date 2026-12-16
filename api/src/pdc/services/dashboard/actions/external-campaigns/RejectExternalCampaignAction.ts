@@ -1,11 +1,11 @@
-import { type ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
-import { RejectExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
-import { registryActorOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
-import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
-import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
-import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+import { type ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/middlewares.ts";
+import { RejectExternalCampaign } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { registryActorOf } from "#/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { logExternalCampaignEvent } from "#/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
+import { ExternalCampaignsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "#/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
 export class RejectExternalCampaignAction extends AbstractAction {
   static readonly ilos = handler({

@@ -91,7 +91,7 @@ build:
 #
 # --------------------------------------------------------------------------------------------------
 
-pgurl := `echo $APP_POSTGRES_URL | sed 's/@postgres:/@127.0.0.1:/g'`
+pgurl := `echo "${APP_POSTGRES_URL:-}" | sed 's/@postgres:/@127.0.0.1:/g'`
 
 # Run a configured pgcli
 [group('database')]
@@ -126,6 +126,46 @@ geo-import source sha="":
   set -euo pipefail
   cd "{{ invocation_directory() }}"
   APP_POSTGRES_URL="{{ pgurl }}" "{{ justfile_directory() }}/src/db/geo/import.sh" run "$1" "$2"
+
+# --------------------------------------------------------------------------------------------------
+#
+#      NODE TOOLCHAIN (préparation, le runtime reste Deno)
+#
+# --------------------------------------------------------------------------------------------------
+
+# Install the npm dependencies from package-lock.json (no install script)
+[group('node')]
+node-install:
+  npm ci --ignore-scripts
+
+# Type-check with tsc (noEmit)
+[group('node')]
+node-typecheck:
+  node_modules/.bin/tsc -p tsconfig.json
+
+# Audit the production dependencies and the registry signatures
+[group('node')]
+node-audit:
+  npm audit --omit=dev --audit-level=high
+  npm audit signatures
+
+# Node runtime: no --experimental-* flag; heap sized on the container limit
+node_flags := "--max-old-space-size-percentage=70 --disable-proto=throw"
+
+# Run api commands on Node (just api-node export:create ...)
+[group('node')]
+api-node *command:
+  exec node {{ node_flags }} src/main.ts {{ command }}
+
+# Migrate the schemas on Node
+[group('node')]
+migrate-node:
+  exec node {{ node_flags }} src/db/cmd-migrate.ts
+
+# Start the HTTP API server on port $PORT on Node
+[group('node')]
+serve-node:
+  exec node {{ node_flags }} src/main.ts http $PORT
 
 # Drop remaining test databases
 #

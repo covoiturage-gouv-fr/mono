@@ -1,13 +1,13 @@
-import { type ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/helpers.ts";
-import { credentialsActor } from "@/pdc/services/auth/helpers/credentialsAudit.ts";
-import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
-import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import { DeleteOperator } from "@/pdc/services/dashboard/dto/Operators.ts";
-import { OperatorsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
+import { type ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/helpers.ts";
+import { credentialsActor } from "#/pdc/services/auth/helpers/credentialsAudit.ts";
+import { DexClient } from "#/pdc/services/auth/providers/DexClient.ts";
+import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
+import { DeleteOperator } from "#/pdc/services/dashboard/dto/Operators.ts";
+import { OperatorsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
 
 const log = taggedLogger("[operator]");
 

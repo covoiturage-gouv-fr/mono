@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ConfigInterfaceResolver, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, KernelInterfaceResolver } from "#/ilos/common/index.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
 import { Policy } from "../engine/entities/Policy.ts";
 import { MontluconCommunaute2026 } from "../engine/policies/20260101_Montlucon_2026.ts";

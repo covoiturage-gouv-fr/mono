@@ -1,4 +1,4 @@
-import { provider } from "@/ilos/common/index.ts";
+import { provider } from "#/ilos/common/index.ts";
 
 import {
   type GeoCoderInterface,
@@ -13,7 +13,7 @@ import {
   type RouteMetaProviderInterface,
 } from "./interfaces/index.ts";
 
-import { coarse, errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { coarse, errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import {
   EtalabAPIGeoProvider,
   EtalabBaseAdresseNationaleProvider,

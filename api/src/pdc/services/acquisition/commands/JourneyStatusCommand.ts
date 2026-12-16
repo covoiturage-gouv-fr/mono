@@ -1,6 +1,6 @@
-import { command, type CommandInterface, NotFoundException } from "@/ilos/common/index.ts";
-import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
-import { lastApiVersion } from "@/pdc/proxy/config/API_VERSION.ts";
+import { command, type CommandInterface, NotFoundException } from "#/ilos/common/index.ts";
+import { CarpoolStatusService } from "#/pdc/providers/carpool/providers/CarpoolStatusService.ts";
+import { lastApiVersion } from "#/pdc/proxy/config/API_VERSION.ts";
 
 export class JourneyStatusCommand implements CommandInterface {
   static readonly ilos = command({

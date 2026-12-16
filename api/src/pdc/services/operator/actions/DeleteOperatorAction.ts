@@ -1,9 +1,9 @@
-import { type ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
-import { credentialsActor } from "@/pdc/services/auth/helpers/credentialsAudit.ts";
-import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
+import { type ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
+import { credentialsActor } from "#/pdc/services/auth/helpers/credentialsAudit.ts";
+import { DexClient } from "#/pdc/services/auth/providers/DexClient.ts";
 import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/delete.contract.ts";
 import { alias } from "../contracts/delete.schema.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";

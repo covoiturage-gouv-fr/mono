@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { ServiceUnavailableException } from "@/ilos/common/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { ServiceUnavailableException } from "#/ilos/common/index.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 
 const KEY = "secret-key";

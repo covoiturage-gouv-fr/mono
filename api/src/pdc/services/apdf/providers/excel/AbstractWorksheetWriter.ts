@@ -1,4 +1,4 @@
-import excel from "dep:excel";
+import excel from "exceljs";
 
 export abstract class AbstractWorksheetWriter {
   protected initWorkSheet(

@@ -11,9 +11,9 @@ import {
   readHandlerMeta,
   type ResultType,
   type SingleMiddlewareConfigType,
-} from "@/ilos/common/index.ts";
-import { handlerListIdentifier } from "@/ilos/core/constants.ts";
-import type { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { handlerListIdentifier } from "#/ilos/core/constants.ts";
+import type { NextFunction } from "express";
 import { compose } from "../helpers/index.ts";
 import { normalizeHandlerConfig } from "../helpers/normalizeHandlerConfig.ts";
 

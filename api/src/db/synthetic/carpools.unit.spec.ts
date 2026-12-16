@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import { type Commune, generateCarpools, haversine, makeIdentity, monthsBefore, statusColumns } from "./carpools.ts";
 import type { SyntheticProfile } from "./types.ts";
 

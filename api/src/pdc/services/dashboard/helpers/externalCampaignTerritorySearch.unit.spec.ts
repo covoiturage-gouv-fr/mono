@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertStringIncludes } from "@/lib/test/assert.ts";
+import { assertStringIncludes } from "#/lib/test/assert.ts";
 import { readFileSync } from "node:fs";
-import { CODE_BY_TYPE, TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { CODE_BY_TYPE, TERRITORY_TYPES } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   exactCodeOf,
   FOLD_MULTI,

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { Extensions } from "@/ilos/core/index.ts";
-import { HandlebarsTemplateProvider } from "@/pdc/providers/template/index.ts";
-import mailer, { type Mail } from "dep:nodemailer";
-import sinon from "dep:sinon";
+import { Extensions } from "#/ilos/core/index.ts";
+import { HandlebarsTemplateProvider } from "#/pdc/providers/template/index.ts";
+import mailer, { type Mail } from "nodemailer";
+import sinon from "sinon";
 import {
   DefaultNotification,
   type DefaultTemplateData,

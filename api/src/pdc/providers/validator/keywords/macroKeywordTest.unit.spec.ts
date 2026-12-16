@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { Extensions } from "@/ilos/core/index.ts";
-import { AjvValidator } from "@/pdc/providers/validator/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { Extensions } from "#/ilos/core/index.ts";
+import { AjvValidator } from "#/pdc/providers/validator/index.ts";
 
 import { macroKeyword } from "./macroKeyword.ts";
 

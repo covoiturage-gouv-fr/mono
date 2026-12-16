@@ -1,4 +1,4 @@
-import excel from "dep:excel";
+import excel from "exceljs";
 import { provider } from "../../../../../ilos/common/index.ts";
 import type { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
 import type { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";

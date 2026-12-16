@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import pg from "dep:pg";
-import { ConflictException } from "@/ilos/common/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import pg from "pg";
+import { ConflictException } from "#/ilos/common/index.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
 type Query = { text: string; values: unknown[] };

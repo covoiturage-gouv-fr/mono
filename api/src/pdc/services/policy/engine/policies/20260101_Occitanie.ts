@@ -1,5 +1,5 @@
-import { formatInTimeZone } from "dep:date-fns-tz";
-import { set } from "@/lib/object/index.ts";
+import { formatInTimeZone } from "date-fns-tz";
+import { set } from "#/lib/object/index.ts";
 import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,

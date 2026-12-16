@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
-import { getTmpDir } from "@/lib/file/index.ts";
-import { join } from "@/lib/path/index.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
+import { getTmpDir } from "#/lib/file/index.ts";
+import { join } from "#/lib/path/index.ts";
 import { APDFNameProvider } from "./APDFNameProvider.ts";
 
 describe("APDFNameProvider", () => {

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readHandlerMeta } from "@/ilos/common/index.ts";
+import { readHandlerMeta } from "#/ilos/common/index.ts";
 import type {
   ExternalCampaignsRepositoryInterfaceResolver,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { SearchExternalCampaignTerritoriesAction } from "./SearchExternalCampaignTerritoriesAction.ts";
 
 const fake = () => {

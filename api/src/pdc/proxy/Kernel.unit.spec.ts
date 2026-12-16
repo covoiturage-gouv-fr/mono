@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { identifierList } from "@/ilos/cli/constants.ts";
+import { identifierList } from "#/ilos/cli/constants.ts";
 import {
   injectTokens,
   type NewableType,
@@ -9,9 +9,9 @@ import {
   readIlos,
   router,
   type ServiceContainerInterface,
-} from "@/ilos/common/index.ts";
-import { handlerListIdentifier } from "@/ilos/core/constants.ts";
-import { Container } from "@/ilos/core/container/Container.ts";
+} from "#/ilos/common/index.ts";
+import { handlerListIdentifier } from "#/ilos/core/constants.ts";
+import { Container } from "#/ilos/core/container/Container.ts";
 
 const meta = (ctor: object, key: string) => readIlos(ctor, key);
 const middlewaresOf = (h: object) => readHandlerMeta(h).middlewares ?? [];

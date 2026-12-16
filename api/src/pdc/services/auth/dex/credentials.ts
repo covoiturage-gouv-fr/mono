@@ -1,5 +1,5 @@
-import { type ChannelCredentials, credentials } from "dep:grpc";
-import { Buffer } from "dep:buffer";
+import { type ChannelCredentials, credentials } from "@grpc/grpc-js";
+import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 
 export type DexTlsConfig = {

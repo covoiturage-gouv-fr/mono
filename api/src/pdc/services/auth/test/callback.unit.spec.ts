@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import type { Request, Response } from "dep:express";
-import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import type { Request, Response } from "express";
+import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import { testCallbackRoute } from "./callback.ts";
 
 function makeConfig(map: Map<string, string>): ConfigInterfaceResolver {

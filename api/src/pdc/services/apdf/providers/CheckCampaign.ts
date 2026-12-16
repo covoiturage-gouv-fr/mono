@@ -1,4 +1,4 @@
-import { KernelInterfaceResolver, provider } from "@/ilos/common/index.ts";
+import { KernelInterfaceResolver, provider } from "#/ilos/common/index.ts";
 import {
   type ParamsInterface as GetCampaignParamInterface,
   type ResultInterface as GetCampaignResultInterface,

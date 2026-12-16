@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { stub } from "@/lib/test/mock.ts";
-import { ConflictException, ForbiddenException, InvalidParamsException } from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { stub } from "#/lib/test/mock.ts";
+import { ConflictException, ForbiddenException, InvalidParamsException } from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
 import type {
   ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { CreateExternalCampaignAction } from "./CreateExternalCampaignAction.ts";
 import { DeleteExternalCampaignAction } from "./DeleteExternalCampaignAction.ts";
 import { PublishExternalCampaignAction } from "./PublishExternalCampaignAction.ts";

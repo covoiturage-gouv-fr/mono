@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertStringIncludes } from "@/lib/test/assert.ts";
-import { type Struct, validate } from "@/lib/superstruct/index.ts";
+import { assertStringIncludes } from "#/lib/test/assert.ts";
+import { type Struct, validate } from "#/lib/superstruct/index.ts";
 import {
   CreateExternalCampaign,
   crossRuleIssues,

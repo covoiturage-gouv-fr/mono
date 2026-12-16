@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { type Stub, stub } from "@/lib/test/mock.ts";
-import { NotFoundException } from "@/ilos/common/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { type Stub, stub } from "#/lib/test/mock.ts";
+import { NotFoundException } from "#/ilos/common/index.ts";
 
 import { EtalabAPIGeoProvider } from "../providers/index.ts";
 import { insee, inseeError, inseeGeo, inseeGeoError } from "./data.ts";

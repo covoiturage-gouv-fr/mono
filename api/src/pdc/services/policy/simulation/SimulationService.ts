@@ -1,8 +1,8 @@
-import { ConfigInterfaceResolver, KernelInterfaceResolver, provider } from "@/ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
-import { parseTerritoryCodes } from "@/pdc/services/territory/helpers/perimeters.ts";
-import { PerimeterRepositoryProviderInterfaceResolver } from "@/pdc/services/territory/interfaces/PerimeterRepositoryProviderInterface.ts";
+import { ConfigInterfaceResolver, KernelInterfaceResolver, provider } from "#/ilos/common/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import type { TerritoryPerimeterInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import { parseTerritoryCodes } from "#/pdc/services/territory/helpers/perimeters.ts";
+import { PerimeterRepositoryProviderInterfaceResolver } from "#/pdc/services/territory/interfaces/PerimeterRepositoryProviderInterface.ts";
 import { ApplyAction } from "../actions/ApplyAction.ts";
 import { FinalizeAction } from "../actions/FinalizeAction.ts";
 import {

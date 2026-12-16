@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import { decodeXml, parseErrorCode, parseListObjectsV2 } from "./xml.ts";
 
 describe("s3 xml", () => {

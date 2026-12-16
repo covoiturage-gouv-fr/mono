@@ -1,12 +1,12 @@
-import type { ContextType } from "@/ilos/common/index.ts";
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import type { PatchRequest } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
-import { OperatorClass, type Position } from "@/pdc/providers/carpool/interfaces/common.ts";
-import { PatchJourneyAction, patchParams } from "@/pdc/services/acquisition/actions/PatchJourneyAction.ts";
-import type { ParamsInterface } from "@/pdc/services/acquisition/contracts/patch.contract.ts";
+import type { ContextType } from "#/ilos/common/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
+import type { PatchRequest } from "#/pdc/providers/carpool/interfaces/acquisition.ts";
+import { OperatorClass, type Position } from "#/pdc/providers/carpool/interfaces/common.ts";
+import { PatchJourneyAction, patchParams } from "#/pdc/services/acquisition/actions/PatchJourneyAction.ts";
+import type { ParamsInterface } from "#/pdc/services/acquisition/contracts/patch.contract.ts";
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 
 describe("PatchJourneyAction", () => {
   class TestPatchJourneyAction extends PatchJourneyAction {

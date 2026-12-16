@@ -1,6 +1,6 @@
 import { it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
-import type { ContextType, ParamsType, ResultType } from "@/ilos/common/index.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
+import type { ContextType, ParamsType, ResultType } from "#/ilos/common/index.ts";
 import { CopyFromContextMiddleware } from "./CopyFromContextMiddleware.ts";
 
 const middleware = new CopyFromContextMiddleware();

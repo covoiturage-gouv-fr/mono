@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import { DeleteOperatorAction } from "./DeleteOperatorAction.ts";
 
 const context = { call: { user: { _id: 4, role: "registry.admin" } } } as never;

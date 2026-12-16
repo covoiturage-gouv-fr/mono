@@ -1,5 +1,5 @@
-import { type Infer, object, optional, refine } from "@/lib/superstruct/index.ts";
-import { Id, PlainText, Siret, Varchar } from "@/pdc/providers/superstruct/shared/index.ts";
+import { type Infer, object, optional, refine } from "#/lib/superstruct/index.ts";
+import { Id, PlainText, Siret, Varchar } from "#/pdc/providers/superstruct/shared/index.ts";
 
 const OperatorSiret = refine(Siret, "operator_siret", (v) => v !== "00000000000000");
 

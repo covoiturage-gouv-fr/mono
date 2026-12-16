@@ -1,4 +1,4 @@
-import type { RPCSingleCallType } from "@/ilos/common/index.ts";
+import type { RPCSingleCallType } from "#/ilos/common/index.ts";
 import type { UserInterface } from "../types/UserInterface.ts";
 import { castContext } from "./castContext.ts";
 

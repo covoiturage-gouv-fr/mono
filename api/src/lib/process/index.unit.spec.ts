@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import sinon from "dep:sinon";
+import sinon from "sinon";
 import process from "node:process";
 import { catchErrors, cwd, registerGracefulShutdown, registerOnSignal } from "./index.ts";
 
