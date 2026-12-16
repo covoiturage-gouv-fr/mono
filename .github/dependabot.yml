@@ -1,4 +1,4 @@
-# deno.jsonc (API) non géré par Dependabot : à couvrir à part. L'API n'est suivie que via package.json.
+# API (runtime Deno, deno.jsonc) non gérée par Dependabot ; api/package.json est vérifié contre deno.jsonc en CI (check-pins).
 # Mises à jour de version vers next ; les correctifs de sécurité ciblent toujours main.
 version: 2
 
@@ -7,7 +7,6 @@ updates:
     directories:
       - /app-partners
       - /app-observatory
-      - /api
     target-branch: next
     schedule:
       interval: daily

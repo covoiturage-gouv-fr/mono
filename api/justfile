@@ -143,6 +143,12 @@ node-install:
 node-typecheck:
   node_modules/.bin/tsc -p tsconfig.json
 
+# Fail if package.json pins differ from the npm: pins of deno.jsonc
+[group('node')]
+check-pins:
+  node --test scripts/check-pins.test.ts
+  node scripts/check-pins.ts
+
 # Audit the production dependencies and the registry signatures
 [group('node')]
 node-audit:
