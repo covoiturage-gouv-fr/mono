@@ -117,6 +117,12 @@ function rootIdentifier(node: ts.EntityName | ts.Expression): ts.Identifier | un
   return undefined;
 }
 
+// noImplicitOverride: a static field shadowing the base class one needs `override`.
+function baseStatic(cls: ts.ClassLikeDeclaration, field: string): boolean {
+  const base = cls.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword)?.types[0];
+  return !!base && !!checker.getTypeAtLocation(base.expression).getProperty(field);
+}
+
 // Removes the node and the whitespace up to the next token.
 function removal(sf: ts.SourceFile, node: ts.Node): Edit {
   const start = node.getStart(sf);
@@ -187,8 +193,9 @@ function convertClass(
     ? " ".repeat(sf.getLineAndCharacterOfPosition(cls.members[0].getStart(sf)).character)
     : " ".repeat(sf.getLineAndCharacterOfPosition(cls.getStart(sf)).character + 2);
   const builder = ts.isCallExpression(call) ? call.getText(sf) : `${call.getText(sf)}()`;
-  let fields = `\n${memberIndent}static readonly ilos = ${builder};`;
-  if (tokens.length) fields += `\n${memberIndent}static readonly inject = [${tokens.join(", ")}] as const;`;
+  const mod = (field: string) => (baseStatic(cls, field) ? "static override readonly" : "static readonly");
+  let fields = `\n${memberIndent}${mod("ilos")} ilos = ${builder};`;
+  if (tokens.length) fields += `\n${memberIndent}${mod("inject")} inject = [${tokens.join(", ")}] as const;`;
   if (cls.members.length) fields += "\n";
 
   edits.push(removal(sf, decorator), { start: openBrace, end: openBrace, text: fields }, ...paramEdits);
