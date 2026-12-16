@@ -59,7 +59,7 @@
     "npm:ioredis@^5.11.0": "5.11.1",
     "npm:libphonenumber-js@^1.13.0": "1.13.16",
     "npm:mjml@^5.4.1": "5.4.1",
-    "npm:nodemailer@^10.0.6": "10.6.0",
+    "npm:nodemailer@^10.6.7": "10.6.7",
     "npm:pg@^8.23.0": "8.23.1",
     "npm:rate-limit-redis@6": "6.0.2_express-rate-limit@8.7.4_express@4.22.3",
     "npm:reflect-metadata@0.2.2": "0.2.2",
@@ -2343,8 +2343,8 @@
     "node-releases@2.0.64": {
       "integrity": "sha512-zAPCKqMcnqs2nGy6nlkm7JduFseiBJy3EXHGLh+8pFR+TxGCBxxiEN21+UROU5CKwX/f4TlUcYjiM+vs/tsyxw=="
     },
-    "nodemailer@10.6.0": {
-      "integrity": "sha512-jWanL7D9GD3jvUDYKmoC5rWTiG8MnBgnN2yV68bgMKip1zUJhiSTyz7Eg+18y8sk5OvdVDzws5nZK5arSI4f5Q=="
+    "nodemailer@10.6.7": {
+      "integrity": "sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ=="
     },
     "nopt@10.0.1": {
       "integrity": "sha512-df3sBr/6ax9hSGuC3CspvLlbnX8cP5L5nZwXF8cGN8l0zSWR6BvzmQ6jPUKjvo6+/xdpkNvEcucBNUdBeeV13g==",
@@ -3482,7 +3482,7 @@
       "npm:ioredis@^5.11.0",
       "npm:libphonenumber-js@^1.13.0",
       "npm:mjml@^5.4.1",
-      "npm:nodemailer@^10.0.6",
+      "npm:nodemailer@^10.6.7",
       "npm:pg@^8.23.0",
       "npm:rate-limit-redis@6",
       "npm:reflect-metadata@0.2.2",
