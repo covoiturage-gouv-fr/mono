@@ -64,6 +64,42 @@ jobs:
         # sort en 1 sur vulnérabilité ou erreur registre ; ne pas ajouter --ignore-registry-errors
         run: deno audit --level=high
 
+  api-node:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.api == 'true' }}
+    name: (api) node toolchain
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install NodeJS
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Check package.json pins match deno.jsonc
+        run: |
+          node --test scripts/check-pins.test.ts
+          node scripts/check-pins.ts
+      - name: Verify registry signatures
+        run: npm audit signatures
+      - name: Audit dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Type-check
+        # Blocking once the code is erasable (no enum, parameter property or decorator)
+        continue-on-error: true
+        run: node_modules/.bin/tsc -p tsconfig.json
+
   api-unit:
     needs: [changes, api-lint]
     if: ${{ needs.changes.outputs.api == 'true' }}

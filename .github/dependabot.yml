@@ -1,4 +1,4 @@
-# API Deno (deno.jsonc) non géré par Dependabot : à couvrir à part.
+# API (runtime Deno, deno.jsonc) non gérée par Dependabot ; api/package.json est vérifié contre deno.jsonc en CI (check-pins).
 # Mises à jour de version vers next ; les correctifs de sécurité ciblent toujours main.
 version: 2
 

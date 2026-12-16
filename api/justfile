@@ -127,6 +127,34 @@ geo-import source sha="":
   cd "{{ invocation_directory() }}"
   APP_POSTGRES_URL="{{ pgurl }}" "{{ justfile_directory() }}/src/db/geo/import.sh" run "$1" "$2"
 
+# --------------------------------------------------------------------------------------------------
+#
+#      NODE TOOLCHAIN (préparation, le runtime reste Deno)
+#
+# --------------------------------------------------------------------------------------------------
+
+# Install the npm dependencies from package-lock.json (no install script)
+[group('node')]
+node-install:
+  npm ci --ignore-scripts
+
+# Type-check with tsc (noEmit)
+[group('node')]
+node-typecheck:
+  node_modules/.bin/tsc -p tsconfig.json
+
+# Fail if package.json pins differ from the npm: pins of deno.jsonc
+[group('node')]
+check-pins:
+  node --test scripts/check-pins.test.ts
+  node scripts/check-pins.ts
+
+# Audit the production dependencies and the registry signatures
+[group('node')]
+node-audit:
+  npm audit --omit=dev --audit-level=high
+  npm audit signatures
+
 # Drop remaining test databases
 #
 # use with the environment variable: APP_POSTGRES_KEEP_TEST_DATABASES=true
