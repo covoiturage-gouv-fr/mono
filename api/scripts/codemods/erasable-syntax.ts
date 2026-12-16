@@ -8,6 +8,7 @@
  *   import { A, type B } ...                       =>   type-only specifiers get `type`; `import type` if all are.
  *   export { A } from "./a.ts"                     =>   `export type { A }` likewise.
  *
+ * `@/` and `#/` specifiers resolve to src/.
  * Assignments go right after `super(...)` (or first in the body): same order as the TS emit, so the
  * runtime semantics are unchanged. A specifier is a type when the checker resolves it to a symbol
  * without value meaning; when it cannot be resolved (npm:, jsr:, dep:*), it is a type if every
@@ -60,7 +61,7 @@ const options: ts.CompilerOptions = {
 const host = ts.createCompilerHost(options, true);
 host.resolveModuleNameLiterals = (literals, containingFile) =>
   literals.map(({ text }) => {
-    const target = text.startsWith("@/")
+    const target = text.startsWith("@/") || text.startsWith("#/")
       ? join(apiDir, "src", text.slice(2))
       : text.startsWith(".")
       ? resolve(dirname(containingFile), text)
