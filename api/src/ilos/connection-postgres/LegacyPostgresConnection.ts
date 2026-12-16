@@ -7,11 +7,12 @@ import { pgConnectionConfig } from "./pgConnectionConfig.ts";
 
 const log = taggedLogger("[pg]");
 
-export enum PgPoolStatus {
-  UP = "UP",
-  DOWN = "DOWN",
-  ERROR = "ERROR",
-}
+export const PgPoolStatus = {
+  UP: "UP",
+  DOWN: "DOWN",
+  ERROR: "ERROR",
+} as const;
+export type PgPoolStatus = (typeof PgPoolStatus)[keyof typeof PgPoolStatus];
 
 export class PgPool extends pg.Pool {
   protected _status: PgPoolStatus = PgPoolStatus.DOWN;
