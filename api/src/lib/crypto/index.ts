@@ -1,7 +1,8 @@
-import { exists, read } from "@/lib/file/index.ts";
+import { exists } from "@/lib/file/index.ts";
 import { compare, genSalt, hash } from "dep:bcrypt";
-import * as stdCrypto from "dep:crypto";
-import { decodeBase64, encodeBase64, encodeHex } from "dep:encoding";
+import { Buffer } from "node:buffer";
+import { createHash as nodeCreateHash, createPrivateKey, sign } from "node:crypto";
+import { createReadStream } from "node:fs";
 
 // // This is a workaround to keep the bcrypt worker in the bundle
 // // otherwise it will not be cached by Deno.
@@ -20,38 +21,10 @@ export async function bcrypt_compare(plaintext: string, hash: string): Promise<b
 }
 
 export async function createSignatory(privateKeyPem: string): Promise<(message: string) => Promise<string>> {
-  const pemHeader = "-----BEGIN PRIVATE KEY-----";
-  const pemFooter = "-----END PRIVATE KEY-----";
-  const pemContents = String(privateKeyPem)
-    .replace(pemHeader, "")
-    .replace(pemFooter, "")
-    .replace(/[\r\n]+/g, "")
-    .replace(/\s+/g, "");
-  const privateKeyRaw = decodeBase64(pemContents);
+  const key = createPrivateKey(String(privateKeyPem).trim());
+  if (key.asymmetricKeyType !== "rsa") throw new Error("RSA private key expected");
 
-  const privateKey = await crypto.subtle.importKey(
-    "pkcs8",
-    privateKeyRaw,
-    {
-      name: "RSASSA-PKCS1-v1_5",
-      hash: { name: "SHA-512" },
-    },
-    false,
-    ["sign"],
-  );
-
-  return async (message: string) => {
-    const encoder = new TextEncoder();
-    const dataBuffer = encoder.encode(message);
-
-    const signature = await crypto.subtle.sign(
-      "RSASSA-PKCS1-v1_5",
-      privateKey,
-      dataBuffer,
-    );
-
-    return encodeBase64(new Uint8Array(signature));
-  };
+  return async (message: string) => sign("sha512", Buffer.from(message), key).toString("base64");
 }
 
 /**
@@ -72,6 +45,8 @@ export async function createHash(message: string): Promise<string> {
   return hashHex;
 }
 
+type DigestAlgorithm = "SHA-1" | "SHA-256" | "SHA-512";
+
 export async function sha256sum(source: string | ReadableStream<Uint8Array>): Promise<string> {
   return shaSum(source, "SHA-256");
 }
@@ -82,20 +57,19 @@ export async function sha1sum(source: string | ReadableStream<Uint8Array>): Prom
 
 export async function shaSum(
   source: string | ReadableStream<Uint8Array>,
-  alg: stdCrypto.DigestAlgorithm = "SHA-256",
+  alg: DigestAlgorithm = "SHA-256",
 ): Promise<string> {
-  let stream;
+  let stream: AsyncIterable<Uint8Array>;
   if (source instanceof ReadableStream) {
     stream = source;
   } else {
     if (!await exists(source)) {
       throw new Error(`File not found: ${source}`);
     }
-
-    const file = await read(source);
-    stream = file.readable;
+    stream = createReadStream(source);
   }
 
-  const hashBuffer = await stdCrypto.crypto.subtle.digest(alg, stream);
-  return encodeHex(hashBuffer);
+  const hasher = nodeCreateHash(alg.replace("-", "").toLowerCase());
+  for await (const chunk of stream) hasher.update(chunk);
+  return hasher.digest("hex");
 }

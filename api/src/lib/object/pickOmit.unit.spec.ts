@@ -12,7 +12,7 @@ describe("object:pick/omit", () => {
   it("pick ignore les clés absentes et garde les valeurs undefined présentes", () => {
     assertEquals(pick(obj, ["d"]), { d: undefined });
     assertEquals(Object.keys(pick(obj, ["d"])), ["d"]);
-    assertEquals(pick(obj as Record<string, unknown>, ["zz"]), {});
+    assertEquals(pick(obj as Record<string, unknown>, ["zz"]) as unknown, {});
     assertEquals(pick(obj, []), {});
   });
 

@@ -13,7 +13,7 @@ import {
   REVOCATION_TTL_SECONDS,
   RevokedCredentialsRepository,
 } from "@/pdc/services/auth/providers/RevokedCredentialsRepository.ts";
-import { encodeBase64 } from "dep:encoding";
+import { Buffer } from "node:buffer";
 import { createRemoteJWKSet, errors, jwtVerify } from "dep:jose";
 
 const dexLog = taggedLogger("[dex]");
@@ -156,7 +156,7 @@ export class DexOIDCProvider implements InitHookInterface {
       method: "POST",
       headers: {
         "Content-type": "application/x-www-form-urlencoded",
-        "Authorization": `Basic ${encodeBase64(`${clientId}:${clientSecret}`)}`,
+        "Authorization": `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
       },
     });
 

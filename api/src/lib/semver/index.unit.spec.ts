@@ -50,9 +50,13 @@ describe("semver", () => {
   }
 
   it("parse", () => {
-    assertEquals(parse("3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
-    assertEquals(parse("v3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
-    assertEquals(parse("3.5.0-rc.1+b"), { major: 3, minor: 5, patch: 0, prerelease: ["rc", 1], build: ["b"] });
+    const fields = (v: string) => {
+      const { major, minor, patch, prerelease, build } = parse(v);
+      return { major, minor, patch, prerelease: [...prerelease], build: [...build] };
+    };
+    assertEquals(fields("3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
+    assertEquals(fields("v3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
+    assertEquals(fields("3.5.0-rc.1+b"), { major: 3, minor: 5, patch: 0, prerelease: ["rc", 1], build: ["b"] });
     for (const v of ["3.5", "abc", "", "3.5.0.1"]) {
       assertThrows(() => parse(v), TypeError, "Cannot parse version");
     }

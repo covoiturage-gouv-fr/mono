@@ -92,4 +92,10 @@ describe("crypto:createSignatory", () => {
       );
     }
   });
+
+  it("refuse une clé non RSA", async () => {
+    const { privateKey } = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+    const pem = toPem(await crypto.subtle.exportKey("pkcs8", privateKey));
+    await assertRejects(() => createSignatory(pem));
+  });
 });
