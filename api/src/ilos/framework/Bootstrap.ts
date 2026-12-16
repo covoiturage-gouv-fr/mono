@@ -4,6 +4,7 @@ import {
   kernel,
   KernelInterface,
   NewableType,
+  readIlos,
   ServiceContainerInterface,
   TransportInterface,
 } from "@/ilos/common/index.ts";
@@ -105,16 +106,7 @@ export class Bootstrap {
 
   protected kernelWithServiceProviders(): NewableType<KernelInterface> {
     const kernelConstructor = this.kernel();
-    let originalServiceProviders = [];
-
-    if (
-      Reflect.hasMetadata(Symbol.for("extension:children"), kernelConstructor)
-    ) {
-      originalServiceProviders = Reflect.getMetadata(
-        Symbol.for("extension:children"),
-        kernelConstructor,
-      );
-    }
+    const originalServiceProviders = readIlos(kernelConstructor, "children") ?? [];
 
     const serviceProviders = [
       ...originalServiceProviders,

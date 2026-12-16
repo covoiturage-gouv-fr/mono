@@ -2,6 +2,7 @@ import {
   extension,
   IdentifierType,
   NewableType,
+  readIlos,
   RegisterHookInterface,
   ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
@@ -32,10 +33,7 @@ export class Providers implements RegisterHookInterface {
         container.bind(identifier).toConstantValue(target);
         serviceContainer.registerHooks(target, identifier);
       } else {
-        const customIdentifier = Reflect.getMetadata(
-          Symbol.for("extension:identifier"),
-          def,
-        ) as
+        const customIdentifier = readIlos(def, "identifier") as
           | IdentifierType
           | IdentifierType[];
         target = def;

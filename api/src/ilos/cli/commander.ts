@@ -1,4 +1,4 @@
-import { ServiceContainerInterface } from "@/ilos/common/index.ts";
+import { readIlos, ServiceContainerInterface } from "@/ilos/common/index.ts";
 import { CommandOptions } from "@/ilos/common/types/command/CommandInterface.ts";
 import { CommandInterface } from "@/ilos/common/types/index.ts";
 import { logger } from "@/lib/logger/index.ts";
@@ -51,7 +51,9 @@ function registerCommand(
 }
 
 function readMetaCmdMeta(cmd: CommandInterface): CommandOptions {
-  return Reflect.getMetadata(identifierCfg, cmd.constructor);
+  return readIlos(cmd.constructor, "kind") === "command"
+    ? (cmd.constructor as unknown as { ilos: CommandOptions }).ilos
+    : Reflect.getMetadata(identifierCfg, cmd.constructor);
 }
 
 export async function runCommand(serviceContainer: ServiceContainerInterface, argv?: string[]) {
