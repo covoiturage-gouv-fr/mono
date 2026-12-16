@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertInstanceOf, assertRejects } from "dep:assert";
+import { assert, assertEquals, assertInstanceOf, assertRejects, assertThrows } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import sql, { raw } from "../../lib/pg/sql.ts";
 import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";
@@ -521,5 +521,61 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
     } finally {
       await wide.down();
     }
+  });
+});
+
+describe("DenoPostgresConnection - robustness", () => {
+  it("survives a backend killed during a cursor and stays usable", async () => {
+    const connection = connect(2);
+    const killer = connect(1);
+    await connection.up();
+    await killer.up();
+    try {
+      const cursor = await connection.cursor<{ n: number }>(sql`SELECT n FROM generate_series(1, 100) n`);
+      const it = cursor.read(10)[Symbol.asyncIterator]();
+      assertEquals((await it.next()).value?.length, 10);
+      await killer.raw(sql`
+        SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+        WHERE state = 'idle in transaction' AND datname = current_database() AND pid <> pg_backend_pid()
+      `);
+      await assertRejects(() => it.next());
+      assertEquals(await within(connection.query(sql`SELECT 1::int AS n`)), [{ n: 1 }]);
+    } finally {
+      await killer.down();
+      await connection.down();
+    }
+  });
+
+  it("read() after the cursor is released raises", async () => {
+    const connection = connect(1);
+    await connection.up();
+    try {
+      const cursor = await connection.cursor(sql`SELECT 1`);
+      await cursor[Symbol.asyncDispose]();
+      await assertRejects(() => cursor.read().next(), Error, "cursor disposed");
+      assertEquals(await within(connection.query(sql`SELECT 1::int AS n`)), [{ n: 1 }]);
+    } finally {
+      await connection.down();
+    }
+  });
+
+  it("up() failure leaves no pool, and concurrent up() share one attempt", async () => {
+    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    const bad = new DenoPostgresConnection("postgres://postgres:postgres@127.0.0.1:1/test");
+    await assertRejects(() => bad.up());
+    assertEquals(await bad.isReady(), false);
+
+    const ok = connect(3);
+    try {
+      await Promise.all([ok.up(), ok.up(), ok.up()]);
+      assertEquals(await ok.isReady(), true);
+    } finally {
+      await ok.down();
+    }
+  });
+
+  it("refuses a config object carrying a connectionString", () => {
+    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    assertThrows(() => new DenoPostgresConnection({ connectionString: "postgres://x/y" }), Error, "connectionString");
   });
 });
