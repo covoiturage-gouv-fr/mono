@@ -206,6 +206,9 @@ MEDIA_ROOT = BASE_DIR / "medias"
 if os.getenv("S3_HOST"):
     s3_protocol = os.getenv("S3_PROTOCOL", "https")
     s3_endpoint = f"{s3_protocol}://{os.environ['S3_HOST']}"
+    s3_addressing_style = os.getenv("S3_ADDRESSING_STYLE", "path")
+    if s3_addressing_style not in ("path", "virtual"):
+        raise ImproperlyConfigured("S3_ADDRESSING_STYLE doit valoir « path » ou « virtual ».")
     STORAGES["default"] = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
@@ -213,12 +216,15 @@ if os.getenv("S3_HOST"):
             "access_key": os.environ["S3_KEY_ID"],
             "secret_key": os.environ["S3_KEY_SECRET"],
             "endpoint_url": s3_endpoint,
+            "addressing_style": s3_addressing_style,
             "region_name": os.getenv("S3_BUCKET_REGION", "fr"),
             "file_overwrite": False,
             "location": os.getenv("S3_LOCATION", ""),
         },
     }
     MEDIA_URL = f"{s3_endpoint}/"
+    if s3_addressing_style == "virtual":
+        MEDIA_URL = f"{s3_protocol}://{os.environ['S3_BUCKET_NAME']}.{os.environ['S3_HOST']}/"
 # Pods éphémères : sans S3 ni stockage en base, les médias téléversés seraient perdus (collectstatic du build : sans objet).
 elif not (DEBUG or SF_USE_DB_STORAGE or "collectstatic" in sys.argv):
     raise ImproperlyConfigured("Aucun stockage des médias : définir S3_HOST ou SF_USE_DB_STORAGE=true.")
