@@ -105,20 +105,19 @@ export function catchErrors(
   {
     exitOnUncaughtPromiseException = true,
     timeout = 30,
+    exitFn = exit,
   }: {
     exitOnUncaughtPromiseException?: boolean;
     timeout?: number;
+    exitFn?: (code: number) => void;
   } = {},
 ) {
-  async function uncaughtExceptionHandler(e: Event) {
-    e.preventDefault();
-    log.error("uncaught exception", { error: errorCode((e as ErrorEvent).error) });
-
+  async function shutdown(): Promise<void> {
     // shut down anyway after `timeout` seconds
     if (timeout) {
       setTimeout(() => {
         log.error("shutdown timeout");
-        exit(1);
+        exitFn(1);
       }, timeout * 1000);
     }
 
@@ -129,42 +128,26 @@ export function catchErrors(
         log.error("close failed", { error: reason(err) });
       }
     }
-
-    exit(1);
   }
-  globalThis.addEventListener("error", uncaughtExceptionHandler);
 
-  async function unhandledRejectionHandler(e: Event & { reason: unknown }) {
-    log.error("unhandled rejection", { error: errorCode(e.reason) });
-    e.preventDefault();
+  async function uncaughtExceptionHandler(error: unknown) {
+    log.error("uncaught exception", { error: errorCode(error) });
+    await shutdown();
+    exitFn(1);
+  }
+  process.on("uncaughtException", uncaughtExceptionHandler);
 
-    // shut down anyway after `timeout` seconds
-    if (timeout) {
-      setTimeout(() => {
-        log.error("shutdown timeout");
-        exit(1);
-      }, timeout * 1000);
-    }
-
-    for (const handler of closeHandlers) {
-      try {
-        await Promise.resolve(handler());
-      } catch (err) {
-        log.error("close failed", { error: reason(err) });
-      }
-    }
-
+  async function unhandledRejectionHandler(error: unknown) {
+    log.error("unhandled rejection", { error: errorCode(error) });
+    await shutdown();
     if (exitOnUncaughtPromiseException) {
-      exit(1);
+      exitFn(1);
     }
   }
-  globalThis.addEventListener("unhandledrejection", unhandledRejectionHandler);
+  process.on("unhandledRejection", unhandledRejectionHandler);
 
   return () => {
-    globalThis.removeEventListener("error", uncaughtExceptionHandler);
-    globalThis.removeEventListener(
-      "unhandledrejection",
-      unhandledRejectionHandler,
-    );
+    process.off("uncaughtException", uncaughtExceptionHandler);
+    process.off("unhandledRejection", unhandledRejectionHandler);
   };
 }
