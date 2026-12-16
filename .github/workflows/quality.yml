@@ -128,6 +128,7 @@ jobs:
       - name: Trivy gate (fixable CRITICAL)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          version: v0.77.0
           image-ref: ${{ env.IMAGE }}
           format: table
           severity: CRITICAL
@@ -139,7 +140,7 @@ jobs:
           run() { docker run --rm --read-only --tmpfs /tmp --user 1000 --cap-drop ALL "$@"; }
           run "$IMAGE" node -e "require('node:fs');console.log(process.version)"
           run "$IMAGE" just --version
-          ! run "$IMAGE" sh -c 'command -v npm || command -v npx || command -v corepack'
+          run "$IMAGE" sh -c 'for b in npm npx yarn corepack; do if command -v "$b"; then echo "unexpected $b" >&2; exit 1; fi; done'
 
   api-unit:
     needs: [changes, api-lint]
