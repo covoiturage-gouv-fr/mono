@@ -196,7 +196,7 @@ export class Container implements ContainerInterface {
       try {
         result = boot.call(instance);
       } catch (e) {
-        throw new Error(`@postConstruct error in class ${ctor.name}: ${(e as Error).message}`);
+        throw new Error(`@postConstruct error in class ${ctor.name}: ${(e as Error).message}`, { cause: e });
       }
       if (result instanceof Promise) {
         throw new Error(`${ctor.name} boot() must be synchronous`);

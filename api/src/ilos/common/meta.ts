@@ -72,7 +72,7 @@ export function lib(): IlosMeta {
 function find(ctor: unknown, key: string): { found: boolean; value?: unknown } {
   for (let c = ctor; typeof c === "function" && c !== Function.prototype; c = Object.getPrototypeOf(c)) {
     const meta = Object.hasOwn(c, "ilos") ? (c as Annotated).ilos : undefined;
-    if (meta && key in meta) return { found: true, value: meta[key] };
+    if (meta && Object.hasOwn(meta, key)) return { found: true, value: meta[key] };
   }
   return { found: false };
 }

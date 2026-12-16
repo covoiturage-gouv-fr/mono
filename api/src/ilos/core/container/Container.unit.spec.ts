@@ -333,4 +333,19 @@ describe("Container", () => {
     childA.rebind(TargetResolver).toConstantValue(rebound);
     assertStrictEquals(childA.get(alias), rebound);
   });
+  it("wraps boot errors and keeps the original as cause", () => {
+    const original = new Error("boom");
+    class Failing {
+      static readonly ilos = provider();
+      boot() {
+        throw original;
+      }
+    }
+    const error = assertThrows(
+      () => new Container().get(Failing),
+      Error,
+      "@postConstruct error in class Failing: boom",
+    );
+    assertStrictEquals(error.cause, original);
+  });
 });
