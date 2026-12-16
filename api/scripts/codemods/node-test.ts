@@ -31,6 +31,8 @@ const ASSERT_HELPERS = new Set([
   "assertStringIncludes",
   "assertInstanceOf",
 ]);
+// Imports directs d'URL deno.land/std (assert) : traités comme dep:assert.
+const canonical = (spec: string) => /^https:\/\/deno\.land\/std@[^/]+\/assert\//.test(spec) ? "dep:assert" : spec;
 const MOCK_NAMES = new Set(["stub", "Stub"]);
 
 type Edit = { start: number; end: number; text: string };
@@ -50,13 +52,13 @@ export function convert(fileName: string, source: string): Result {
   const imports = sf.statements.filter(
     (s): s is ts.ImportDeclaration =>
       ts.isImportDeclaration(s) && ts.isStringLiteral(s.moduleSpecifier) &&
-      SPECIFIERS.includes(s.moduleSpecifier.text),
+      SPECIFIERS.includes(canonical(s.moduleSpecifier.text)),
   );
   if (!imports.length) return { text: source, changed: false, manual };
 
   const names = new Map<string, Set<string>>(); // specifier -> imported names
   for (const imp of imports) {
-    const spec = (imp.moduleSpecifier as ts.StringLiteral).text;
+    const spec = canonical((imp.moduleSpecifier as ts.StringLiteral).text);
     const bindings = imp.importClause?.namedBindings;
     if (!bindings || !ts.isNamedImports(bindings)) {
       manual.push(`${at(imp)} unsupported import form`);

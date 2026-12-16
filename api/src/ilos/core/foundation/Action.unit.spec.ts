@@ -199,7 +199,7 @@ describe("Foundation: Action", () => {
     })
     class BasicAction extends Action {}
     const action = await build(BasicAction);
-    assertRejects(
+    await assertRejects(
       async () => {
         await action({
           result: {},
