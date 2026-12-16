@@ -294,7 +294,7 @@ describe("DenoPostgresConnection - int8 decoder", () => {
 });
 
 describe("DenoPostgresConnection - erreur SQL hors transaction", () => {
-  Deno.env.set("APP_POSTGRES_INSECURE", "true");
+  setEnv("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection({ max: 1 });
 
   beforeAll(() => connection.up());
