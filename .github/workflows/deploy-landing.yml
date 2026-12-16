@@ -7,7 +7,7 @@ concurrency:
   cancel-in-progress: false
 
 # Numérotation propre au site, indépendante des releases de l'API :
-# la version vient de landing/pyproject.toml.
+# la version vient de app-landing/pyproject.toml.
 on:
   workflow_dispatch:
   push:
@@ -15,9 +15,9 @@ on:
       - main
       - next
     paths:
-      - "landing/**"
-      - "docker/landing-rpc/**"
-      - ".github/workflows/deploy-landing-rpc.yml"
+      - "app-landing/**"
+      - "docker/landing/**"
+      - ".github/workflows/deploy-landing.yml"
 
 jobs:
   tag:
@@ -42,19 +42,19 @@ jobs:
       - id: set_tag
         shell: bash
         env:
-          IMAGE: ghcr.io/${{ github.repository_owner }}/landing-rpc
+          IMAGE: ghcr.io/${{ github.repository_owner }}/landing
           RUN_NUMBER: ${{ github.run_number }}
         # main : vX.Y.Z, publiée une seule fois. Ailleurs : vX.Y.Z-rc.N, N = numéro d'exécution (croissant).
         run: |
-          version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' landing/pyproject.toml)
+          version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' app-landing/pyproject.toml)
           if [ -z "$version" ]; then
-            echo "Version X.Y.Z introuvable dans landing/pyproject.toml"
+            echo "Version X.Y.Z introuvable dans app-landing/pyproject.toml"
             exit 1
           fi
           if [ "$GITHUB_REF_NAME" = main ]; then
             tag="v${version}"
             if docker buildx imagetools inspect "$IMAGE:$tag" > /dev/null 2>&1; then
-              echo "$IMAGE:$tag existe déjà : incrémenter la version dans landing/pyproject.toml"
+              echo "$IMAGE:$tag existe déjà : incrémenter la version dans app-landing/pyproject.toml"
               exit 1
             fi
           else
@@ -80,8 +80,8 @@ jobs:
       - name: Build and Push Landing RPC Docker Image
         uses: $/.github/actions/build-image
         with:
-          name: landing-rpc
-          context: ./landing
+          name: landing
+          context: ./app-landing
           tag: ${{ needs.tag.outputs.value }}
-          dockerfile: ./docker/landing-rpc/Dockerfile
+          dockerfile: ./docker/landing/Dockerfile
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

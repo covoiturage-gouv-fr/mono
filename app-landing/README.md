@@ -1,4 +1,4 @@
-# landing
+# app-landing
 
 Preuve d'approche : un site éditorial [Sites Conformes](https://github.com/numerique-gouv/sites-conformes) (Django + Wagtail, paquet PyPI `sites-conformes==4.4.0`) enrichi d'un bloc propre au RPC, le formulaire d'attestation sur l'honneur de covoiturage. Le PDF est généré dans le navigateur : le nom et l'adresse ne sont jamais envoyés au serveur.
 
@@ -57,9 +57,9 @@ Les modèles `rpc/static/rpc/pdf/certificate_ltd.pdf` et `certificate_public.pdf
 
 ## Déploiement
 
-Image `ghcr.io/covoiturage-gouv-fr/landing-rpc`, construite depuis `docker/landing-rpc/Dockerfile` (contexte `./landing`), publiée à chaque push sur `next` ou `main` qui touche `landing/` ou `docker/landing-rpc/`.
+Image `ghcr.io/covoiturage-gouv-fr/landing`, construite depuis `docker/landing/Dockerfile` (contexte `./app-landing`), publiée à chaque push sur `next` ou `main` qui touche `app-landing/` ou `docker/landing/`.
 
-La numérotation est propre au site, indépendante des releases de l'API : la version est celle de `landing/pyproject.toml`. Depuis `next`, l'image est taguée `vX.Y.Z-rc.N` (N = numéro d'exécution du workflow, croissant) ; depuis `main`, `vX.Y.Z`, publiée une seule fois (le workflow échoue si le tag existe déjà). Après une version stable, incrémenter la version (`pyproject.toml`, puis `uv lock`) pour que les préversions suivantes lui soient supérieures.
+La numérotation est propre au site, indépendante des releases de l'API : la version est celle de `app-landing/pyproject.toml`. Depuis `next`, l'image est taguée `vX.Y.Z-rc.N` (N = numéro d'exécution du workflow, croissant) ; depuis `main`, `vX.Y.Z`, publiée une seule fois (le workflow échoue si le tag existe déjà). Après une version stable, incrémenter la version (`pyproject.toml`, puis `uv lock`) pour que les préversions suivantes lui soient supérieures.
 
 Sonde : `GET /healthz` (sans base de données, répond quel que soit le `Host` : IP du pod, sans redirection https). Avant chaque déploiement : `python manage.py migrate`. Hors `DEBUG`, le démarrage échoue sans stockage des médias (`S3_HOST` ou `SF_USE_DB_STORAGE=true`) : ces variables sont donc aussi requises pour `migrate`.
 
