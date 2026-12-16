@@ -60,3 +60,11 @@ export function filenameFromPath(filepath: string): string {
     .replace(ext, "")
     .replace(/[^a-z0-9_-]/g, "") + ext);
 }
+
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+
+// Dotless hostnames are compose services.
+export function isPlainHttpRemote(endpoint: string): boolean {
+  const { protocol, hostname } = new URL(endpoint);
+  return protocol === "http:" && !LOCAL_HOSTS.includes(hostname) && hostname.includes(".");
+}

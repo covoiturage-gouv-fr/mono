@@ -2,7 +2,14 @@ import { assertEquals, assertThrows } from "dep:assert";
 import { it } from "dep:testing-bdd";
 import { setEnv } from "@/lib/env/index.ts";
 import { BucketName } from "../interfaces/BucketName.ts";
-import { getBucketCredentials, getBucketEndpoint, getBucketEnvKey, getBucketName, getBucketPrefix } from "./buckets.ts";
+import {
+  getBucketCredentials,
+  getBucketEndpoint,
+  getBucketEnvKey,
+  getBucketName,
+  getBucketPrefix,
+  isPlainHttpRemote,
+} from "./buckets.ts";
 
 it("[getBucketPrefix] returns AWS_BUCKET_PREFIX or empty", () => {
   setEnv("AWS_BUCKET_PREFIX", "");
@@ -96,4 +103,14 @@ it("[getBucketCredentials] no complete pair throws without leaking values", () =
   const e = assertThrows(() => getBucketCredentials(BucketName.APDF), Error, BucketName.APDF);
   assertEquals(e.message.includes("common-id") || e.message.includes("bucket-secret"), false);
   resetCredEnv();
+});
+
+it("[isPlainHttpRemote] flags http only for non-local hosts", () => {
+  assertEquals(isPlainHttpRemote("http://s3.fr-par.scw.cloud"), true);
+  assertEquals(isPlainHttpRemote("http://10.0.0.5:9000"), true);
+  assertEquals(isPlainHttpRemote("https://s3.fr-par.scw.cloud"), false);
+  assertEquals(isPlainHttpRemote("http://localhost:9000"), false);
+  assertEquals(isPlainHttpRemote("http://127.0.0.1:9000"), false);
+  assertEquals(isPlainHttpRemote("http://[::1]:9000"), false);
+  assertEquals(isPlainHttpRemote("http://minioadmin:minioadmin@s3:9000"), false);
 });
