@@ -8,6 +8,7 @@ import {
   NewableType,
   readIlos,
   RegisterHookInterface,
+  ServiceContainerConstructorInterface,
   ServiceContainerInterface,
   ServiceContainerInterfaceResolver,
 } from "@/ilos/common/index.ts";
@@ -99,7 +100,10 @@ export abstract class ServiceContainer
   }
 
   protected registerChildren() {
-    const children = readIlos(this.constructor, "children");
+    const children = readIlos<ServiceContainerConstructorInterface<ServiceContainerInterface>[]>(
+      this.constructor,
+      "children",
+    );
     if (children) {
       for (const child of children) {
         const childInstance = new child(this.getContainer());

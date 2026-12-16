@@ -20,7 +20,7 @@ describe("Bootstrap", () => {
       static readonly ilos = serviceProvider({});
     }
     class AppKernel extends Kernel {
-      static readonly ilos = kernel({ config: { hello: "world" }, children: [DeclaredServiceProvider] });
+      static override readonly ilos = kernel({ config: { hello: "world" }, children: [DeclaredServiceProvider] });
     }
 
     const CustomKernel = new TestBootstrap({

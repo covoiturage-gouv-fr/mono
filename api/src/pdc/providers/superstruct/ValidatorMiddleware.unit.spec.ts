@@ -51,7 +51,7 @@ describe("Validator Middleware v2", () => {
   }
 
   class Kernel extends AbstractKernel {
-    static readonly ilos = kernelDecorator({
+    static override readonly ilos = kernelDecorator({
       children: [ServiceProvider],
     });
   }

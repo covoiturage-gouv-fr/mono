@@ -106,7 +106,8 @@ export class Bootstrap {
 
   protected kernelWithServiceProviders(): NewableType<KernelInterface> {
     const kernelConstructor = this.kernel();
-    const originalServiceProviders = readIlos(kernelConstructor, "children") ?? [];
+    const originalServiceProviders =
+      readIlos<NewableType<ServiceContainerInterface>[]>(kernelConstructor, "children") ?? [];
 
     const serviceProviders = [
       ...originalServiceProviders,

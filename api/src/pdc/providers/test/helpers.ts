@@ -40,7 +40,7 @@ export function makeKernelCtor(
   ...serviceProviderCtor: NewableType<ServiceContainerInterface>[]
 ): NewableType<KernelInterface> {
   class Kernel extends AbstractKernel {
-    static readonly ilos = kernelDecorator({
+    static override readonly ilos = kernelDecorator({
       children: [...serviceProviderCtor],
       providers: [
         [RedisConnection, new RedisConnection(connections.redis)],

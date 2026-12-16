@@ -316,7 +316,7 @@ describe("Foundation: ServiceProvider", () => {
       static readonly ilos = kernel({ config: { hello: { world: "from parent" } }, providers: [Inherited] });
     }
     class ChildKernel extends ParentKernel {
-      static readonly ilos = kernel({ children: [InheritServiceProvider] });
+      static override readonly ilos = kernel({ children: [InheritServiceProvider] });
     }
     const k = new ChildKernel();
     await k.bootstrap();

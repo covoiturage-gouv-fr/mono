@@ -21,7 +21,7 @@ import { audited } from "./audit.ts";
 import { config } from "./config/index.ts";
 
 export class Kernel extends BaseKernel {
-  static readonly ilos = kernel({
+  static override readonly ilos = kernel({
     config,
     children: [
       AuthServiceProvider,
