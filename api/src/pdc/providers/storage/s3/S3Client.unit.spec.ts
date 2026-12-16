@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects, assertStringIncludes, assertThrows } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertRejects, assertStringIncludes, assertThrows } from "@/lib/test/assert.ts";
 import { createServer, IncomingMessage, Server, ServerResponse } from "node:http";
 import { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
@@ -13,7 +14,7 @@ describe("S3Client", () => {
   let handler: (req: IncomingMessage, res: ServerResponse) => void = () => {};
   let hits = 0;
 
-  beforeAll(async () => {
+  before(async () => {
     server = createServer((req, res) => {
       hits++;
       handler(req, res);
@@ -22,7 +23,7 @@ describe("S3Client", () => {
     endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
-  afterAll(async () => {
+  after(async () => {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   });
@@ -49,9 +50,9 @@ describe("S3Client", () => {
     const err = await assertRejects(async () => {
       for await (const _ of client().listObjects("bucket")) { /* drain */ }
     }, S3Error);
-    assertEquals((err as S3Error).statusCode, 301);
-    assertEquals((err as S3Error).code, "UnknownError");
-    assertEquals(err.message.includes(SECRET) || err.message.includes("AKIA"), false);
+    assert.deepStrictEqual((err as S3Error).statusCode, 301);
+    assert.deepStrictEqual((err as S3Error).code, "UnknownError");
+    assert.deepStrictEqual(err.message.includes(SECRET) || err.message.includes("AKIA"), false);
     assertStringIncludes(err.message, "ListObjectsV2");
   });
 
@@ -69,7 +70,7 @@ describe("S3Client", () => {
       Error,
       "repeated continuation token",
     );
-    assertEquals(hits, 2);
+    assert.deepStrictEqual(hits, 2);
   });
 
   it("caps the number of pages", async () => {
@@ -82,7 +83,7 @@ describe("S3Client", () => {
       Error,
       `more than ${MAX_LIST_PAGES} pages`,
     );
-    assertEquals(hits, MAX_LIST_PAGES);
+    assert.deepStrictEqual(hits, MAX_LIST_PAGES);
   });
 
   for (const key of ["a/../b", "./a", "a/.", "..", "", "a\uD800b"]) {
@@ -90,8 +91,8 @@ describe("S3Client", () => {
       hits = 0;
       const stream = Readable.from([Buffer.from("x")]);
       await assertRejects(() => client().putObject("bucket", key, { stream, size: 1, sha256: "x" }), RangeError);
-      assertEquals(hits, 0);
-      assertEquals(stream.destroyed, true);
+      assert.deepStrictEqual(hits, 0);
+      assert.deepStrictEqual(stream.destroyed, true);
       assertThrows(() => client().presignedGetUrl("bucket", key, 60), RangeError);
     });
   }
@@ -107,7 +108,7 @@ describe("S3Client", () => {
       () => client().putObject("bucket", "k", { stream, size: MAX_PUT_SIZE + 1, sha256: "x" }),
       RangeError,
     );
-    assertEquals(hits, 0);
-    assertEquals(stream.destroyed, true);
+    assert.deepStrictEqual(hits, 0);
+    assert.deepStrictEqual(stream.destroyed, true);
   });
 });

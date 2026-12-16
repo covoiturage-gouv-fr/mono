@@ -1,5 +1,6 @@
-import { assertEquals, assertInstanceOf } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertInstanceOf } from "@/lib/test/assert.ts";
 import * as s from "./index.ts";
 
 // Messages repris tels quels dans les réponses 4xx (`${path} : ${message}`).
@@ -19,21 +20,21 @@ describe("superstruct : messages d'erreur", () => {
   });
 
   it("type attendu", () => {
-    assertEquals(messages(schema, { id: 1, name: 1 }), ["name : Expected a string, but received: 1"]);
+    assert.deepStrictEqual(messages(schema, { id: 1, name: 1 }), ["name : Expected a string, but received: 1"]);
   });
 
   it("clé requise manquante", () => {
-    assertEquals(messages(schema, { id: 1 }), ["name : Expected a string, but received: undefined"]);
+    assert.deepStrictEqual(messages(schema, { id: 1 }), ["name : Expected a string, but received: undefined"]);
   });
 
   it("clé inconnue", () => {
-    assertEquals(messages(schema, { id: 1, name: "a", extra: 1 }), [
+    assert.deepStrictEqual(messages(schema, { id: 1, name: "a", extra: 1 }), [
       "extra : Expected a value of type `never`, but received: `1`",
     ]);
   });
 
   it("chemins imbriqués, enums, pattern", () => {
-    assertEquals(messages(schema, { id: 1, name: "a", tags: ["a", "z"], nested: { n: 1.5 }, when: "x" }), [
+    assert.deepStrictEqual(messages(schema, { id: 1, name: "a", tags: ["a", "z"], nested: { n: 1.5 }, when: "x" }), [
       'tags,1 : Expected one of `"a","b"`, but received: "z"',
       "nested,n : Expected an integer, but received: 1.5",
       'when : Expected a string matching `/^\\d{4}$/` but received "x"',
@@ -42,8 +43,8 @@ describe("superstruct : messages d'erreur", () => {
 
   it("refine et union", () => {
     const refined = s.refine(s.string(), "short", (v) => v.length < 3 || "too long");
-    assertEquals(messages(s.object({ v: refined }), { v: "abcd" }), ["v : too long"]);
-    assertEquals(messages(s.object({ u: s.union([s.string(), s.number()]) }), { u: true }), [
+    assert.deepStrictEqual(messages(s.object({ v: refined }), { v: "abcd" }), ["v : too long"]);
+    assert.deepStrictEqual(messages(s.object({ u: s.union([s.string(), s.number()]) }), { u: true }), [
       "u : Expected the value to satisfy a union of `string | number`, but received: true",
       "u : Expected a string, but received: true",
       "u : Expected a number, but received: true",
@@ -52,7 +53,7 @@ describe("superstruct : messages d'erreur", () => {
 
   it("coerce et defaulted", () => {
     const [err, data] = s.validate({}, s.object({ a: s.defaulted(s.number(), 3) }), { coerce: true });
-    assertEquals(err, undefined);
-    assertEquals(data, { a: 3 });
+    assert.deepStrictEqual(err, undefined);
+    assert.deepStrictEqual(data, { a: 3 });
   });
 });

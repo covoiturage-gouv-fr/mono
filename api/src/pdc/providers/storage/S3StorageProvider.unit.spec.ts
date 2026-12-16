@@ -1,6 +1,7 @@
-import { assertEquals, assertRejects } from "dep:assert";
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import sinon from "dep:sinon";
-import { afterAll, afterEach, beforeAll, describe, it } from "dep:testing-bdd";
 import { createHash, createHmac } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -79,7 +80,7 @@ describe("S3StorageProvider", () => {
   let requests: Recorded[] = [];
   let replies: Reply[] = [];
 
-  beforeAll(async () => {
+  before(async () => {
     server = createServer((req: IncomingMessage, res: ServerResponse) => {
       const chunks: Buffer[] = [];
       req.on("data", (c: Buffer) => chunks.push(c));
@@ -94,7 +95,7 @@ describe("S3StorageProvider", () => {
     endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
-  afterAll(async () => {
+  after(async () => {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   });
@@ -110,7 +111,7 @@ describe("S3StorageProvider", () => {
       const provider = await makeProvider("https://s3.fr-par.scw.cloud");
       sinon.useFakeTimers({ now: NOW, toFake: ["Date"] });
       const url = await provider.getSignedUrl(BucketName.APDF, "1153/APDF-2026-11-1153-344-ecov.xlsx", 4200);
-      assertEquals(
+      assert.deepStrictEqual(
         url,
         "https://s3.fr-par.scw.cloud/local-pdc-appels-de-fonds/1153/APDF-2026-11-1153-344-ecov.xlsx" +
           "?X-Amz-Algorithm=AWS4-HMAC-SHA256" +
@@ -124,7 +125,7 @@ describe("S3StorageProvider", () => {
       const provider = await makeProvider("http://127.0.0.1:9000");
       sinon.useFakeTimers({ now: NOW, toFake: ["Date"] });
       const url = await provider.getSignedUrl(BucketName.Export, "dossier/été 2026.csv", 60);
-      assertEquals(
+      assert.deepStrictEqual(
         url,
         "http://127.0.0.1:9000/local-pdc-export/dossier/%C3%A9t%C3%A9%202026.csv" +
           "?X-Amz-Algorithm=AWS4-HMAC-SHA256" +
@@ -167,26 +168,26 @@ describe("S3StorageProvider", () => {
 
       const list = await provider.list(BucketName.APDF, "1153");
 
-      assertEquals(list.map((o) => ({ key: o.key, size: o.size, etag: o.etag, lastModified: o.lastModified })), [
+      assert.deepStrictEqual(list.map((o) => ({ key: o.key, size: o.size, etag: o.etag, lastModified: o.lastModified })), [
         { key: "1153/a&b.xlsx", size: 42, etag: "abc123", lastModified: new Date("2026-12-01T08:00:00.000Z") },
         { key: "1153/empty.xlsx", size: 0, etag: "def456", lastModified: new Date("2026-12-02T09:30:00.000Z") },
       ]);
-      assertEquals(requests.length, 2);
+      assert.deepStrictEqual(requests.length, 2);
       const [first, second] = requests.map((r) => new URL(r.url, endpoint));
-      assertEquals(requests.map((r) => r.method), ["GET", "GET"]);
-      assertEquals(first.pathname, "/local-pdc-appels-de-fonds/");
-      assertEquals(Object.fromEntries(first.searchParams), {
+      assert.deepStrictEqual(requests.map((r) => r.method), ["GET", "GET"]);
+      assert.deepStrictEqual(first.pathname, "/local-pdc-appels-de-fonds/");
+      assert.deepStrictEqual(Object.fromEntries(first.searchParams), {
         "list-type": "2",
         prefix: "1153",
         delimiter: "",
         "max-keys": "1000",
       });
-      assertEquals(second.searchParams.get("continuation-token"), "tok/en+1=");
-      assertEquals(second.searchParams.get("prefix"), "1153");
-      assertEquals(signedHeaders(requests[0]), "host;x-amz-content-sha256;x-amz-date");
-      assertEquals(requests[0].headers["x-amz-content-sha256"], sha256(""));
-      assertEquals(requests[0].headers["x-amz-date"], "20261216T100000Z");
-      assertEquals(requests[0].headers.authorization, expectedAuthorization(requests[0]));
+      assert.deepStrictEqual(second.searchParams.get("continuation-token"), "tok/en+1=");
+      assert.deepStrictEqual(second.searchParams.get("prefix"), "1153");
+      assert.deepStrictEqual(signedHeaders(requests[0]), "host;x-amz-content-sha256;x-amz-date");
+      assert.deepStrictEqual(requests[0].headers["x-amz-content-sha256"], sha256(""));
+      assert.deepStrictEqual(requests[0].headers["x-amz-date"], "20261216T100000Z");
+      assert.deepStrictEqual(requests[0].headers.authorization, expectedAuthorization(requests[0]));
     });
 
     it("maps an S3 error to its code", async () => {
@@ -196,8 +197,8 @@ describe("S3StorageProvider", () => {
         body: `<?xml version="1.0"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>`,
       }];
       const err = await assertRejects(() => provider.list(BucketName.Export));
-      assertEquals((err as { code?: string }).code, "AccessDenied");
-      assertEquals((err as { statusCode?: number }).statusCode, 403);
+      assert.deepStrictEqual((err as { code?: string }).code, "AccessDenied");
+      assert.deepStrictEqual((err as { statusCode?: number }).statusCode, 403);
     });
   });
 
@@ -212,27 +213,27 @@ describe("S3StorageProvider", () => {
 
       try {
         const key = await provider.upload(BucketName.Export, filepath, "export été.csv", "2026");
-        assertEquals(key, "2026/export été.csv");
+        assert.deepStrictEqual(key, "2026/export été.csv");
       } finally {
         await rm(filepath, { force: true });
       }
 
-      assertEquals(requests.length, 1);
+      assert.deepStrictEqual(requests.length, 1);
       const [req] = requests;
-      assertEquals(req.method, "PUT");
-      assertEquals(req.url, "/local-pdc-export/2026/export%20%C3%A9t%C3%A9.csv");
-      assertEquals(req.body.toString(), content);
-      assertEquals(req.headers["content-length"], String(content.length));
-      assertEquals(req.headers["x-amz-content-sha256"], sha256(content));
-      assertEquals(req.headers["x-amz-date"], "20261216T100000Z");
-      assertEquals(signedHeaders(req), "host;x-amz-content-sha256;x-amz-date");
-      assertEquals(req.headers.authorization, expectedAuthorization(req));
+      assert.deepStrictEqual(req.method, "PUT");
+      assert.deepStrictEqual(req.url, "/local-pdc-export/2026/export%20%C3%A9t%C3%A9.csv");
+      assert.deepStrictEqual(req.body.toString(), content);
+      assert.deepStrictEqual(req.headers["content-length"], String(content.length));
+      assert.deepStrictEqual(req.headers["x-amz-content-sha256"], sha256(content));
+      assert.deepStrictEqual(req.headers["x-amz-date"], "20261216T100000Z");
+      assert.deepStrictEqual(signedHeaders(req), "host;x-amz-content-sha256;x-amz-date");
+      assert.deepStrictEqual(req.headers.authorization, expectedAuthorization(req));
     });
 
     it("rejects when the file does not exist", async () => {
       const provider = await makeProvider(endpoint);
       await assertRejects(() => provider.upload(BucketName.Export, "/nonexistent/file.csv"));
-      assertEquals(requests.length, 0);
+      assert.deepStrictEqual(requests.length, 0);
     });
 
     it("rejects on a non-2xx response", async () => {
@@ -245,7 +246,7 @@ describe("S3StorageProvider", () => {
       }];
       try {
         const err = await assertRejects(() => provider.upload(BucketName.Export, filepath));
-        assertEquals((err as { code?: string }).code, "EntityTooLarge");
+        assert.deepStrictEqual((err as { code?: string }).code, "EntityTooLarge");
       } finally {
         await rm(filepath, { force: true });
       }

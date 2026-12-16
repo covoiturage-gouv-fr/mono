@@ -1,5 +1,5 @@
-import { assertEquals, assertMatch } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { bcrypt_compare, bcrypt_hash } from "@/lib/crypto/index.ts";
 
 // Hashes produced by the previous implementation (deno.land/x/bcrypt, cost 10)
@@ -15,47 +15,47 @@ const REFERENCE = "CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW";
 describe("crypto:bcrypt", () => {
   it("hash puis compare", async () => {
     const hash = await bcrypt_hash("secret");
-    assertEquals(await bcrypt_compare("secret", hash), true);
-    assertEquals(await bcrypt_compare("Secret", hash), false);
+    assert.deepStrictEqual(await bcrypt_compare("secret", hash), true);
+    assert.deepStrictEqual(await bcrypt_compare("Secret", hash), false);
   });
 
   it("deux hashs du même mot de passe diffèrent (sel aléatoire)", async () => {
-    assertEquals((await bcrypt_hash("secret")) !== (await bcrypt_hash("secret")), true);
+    assert.deepStrictEqual((await bcrypt_hash("secret")) !== (await bcrypt_hash("secret")), true);
   });
 
   it("émet un hash de coût 10 par défaut", async () => {
-    assertMatch(await bcrypt_hash("secret"), /^\$2[ab]\$10\$[./A-Za-z0-9]{53}$/);
+    assert.match(await bcrypt_hash("secret"), /^\$2[ab]\$10\$[./A-Za-z0-9]{53}$/);
   });
 
   it("respecte le coût demandé", async () => {
-    assertMatch(await bcrypt_hash("secret", 4), /^\$2[ab]\$04\$/);
+    assert.match(await bcrypt_hash("secret", 4), /^\$2[ab]\$04\$/);
   });
 
   for (const [plain, hash] of LEGACY_HASHES) {
     it(`valide un hash historique (${plain.length} car.)`, async () => {
-      assertEquals(await bcrypt_compare(plain, hash), true);
-      assertEquals(await bcrypt_compare(plain + "x", hash), false);
+      assert.deepStrictEqual(await bcrypt_compare(plain, hash), true);
+      assert.deepStrictEqual(await bcrypt_compare(plain + "x", hash), false);
     });
   }
 
   for (const prefix of ["2a", "2b", "2y"]) {
     it(`valide le vecteur de référence en $${prefix}$`, async () => {
       const hash = `$${prefix}$05$${REFERENCE}`;
-      assertEquals(await bcrypt_compare("U*U", hash), true);
-      assertEquals(await bcrypt_compare("U*V", hash), false);
+      assert.deepStrictEqual(await bcrypt_compare("U*U", hash), true);
+      assert.deepStrictEqual(await bcrypt_compare("U*V", hash), false);
     });
   }
 
   it("tronque à 72 octets", async () => {
     const hash = await bcrypt_hash("a".repeat(72) + "XYZ", 4);
-    assertEquals(await bcrypt_compare("a".repeat(72), hash), true);
-    assertEquals(await bcrypt_compare("a".repeat(71), hash), false);
+    assert.deepStrictEqual(await bcrypt_compare("a".repeat(72), hash), true);
+    assert.deepStrictEqual(await bcrypt_compare("a".repeat(71), hash), false);
   });
 
   it("un secret de 64 caractères (DexClient) reste sous la limite", async () => {
     const secret = "A".repeat(63) + "B";
     const hash = await bcrypt_hash(secret, 4);
-    assertEquals(await bcrypt_compare(secret, hash), true);
-    assertEquals(await bcrypt_compare("A".repeat(64), hash), false);
+    assert.deepStrictEqual(await bcrypt_compare(secret, hash), true);
+    assert.deepStrictEqual(await bcrypt_compare("A".repeat(64), hash), false);
   });
 });

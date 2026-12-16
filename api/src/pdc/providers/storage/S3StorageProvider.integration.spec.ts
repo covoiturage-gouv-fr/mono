@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,30 +17,30 @@ describe("S3StorageProvider (integration)", () => {
   let dir: string;
   let filepath: string;
 
-  beforeAll(async () => {
+  before(async () => {
     await provider.init();
     dir = await mkdtemp(join(tmpdir(), "s3-it-"));
     filepath = join(dir, "export.csv");
     await writeFile(filepath, content);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await rm(dir, { recursive: true, force: true });
   });
 
   it("uploads, lists and serves a presigned download", async () => {
     const key = await provider.upload(BucketName.Export, filepath, "été 2026 (v1).csv", folder);
-    assertEquals(key, `${folder}/été 2026 (v1).csv`);
+    assert.deepStrictEqual(key, `${folder}/été 2026 (v1).csv`);
 
     const list = await provider.list(BucketName.Export, folder);
-    assertEquals(list.map((o) => ({ key: o.key, size: o.size })), [{ key, size: Buffer.byteLength(content) }]);
+    assert.deepStrictEqual(list.map((o) => ({ key: o.key, size: o.size })), [{ key, size: Buffer.byteLength(content) }]);
 
     const res = await fetch(await provider.getSignedUrl(BucketName.Export, key, 60));
-    assertEquals(res.status, 200);
-    assertEquals(await res.text(), content);
+    assert.deepStrictEqual(res.status, 200);
+    assert.deepStrictEqual(await res.text(), content);
   });
 
   it("lists nothing for an unknown prefix", async () => {
-    assertEquals(await provider.list(BucketName.Export, `${folder}-none`), []);
+    assert.deepStrictEqual(await provider.list(BucketName.Export, `${folder}-none`), []);
   });
 });
