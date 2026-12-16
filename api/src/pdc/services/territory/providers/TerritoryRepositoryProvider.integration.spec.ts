@@ -9,10 +9,10 @@ describe("TerritoryRepositoryProvider", () => {
   let db: DenoDbContext;
   let legacy: LegacyPostgresConnection;
   let repository: TerritoryRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     legacy = new LegacyPostgresConnection({ connectionString: db.db.currentConnectionString });
     await legacy.up();
     repository = new TerritoryRepositoryProvider(legacy);
@@ -20,7 +20,7 @@ describe("TerritoryRepositoryProvider", () => {
 
   after(async () => {
     await legacy.down();
-    await after(db);
+    await dbAfter(db);
   });
 
   it("list includes territories without company", async () => {

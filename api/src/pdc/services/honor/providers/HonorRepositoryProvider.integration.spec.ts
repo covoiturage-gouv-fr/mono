@@ -11,15 +11,15 @@ type Row = { _id: number; type: string; employer: string };
 describe("HonorRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: HonorRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new HonorRepositoryProvider(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("save inserts a row that round-trips type and employer", async () => {

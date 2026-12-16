@@ -11,10 +11,10 @@ describe("TerritoryRepository: custom territories", () => {
   let repository: TerritoryRepository;
   let db: DenoDbContext;
   let custom_id: number;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new TerritoryRepository(db.connection);
     custom_id = await new PerimeterRepositoryProvider(db.connection).createTerritory("Custom export", undefined, {
       arr: ["91477", "91471"],
@@ -24,7 +24,7 @@ describe("TerritoryRepository: custom territories", () => {
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("returns the arr of a custom territory over the period", async () => {

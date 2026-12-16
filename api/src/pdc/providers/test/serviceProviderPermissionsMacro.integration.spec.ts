@@ -90,17 +90,17 @@ describe("Permission", () => {
     });
   }
 
-  const { before, after } = makeKernelBeforeAfter(
+  const { before: dbBefore, after: dbAfter } = makeKernelBeforeAfter(
     ServiceProvider,
   );
 
   let context: KernelContext;
   before(async () => {
-    context = await before();
+    context = await dbBefore();
   });
 
   after(async () => {
-    await after(context);
+    await dbAfter(context);
   });
 
   it("Success call.user.permissions", async () => {

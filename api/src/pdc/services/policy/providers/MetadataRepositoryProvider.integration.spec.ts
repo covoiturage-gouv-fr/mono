@@ -8,15 +8,15 @@ describe("MetadataRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: MetadataRepositoryProvider;
 
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new MetadataRepositoryProvider(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("Should save meta", async () => {

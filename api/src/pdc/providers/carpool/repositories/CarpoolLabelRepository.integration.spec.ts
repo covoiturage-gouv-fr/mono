@@ -24,7 +24,7 @@ describe("Carpool Label Repository", () => {
   const fraud_label_1_V3_1 = "interoperator_overlap_trip";
   const fraud_label_2_V3_1 = "interoperator_too_many_trips_by_day";
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
 
   const insertTermLabels = async (carpool_id: number) => {
     await db.connection.getClient().query(
@@ -56,7 +56,7 @@ describe("Carpool Label Repository", () => {
   };
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new CarpoolRepository(db.connection);
     labelRepository = new CarpoolLabelRepository(db.connection);
     const { _id: carpool_id } = await repository.register(insertableCarpool);
@@ -66,7 +66,7 @@ describe("Carpool Label Repository", () => {
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   // anomaly

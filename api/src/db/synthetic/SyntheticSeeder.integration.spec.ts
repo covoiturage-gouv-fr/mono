@@ -89,7 +89,7 @@ const referenceDate = new Date("2026-03-01T00:00:00Z");
 describe("SyntheticSeeder", () => {
   let db: DenoDbContext;
   let report: SeedReport;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   async function snapshot() {
     const [counts] = await db.connection.query<Record<string, number>>(sql`
@@ -117,11 +117,11 @@ describe("SyntheticSeeder", () => {
   }
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("seeds the whole profile", async () => {

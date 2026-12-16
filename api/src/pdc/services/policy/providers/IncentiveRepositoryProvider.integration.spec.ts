@@ -9,16 +9,16 @@ import { IncentiveRepositoryProvider } from "./IncentiveRepositoryProvider.ts";
 describe("IncentiveRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: IncentiveRepositoryProvider | undefined;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new IncentiveRepositoryProvider(
       db.connection,
     );
   });
   after(async () => {
     repository = undefined;
-    await after(db);
+    await dbAfter(db);
   });
 
   it("Should create many incentives", async () => {

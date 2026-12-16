@@ -10,7 +10,7 @@ import { UserScopeRepository } from "./UserScopeRepository.ts";
 describe("UserScopeRepository", () => {
   let db: DenoDbContext;
   let repository: UserScopeRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
   let seq = 0;
   const seededOperatorId = 1; // maxiCovoit (seeds)
 
@@ -43,12 +43,12 @@ describe("UserScopeRepository", () => {
   }
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new UserScopeRepository(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("findDefault returns the default scope", async () => {

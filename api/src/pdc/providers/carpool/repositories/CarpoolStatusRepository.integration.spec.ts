@@ -19,10 +19,10 @@ describe("CarpoolStatusRepository", () => {
   let db: LegacyDbContext;
   let carpool_id: Id;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new CarpoolStatusRepository(db.connection);
     carpoolRepository = new CarpoolRepository(db.connection);
     const carpool = await carpoolRepository.register(insertableCarpool);
@@ -30,7 +30,7 @@ describe("CarpoolStatusRepository", () => {
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("Should create acquisition status", async () => {

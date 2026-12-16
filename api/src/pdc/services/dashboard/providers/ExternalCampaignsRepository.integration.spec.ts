@@ -17,7 +17,7 @@ describe("ExternalCampaignsRepository", () => {
   let repository: ExternalCampaignsRepository;
   let op1: number;
   let op2: number;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   // Auteurs : un opérateur (avec ou sans utilisateur, une clé d'API n'en a pas), un territoire, l'équipe RPC.
   const by = (operator_id: number, user_id: number | null = null): ExternalCampaignActor => ({
@@ -64,7 +64,7 @@ describe("ExternalCampaignsRepository", () => {
   };
 
   beforeAll(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new ExternalCampaignsRepository(db.connection);
     // Le jeu de données de test insère des opérateurs avec des _id explicites : on recale la séquence.
     await db.connection.query(sql`
@@ -79,7 +79,7 @@ describe("ExternalCampaignsRepository", () => {
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("crée une campagne en brouillon et la relit avec ses dates ISO", async () => {

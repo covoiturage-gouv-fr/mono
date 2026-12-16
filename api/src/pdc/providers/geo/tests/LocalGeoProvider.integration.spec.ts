@@ -10,15 +10,15 @@ import { LocalGeoProvider } from "../providers/LocalGeoProvider.ts";
 describe("LocalGeoProvider", () => {
   let db: DenoDbContext;
   let provider: LocalGeoProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     provider = new LocalGeoProvider(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("positionToInsee returns the commune INSEE for a point inside a seeded polygon", async () => {

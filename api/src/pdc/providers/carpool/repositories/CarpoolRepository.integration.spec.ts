@@ -10,15 +10,15 @@ describe("Carpool Repository", () => {
   let repository: CarpoolRepository;
   let db: LegacyDbContext;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new CarpoolRepository(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   async function getCarpool(id: Id) {

@@ -7,12 +7,12 @@ import { UsersRepository } from "./UsersRepository.ts";
 
 describe("auth.users deletion_warned_at", () => {
   let db: DenoDbContext;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
   before(async () => {
-    db = await before();
+    db = await dbBefore();
   });
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("column exists and is nullable", async () => {
@@ -28,10 +28,10 @@ describe("auth.users deletion_warned_at", () => {
 describe("UsersRepository purge selection", () => {
   let db: DenoDbContext;
   let repository: UsersRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
     // A: à avertir (operator, inactif 13 mois, jamais averti)
     await db.connection.query(sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at)
@@ -59,7 +59,7 @@ describe("UsersRepository purge selection", () => {
     );
   });
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("findUsersToWarn: inactifs non-registry jamais avertis", async () => {

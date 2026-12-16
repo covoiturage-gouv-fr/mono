@@ -17,17 +17,17 @@ describe("MetadataCompactionProvider", () => {
   let db: DenoDbContext;
   let compaction: MetadataCompactionProvider;
   let repository: MetadataRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
   const BEFORE = "2026-10-10";
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     compaction = new MetadataCompactionProvider(db.connection);
     repository = new MetadataRepositoryProvider(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   beforeEach(async () => {

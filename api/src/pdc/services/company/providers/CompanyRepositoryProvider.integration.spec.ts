@@ -30,10 +30,10 @@ const sample = (overrides: Partial<CompanyInterface> = {}): CompanyInterface => 
 describe("CompanyRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: CompanyRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   beforeAll(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new CompanyRepositoryProvider(db.connection);
     // Seed inserts company rows with explicit _id but does not bump the
     // company.companies__id_seq sequence, so the first sequence-driven
@@ -48,7 +48,7 @@ describe("CompanyRepositoryProvider", () => {
   });
 
   afterAll(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("findBySiret returns undefined when no company matches", async () => {

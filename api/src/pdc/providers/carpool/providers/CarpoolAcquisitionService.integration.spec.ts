@@ -24,9 +24,9 @@ describe("CarpoolAcquisitionService", () => {
   let db: LegacyDbContext;
   let sinonSB: SinonSandbox;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
   beforeAll(async () => {
-    db = await before();
+    db = await dbBefore();
     geoService = sinon.createStubInstance(GeoProvider);
     carpoolRepository = new CarpoolRepository(db.connection);
     statusRepository = new CarpoolStatusRepository(db.connection);
@@ -36,7 +36,7 @@ describe("CarpoolAcquisitionService", () => {
   });
 
   afterAll(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   beforeEach(() => {

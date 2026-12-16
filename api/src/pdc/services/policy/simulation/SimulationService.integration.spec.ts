@@ -28,7 +28,7 @@ describe("SimulationService", () => {
   let policyRepository: PolicyRepositoryProvider;
   let tripRepository: TripRepositoryProvider;
   let territoryRepository: TerritoryRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   const from = new Date("2026-03-01T00:00:00Z");
   const to = new Date("2026-03-04T00:00:00Z");
@@ -86,7 +86,7 @@ describe("SimulationService", () => {
   }
 
   beforeAll(async () => {
-    db = await before();
+    db = await dbBefore();
 
     for (const [arr, aom] of [[IN_1, LA_ROCHELLE_AOM], [IN_2, LA_ROCHELLE_AOM], [OUT, OTHER_AOM]]) {
       await insertGeo(arr, aom);
@@ -150,7 +150,7 @@ describe("SimulationService", () => {
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("writes nothing and matches a real apply --override then finalize", async () => {

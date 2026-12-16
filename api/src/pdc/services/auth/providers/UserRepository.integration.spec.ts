@@ -11,7 +11,7 @@ describe("UserRepository.authenticateByEmail", () => {
   let db: DenoDbContext;
   let repository: UserRepository;
   let scopes: UserScopeRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
   let seq = 0;
 
   // Crée un territory_group rattaché à la company seed (dinum, _id=1).
@@ -35,13 +35,13 @@ describe("UserRepository.authenticateByEmail", () => {
   }
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     scopes = new UserScopeRepository(db.connection);
     repository = new UserRepository(db.connection, scopes);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("returns login_siren and seeds the active scope from the default territory", async () => {
@@ -105,15 +105,15 @@ describe("UserRepository.authenticateByEmail", () => {
 describe("UserRepository.findById", () => {
   let db: DenoDbContext;
   let repository: UserRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new UserRepository(db.connection, new UserScopeRepository(db.connection));
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("returns the identity of an existing user and null once deleted", async () => {

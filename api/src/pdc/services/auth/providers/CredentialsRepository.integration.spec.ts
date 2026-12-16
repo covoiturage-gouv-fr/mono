@@ -9,7 +9,7 @@ import { CredentialsRepository } from "./CredentialsRepository.ts";
 describe("CredentialsRepository", () => {
   let db: DenoDbContext;
   let repository: CredentialsRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   async function createUser(role = "operator.admin"): Promise<number> {
     const rows = await db.connection.query<{ _id: number }>(sql`
@@ -21,12 +21,12 @@ describe("CredentialsRepository", () => {
   }
 
   beforeAll(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new CredentialsRepository(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("creates a row and reads it back with the creator name", async () => {

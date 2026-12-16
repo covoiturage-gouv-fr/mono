@@ -16,9 +16,9 @@ describe("CarpoolGeoRepository", () => {
   let db: LegacyDbContext;
   let carpool_id: Id;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new CarpoolLookupRepository(db.connection);
     statusRepository = new CarpoolStatusRepository(db.connection);
     carpoolRepository = new CarpoolRepository(db.connection);
@@ -31,7 +31,7 @@ describe("CarpoolGeoRepository", () => {
     await statusRepository.saveAcquisitionStatus(statusData);
   });
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("Should get one carpool status", async () => {

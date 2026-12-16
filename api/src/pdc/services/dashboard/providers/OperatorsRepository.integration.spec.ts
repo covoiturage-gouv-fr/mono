@@ -7,15 +7,15 @@ import { OperatorsRepository } from "./OperatorsRepository.ts";
 describe("OperatorsRepository (siret et suppression)", () => {
   let db: DenoDbContext;
   let repository: OperatorsRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new OperatorsRepository(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("autorise plusieurs opérateurs avec le même SIRET", async () => {

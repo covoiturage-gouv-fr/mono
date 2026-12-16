@@ -35,11 +35,11 @@ describe("PolicyRepositoryProvider", () => {
       ...data,
     };
   }
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
     territory_id = 1;
-    db = await before();
+    db = await dbBefore();
     repository = new PolicyRepositoryProvider(
       db.connection,
     );
@@ -48,7 +48,7 @@ describe("PolicyRepositoryProvider", () => {
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("Should create policy", async () => {

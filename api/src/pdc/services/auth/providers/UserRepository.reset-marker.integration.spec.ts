@@ -8,10 +8,10 @@ import { UserScopeRepository } from "./UserScopeRepository.ts";
 describe("UserRepository reset deletion marker on login", () => {
   let db: DenoDbContext;
   let repository: UserRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new UserRepository(db.connection, new UserScopeRepository(db.connection));
     await db.connection.query(
       sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at, deletion_warned_at)
@@ -19,7 +19,7 @@ describe("UserRepository reset deletion marker on login", () => {
     );
   });
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("clears deletion_warned_at and refreshes last_login_at", async () => {

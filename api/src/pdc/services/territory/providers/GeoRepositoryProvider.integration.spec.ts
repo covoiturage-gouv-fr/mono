@@ -8,15 +8,15 @@ import { GeoRepositoryProvider } from "./GeoRepositoryProvider.ts";
 describe("GeoRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: GeoRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new GeoRepositoryProvider(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("findBySiren returns the empty-shape result when no row matches", async () => {

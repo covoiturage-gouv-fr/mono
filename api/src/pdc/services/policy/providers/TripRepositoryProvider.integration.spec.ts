@@ -7,15 +7,15 @@ import { TripRepositoryProvider } from "./TripRepositoryProvider.ts";
 describe("TripRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: TripRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new TripRepositoryProvider(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("findTripByGeo compiles the operator incentives subquery against the real schema", async () => {

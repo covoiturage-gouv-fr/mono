@@ -12,10 +12,10 @@ describe("PerimeterRepositoryProvider", () => {
   let repository: PerimeterRepositoryProvider;
   let db: DenoDbContext;
   let territory_id: number;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new PerimeterRepositoryProvider(db.connection);
     territory_id = await repository.createTerritory("SCoT de test", undefined, {
       arr: ["91471"],
@@ -25,7 +25,7 @@ describe("PerimeterRepositoryProvider", () => {
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   async function getArrRange(id: number, from: string, to: string): Promise<string[]> {

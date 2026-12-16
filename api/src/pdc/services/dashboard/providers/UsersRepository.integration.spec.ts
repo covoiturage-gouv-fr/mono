@@ -10,20 +10,20 @@ import { UsersRepository } from "./UsersRepository.ts";
 describe("UsersRepository", () => {
   let db: DenoDbContext;
   let repository: UsersRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   let createdUserId: number;
 
   let scopeRepository: UserScopeRepository;
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     scopeRepository = new UserScopeRepository(db.connection);
     repository = new UsersRepository(db.connection, scopeRepository);
   });
 
   afterAll(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("Should create a user", async () => {
@@ -186,7 +186,7 @@ describe("UsersRepository", () => {
 describe("UsersRepository multi-scope (pivot)", () => {
   let db: DenoDbContext;
   let repository: UsersRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   async function ensureTerritory(id: number): Promise<void> {
     await db.connection.query(sql`
@@ -197,14 +197,14 @@ describe("UsersRepository multi-scope (pivot)", () => {
   }
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
     await ensureTerritory(310);
     await ensureTerritory(311);
   });
 
   afterAll(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("create writes the pivot (default + extra territories)", async () => {
@@ -406,13 +406,13 @@ describe("UsersRepository multi-scope (pivot)", () => {
 describe("UsersRepository : accès et e-mail", () => {
   let db: DenoDbContext;
   let repository: UsersRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   const base = { role: "territory.admin" as const, operator_id: null, territory_id: 310 };
   const idOf = async (email: string) => (await repository.getUsers({ search: email })).data[0].id;
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
     for (const id of [310, 311]) {
       await db.connection.query(sql`
@@ -424,7 +424,7 @@ describe("UsersRepository : accès et e-mail", () => {
   });
 
   afterAll(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("findUserAccess compte les rattachements absents de ceux de l'appelant", async () => {

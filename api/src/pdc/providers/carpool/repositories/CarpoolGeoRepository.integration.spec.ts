@@ -17,16 +17,16 @@ describe("CarpoolGeoRepository", () => {
   let carpool_id: Id;
   let conn: PoolClient;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new CarpoolGeoRepository(db.connection);
     carpoolRepository = new CarpoolRepository(db.connection);
     const carpool = await carpoolRepository.register(insertableCarpool);
     carpool_id = carpool._id;
   });
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
   beforeEach(async () => {
     conn = await db.connection.getClient().connect();

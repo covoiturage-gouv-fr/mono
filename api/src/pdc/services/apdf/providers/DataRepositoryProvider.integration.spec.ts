@@ -9,7 +9,7 @@ import { DataRepositoryProvider } from "./DataRepositoryProvider.ts";
 describe("DataRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: DataRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before: dbBefore, after: dbAfter } = makeDenoDbBeforeAfter();
 
   const params = {
     campaign_id: 9_999,
@@ -19,12 +19,12 @@ describe("DataRepositoryProvider", () => {
   };
 
   before(async () => {
-    db = await before();
+    db = await dbBefore();
     repository = new DataRepositoryProvider(db.connection);
   });
 
   after(async () => {
-    await after(db);
+    await dbAfter(db);
   });
 
   it("getPolicyActiveOperators returns an empty list when no carpools match the campaign window", async () => {
