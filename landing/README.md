@@ -48,12 +48,12 @@ Les champs adresse (domicile, lieu de travail) proposent des suggestions de la B
 
 ## pdf-lib embarqué
 
-`rpc/static/rpc/js/pdf-lib.esm.min.js` : pdf-lib 1.17.1 (version de `app-attestation-forms/package-lock.json`), fichier `dist/pdf-lib.esm.min.js` du paquet npm. Seule modification : la ligne `//# sourceMappingURL` est retirée (le `.map` n'est pas embarqué et `collectstatic` échouait avec le manifeste).
+`rpc/static/rpc/js/pdf-lib.esm.min.js` : pdf-lib 1.17.1 (version de l'ancienne application `app-attestation-forms`, supprimée), fichier `dist/pdf-lib.esm.min.js` du paquet npm. Seule modification : la ligne `//# sourceMappingURL` est retirée (le `.map` n'est pas embarqué et `collectstatic` échouait avec le manifeste).
 
 - Source : <https://registry.npmjs.org/pdf-lib/-/pdf-lib-1.17.1.tgz> (intégrité du tarball identique à celle du lockfile)
 - sha256 du fichier modifié : `e58dd9b7973ff56484b2b0d1aea44eada7e213ac524036302e4a8f2fb7260c70`
 
-Les modèles `rpc/static/rpc/pdf/certificate_ltd.pdf` et `certificate_public.pdf` proviennent de `app-attestation-forms/public/`.
+Les modèles `rpc/static/rpc/pdf/certificate_ltd.pdf` et `certificate_public.pdf` proviennent de l'ancienne application `app-attestation-forms` (supprimée) ; ils sont désormais maintenus ici.
 
 ## Déploiement
 
