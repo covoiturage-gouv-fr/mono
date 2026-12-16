@@ -5,6 +5,9 @@ import process from "node:process";
 import { catchErrors, cwd, registerGracefulShutdown, registerOnSignal } from "./index.ts";
 
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+const until = async (cond: () => boolean, max = 1000) => {
+  for (let t = 0; t < max && !cond(); t += 10) await tick(10);
+};
 
 describe("lib/process", () => {
   const disposers: Array<() => void> = [];
@@ -21,19 +24,21 @@ describe("lib/process", () => {
     let called = 0;
     disposers.push(registerOnSignal("SIGUSR2", () => void called++));
     process.kill(process.pid, "SIGUSR2");
-    await tick();
+    await until(() => called > 0);
     assertEquals(called, 1);
   });
 
   it("registerOnSignal disposer unregisters the handler", async () => {
-    let called = 0;
-    const other = registerOnSignal("SIGUSR2", () => void called++);
-    const dispose = registerOnSignal("SIGUSR2", () => void called++);
+    let kept = 0;
+    let disposed = 0;
+    const other = registerOnSignal("SIGUSR2", () => void kept++);
+    const dispose = registerOnSignal("SIGUSR2", () => void disposed++);
     dispose();
     process.kill(process.pid, "SIGUSR2");
+    await until(() => kept > 0);
     await tick();
     other();
-    assertEquals(called, 1);
+    assertEquals([kept, disposed], [1, 0]);
   });
 
   it("registerGracefulShutdown closes handlers on SIGTERM then exits 0", async () => {
@@ -48,7 +53,7 @@ describe("lib/process", () => {
       (c) => void exits.push(c),
     ));
     process.kill(process.pid, "SIGTERM");
-    await tick();
+    await until(() => exits.length > 0);
     assertEquals(order, ["a", "b"]);
     assertEquals(exits, [0]);
   });
@@ -65,7 +70,7 @@ describe("lib/process", () => {
       (c) => void exits.push(c),
     ));
     process.kill(process.pid, "SIGTERM");
-    await tick();
+    await until(() => exits.length > 1);
     assertEquals(order, ["b"]);
     assertEquals(exits[0], 1);
   });
