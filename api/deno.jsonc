@@ -19,7 +19,7 @@
     "dep:commander": "npm:commander@^15.1",
     "dep:csv-parse": "npm:csv-parse@^7.0",
     "dep:redis": "npm:ioredis@^5.11",
-    "dep:pg": "npm:pg@^8.23", // migrate to DenoPostgresConnection
+    "dep:pg": "npm:pg@^8.23",
     "dep:express": "npm:express@^4.22.3",
     "dep:excel": "npm:exceljs@^4.4",
     "dep:ajverrors": "npm:ajv-errors@^3",
@@ -54,7 +54,6 @@
     "dep:openid-client": "jsr:@panva/openid-client@6.9.0",
     "dep:log": "jsr:@std/log@^0", // will be removed in favour of OpenTelemetry
     "dep:s3-lite-client": "jsr:@bradenmacdonald/s3-lite-client@^1.0",
-    "dep:postgres": "jsr:@db/postgres@0.19.5",
     "dep:jose": "https://deno.land/x/jose@v5.6.3/index.ts",
     "dep:path": "jsr:@std/path@^1/posix",
     "dep:bcrypt": "https://deno.land/x/bcrypt@v0.4.1/mod.ts", // replace with @felix/bcrypt

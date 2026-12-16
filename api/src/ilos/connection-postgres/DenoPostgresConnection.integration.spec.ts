@@ -1,5 +1,5 @@
-import { ClientOptions, PostgresError, TransactionError } from "dep:postgres";
 import { assert, assertRejects } from "dep:assert";
+import pg from "dep:pg";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { env } from "../../lib/env/index.ts";
 import sql from "../../lib/pg/sql.ts";
@@ -14,7 +14,7 @@ describe("DenoPostgresConnection - connection", () => {
     else Deno.env.delete("APP_POSTGRES_CA");
   });
 
-  async function testConnection(params?: string | ClientOptions | undefined) {
+  async function testConnection(params?: string | pg.PoolConfig | undefined) {
     let connection: DenoPostgresConnection | null = null;
     try {
       connection = new DenoPostgresConnection(params);
@@ -113,57 +113,6 @@ describe("DenoPostgresConnection - poolSize", () => {
   });
 });
 
-describe("DenoPostgresConnection - debug levels", () => {
-  it("should set the debug level", async () => {
-    // Force insecure connection to bypass the missing certificate
-    Deno.env.set("APP_POSTGRES_INSECURE", "true");
-
-    // Set the debug level to queries
-    Deno.env.set("APP_POSTGRES_DEBUG", "queries");
-    let connection = new DenoPostgresConnection();
-    assert(typeof connection.poolConfig.controls!.debug === "object");
-    assert(connection.poolConfig.controls!.debug!.queries as boolean === true);
-    assert(connection.poolConfig.controls!.debug!.notices as boolean === false);
-    assert(connection.poolConfig.controls!.debug!.results as boolean === false);
-    assert(connection.poolConfig.controls!.debug!.queryInError as boolean === false);
-
-    // Set the debug level to notices
-    Deno.env.set("APP_POSTGRES_DEBUG", "notices");
-    connection = new DenoPostgresConnection();
-    assert(typeof connection.poolConfig.controls!.debug === "object");
-    assert(connection.poolConfig.controls!.debug!.queries as boolean === false);
-    assert(connection.poolConfig.controls!.debug!.notices as boolean === true);
-    assert(connection.poolConfig.controls!.debug!.results as boolean === false);
-    assert(connection.poolConfig.controls!.debug!.queryInError as boolean === false);
-
-    // Set the debug level to notices and results
-    Deno.env.set("APP_POSTGRES_DEBUG", "notices,results");
-    connection = new DenoPostgresConnection();
-    assert(typeof connection.poolConfig.controls!.debug === "object");
-    assert(connection.poolConfig.controls!.debug!.queries as boolean === false);
-    assert(connection.poolConfig.controls!.debug!.notices as boolean === true);
-    assert(connection.poolConfig.controls!.debug!.results as boolean === true);
-    assert(connection.poolConfig.controls!.debug!.queryInError as boolean === false);
-
-    // Set the debug level to queries,notices,results,queryInError in uppercase with pipe separator
-    Deno.env.set("APP_POSTGRES_DEBUG", "QUERIES|NOTICES|RESULTS|QUERYINERROR");
-    connection = new DenoPostgresConnection();
-    assert(typeof connection.poolConfig.controls!.debug === "object");
-    assert(connection.poolConfig.controls!.debug!.queries as boolean === true);
-    assert(connection.poolConfig.controls!.debug!.notices as boolean === true);
-    assert(connection.poolConfig.controls!.debug!.results as boolean === true);
-    assert(connection.poolConfig.controls!.debug!.queryInError as boolean === true);
-
-    // Set the debug level to all
-    Deno.env.set("APP_POSTGRES_DEBUG", "all");
-    connection = new DenoPostgresConnection();
-    assert(typeof connection.poolConfig.controls!.debug === "boolean");
-    assert(connection.poolConfig.controls!.debug as boolean === true);
-
-    Deno.env.delete("APP_POSTGRES_DEBUG");
-  });
-});
-
 describe("DenoPostgresConnection - query helpers", () => {
   // Force insecure connection to bypass the missing certificate
   Deno.env.set("APP_POSTGRES_INSECURE", "true");
@@ -220,40 +169,40 @@ describe("DenoPostgresConnection - transaction", () => {
   });
 
   it("should use transaction and rollback", async () => {
-    using client = await connection.pool.connect();
-    const transaction = client.createTransaction(DenoPostgresConnection.id());
-    await transaction.begin();
-    await transaction.queryObject(sql`INSERT INTO test_transaction (id) VALUES (1)`);
-    await transaction.queryObject(sql`INSERT INTO test_transaction (id) VALUES (2)`);
-    await transaction.queryObject(sql`INSERT INTO test_transaction (id) VALUES (3)`);
+    const client = await connection.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(sql`INSERT INTO test_transaction (id) VALUES (1)`);
+      await client.query(sql`INSERT INTO test_transaction (id) VALUES (2)`);
+      await client.query(sql`INSERT INTO test_transaction (id) VALUES (3)`);
 
-    // Insert entries in a transsaction
-    let { rows } = await transaction.queryObject<{ id: number }>(sql`SELECT * FROM test_transaction ORDER BY id`);
-    assert(rows.length === 3);
-    assert(rows[0].id === 1);
-    assert(rows[1].id === 2);
-    assert(rows[2].id === 3);
+      // Insert entries in a transsaction
+      let { rows } = await client.query<{ id: number }>("SELECT * FROM test_transaction ORDER BY id");
+      assert(rows.length === 3);
+      assert(rows[0].id === 1);
+      assert(rows[1].id === 2);
+      assert(rows[2].id === 3);
 
-    // Rollback to discard the new entries
-    await transaction.rollback();
+      // Rollback to discard the new entries
+      await client.query("ROLLBACK");
 
-    // Check that the entries are not present
-    ({ rows } = await client.queryObject<{ id: number }>(sql`SELECT * FROM test_transaction ORDER BY id`));
-    assert(rows.length === 0);
+      // Check that the entries are not present
+      ({ rows } = await client.query<{ id: number }>("SELECT * FROM test_transaction ORDER BY id"));
+      assert(rows.length === 0);
+    } finally {
+      client.release();
+    }
   });
 
   it("should crash on insert if read_only", async () => {
-    using client = await connection.pool.connect();
-    const id = DenoPostgresConnection.id();
-
+    const client = await connection.pool.connect();
     try {
-      const transaction = client.createTransaction(id, { read_only: true });
-      await transaction.begin();
-      await transaction.queryObject(sql`INSERT INTO test_transaction (id) VALUES (1)`);
-      await transaction.commit();
-    } catch (e) {
-      assert(e instanceof TransactionError);
-      assert(e.message.includes(`The transaction "${id}" has been aborted`));
+      await client.query("BEGIN READ ONLY");
+      const e = await assertRejects(() => client.query(sql`INSERT INTO test_transaction (id) VALUES (1)`));
+      assert(e instanceof pg.DatabaseError && e.code === "25006");
+      await client.query("ROLLBACK");
+    } finally {
+      client.release();
     }
   });
 });
@@ -294,7 +243,7 @@ describe("DenoPostgresConnection - cursor", () => {
     try {
       await using _cursor = await connection.cursor<{ id: number }>(sql`SELECT blop`);
     } catch (e) {
-      assert(e instanceof PostgresError);
+      assert(e instanceof pg.DatabaseError);
       assert(e.message.includes('"blop" does not exist'));
     }
   });
@@ -302,8 +251,8 @@ describe("DenoPostgresConnection - cursor", () => {
 
 describe("DenoPostgresConnection - int8 decoder", () => {
   // Postgres int8 / bigint (OID 20) values come from COUNT/SUM and must be
-  // JSON-serialisable. Without a custom decoder, deno-postgres returns
-  // native BigInt and Express res.json() throws
+  // JSON-serialisable. Without a custom decoder, the driver returns
+  // a string or native BigInt and Express res.json() throws
   // "Do not know how to serialize a BigInt" (see issue #3176).
   Deno.env.set("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection();
@@ -338,7 +287,7 @@ describe("DenoPostgresConnection - int8 decoder", () => {
 
   it("queryWithTimeout interrompt une requête trop longue (57014) puis reste utilisable", async () => {
     const err = await assertRejects(() => connection.queryWithTimeout(sql`SELECT pg_sleep(2)`, 100));
-    assert(err instanceof PostgresError && err.fields.code === "57014");
+    assert(err instanceof pg.DatabaseError && err.code === "57014");
     const rows = await connection.queryWithTimeout<{ n: number }>(sql`SELECT 1::int AS n`, 1000);
     assert(rows[0].n === 1);
   });

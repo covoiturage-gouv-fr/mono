@@ -15,7 +15,7 @@ describe("ExternalCampaignsRepository.searchTerritories", () => {
   });
 
   it("délai dépassé (57014) : 503", async () => {
-    const repository = repositoryWith(() => Promise.reject({ fields: { code: "57014" } }));
+    const repository = repositoryWith(() => Promise.reject({ code: "57014" }));
     await assertRejects(() => repository.searchTerritories(search), ServiceUnavailableException);
   });
 

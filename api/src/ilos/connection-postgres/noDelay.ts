@@ -11,7 +11,7 @@ export function withNoDelay(connect: Connect): Connect {
   return Object.assign(fn, { [wrapped]: true }) as unknown as Connect;
 }
 
-// @db/postgres garde son socket privé et Deno n'active pas TCP_NODELAY par défaut
+// Deno n'active pas TCP_NODELAY par défaut
 export function installNoDelay(): void {
   if (!(wrapped in Deno.connect)) Deno.connect = withNoDelay(Deno.connect);
 }

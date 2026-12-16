@@ -2,29 +2,21 @@
   "version": "5",
   "specifiers": {
     "jsr:@bradenmacdonald/s3-lite-client@1": "1.0.1",
-    "jsr:@db/postgres@0.19.5": "0.19.5",
     "jsr:@panva/jose@^6.2.15": "6.2.17",
     "jsr:@panva/oauth4webapi@^3.8.8": "3.8.8",
     "jsr:@panva/openid-client@6.9.0": "6.9.0",
     "jsr:@std/assert@^1.0.12": "1.0.19",
     "jsr:@std/assert@^1.0.19": "1.0.19",
-    "jsr:@std/bytes@^1.0.5": "1.0.6",
     "jsr:@std/collections@^1.4.0": "1.4.0",
-    "jsr:@std/crypto@^1.0.4": "1.1.0",
     "jsr:@std/crypto@^1.1.0": "1.1.0",
     "jsr:@std/encoding@1": "1.0.11",
-    "jsr:@std/encoding@^1.0.9": "1.0.11",
-    "jsr:@std/expect@^1.0.14": "1.0.20",
     "jsr:@std/fmt@^1.0.5": "1.0.10",
-    "jsr:@std/fmt@^1.0.6": "1.0.10",
     "jsr:@std/fs@^1.0.11": "1.0.24",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@std/internal@^1.0.14": "1.0.14",
     "jsr:@std/io@~0.225.2": "0.225.3",
     "jsr:@std/log@0": "0.224.14",
     "jsr:@std/path@1": "1.1.6",
-    "jsr:@std/path@^1.0.8": "1.1.6",
-    "jsr:@std/path@^1.1.6": "1.1.6",
     "jsr:@std/semver@1": "1.0.8",
     "jsr:@std/testing@^1.0.9": "1.0.21",
     "jsr:@std/yaml@1": "1.1.2",
@@ -70,16 +62,6 @@
     "@bradenmacdonald/s3-lite-client@1.0.1": {
       "integrity": "c1c1777ca98576ece3440adf5f2e6262d99d5e9efcb5ab41868adff141287315"
     },
-    "@db/postgres@0.19.5": {
-      "integrity": "afdbe608bd066cda2ee5dba37c416d332098b9238c51aec223331108e281954c",
-      "dependencies": [
-        "jsr:@std/bytes",
-        "jsr:@std/crypto@^1.0.4",
-        "jsr:@std/encoding@^1.0.9",
-        "jsr:@std/fmt@^1.0.6",
-        "jsr:@std/path@^1.0.8"
-      ]
-    },
     "@panva/jose@6.2.17": {
       "integrity": "1410fc825917a8fe47556cd10545685e20c4a6d44ba8a02436e927974a5f7cd9"
     },
@@ -99,9 +81,6 @@
         "jsr:@std/internal@^1.0.12"
       ]
     },
-    "@std/bytes@1.0.6": {
-      "integrity": "f6ac6adbd8ccd99314045f5703e23af0a68d7f7e58364b47d2c7f408aeb5820a"
-    },
     "@std/collections@1.4.0": {
       "integrity": "bd7f74966e11de11b1f0420b7e8cb7bb381d8af7872b738443b92050db28c9c0"
     },
@@ -110,14 +89,6 @@
     },
     "@std/encoding@1.0.11": {
       "integrity": "e7cef2f0b3153bccc17431e7c864a1de03a4b6d9647389c43e08aaa775d37385"
-    },
-    "@std/expect@1.0.20": {
-      "integrity": "ffc4f3c33f732417e3e9acf3d995818c89984313c37d933b9ebbb4571d2887e9",
-      "dependencies": [
-        "jsr:@std/assert@^1.0.19",
-        "jsr:@std/internal@^1.0.14",
-        "jsr:@std/path@^1.1.6"
-      ]
     },
     "@std/fmt@1.0.10": {
       "integrity": "90dfba288802ac6de82fb31d0917eb9e4450b9925b954d5e51fc29ac07419db5"
@@ -134,16 +105,13 @@
     "@std/log@0.224.14": {
       "integrity": "257f7adceee3b53bb2bc86c7242e7d1bc59729e57d4981c4a7e5b876c808f05e",
       "dependencies": [
-        "jsr:@std/fmt@^1.0.5",
+        "jsr:@std/fmt",
         "jsr:@std/fs",
         "jsr:@std/io"
       ]
     },
     "@std/path@1.1.6": {
-      "integrity": "c68485c2a4dfbb5ae3cc74fae4e8c4e5d874cf8a8ed12927917235c758b46cbe",
-      "dependencies": [
-        "jsr:@std/internal@^1.0.14"
-      ]
+      "integrity": "c68485c2a4dfbb5ae3cc74fae4e8c4e5d874cf8a8ed12927917235c758b46cbe"
     },
     "@std/semver@1.0.8": {
       "integrity": "dc830e8b8b6a380c895d53fbfd1258dc253704ca57bbe1629ac65fd7830179b7"
@@ -1618,7 +1586,8 @@
         "minimatch@10.2.6",
         "minipass",
         "path-scurry"
-      ]
+      ],
+      "deprecated": true
     },
     "glob@7.2.3": {
       "integrity": "sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==",
@@ -3439,7 +3408,6 @@
   "workspace": {
     "dependencies": [
       "jsr:@bradenmacdonald/s3-lite-client@1",
-      "jsr:@db/postgres@0.19.5",
       "jsr:@panva/openid-client@6.9.0",
       "jsr:@std/assert@^1.0.12",
       "jsr:@std/collections@^1.4.0",

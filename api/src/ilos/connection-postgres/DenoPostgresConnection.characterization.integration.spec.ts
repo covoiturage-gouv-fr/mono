@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import sql, { raw } from "../../lib/pg/sql.ts";
 import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";
 
-// Driver-agnostic helpers: deno-postgres exposes `fields.code`, node-postgres exposes `code`.
+// Driver-agnostic helpers: @db/postgres exposed `fields.code`, node-postgres exposes `code`.
 type PgErr = { code?: string; constraint?: string; fields?: { code?: string; constraint?: string } };
 const sqlState = (e: unknown) => (e as PgErr).code ?? (e as PgErr).fields?.code;
 const constraint = (e: unknown) => (e as PgErr).constraint ?? (e as PgErr).fields?.constraint;
@@ -18,7 +18,7 @@ function connect(poolSize: number): DenoPostgresConnection {
 
 // Fails instead of hanging when a connection was not released to the pool.
 async function within<T>(promise: Promise<T>, ms = 3000): Promise<T> {
-  let timer: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`timeout after ${ms}ms (client not released?)`)), ms);
   });
@@ -94,9 +94,8 @@ describe("DenoPostgresConnection - characterization: type decoding", () => {
     assertEquals(r.d.map((d) => d.toISOString()), ["2024-12-31T23:30:00.000Z"]);
   });
 
-  // KNOWN BUG of @db/postgres: with this session TZ (local year 2025) the decoded year is wrong (2025-12-31...).
-  // Asserts the correct behaviour; ignored until the driver is replaced.
-  it.ignore("timestamptz is correct whatever the session time zone", async () => {
+  // The former driver (@db/postgres) decoded this wrongly (year 2025): regression guard.
+  it("timestamptz is correct whatever the session time zone", async () => {
     await connection.query(sql`SET TIME ZONE 'Pacific/Kiritimati'`);
     try {
       const r = await one<{ a: Date; tz: string }>(
@@ -517,8 +516,8 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
       assertEquals((await ia.next()).value?.length, 10);
       assertEquals((await ib.next()).value?.length, 5);
       assertEquals((await within(wide.query(sql`SELECT 1::int AS n`)))[0], { n: 1 });
-      await ia.return?.();
-      await ib.return?.();
+      await ia.return?.(undefined);
+      await ib.return?.(undefined);
     } finally {
       await wide.down();
     }
