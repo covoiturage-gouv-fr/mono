@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "es2024",
-    "lib": ["es2024"],
+    "lib": ["esnext"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "types": ["node"],
@@ -13,5 +13,5 @@
     "skipLibCheck": true
   },
   "include": ["src", "e2e", "scripts"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "scripts/codemods"]
 }

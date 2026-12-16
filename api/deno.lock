@@ -59,6 +59,8 @@
     "npm:@types/express@4.17.25": "4.17.25",
     "npm:@types/mjml@5.4.2": "5.4.2",
     "npm:@types/node@26.6.12": "26.6.12",
+    "npm:@types/pg@8.23.1": "8.23.1",
+    "npm:@types/semver@7.8.0": "7.8.0",
     "npm:@types/sinon@22.0.2": "22.0.2",
     "npm:ajv-errors@3": "3.0.0_ajv@8.20.0",
     "npm:ajv-errors@3.0.0": "3.0.0_ajv@8.20.0",
@@ -507,7 +509,7 @@
         "@opentelemetry/instrumentation@0.57.2_@opentelemetry+api@1.9.0",
         "@opentelemetry/semantic-conventions@1.27.0",
         "@opentelemetry/sql-common",
-        "@types/pg",
+        "@types/pg@8.6.1",
         "@types/pg-pool"
       ]
     },
@@ -842,7 +844,15 @@
     "@types/pg-pool@2.0.6": {
       "integrity": "sha512-TaAUE5rq2VQYxab5Ts7WZhKNmuN78Q6PiFonTDdpbx8a1H0M1vhy3rhiMjl+e2iHmogyMw7jZF4FrE6eJUy5HQ==",
       "dependencies": [
-        "@types/pg"
+        "@types/pg@8.23.1"
+      ]
+    },
+    "@types/pg@8.23.1": {
+      "integrity": "sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==",
+      "dependencies": [
+        "@types/node@26.6.12",
+        "pg-protocol",
+        "pg-types"
       ]
     },
     "@types/pg@8.6.1": {
@@ -861,6 +871,9 @@
     },
     "@types/relateurl@0.2.33": {
       "integrity": "sha512-bTQCKsVbIdzLqZhLkF5fcJQreE4y1ro4DIyVrlDNSCJRRwHhB8Z+4zXXa8jN6eDvc2HbRsEYgbvrnGvi54EpSw=="
+    },
+    "@types/semver@7.8.0": {
+      "integrity": "sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ=="
     },
     "@types/send@0.17.6": {
       "integrity": "sha512-Uqt8rPBE8SY0RK8JB1EzVOIZ32uqy8HwdxCnoCOsYrvnswqmFZ/k+9Ikidlk/ImhsdvBsloHbAlewb2IEBV/Og==",
@@ -3778,6 +3791,8 @@
         "npm:@types/express@4.17.25",
         "npm:@types/mjml@5.4.2",
         "npm:@types/node@26.6.12",
+        "npm:@types/pg@8.23.1",
+        "npm:@types/semver@7.8.0",
         "npm:@types/sinon@22.0.2",
         "npm:ajv-errors@3.0.0",
         "npm:ajv-formats@3.0.1",

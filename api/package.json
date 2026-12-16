@@ -52,6 +52,8 @@
     "@types/express-session": "1.19.0",
     "@types/mjml": "5.4.2",
     "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/semver": "7.8.0",
     "@types/sinon": "22.0.2",
     "sinon": "22.1.0",
     "typescript": "7.0.2"
