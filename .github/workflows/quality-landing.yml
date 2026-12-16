@@ -18,8 +18,8 @@ on:
       - next
       - "deps/**"
     paths:
-      - "landing/**"
-      - "docker/landing-rpc/**"
+      - "app-landing/**"
+      - "docker/landing/**"
       - ".github/workflows/quality-landing.yml"
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
           python-version: "3.13"
       # Exception éventuelle : --ignore <ID>  # raison, date de revue
       - name: Audit des dépendances Python
-        working-directory: landing
+        working-directory: app-landing
         run: uv audit --frozen --preview-features audit-command
 
   tests:
@@ -73,22 +73,22 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install dependencies
-        working-directory: landing
+        working-directory: app-landing
         run: uv sync --locked
       - name: Django checks
-        working-directory: landing
+        working-directory: app-landing
         run: |
           uv run python manage.py check
           uv run python manage.py makemigrations --check --dry-run
       - name: Django tests
-        working-directory: landing
+        working-directory: app-landing
         run: uv run python manage.py test
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24.22.1"
       - name: JS tests
-        working-directory: landing/rpc/static/rpc/js
+        working-directory: app-landing/rpc/static/rpc/js
         run: node --test 'tests/*.test.js'
 
   image:
@@ -100,4 +100,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Build
-        run: docker build -f docker/landing-rpc/Dockerfile ./landing
+        run: docker build -f docker/landing/Dockerfile ./app-landing
