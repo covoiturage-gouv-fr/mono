@@ -61,27 +61,7 @@ export class Bootstrap {
     let shouldBeKilled = false;
     let options = [...opts];
 
-    const kernelConstructor = this.kernel();
-    let originalServiceProviders = [];
-
-    if (
-      Reflect.hasMetadata(Symbol.for("extension:children"), kernelConstructor)
-    ) {
-      originalServiceProviders = Reflect.getMetadata(
-        Symbol.for("extension:children"),
-        kernelConstructor,
-      );
-    }
-
-    const serviceProviders = [
-      ...originalServiceProviders,
-      ...this.serviceProviders,
-    ];
-
-    @kernel({
-      children: serviceProviders,
-    })
-    class CustomKernel extends kernelConstructor {}
+    const CustomKernel = this.kernelWithServiceProviders();
 
     log.debug("kernel starting");
     const kernelInstance = new CustomKernel();
@@ -121,6 +101,32 @@ export class Bootstrap {
     log.debug("transport started");
 
     return transport;
+  }
+
+  protected kernelWithServiceProviders(): NewableType<KernelInterface> {
+    const kernelConstructor = this.kernel();
+    let originalServiceProviders = [];
+
+    if (
+      Reflect.hasMetadata(Symbol.for("extension:children"), kernelConstructor)
+    ) {
+      originalServiceProviders = Reflect.getMetadata(
+        Symbol.for("extension:children"),
+        kernelConstructor,
+      );
+    }
+
+    const serviceProviders = [
+      ...originalServiceProviders,
+      ...this.serviceProviders,
+    ];
+
+    @kernel({
+      children: serviceProviders,
+    })
+    class CustomKernel extends kernelConstructor {}
+
+    return CustomKernel;
   }
 
   protected registerShutdownHook(

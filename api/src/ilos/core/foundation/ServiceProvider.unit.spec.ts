@@ -1,8 +1,13 @@
-import { assertEquals } from "dep:assert";
+import { assert, assertEquals, assertStrictEquals } from "dep:assert";
+import { NextFunction } from "dep:express";
 import { describe, it } from "dep:testing-bdd";
 import {
+  children,
+  ConfigInterfaceResolver,
   ContextType,
   handler,
+  kernel,
+  middleware,
   ParamsType,
   provider,
   ProviderInterface,
@@ -10,6 +15,7 @@ import {
   serviceProvider,
 } from "@/ilos/common/index.ts";
 import { Action } from "./Action.ts";
+import { Kernel } from "./Kernel.ts";
 import { ServiceProvider as ParentServiceProvider } from "./ServiceProvider.ts";
 
 describe("Foundation: ServiceProvider", () => {
@@ -227,5 +233,72 @@ describe("Foundation: ServiceProvider", () => {
       context: defaultContext,
     });
     assertEquals(responseTwoBis, "Hi 42");
+  });
+  it("registers children in their own child container", async () => {
+    @handler({ service: "child", method: "ping" })
+    class PingAction extends Action {
+      protected override async handle(): Promise<ResultType> {
+        return "pong";
+      }
+    }
+    @serviceProvider({ handlers: [PingAction] })
+    class ChildServiceProvider extends ParentServiceProvider {}
+    @serviceProvider({ children: [ChildServiceProvider] })
+    class RootServiceProvider extends ParentServiceProvider {}
+    const sp = new RootServiceProvider();
+    await sp.register();
+    await sp.init();
+    const container = sp.getContainer();
+    const child = container.get(ChildServiceProvider);
+    assert(child instanceof ChildServiceProvider);
+    assertEquals(container.getAll(children), [child]);
+    assertStrictEquals(child.getContainer().parent, container);
+    const ping = container.getHandler({ signature: "child:ping" });
+    assertEquals(await ping({ method: "", params: {}, context: defaultContext }), "pong");
+  });
+
+  it("binds middlewares by alias and handlers use them", async () => {
+    @middleware()
+    class Upper {
+      async process(params: ParamsType, context: ContextType, next: NextFunction) {
+        return String(await next(params, context)).toUpperCase();
+      }
+    }
+    @handler({ service: "mw", method: "echo", middlewares: ["upper"] })
+    class EchoAction extends Action {
+      protected override async handle(params: ParamsType): Promise<ResultType> {
+        return params.text;
+      }
+    }
+    @serviceProvider({ middlewares: [["upper", Upper]], handlers: [EchoAction] })
+    class MwServiceProvider extends ParentServiceProvider {}
+    const sp = new MwServiceProvider();
+    await sp.register();
+    await sp.init();
+    const echo = sp.getContainer().getHandler({ signature: "mw:echo" });
+    assertEquals(await echo({ method: "", params: { text: "hi" }, context: defaultContext }), "HI");
+  });
+
+  it("inherits extension config per key from the parent kernel", async () => {
+    @provider()
+    class Inherited {}
+    @handler({ service: "inherit", method: "get" })
+    class InheritAction extends Action {
+      protected override async handle(): Promise<ResultType> {
+        return "inherited";
+      }
+    }
+    @serviceProvider({ handlers: [InheritAction] })
+    class InheritServiceProvider extends ParentServiceProvider {}
+    @kernel({ config: { hello: { world: "from parent" } }, providers: [Inherited] })
+    class ParentKernel extends Kernel {}
+    @kernel({ children: [InheritServiceProvider] })
+    class ChildKernel extends ParentKernel {}
+    const k = new ChildKernel();
+    await k.bootstrap();
+    const container = k.getContainer();
+    assert(container.isBound(Inherited));
+    assertEquals(container.get(ConfigInterfaceResolver).get("hello.world"), "from parent");
+    assertEquals(await k.call("inherit:get", {}, defaultContext), "inherited");
   });
 });

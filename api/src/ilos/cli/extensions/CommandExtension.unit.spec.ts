@@ -1,7 +1,8 @@
 import sinon from "dep:sinon";
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { serviceProvider as serviceProviderDecorator } from "@/ilos/common/Decorators.ts";
+import { provider, serviceProvider as serviceProviderDecorator } from "@/ilos/common/Decorators.ts";
+import { Extensions } from "@/ilos/core/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { command } from "../command.ts";
 import { runCommand } from "../commander.ts";
@@ -45,5 +46,40 @@ describe("CommandExtension", () => {
     await serviceProvider.init();
     await runCommand(serviceProvider, ["", "", "hello", "john"]);
     assertEquals(fake.getCalls().pop().args, ["john", {}]);
+  });
+  it("injects command dependencies and registers every command", async () => {
+    const fake = sinon.fake();
+    @provider()
+    class Greeter {
+      greet(name: string) {
+        return `Hi ${name}`;
+      }
+    }
+    @command({ signature: "greet <name>" })
+    class GreetCommand {
+      constructor(private greeter: Greeter) {}
+      async call(name: string) {
+        fake(this.greeter.greet(name));
+      }
+    }
+    @command({ signature: "noop" })
+    class NoopCommand {
+      async call() {
+        fake("noop");
+      }
+    }
+    @serviceProviderDecorator({
+      providers: [Greeter],
+      commands: [GreetCommand, NoopCommand],
+    })
+    class GreetServiceProvider extends AbstractServiceProvider {
+      override extensions = [Extensions.Providers, CommandExtension];
+    }
+    const sp = new GreetServiceProvider();
+    await sp.register();
+    await sp.init();
+    await runCommand(sp, ["", "", "greet", "jane"]);
+    await runCommand(sp, ["", "", "noop"]);
+    assertEquals(fake.getCalls().map((c) => c.args[0]), ["Hi jane", "noop"]);
   });
 });
