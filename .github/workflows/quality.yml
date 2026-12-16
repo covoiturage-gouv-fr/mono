@@ -119,7 +119,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: minioadmin
           AWS_ACCESS_KEY_ID: minioadmin
           AWS_BUCKET_PREFIX: local-pdc
-          AWS_ENDPOINT: https://s3.covoiturage.test
+          AWS_ENDPOINT: http://localhost:9000
           AWS_REGION: fr-par
           INTEGRATION_MAILER_SMTP_HOST: localhost
 
