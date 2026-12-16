@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile as nodeReadFile, rm, stat as nodeStat, 
 import { tmpdir } from "node:os";
 import process from "node:process";
 import { join } from "node:path";
-import { exists, read, readFile, readTextFile, remove, stat, writeSync } from "./index.ts";
+import { exists, read, readFile, readTextFile, remove, stat, write, writeSync } from "./index.ts";
 
 describe("lib/file", () => {
   let dir: string;
@@ -90,6 +90,24 @@ describe("lib/file", () => {
     writeSync(p, "a");
     writeSync(p, "b", { append: true });
     assertEquals(await nodeReadFile(p, "utf8"), "ab");
+  });
+
+  it("writeSync applies the mode to an existing file", async () => {
+    const p = join(dir, "pre.txt");
+    await writeFile(p, "old", { mode: 0o644 });
+    await chmod(p, 0o644);
+    writeSync(p, "new", { mode: 0o600 });
+    assertEquals((await nodeStat(p)).mode & 0o777, 0o600);
+  });
+
+  it("write creates then applies the mode to an existing file", async () => {
+    const p = join(dir, "async.txt");
+    await write(p, "a", { mode: 0o600 });
+    assertEquals((await nodeStat(p)).mode & 0o777, 0o600);
+    await chmod(p, 0o644);
+    await write(p, "b", { mode: 0o600 });
+    assertEquals(await nodeReadFile(p, "utf8"), "b");
+    assertEquals((await nodeStat(p)).mode & 0o777, 0o600);
   });
 
   it("writeSync throws on an unwritable path", () => {

@@ -1,6 +1,6 @@
 import { env_or_default } from "@/lib/env/index.ts";
-import { createReadStream, type Stats, writeFileSync } from "node:fs";
-import { readFile as fsReadFile, stat as fsStat, unlink } from "node:fs/promises";
+import { chmodSync, createReadStream, type Stats, writeFileSync } from "node:fs";
+import { chmod, readFile as fsReadFile, stat as fsStat, unlink, writeFile } from "node:fs/promises";
 
 /**
  * Create a new temporary directory if it doesn't exist yet.
@@ -55,6 +55,13 @@ export function readTextFile(filepath: string): Promise<string> {
 
 export function writeSync(filepath: string, data: string, options: WriteFileOptions = {}): void {
   writeFileSync(filepath, data, { mode: options.mode, flag: options.append ? "a" : "w" });
+  // `mode` only applies on creation with Node: enforce it on existing files too
+  if (options.mode !== undefined) chmodSync(filepath, options.mode);
+}
+
+export async function write(filepath: string, data: string, options: WriteFileOptions = {}): Promise<void> {
+  await writeFile(filepath, data, { mode: options.mode, flag: options.append ? "a" : "w" });
+  if (options.mode !== undefined) await chmod(filepath, options.mode);
 }
 
 export async function remove(filepath: string): Promise<void> {
