@@ -1,3 +1,5 @@
+import process from "node:process";
+
 export const args = (): string[] => {
-  return Deno.args;
+  return process.argv.slice(2);
 };

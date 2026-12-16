@@ -1,5 +1,7 @@
+import process from "node:process";
+
 export function env(key: string, fallback?: string): string {
-  const val = Deno.env.get(key);
+  const val = process.env[key];
 
   if (val === undefined) {
     if (fallback === undefined) {

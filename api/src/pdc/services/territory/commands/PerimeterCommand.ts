@@ -1,3 +1,4 @@
+import process from "node:process";
 import { command, CommandInterface, ResultType } from "@/ilos/common/index.ts";
 import { castUserStringToUTC, toTzString } from "@/pdc/helpers/dates.helper.ts";
 import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
@@ -269,7 +270,7 @@ export class PerimeterCommand implements CommandInterface {
       return false;
     }
     if (!options.yes) {
-      if (!Deno.stdin.isTerminal()) {
+      if (process.stdin.isTTY !== true) {
         throw new Error("Hors TTY : --yes obligatoire");
       }
       if (!confirm("Créer la nouvelle version ?")) {

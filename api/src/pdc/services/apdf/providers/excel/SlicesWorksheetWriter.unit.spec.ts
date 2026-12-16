@@ -1,6 +1,9 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import excel from "dep:excel";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import { SlicesWorksheetWriter } from "./SlicesWorksheetWriter.ts";
 
@@ -12,14 +15,15 @@ describe("SlicesWorksheetWriter — layout déclaré (GEN-643)", () => {
 
   // Génère la feuille en écrivant un vrai classeur puis en le relisant.
   async function render(withDeclared: boolean): Promise<excel.Worksheet> {
-    const path = await Deno.makeTempFile({ suffix: ".xlsx" });
+    const dir = await mkdtemp(join(tmpdir(), "slices-"));
+    const path = join(dir, "slices.xlsx");
     const wbWriter = new excel.stream.xlsx.WorkbookWriter({ filename: path, useStyles: true });
     await new SlicesWorksheetWriter().call(wbWriter, slices, withDeclared);
     await wbWriter.commit();
 
     const wb = new excel.Workbook();
     await wb.xlsx.readFile(path);
-    await Deno.remove(path);
+    await rm(dir, { recursive: true });
     return wb.getWorksheet("Synthèse par tranche")!;
   }
 

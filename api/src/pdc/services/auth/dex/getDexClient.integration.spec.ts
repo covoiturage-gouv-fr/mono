@@ -1,3 +1,4 @@
+import process from "node:process";
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { dexCredentials } from "./credentials.ts";
@@ -6,8 +7,8 @@ import { getDexClient } from "./getDexClient.ts";
 describe("getDexClient (live Dex gRPC)", () => {
   it("lists, creates and deletes a password", async () => {
     const client = getDexClient({
-      hostname: Deno.env.get("DEX_GRPC_HOST") ?? "localhost",
-      port: parseInt(Deno.env.get("DEX_GRPC_PORT") ?? "5557", 10),
+      hostname: process.env["DEX_GRPC_HOST"] ?? "localhost",
+      port: parseInt(process.env["DEX_GRPC_PORT"] ?? "5557", 10),
       credentials: dexCredentials({}),
     });
     const email = crypto.randomUUID();

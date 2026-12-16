@@ -6,7 +6,7 @@ const log = taggedLogger("[boot]", { maxLength: 512 });
 const reason = (e: unknown): string => e instanceof Error ? e.message : String(e);
 
 export const exit = (code: number | undefined) => {
-  Deno.exit(code);
+  process.exit(code);
 };
 
 export const MAX_SHUTDOWN_MS = 10_000;
@@ -49,15 +49,15 @@ export async function runAndExit(
 }
 
 export function cwd(): string {
-  return Deno.cwd();
+  return process.cwd();
 }
 
 export function registerOnSignal(
-  signal: Deno.Signal,
+  signal: NodeJS.Signals,
   f: () => void | Promise<void>,
 ) {
-  Deno.addSignalListener(signal, f);
-  return () => Deno.removeSignalListener(signal, f);
+  process.on(signal, f);
+  return () => void process.off(signal, f);
 }
 
 export function registerGracefulShutdown(
@@ -65,7 +65,7 @@ export function registerGracefulShutdown(
   timeout = 30,
   exitFn: (code: number) => void = exit,
 ) {
-  function gracefullShutDown(signal: Deno.Signal) {
+  function gracefullShutDown(signal: NodeJS.Signals) {
     return async () => {
       log.info("shutdown start", { signal });
       // shut down anyway after `timeout` seconds

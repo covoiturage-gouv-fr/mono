@@ -168,8 +168,8 @@ test-integration:
 test-unit:
   #!/usr/bin/env bash
   set -euo pipefail
-  # specs writing Deno.env share the process under --parallel: run them serially
-  serial=$(grep -rlE 'Deno\.env\.(set|delete)|setEnv\(' --include='*.unit.spec.ts' src | sort | paste -sd, -)
+  # specs writing process.env share the process under --parallel: run them serially
+  serial=$(grep -rlE 'process\.env(\.\w+|\[[^]]*\]) =[^=]|delete process\.env|setEnv\(' --include='*.unit.spec.ts' src | sort | paste -sd, -)
   just test --parallel --ignore="$serial" '**/*.unit.spec.ts'
   just test ${serial//,/ }
 
