@@ -310,17 +310,21 @@ describe("DenoPostgresConnection - characterization: errors and transactions", (
     }
   });
 
-  it("query runs inside a transaction block, raw does not", async () => {
+  it("a single statement autocommits (like raw), a multi-statement text runs in one transaction block", async () => {
     const probe = sql`SELECT now() = statement_timestamp() AS autocommit`;
     assertEquals(await connection.raw(probe), [{ autocommit: true }]);
-    assertEquals(await connection.query(probe), [{ autocommit: false }]);
+    assertEquals(await connection.query(probe), [{ autocommit: true }]);
+    assertEquals(await connection.query(sql`SELECT 1; SELECT now() = statement_timestamp() AS autocommit`), [
+      { "?column?": 1 },
+      { autocommit: false },
+    ]);
   });
 
   it("raw can run statements forbidden in a transaction block (CREATE DATABASE)", async () => {
     const db = `test_charac_db_${Date.now()}`;
     await connection.raw(sql`CREATE DATABASE ${raw(db)}`);
     try {
-      const e = await assertRejects(() => connection.query(sql`CREATE DATABASE ${raw(`${db}_b`)}`));
+      const e = await assertRejects(() => connection.query(sql`CREATE DATABASE ${raw(`${db}_b`)}; SELECT 1`));
       assertEquals(sqlState(e), "25001");
     } finally {
       await connection.raw(sql`DROP DATABASE ${raw(db)}`);
