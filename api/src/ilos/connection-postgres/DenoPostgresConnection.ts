@@ -250,16 +250,21 @@ export class DenoPostgresConnection
 
   async #wrap<TResult>(sql: Sql, format: "array" | "object", atomic = isMultiStatement(sql)): Promise<TResult[]> {
     const pool = this.getClient();
+    const client = await pool.connect();
     if (!atomic) {
+      // pg-pool détruit la connexion si release() reçoit une erreur : on ne le fait que hors erreur SQL.
+      let failure: Error | undefined;
       try {
-        return rowsOf<TResult>(await pool.query(toQuery(sql, format)));
+        return rowsOf<TResult>(await client.query(toQuery(sql, format)));
       } catch (e) {
+        failure = e instanceof pg.DatabaseError ? undefined : e as Error;
         log.error("query error", { error: errorCode(e) });
         throw e;
+      } finally {
+        client.release(failure);
       }
     }
 
-    const client = await pool.connect();
     let failure: Error | undefined;
     try {
       await client.query(`BEGIN`);

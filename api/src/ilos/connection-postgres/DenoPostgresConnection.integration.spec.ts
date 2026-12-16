@@ -292,3 +292,20 @@ describe("DenoPostgresConnection - int8 decoder", () => {
     assert(rows[0].n === 1);
   });
 });
+
+describe("DenoPostgresConnection - erreur SQL hors transaction", () => {
+  Deno.env.set("APP_POSTGRES_INSECURE", "true");
+  const connection = new DenoPostgresConnection({ max: 1 });
+
+  beforeAll(() => connection.up());
+  afterAll(() => connection.down());
+
+  it("réutilise le même backend après une erreur SQL ordinaire", async () => {
+    const [before] = await connection.query<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+    const err = await assertRejects(() => connection.query(sql`SELECT 1 / 0`));
+    assert(err instanceof pg.DatabaseError && err.code === "22012");
+    const [after] = await connection.query<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+    assert(before.pid === after.pid, `backend détruit : ${before.pid} -> ${after.pid}`);
+    assert(connection.pool.totalCount === 1);
+  });
+});
