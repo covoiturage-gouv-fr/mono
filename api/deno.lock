@@ -1,7 +1,6 @@
 {
   "version": "5",
   "specifiers": {
-    "jsr:@bradenmacdonald/s3-lite-client@1": "1.0.1",
     "jsr:@db/postgres@0.19.5": "0.19.5",
     "jsr:@panva/jose@^6.2.15": "6.2.17",
     "jsr:@panva/oauth4webapi@^3.8.8": "3.8.8",
@@ -67,9 +66,6 @@
     "npm:xss@1": "1.0.17"
   },
   "jsr": {
-    "@bradenmacdonald/s3-lite-client@1.0.1": {
-      "integrity": "c1c1777ca98576ece3440adf5f2e6262d99d5e9efcb5ab41868adff141287315"
-    },
     "@db/postgres@0.19.5": {
       "integrity": "afdbe608bd066cda2ee5dba37c416d332098b9238c51aec223331108e281954c",
       "dependencies": [
@@ -3438,7 +3434,6 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@bradenmacdonald/s3-lite-client@1",
       "jsr:@db/postgres@0.19.5",
       "jsr:@panva/openid-client@6.9.0",
       "jsr:@std/assert@^1.0.12",
