@@ -14,20 +14,18 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 
 // Alias de test : gardés tels quels jusqu'au remplacement des libs de test.
-const KEEP = new Set(["assert", "expect", "testing-bdd", "testing-mock"]);
+const KEEP = new Set<string>();
 
 // alias `dep:` -> specifier portable (clé de l'import map Deno / nom du package Node)
 const ALIASES: Record<string, string> = {
-  "reflect-metadata": "reflect-metadata",
-  "inversify": "inversify",
   "http": "node:http",
   "buffer": "node:buffer",
   "url": "node:url",
   "zlib": "node:zlib",
   "fs": "node:fs",
   "fs-promises": "node:fs/promises",
-  "superstruct": "@superstruct/core",
-  "yaml": "@std/yaml",
+  "superstruct": "superstruct",
+  "yaml": "yaml",
   "faker": "@faker-js/faker",
   "commander": "commander",
   "csv-parse": "csv-parse",
@@ -60,18 +58,10 @@ const ALIASES: Record<string, string> = {
   "mjml": "mjml",
   "helmet": "helmet",
   "nodemailer": "nodemailer",
-  "semver": "@std/semver",
-  "collections": "@std/collections",
-  "crypto": "@std/crypto",
-  "encoding": "@std/encoding",
-  "openid-client": "@panva/openid-client",
-  "log": "@std/log",
-  "s3-lite-client": "@bradenmacdonald/s3-lite-client",
-  "postgres": "@db/postgres",
+  "semver": "semver",
+  "openid-client": "openid-client",
   "jose": "jose",
-  "path": "@std/path/posix",
-  "bcrypt": "bcrypt",
-  "bcrypt-worker": "bcrypt/src/worker.ts",
+  "bcrypt": "bcryptjs",
   "grpc": "@grpc/grpc-js",
   "grpc-proto-loader": "@grpc/proto-loader",
   "sinon": "sinon",
