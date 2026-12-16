@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
-import { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
+import type { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 import { DataRepositoryProvider } from "./DataRepositoryProvider.ts";
 
 describe("DataRepositoryProvider", () => {

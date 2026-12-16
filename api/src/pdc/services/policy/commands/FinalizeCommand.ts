@@ -1,13 +1,13 @@
 import {
   command,
-  CommandInterface,
-  ContextType,
+  type CommandInterface,
+  type ContextType,
   KernelInterfaceResolver,
-  ResultType,
+  type ResultType,
 } from "../../../../ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { Timezone } from "../../../providers/validator/index.ts";
-import { ParamsInterface, signature as finalize } from "../contracts/finalize.contract.ts";
+import type { Timezone } from "../../../providers/validator/index.ts";
+import { type ParamsInterface, signature as finalize } from "../contracts/finalize.contract.ts";
 import { castUserStringToUTC, toISOString } from "../helpers/index.ts";
 
 const log = taggedLogger("[campaign]", { maxLength: 512 });
@@ -20,32 +20,37 @@ interface CommandOptions {
   clear: boolean;
 }
 
-@command({
-  signature: "campaign:finalize",
-  description: "Finalize stateful campaign rules",
-  options: [
-    {
-      signature: "-f, --from <from>",
-      description: "from date <YYYY-MM-DD>",
-    },
-    {
-      signature: "-t, --to <to>",
-      description: "to date <YYYY-MM-DD>",
-    },
-    {
-      signature: "--tz <tz>",
-      description: "timezone",
-      default: "Europe/Paris",
-    },
-    {
-      signature: "--resync",
-      description: "resync the max_amount_restriction keys to incentive_sum",
-      default: false,
-    },
-  ],
-})
 export class FinalizeCommand implements CommandInterface {
-  constructor(protected kernel: KernelInterfaceResolver) {}
+  static readonly ilos = command({
+    signature: "campaign:finalize",
+    description: "Finalize stateful campaign rules",
+    options: [
+      {
+        signature: "-f, --from <from>",
+        description: "from date <YYYY-MM-DD>",
+      },
+      {
+        signature: "-t, --to <to>",
+        description: "to date <YYYY-MM-DD>",
+      },
+      {
+        signature: "--tz <tz>",
+        description: "timezone",
+        default: "Europe/Paris",
+      },
+      {
+        signature: "--resync",
+        description: "resync the max_amount_restriction keys to incentive_sum",
+        default: false,
+      },
+    ],
+  });
+  static readonly inject = [KernelInterfaceResolver] as const;
+
+  protected kernel: KernelInterfaceResolver;
+  constructor(kernel: KernelInterfaceResolver) {
+    this.kernel = kernel;
+  }
 
   public async call(options: CommandOptions): Promise<ResultType> {
     try {

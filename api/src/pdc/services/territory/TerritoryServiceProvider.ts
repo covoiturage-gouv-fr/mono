@@ -1,4 +1,4 @@
-import { ExtensionInterface, NewableType, serviceProvider } from "../../../ilos/common/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "../../../ilos/common/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "../../../ilos/core/index.ts";
 import { defaultMiddlewareBindings } from "../../providers/middleware/index.ts";
 import { ValidatorMiddleware as SuperStructValidator } from "../../providers/superstruct/ValidatorMiddleware.ts";
@@ -17,31 +17,32 @@ import { GeoRepositoryProvider } from "./providers/GeoRepositoryProvider.ts";
 import { PerimeterRepositoryProvider } from "./providers/PerimeterRepositoryProvider.ts";
 import { TerritoryRepositoryProvider } from "./providers/TerritoryRepositoryProvider.ts";
 
-@serviceProvider({
-  config,
-  providers: [
-    TerritoryRepositoryProvider,
-    GeoRepositoryProvider,
-    PerimeterRepositoryProvider,
-    UserScopeRepository,
-    SessionRepository,
-  ],
-  validator: [
-    ["territory.create", create],
-    findGeoBySirenBinding,
-  ],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ], ["validate-superstruct", SuperStructValidator]],
-  handlers: [
-    ListTerritoryActionV2,
-    CreateTerritoryAction,
-    DeleteTerritoryActionV2,
-    FindGeoBySirenAction,
-  ],
-  commands: [PerimeterCommand],
-})
 export class TerritoryServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [
+      TerritoryRepositoryProvider,
+      GeoRepositoryProvider,
+      PerimeterRepositoryProvider,
+      UserScopeRepository,
+      SessionRepository,
+    ],
+    validator: [
+      ["territory.create", create],
+      findGeoBySirenBinding,
+    ],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ], ["validate-superstruct", SuperStructValidator]],
+    handlers: [
+      ListTerritoryActionV2,
+      CreateTerritoryAction,
+      DeleteTerritoryActionV2,
+      FindGeoBySirenAction,
+    ],
+    commands: [PerimeterCommand],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

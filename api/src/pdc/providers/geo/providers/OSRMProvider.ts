@@ -3,12 +3,13 @@ import { env_or_fail } from "@/lib/env/index.ts";
 import fetcher from "@/lib/fetcher/index.ts";
 import { coarse, errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
-import { PointInterface, RouteMeta, RouteMetaProviderInterface } from "../interfaces/index.ts";
+import type { PointInterface, RouteMeta, RouteMetaProviderInterface } from "../interfaces/index.ts";
 
 const log = taggedLogger("[geo]");
 
-@provider()
 export class OSRMProvider implements RouteMetaProviderInterface {
+  static readonly ilos = provider();
+
   // Requires port-forwarding: just forward osrm in the infra repository
   protected domain = env_or_fail(
     "OSRM_URL",

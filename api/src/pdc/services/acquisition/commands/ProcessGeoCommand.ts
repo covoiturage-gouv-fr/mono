@@ -1,9 +1,9 @@
 import { coerceDate, coerceInt } from "@/ilos/cli/index.ts";
-import { command, CommandInterface } from "@/ilos/common/index.ts";
+import { command, type CommandInterface } from "@/ilos/common/index.ts";
 import { getPerformanceTimer } from "@/lib/logger/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { ProcessGeoCursor } from "@/pdc/providers/carpool/interfaces/index.ts";
+import type { ProcessGeoCursor } from "@/pdc/providers/carpool/interfaces/index.ts";
 import { subDays } from "dep:date-fns";
 
 const log = taggedLogger("[geo]", { maxLength: 512 });
@@ -18,47 +18,52 @@ type Options = {
   failed: boolean;
 };
 
-@command({
-  signature: "acquisition:geo",
-  description: "Process acquisition geo",
-  options: [
-    {
-      signature: "-l, --loop",
-      description: "Process acquisition while remaining",
-      default: false,
-    },
-    {
-      signature: "-s, --size <size>",
-      description: "Batch size",
-      coerce: coerceInt,
-      default: 100,
-    },
-    {
-      signature: "-a, --after <after>",
-      description: "Start date",
-      coerce: coerceDate,
-    },
-    {
-      signature: "-u, --until <until>",
-      description: "End date",
-      coerce: coerceDate,
-    },
-    {
-      signature: "-d, --last-days <days>",
-      description: "Process x last days from now (default: 1, without --after/--until)",
-      coerce: coerceInt,
-    },
-    {
-      signature: "-f, --failed",
-      description: "Process failed geo only",
-      default: false,
-    },
-  ],
-})
 export class ProcessGeoCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "acquisition:geo",
+    description: "Process acquisition geo",
+    options: [
+      {
+        signature: "-l, --loop",
+        description: "Process acquisition while remaining",
+        default: false,
+      },
+      {
+        signature: "-s, --size <size>",
+        description: "Batch size",
+        coerce: coerceInt,
+        default: 100,
+      },
+      {
+        signature: "-a, --after <after>",
+        description: "Start date",
+        coerce: coerceDate,
+      },
+      {
+        signature: "-u, --until <until>",
+        description: "End date",
+        coerce: coerceDate,
+      },
+      {
+        signature: "-d, --last-days <days>",
+        description: "Process x last days from now (default: 1, without --after/--until)",
+        coerce: coerceInt,
+      },
+      {
+        signature: "-f, --failed",
+        description: "Process failed geo only",
+        default: false,
+      },
+    ],
+  });
+  static readonly inject = [CarpoolAcquisitionService] as const;
+
+  protected carpool: CarpoolAcquisitionService;
   protected readonly MAX_BATCH_SIZE = 10000;
 
-  constructor(protected carpool: CarpoolAcquisitionService) {}
+  constructor(carpool: CarpoolAcquisitionService) {
+    this.carpool = carpool;
+  }
 
   public async call(opts: Options): Promise<void> {
     const options = this.validateOptions(opts);

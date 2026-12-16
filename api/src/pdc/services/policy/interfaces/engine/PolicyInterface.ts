@@ -1,20 +1,20 @@
-import { Timezone } from "../../../../providers/validator/index.ts";
+import type { Timezone } from "../../../../providers/validator/index.ts";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
 import {
-  BoundedSlices,
-  CarpoolInterface,
-  MetadataAccessorInterface,
-  MetadataRegistryInterface,
-  MetadataStoreInterface,
+  type BoundedSlices,
+  type CarpoolInterface,
+  type MetadataAccessorInterface,
+  type MetadataRegistryInterface,
+  type MetadataStoreInterface,
   OperatorsEnum,
-  SerializedIncentiveInterface,
-  SliceInterface,
-  StatefulIncentiveInterface,
-  StatelessIncentiveInterface,
-  TerritorySelectorsInterface,
-  UnboundedSlices,
+  type SerializedIncentiveInterface,
+  type SliceInterface,
+  type StatefulIncentiveInterface,
+  type StatelessIncentiveInterface,
+  type TerritorySelectorsInterface,
+  type UnboundedSlices,
 } from "../index.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 
 export interface PolicyInterface {
   _id: number;

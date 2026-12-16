@@ -1,25 +1,31 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 import { credentialsActor } from "@/pdc/services/auth/helpers/credentialsAudit.ts";
 import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/delete.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/delete.contract.ts";
 import { alias } from "../contracts/delete.schema.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
 const log = taggedLogger("[operator]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("registry.operator.delete"), [
-    "validate",
-    alias,
-  ]],
-})
 export class DeleteOperatorAction extends AbstractAction {
-  constructor(private operatorRepository: OperatorRepositoryProviderInterfaceResolver, private dexClient: DexClient) {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("registry.operator.delete"), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver, DexClient] as const;
+
+  private operatorRepository: OperatorRepositoryProviderInterfaceResolver;
+  private dexClient: DexClient;
+  constructor(operatorRepository: OperatorRepositoryProviderInterfaceResolver, dexClient: DexClient) {
     super();
+    this.operatorRepository = operatorRepository;
+    this.dexClient = dexClient;
   }
 
   public override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {

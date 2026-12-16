@@ -1,4 +1,4 @@
-import { CallType, HandlerConfigType, kernel } from "@/ilos/common/index.ts";
+import { type CallType, type HandlerConfigType, kernel } from "@/ilos/common/index.ts";
 import { RedisConnection } from "@/ilos/connection-redis/index.ts";
 import { Kernel as BaseKernel } from "@/ilos/framework/index.ts";
 import { SentryProvider } from "@/pdc/providers/sentry/index.ts";
@@ -20,32 +20,33 @@ import { TerritoryServiceProvider } from "../services/territory/TerritoryService
 import { audited } from "./audit.ts";
 import { config } from "./config/index.ts";
 
-@kernel({
-  config,
-  children: [
-    AuthServiceProvider,
-    AcquisitionServiceProvider,
-    APDFServiceProvider,
-    CompanyServiceProvider,
-    ExportServiceProvider,
-    HonorServiceProvider,
-    OperatorServiceProvider,
-    PolicyServiceProvider,
-    TerritoryServiceProvider,
-    DashboardServiceProvider,
-    GeoServiceProvider,
-  ],
-  commands: [ListCommand],
-  providers: [
-    SentryProvider,
-    NotificationMailTransporter,
-    HandlebarsTemplateProvider,
-    [RedisConnection, new RedisConnection(config.connections.redis)],
-    [LegacyPostgresConnection, new LegacyPostgresConnection(config.connections.postgres)],
-    [DenoPostgresConnection, new DenoPostgresConnection()],
-  ],
-})
 export class Kernel extends BaseKernel {
+  static override readonly ilos = kernel({
+    config,
+    children: [
+      AuthServiceProvider,
+      AcquisitionServiceProvider,
+      APDFServiceProvider,
+      CompanyServiceProvider,
+      ExportServiceProvider,
+      HonorServiceProvider,
+      OperatorServiceProvider,
+      PolicyServiceProvider,
+      TerritoryServiceProvider,
+      DashboardServiceProvider,
+      GeoServiceProvider,
+    ],
+    commands: [ListCommand],
+    providers: [
+      SentryProvider,
+      NotificationMailTransporter,
+      HandlebarsTemplateProvider,
+      [RedisConnection, new RedisConnection(config.connections.redis)],
+      [LegacyPostgresConnection, new LegacyPostgresConnection(config.connections.postgres)],
+      [DenoPostgresConnection, new DenoPostgresConnection()],
+    ],
+  });
+
   // Point de passage de tous les appels (HTTP, RPC, CLI, internes) : on y trace les écritures.
   protected override getHandlerAndCall(config: HandlerConfigType, call: CallType, timeout = 0) {
     return audited(config.signature ?? call.method, call, () => super.getHandlerAndCall(config, call, timeout));

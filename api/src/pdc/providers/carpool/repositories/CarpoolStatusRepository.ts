@@ -1,17 +1,22 @@
 import { provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
+import { LegacyPostgresConnection, type PoolClient } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
 import { CarpoolAcquisitionStatusEnum, CarpoolFraudStatusEnum } from "@/pdc/providers/carpool/interfaces/common.ts";
-import { CarpoolStatus } from "../interfaces/database/label.ts";
-import { Id, InsertableCarpoolAcquisitionStatus } from "../interfaces/index.ts";
+import type { CarpoolStatus } from "../interfaces/database/label.ts";
+import type { Id, InsertableCarpoolAcquisitionStatus } from "../interfaces/index.ts";
 
-@provider()
 export class CarpoolStatusRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
+  protected connection: LegacyPostgresConnection;
   readonly table = "carpool_v2.status";
   readonly carpoolTable = "carpool_v2.carpools";
   readonly termsViolationErrorLabelTable = "carpool_v2.terms_violation_error_labels";
 
-  constructor(protected connection: LegacyPostgresConnection) {}
+  constructor(connection: LegacyPostgresConnection) {
+    this.connection = connection;
+  }
 
   public async saveAcquisitionStatus(data: InsertableCarpoolAcquisitionStatus, client?: PoolClient): Promise<void> {
     await this.setStatus(data.carpool_id, "acquisition", data.status, client);

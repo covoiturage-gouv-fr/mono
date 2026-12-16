@@ -1,18 +1,18 @@
 import { after, before, describe, it } from "node:test";
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   handler as handlerDecorator,
   InvalidParamsException,
   middleware,
-  MiddlewareInterface,
+  type MiddlewareInterface,
   serviceProvider as serviceProviderDecorator,
 } from "@/ilos/common/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { get } from "@/lib/object/index.ts";
 import { assertErrorHandler, assertSuccessHandler } from "@/pdc/providers/test/handlerMacro.ts";
 import { makeKernelBeforeAfter } from "@/pdc/providers/test/helpers.ts";
-import { KernelContext } from "@/pdc/providers/test/index.ts";
+import type { KernelContext } from "@/pdc/providers/test/index.ts";
 
 describe("Permission", () => {
   const handlerConfig = {
@@ -22,11 +22,12 @@ describe("Permission", () => {
   type ParamsInterface = string | null;
   type ResultInterface = string | string[];
 
-  @handlerDecorator({
-    ...handlerConfig,
-    middlewares: [["can", ["test.run"]]],
-  })
   class Action extends AbstractAction {
+    static readonly ilos = handlerDecorator({
+      ...handlerConfig,
+      middlewares: [["can", ["test.run"]]],
+    });
+
     async handle(
       params: ParamsInterface,
       context: ContextType,
@@ -38,8 +39,9 @@ describe("Permission", () => {
   type ParamsType = {};
   type ResultType = {};
 
-  @middleware()
   class PermissionMiddleware implements MiddlewareInterface {
+    static readonly ilos = middleware();
+
     async process(
       params: ParamsType,
       context: ContextType,
@@ -81,11 +83,12 @@ describe("Permission", () => {
   /**
    * Mock the service provider
    */
-  @serviceProviderDecorator({
-    handlers: [Action],
-    middlewares: [["can", PermissionMiddleware]],
-  })
-  class ServiceProvider extends AbstractServiceProvider {}
+  class ServiceProvider extends AbstractServiceProvider {
+    static readonly ilos = serviceProviderDecorator({
+      handlers: [Action],
+      middlewares: [["can", PermissionMiddleware]],
+    });
+  }
 
   const { before, after } = makeKernelBeforeAfter(
     ServiceProvider,

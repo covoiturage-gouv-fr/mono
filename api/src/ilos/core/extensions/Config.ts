@@ -3,8 +3,10 @@ import { ConfigInterfaceResolver, extension } from "@/ilos/common/index.ts";
 import { get } from "@/lib/object/index.ts";
 
 export class ConfigStore extends ConfigInterfaceResolver {
-  constructor(protected config: { [k: string]: any }) {
+  protected config: { [k: string]: any };
+  constructor(config: { [k: string]: any }) {
     super();
+    this.config = config;
   }
 
   override get(key: string, fallback?: any): any {
@@ -16,12 +18,16 @@ export class ConfigStore extends ConfigInterfaceResolver {
   }
 }
 
-@extension({
-  name: "config",
-  autoload: true,
-})
 export class Config implements RegisterHookInterface {
-  constructor(protected readonly params: { [k: string]: any } = {}) {}
+  static readonly ilos = extension({
+    name: "config",
+    autoload: true,
+  });
+
+  protected readonly params: { [k: string]: any };
+  constructor(params: { [k: string]: any } = {}) {
+    this.params = params;
+  }
 
   async register(serviceContainer: ServiceContainerInterface) {
     serviceContainer.getContainer().bind(ConfigInterfaceResolver)

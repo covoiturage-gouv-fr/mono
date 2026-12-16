@@ -1,4 +1,4 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { CreateExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
@@ -15,27 +15,31 @@ import {
 import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
-@handler({
-  service: "dashboard",
-  method: "createExternalCampaign",
-  middlewares: [
-    externalCampaignsFeatureMiddleware(),
-    ["validate", CreateExternalCampaign],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.external_campaign.create",
-      operator: "operator.external_campaign.create",
-      territory: "territory.external_campaign.create",
-    }),
-  ],
-  apiRoute: {
-    path: "/external-campaign",
-    action: "dashboard:createExternalCampaign",
-    method: "POST",
-  },
-})
 export class CreateExternalCampaignAction extends AbstractAction {
-  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "createExternalCampaign",
+    middlewares: [
+      externalCampaignsFeatureMiddleware(),
+      ["validate", CreateExternalCampaign],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.external_campaign.create",
+        operator: "operator.external_campaign.create",
+        territory: "territory.external_campaign.create",
+      }),
+    ],
+    apiRoute: {
+      path: "/external-campaign",
+      action: "dashboard:createExternalCampaign",
+      method: "POST",
+    },
+  });
+  static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
+
+  private repository: ExternalCampaignsRepositoryInterfaceResolver;
+  constructor(repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(data: CreateExternalCampaign, context: ContextType): Promise<{ uuid: string }> {

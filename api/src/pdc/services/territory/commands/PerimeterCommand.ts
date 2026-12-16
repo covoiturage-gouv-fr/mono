@@ -2,14 +2,14 @@ import process from "node:process";
 import { confirm } from "@/lib/cli/index.ts";
 import { command, CommandInterface, ResultType } from "@/ilos/common/index.ts";
 import { castUserStringToUTC, toTzString } from "@/pdc/helpers/dates.helper.ts";
-import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import {
   applyOperation,
   diffArr,
   findVersionAt,
   parseTerritoryCodes,
   successors,
-  TerritoryOperation,
+  type TerritoryOperation,
 } from "../helpers/perimeters.ts";
 import { PerimeterRepositoryProviderInterfaceResolver } from "../interfaces/PerimeterRepositoryProviderInterface.ts";
 
@@ -35,57 +35,62 @@ const MAX_LISTED = 50;
 // start of the RPC data, so that exports and statistics cover the whole history
 const CREATE_FROM = "2019-01-01";
 
-@command({
-  signature: "territory:perimeter <action> [codes...]",
-  description: "Périmètre d'un territoire : create | show | history | add | remove | set | rollback | remap. " +
-    "Codes type:code (arr|com|epci|aom|dep|reg), ex. epci:200000172 com:74056",
-  options: [
-    {
-      signature: "-t, --territory <territory>",
-      description: "territory_id",
-      coerce: (s: string) => parseInt(s, 10),
-    },
-    {
-      signature: "--all",
-      description: "remap : tous les territoires ayant des versions",
-    },
-    {
-      signature: "-n, --name <name>",
-      description: "create : nom du territoire",
-    },
-    {
-      signature: "-s, --siret <siret>",
-      description: "create : SIRET de l'entité (optionnel)",
-    },
-    {
-      signature: "-f, --from <from>",
-      description: `début de validité <YYYY-MM-DD> (défaut : maintenant, ${CREATE_FROM} pour create)`,
-    },
-    {
-      signature: "--to <to>",
-      description: "fin de validité exclue <YYYY-MM-DD> (défaut : sans fin)",
-    },
-    {
-      signature: "--at <at>",
-      description: "show : date <YYYY-MM-DD> (défaut : maintenant)",
-    },
-    {
-      signature: "--to-version <version>",
-      description: "rollback : version à recopier",
-      coerce: (s: string) => parseInt(s, 10),
-    },
-    {
-      signature: "-y, --yes",
-      description: "pas de confirmation (obligatoire hors TTY)",
-    },
-    {
-      signature: "--dry-run",
-      description: "affiche le diff sans écrire",
-    },
-  ],
-})
 export class PerimeterCommand implements CommandInterface {
-  constructor(protected repository: PerimeterRepositoryProviderInterfaceResolver) {}
+  static readonly ilos = command({
+    signature: "territory:perimeter <action> [codes...]",
+    description: "Périmètre d'un territoire : create | show | history | add | remove | set | rollback | remap. " +
+      "Codes type:code (arr|com|epci|aom|dep|reg), ex. epci:200000172 com:74056",
+    options: [
+      {
+        signature: "-t, --territory <territory>",
+        description: "territory_id",
+        coerce: (s: string) => parseInt(s, 10),
+      },
+      {
+        signature: "--all",
+        description: "remap : tous les territoires ayant des versions",
+      },
+      {
+        signature: "-n, --name <name>",
+        description: "create : nom du territoire",
+      },
+      {
+        signature: "-s, --siret <siret>",
+        description: "create : SIRET de l'entité (optionnel)",
+      },
+      {
+        signature: "-f, --from <from>",
+        description: `début de validité <YYYY-MM-DD> (défaut : maintenant, ${CREATE_FROM} pour create)`,
+      },
+      {
+        signature: "--to <to>",
+        description: "fin de validité exclue <YYYY-MM-DD> (défaut : sans fin)",
+      },
+      {
+        signature: "--at <at>",
+        description: "show : date <YYYY-MM-DD> (défaut : maintenant)",
+      },
+      {
+        signature: "--to-version <version>",
+        description: "rollback : version à recopier",
+        coerce: (s: string) => parseInt(s, 10),
+      },
+      {
+        signature: "-y, --yes",
+        description: "pas de confirmation (obligatoire hors TTY)",
+      },
+      {
+        signature: "--dry-run",
+        description: "affiche le diff sans écrire",
+      },
+    ],
+  });
+  static readonly inject = [PerimeterRepositoryProviderInterfaceResolver] as const;
+
+  protected repository: PerimeterRepositoryProviderInterfaceResolver;
+  constructor(repository: PerimeterRepositoryProviderInterfaceResolver) {
+    this.repository = repository;
+  }
 
   public async call(action: string, codes: string[], options: Options): Promise<ResultType> {
     switch (action) {

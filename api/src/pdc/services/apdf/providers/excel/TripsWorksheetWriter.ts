@@ -1,16 +1,17 @@
 import { provider } from "@/ilos/common/index.ts";
-import { Cursor } from "@/ilos/connection-postgres/index.ts";
+import type { Cursor } from "@/ilos/connection-postgres/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { ExcelCampaignConfig } from "@/pdc/services/apdf/interfaces/ExcelTypes.ts";
+import type { ExcelCampaignConfig } from "@/pdc/services/apdf/interfaces/ExcelTypes.ts";
 import excel from "dep:excel";
 import { normalize } from "../../helpers/normalizeAPDFData.helper.ts";
-import { APDFTripInterface } from "../../interfaces/APDFTripInterface.ts";
+import type { APDFTripInterface } from "../../interfaces/APDFTripInterface.ts";
 import { AbstractWorksheetWriter } from "./AbstractWorksheetWriter.ts";
 
 const log = taggedLogger("[apdf]");
 
-@provider()
 export class TripsWorksheetWriter extends AbstractWorksheetWriter {
+  static readonly ilos = provider();
+
   public readonly CURSOR_BATCH_SIZE = 100;
   public readonly WORKSHEET_NAME = "Trajets";
   // TODO improve listing of columns

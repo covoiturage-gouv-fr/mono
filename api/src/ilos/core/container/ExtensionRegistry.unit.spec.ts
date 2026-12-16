@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   extension,
-  extensionConfigurationMetadataKey,
-  ExtensionInterface,
-  InitHookInterface,
+  type ExtensionInterface,
+  type InitHookInterface,
   injectable,
-  NewableType,
-  ServiceContainerInterface,
+  type NewableType,
+  readExtensionConfig,
+  type ServiceContainerInterface,
   serviceProvider,
 } from "@/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
@@ -18,8 +18,9 @@ describe("ExtensionRegistry", () => {
   type Data = any;
 
   function setup() {
-    @injectable()
     class Registry {
+      static readonly ilos = injectable();
+
       public db: Set<{ config: Config; data: Data }> = new Set();
     }
 
@@ -27,8 +28,9 @@ describe("ExtensionRegistry", () => {
       extensions: NewableType<ExtensionInterface>[],
       config: Config,
     ): [ExtensionRegistry, ServiceContainerInterface & InitHookInterface] {
-      @serviceProvider(config)
-      class CustomServiceContainer extends ServiceContainer {}
+      class CustomServiceContainer extends ServiceContainer {
+        static readonly ilos = serviceProvider(config);
+      }
 
       const sp = new CustomServiceContainer();
       const er = new ExtensionRegistry(sp);
@@ -39,16 +41,17 @@ describe("ExtensionRegistry", () => {
     }
 
     function createExtension(config: Config): NewableType<ExtensionInterface> {
-      @extension(config)
       class CustomExtension {
-        constructor(public data: Data) {}
+        static readonly ilos = extension(config);
+
+        public data: Data;
+        constructor(data: Data) {
+          this.data = data;
+        }
         init(serviceContainer: ServiceContainerInterface) {
           const registry = serviceContainer.get<Registry>("registry");
           registry.db.add({
-            config: Reflect.getMetadata(
-              extensionConfigurationMetadataKey,
-              this.constructor,
-            ),
+            config: readExtensionConfig(this.constructor),
             data: this.data,
           });
         }

@@ -1,12 +1,12 @@
 import { after, before, describe, it } from "node:test";
 import {
-  ContextType,
+  type ContextType,
   handler as handlerDecorator,
   serviceProvider as serviceProviderDecorator,
 } from "@/ilos/common/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { makeKernelBeforeAfter } from "@/pdc/providers/test/helpers.ts";
-import { assertErrorHandler, assertSuccessHandler, KernelContext } from "@/pdc/providers/test/index.ts";
+import { assertErrorHandler, assertSuccessHandler, type KernelContext } from "@/pdc/providers/test/index.ts";
 
 describe("handler macro", () => {
   const handlerConfig = {
@@ -22,8 +22,9 @@ describe("handler macro", () => {
     }
   }
 
-  @handlerDecorator(handlerConfig)
   class Action extends AbstractAction {
+    static readonly ilos = handlerDecorator(handlerConfig);
+
     override async handle(
       params: ParamsInterface,
       _context: ContextType,
@@ -35,10 +36,11 @@ describe("handler macro", () => {
     }
   }
 
-  @serviceProviderDecorator({
-    handlers: [Action],
-  })
-  class ServiceProvider extends AbstractServiceProvider {}
+  class ServiceProvider extends AbstractServiceProvider {
+    static readonly ilos = serviceProviderDecorator({
+      handlers: [Action],
+    });
+  }
 
   const { before, after } = makeKernelBeforeAfter(ServiceProvider);
   let context: KernelContext;

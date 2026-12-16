@@ -1,13 +1,13 @@
 import { dateWithTz, today } from "../../helpers/index.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import {
@@ -25,6 +25,7 @@ export const SMT2023: PolicyHandlerStaticInterface = class extends AbstractPolic
   implements PolicyHandlerInterface {
   static readonly id = "smt_2023";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2023-01-26T00:00:00+0100"),
@@ -64,8 +65,9 @@ export const SMT2023: PolicyHandlerStaticInterface = class extends AbstractPolic
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "A34719E4-DCA0-78E6-38E4-701631B106C2",
@@ -137,5 +139,4 @@ export const SMT2023: PolicyHandlerStaticInterface = class extends AbstractPolic
       },
     };
   }
-
 };

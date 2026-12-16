@@ -1,5 +1,5 @@
-import { command } from "@/ilos/common/Decorators.ts";
-import { CommandInterface, ValidatorInterfaceResolver } from "@/ilos/common/index.ts";
+import { command } from "@/ilos/common/meta.ts";
+import { type CommandInterface, ValidatorInterfaceResolver } from "@/ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { CompanyDataSourceProviderInterfaceResolver } from "@/pdc/services/company/interfaces/CompanyDataSourceProviderInterface.ts";
 import { CompanyRepositoryProviderInterfaceResolver } from "@/pdc/services/company/interfaces/CompanyRepositoryProviderInterface.ts";
@@ -11,23 +11,36 @@ export type Options = {
   save: boolean;
 };
 
-@command({
-  signature: "company:fetch <siret>",
-  description: "Fetch company data",
-  options: [
-    {
-      signature: "-s, --save",
-      description: "Save the fetched data to the database",
-      default: false,
-    },
-  ],
-})
 export class FetchCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "company:fetch <siret>",
+    description: "Fetch company data",
+    options: [
+      {
+        signature: "-s, --save",
+        description: "Save the fetched data to the database",
+        default: false,
+      },
+    ],
+  });
+  static readonly inject = [
+    CompanyDataSourceProviderInterfaceResolver,
+    CompanyRepositoryProviderInterfaceResolver,
+    ValidatorInterfaceResolver,
+  ] as const;
+
+  private datasource: CompanyDataSourceProviderInterfaceResolver;
+  private repository: CompanyRepositoryProviderInterfaceResolver;
+  private validator: ValidatorInterfaceResolver;
   constructor(
-    private datasource: CompanyDataSourceProviderInterfaceResolver,
-    private repository: CompanyRepositoryProviderInterfaceResolver,
-    private validator: ValidatorInterfaceResolver,
-  ) {}
+    datasource: CompanyDataSourceProviderInterfaceResolver,
+    repository: CompanyRepositoryProviderInterfaceResolver,
+    validator: ValidatorInterfaceResolver,
+  ) {
+    this.datasource = datasource;
+    this.repository = repository;
+    this.validator = validator;
+  }
 
   public async call(siret: string, options: Options): Promise<void> {
     // Validate SIRET format

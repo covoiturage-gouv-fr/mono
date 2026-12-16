@@ -1,30 +1,37 @@
 import { KernelInterfaceResolver, NotFoundException, provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
+import { LegacyPostgresConnection, type PoolClient } from "@/ilos/connection-postgres/index.ts";
 import { Buffer } from "dep:buffer";
 import { signature as companyFetchSignature } from "../../company/contracts/fetch.contract.ts";
 import {
-  ParamsInterface as CompanyParamsInterface,
-  ResultInterface as CompanyResultInterface,
+  type ParamsInterface as CompanyParamsInterface,
+  type ResultInterface as CompanyResultInterface,
   signature as companyFindSignature,
 } from "../../company/contracts/find.contract.ts";
-import { OperatorDbInterface } from "../contracts/common/interfaces/OperatorDbInterface.ts";
-import { OperatorInterface } from "../contracts/common/interfaces/OperatorInterface.ts";
-import { OperatorListInterface } from "../contracts/common/interfaces/OperatorListInterface.ts";
+import type { OperatorDbInterface } from "../contracts/common/interfaces/OperatorDbInterface.ts";
+import type { OperatorInterface } from "../contracts/common/interfaces/OperatorInterface.ts";
+import type { OperatorListInterface } from "../contracts/common/interfaces/OperatorListInterface.ts";
 import {
-  OperatorRepositoryProviderInterface,
+  type OperatorRepositoryProviderInterface,
   OperatorRepositoryProviderInterfaceResolver,
 } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@provider({
-  identifier: OperatorRepositoryProviderInterfaceResolver,
-})
 export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: OperatorRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [LegacyPostgresConnection, KernelInterfaceResolver] as const;
+
+  protected connection: LegacyPostgresConnection;
+  protected kernel: KernelInterfaceResolver;
   public readonly table = "operator.operators";
 
   constructor(
-    protected connection: LegacyPostgresConnection,
-    protected kernel: KernelInterfaceResolver,
-  ) {}
+    connection: LegacyPostgresConnection,
+    kernel: KernelInterfaceResolver,
+  ) {
+    this.connection = connection;
+    this.kernel = kernel;
+  }
 
   async find(id: number, withThumbnail = false): Promise<OperatorDbInterface> {
     const selectThumbnail = withThumbnail ? ", encode(ot.data, 'hex')::text AS thumbnail" : "";

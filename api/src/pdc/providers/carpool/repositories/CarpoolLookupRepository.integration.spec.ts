@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
-import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { Id } from "../interfaces/index.ts";
+import { assertEquals, assertObjectMatch } from "dep:assert";
+import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { insertableAcquisitionStatus } from "../mocks/database/status.ts";
 import { CarpoolLookupRepository } from "./CarpoolLookupRepository.ts";
@@ -17,7 +16,7 @@ describe("CarpoolGeoRepository", () => {
   let carpool_id: Id;
 
   const { before, after } = makeLegacyDbBeforeAfter();
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new CarpoolLookupRepository(db.connection);
     statusRepository = new CarpoolStatusRepository(db.connection);
@@ -30,7 +29,7 @@ describe("CarpoolGeoRepository", () => {
     };
     await statusRepository.saveAcquisitionStatus(statusData);
   });
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 
@@ -76,7 +75,7 @@ describe("CarpoolGeoRepository", () => {
         max: new Date(data.start_datetime.valueOf() + 1000),
       },
     });
-    assert.deepStrictEqual(count, 1);
+    assertEquals(count, 1);
 
     const count2 = await repository.countJourneyBy({
       operator_id: data.operator_id,
@@ -92,6 +91,6 @@ describe("CarpoolGeoRepository", () => {
       },
       operator_trip_id: `${data.operator_trip_id}-diff`,
     });
-    assert.deepStrictEqual(count2, 1);
+    assertEquals(count2, 1);
   });
 });

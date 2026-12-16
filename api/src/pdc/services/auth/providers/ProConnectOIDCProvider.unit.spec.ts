@@ -142,10 +142,12 @@ describe("MfaRequiredError", () => {
 
 // Découverte OIDC : le démarrage ne doit pas dépendre de la disponibilité de ProConnect.
 class DiscoveryProvider extends ProConnectOIDCProvider {
+  private readonly unreachable: boolean;
   public calls = 0;
 
-  constructor(config: ConfigInterfaceResolver, private readonly unreachable: boolean) {
+  constructor(config: ConfigInterfaceResolver, unreachable: boolean) {
     super(config, {} as UserRepository);
+    this.unreachable = unreachable;
   }
 
   protected override getConfig(): Promise<void> {

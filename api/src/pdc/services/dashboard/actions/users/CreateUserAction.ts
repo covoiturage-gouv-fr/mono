@@ -1,4 +1,4 @@
-import { ConfigInterfaceResolver, ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, type ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
@@ -21,33 +21,51 @@ export type ResultInterface = {
   id: number;
 };
 
-@handler({
-  service: "dashboard",
-  method: "createUser",
-  middlewares: [
-    ["validate", CreateUser],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.user.create",
-      territory: "territory.user.create",
-      operator: "operator.user.create",
-    }),
-    userScopeGuardMiddleware(),
-  ],
-  apiRoute: {
-    path: "/dashboard/user",
-    action: "dashboard:createUser",
-    method: "POST",
-  },
-})
 export class CreateUserAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "createUser",
+    middlewares: [
+      ["validate", CreateUser],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.user.create",
+        territory: "territory.user.create",
+        operator: "operator.user.create",
+      }),
+      userScopeGuardMiddleware(),
+    ],
+    apiRoute: {
+      path: "/dashboard/user",
+      action: "dashboard:createUser",
+      method: "POST",
+    },
+  });
+  static readonly inject = [
+    UsersRepositoryInterfaceResolver,
+    OperatorsRepositoryInterfaceResolver,
+    TerritoriesRepositoryInterfaceResolver,
+    BrevoProviderInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
+  private repository: UsersRepositoryInterfaceResolver;
+  private operatorsRepository: OperatorsRepositoryInterfaceResolver;
+  private territoriesRepository: TerritoriesRepositoryInterfaceResolver;
+  private brevoProvider: BrevoProviderInterfaceResolver;
+  private config: ConfigInterfaceResolver;
   constructor(
-    private repository: UsersRepositoryInterfaceResolver,
-    private operatorsRepository: OperatorsRepositoryInterfaceResolver,
-    private territoriesRepository: TerritoriesRepositoryInterfaceResolver,
-    private brevoProvider: BrevoProviderInterfaceResolver,
-    private config: ConfigInterfaceResolver,
+    repository: UsersRepositoryInterfaceResolver,
+    operatorsRepository: OperatorsRepositoryInterfaceResolver,
+    territoriesRepository: TerritoriesRepositoryInterfaceResolver,
+    brevoProvider: BrevoProviderInterfaceResolver,
+    config: ConfigInterfaceResolver,
   ) {
     super();
+    this.repository = repository;
+    this.operatorsRepository = operatorsRepository;
+    this.territoriesRepository = territoriesRepository;
+    this.brevoProvider = brevoProvider;
+    this.config = config;
   }
 
   public override async handle(params: CreateUser, context: ContextType): Promise<ResultInterface> {

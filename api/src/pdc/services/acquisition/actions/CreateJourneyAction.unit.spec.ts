@@ -1,4 +1,4 @@
-import { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "@/ilos/common/index.ts";
 import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
 import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
 import assert from "node:assert/strict";

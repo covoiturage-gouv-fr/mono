@@ -1,14 +1,19 @@
 import { KernelInterfaceResolver, provider } from "@/ilos/common/index.ts";
 import {
-  ParamsInterface as GetCampaignParamInterface,
-  ResultInterface as GetCampaignResultInterface,
+  type ParamsInterface as GetCampaignParamInterface,
+  type ResultInterface as GetCampaignResultInterface,
   signature as getCampaignSignature,
 } from "../../policy/contracts/find.contract.ts";
 import { handlerConfig } from "../contracts/export.contract.ts";
 
-@provider()
 export class CheckCampaign {
-  constructor(private kernel: KernelInterfaceResolver) {}
+  static readonly ilos = provider();
+  static readonly inject = [KernelInterfaceResolver] as const;
+
+  private kernel: KernelInterfaceResolver;
+  constructor(kernel: KernelInterfaceResolver) {
+    this.kernel = kernel;
+  }
 
   async call(
     campaign_id: number,

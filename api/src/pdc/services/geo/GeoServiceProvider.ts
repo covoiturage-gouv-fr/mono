@@ -1,4 +1,4 @@
-import { ExtensionInterface, NewableType, serviceProvider } from "../../../ilos/common/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "../../../ilos/common/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "../../../ilos/core/index.ts";
 import { GeoProvider } from "../../providers/geo/index.ts";
 import { defaultMiddlewareBindings } from "../../providers/middleware/index.ts";
@@ -11,16 +11,17 @@ import { binding as getPointByAddressBinding } from "./contracts/getPointByAddre
 import { binding as getPointByCodeBinding } from "./contracts/getPointByCode.schema.ts";
 import { binding as getRouteMeta } from "./contracts/getRouteMeta.schema.ts";
 
-@serviceProvider({
-  config,
-  providers: [GeoProvider],
-  validator: [getPointByAddressBinding, getPointByCodeBinding, getRouteMeta],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ]],
-  handlers: [GetPointByAddressAction, GetPointByCodeAction, GetRouteMetaAction],
-})
 export class GeoServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [GeoProvider],
+    validator: [getPointByAddressBinding, getPointByCodeBinding, getRouteMeta],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ]],
+    handlers: [GetPointByAddressAction, GetPointByCodeAction, GetRouteMetaAction],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

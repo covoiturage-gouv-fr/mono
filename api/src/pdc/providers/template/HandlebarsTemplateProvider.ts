@@ -1,19 +1,24 @@
 import Handlebars, {
-  HbsHelperDelegate as HelperDelegate,
-  HbsTemplateDelegate as TemplateDelegate,
+  type HbsHelperDelegate as HelperDelegate,
+  type HbsTemplateDelegate as TemplateDelegate,
 } from "dep:handlebars";
 
-import { InitHookInterface, provider } from "@/ilos/common/index.ts";
+import { type InitHookInterface, provider } from "@/ilos/common/index.ts";
 
 import { TemplateRenderingException } from "./exceptions/index.ts";
 import { currency } from "./helpers/currency.ts";
-import { TemplateInterface, TemplateProviderInterface, TemplateProviderInterfaceResolver } from "./interfaces/index.ts";
-import { StaticTemplateInterface } from "./interfaces/TemplateInterface.ts";
+import {
+  type TemplateInterface,
+  type TemplateProviderInterface,
+  TemplateProviderInterfaceResolver,
+} from "./interfaces/index.ts";
+import type { StaticTemplateInterface } from "./interfaces/TemplateInterface.ts";
 
-@provider({
-  identifier: TemplateProviderInterfaceResolver,
-})
 export class HandlebarsTemplateProvider implements TemplateProviderInterface, InitHookInterface {
+  static readonly ilos = provider({
+    identifier: TemplateProviderInterfaceResolver,
+  });
+
   protected helpers: Map<string, HelperDelegate> = new Map([[
     "currency",
     currency,

@@ -1,13 +1,13 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { ensureFreeRide } from "../helpers/ensureFreeRide.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { LimitTargetEnum, watchForGlobalMaxAmount, watchForPersonMaxTripByDay } from "../helpers/limits.ts";
@@ -20,6 +20,7 @@ export const MetropoleRouenNormandie2022: PolicyHandlerStaticInterface = class e
   implements PolicyHandlerInterface {
   static readonly id = "766";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2021-01-05T00:00:00+0100"),
@@ -40,8 +41,9 @@ export const MetropoleRouenNormandie2022: PolicyHandlerStaticInterface = class e
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "E7B969E7-D701-2B9F-80D2-B30A7C3A5220",
@@ -93,5 +95,4 @@ export const MetropoleRouenNormandie2022: PolicyHandlerStaticInterface = class e
       },
     };
   }
-
 };

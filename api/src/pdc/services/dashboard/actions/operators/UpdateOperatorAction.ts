@@ -1,4 +1,4 @@
-import { ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { UpdateOperator } from "@/pdc/services/dashboard/dto/Operators.ts";
@@ -8,25 +8,29 @@ export type ResultInterface = {
   message: string;
 };
 
-@handler({
-  service: "dashboard",
-  method: "updateOperator",
-  middlewares: [
-    ["validate", UpdateOperator],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.operator.update",
-      operator: "operator.operator.update",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/operator",
-    action: "dashboard:updateOperator",
-    method: "PUT",
-  },
-})
 export class UpdateOperatorAction extends AbstractAction {
-  constructor(private repository: OperatorsRepositoryInterfaceResolver) {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "updateOperator",
+    middlewares: [
+      ["validate", UpdateOperator],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.operator.update",
+        operator: "operator.operator.update",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/operator",
+      action: "dashboard:updateOperator",
+      method: "PUT",
+    },
+  });
+  static readonly inject = [OperatorsRepositoryInterfaceResolver] as const;
+
+  private repository: OperatorsRepositoryInterfaceResolver;
+  constructor(repository: OperatorsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(data: UpdateOperator, context: ContextType): Promise<ResultInterface> {

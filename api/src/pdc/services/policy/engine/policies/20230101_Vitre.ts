@@ -1,13 +1,13 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAfter } from "../helpers/isAfter.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -26,6 +26,7 @@ import { AbstractPolicyHandler } from "./AbstractPolicyHandler.ts";
 export const Vitre2023: PolicyHandlerStaticInterface = class extends AbstractPolicyHandler
   implements PolicyHandlerInterface {
   static readonly id = "vitre";
+  public max_amount: number;
   private readonly policy_update_date = new Date("2023-07-17");
   /**
    * Code commune de Vitré déprécié en 2023
@@ -75,8 +76,9 @@ export const Vitre2023: PolicyHandlerStaticInterface = class extends AbstractPol
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "6456EC1D-2183-71DC-B08E-0B8FC30E4A4E",
@@ -158,5 +160,4 @@ export const Vitre2023: PolicyHandlerStaticInterface = class extends AbstractPol
       },
     };
   }
-
 };

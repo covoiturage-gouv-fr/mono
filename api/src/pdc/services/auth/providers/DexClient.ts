@@ -1,7 +1,7 @@
 import {
   ConfigInterfaceResolver,
   ConflictException,
-  InitHookInterface,
+  type InitHookInterface,
   NotFoundException,
   provider,
 } from "@/ilos/common/index.ts";
@@ -9,16 +9,16 @@ import { bcrypt_hash } from "@/lib/crypto/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { randomString, v4 } from "@/lib/uuid/index.ts";
 import { dexCredentials } from "@/pdc/services/auth/dex/credentials.ts";
-import { DexGrpcClient, getDexClient } from "@/pdc/services/auth/dex/getDexClient.ts";
+import { type DexGrpcClient, getDexClient } from "@/pdc/services/auth/dex/getDexClient.ts";
 import {
   CredentialsRole,
   CredentialsWithMeta,
-  DexClientCreateResult,
-  DexClientDeleteResult,
-  DexClientReadResult,
+  type DexClientCreateResult,
+  type DexClientDeleteResult,
+  type DexClientReadResult,
 } from "../dto/Credentials.ts";
-import { CredentialsMeta, CredentialsRepository } from "./CredentialsRepository.ts";
-import { CredentialsActor, DeleteAudit, logCredentialsEvent } from "../helpers/credentialsAudit.ts";
+import { type CredentialsMeta, CredentialsRepository } from "./CredentialsRepository.ts";
+import { type CredentialsActor, type DeleteAudit, logCredentialsEvent } from "../helpers/credentialsAudit.ts";
 import { keyRef, RevokedCredentialsRepository } from "./RevokedCredentialsRepository.ts";
 
 const log = taggedLogger("[credentials]");
@@ -32,15 +32,24 @@ const creatorOf = (m?: CredentialsMeta): CredentialsWithMeta["created_by"] => {
     : null;
 };
 
-@provider()
 export class DexClient implements InitHookInterface {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver, RevokedCredentialsRepository, CredentialsRepository] as const;
+
+  protected config: ConfigInterfaceResolver;
+  protected revoked: RevokedCredentialsRepository;
+  protected credentials: CredentialsRepository;
   #client: DexGrpcClient | undefined;
 
   constructor(
-    protected config: ConfigInterfaceResolver,
-    protected revoked: RevokedCredentialsRepository,
-    protected credentials: CredentialsRepository,
-  ) {}
+    config: ConfigInterfaceResolver,
+    revoked: RevokedCredentialsRepository,
+    credentials: CredentialsRepository,
+  ) {
+    this.config = config;
+    this.revoked = revoked;
+    this.credentials = credentials;
+  }
 
   async init(): Promise<void> {
     await this.getClient();

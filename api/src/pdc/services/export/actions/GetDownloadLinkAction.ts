@@ -1,31 +1,37 @@
 import { NotFoundException } from "@/ilos/common/exceptions/index.ts";
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/getDownloadLink.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/getDownloadLink.contract.ts";
 import { alias } from "../contracts/getDownloadLink.schema.ts";
 import { ExportStatus } from "../models/Export.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
 import { StorageService } from "../services/StorageService.ts";
 import { requireUserId } from "./ListAction.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.export.list"),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/exports/download-link/:id",
-    method: "GET",
-  },
-})
 export class GetDownloadLinkAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.export.list"),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/exports/download-link/:id",
+      method: "GET",
+    },
+  });
+  static readonly inject = [StorageService, ExportRepositoryInterfaceResolver] as const;
+
+  protected storage: StorageService;
+  protected exportRepository: ExportRepositoryInterfaceResolver;
   constructor(
-    protected storage: StorageService,
-    protected exportRepository: ExportRepositoryInterfaceResolver,
+    storage: StorageService,
+    exportRepository: ExportRepositoryInterfaceResolver,
   ) {
     super();
+    this.storage = storage;
+    this.exportRepository = exportRepository;
   }
 
   protected override async handle(

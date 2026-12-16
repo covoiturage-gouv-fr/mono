@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import { v4 as uuidV4 } from "../../../../../lib/uuid/index.ts";
-import { CarpoolInterface, OperatorsEnum, TerritoryCodeInterface } from "../../interfaces/index.ts";
+import { type CarpoolInterface, OperatorsEnum, type TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
 import { Rennes2025 as Handler } from "./20250101_Rennes.ts";
 

@@ -3,13 +3,13 @@ import { it } from "node:test";
 import { assertObjectMatch } from "@/lib/test/assert.ts";
 
 import {
-  CarpoolInterface,
+  type CarpoolInterface,
   IncentiveStateEnum,
   IncentiveStatusEnum,
   MetadataLifetime,
-  MetadataStoreInterface,
-  SerializedIncentiveInterface,
-  StatelessContextInterface,
+  type MetadataStoreInterface,
+  type SerializedIncentiveInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { StatefulContext, StatelessContext } from "../entities/Context.ts";
 import { MetadataStore } from "../entities/MetadataStore.ts";
@@ -18,7 +18,7 @@ import {
   applyLimitOnStatefulStage,
   applyLimitsOnStatefulStage,
   applyLimitsOnStatelessStage,
-  ConfiguredLimitInterface,
+  type ConfiguredLimitInterface,
   LimitTargetEnum,
   watchForGlobalMaxAmount,
   watchForPassengerMaxByTripByDay,

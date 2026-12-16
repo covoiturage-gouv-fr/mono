@@ -13,11 +13,16 @@ const log = taggedLogger("[session]");
  * on scanne le préfixe et on filtre sur `user._id` (approche pragmatique, cf. plan T4).
  * Volume attendu faible (sessions d'agents), SCAN non bloquant par lots.
  */
-@provider()
 export class SessionRepository {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver] as const;
+
+  private config: ConfigInterfaceResolver;
   private client: Redis | null = null;
 
-  constructor(private config: ConfigInterfaceResolver) {}
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   protected getClient(): Redis {
     if (!this.client) {

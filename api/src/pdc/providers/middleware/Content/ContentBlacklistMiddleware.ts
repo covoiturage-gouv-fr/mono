@@ -1,19 +1,19 @@
 import {
-  ContextType,
+  type ContextType,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { set } from "@/lib/object/index.ts";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /*
  * Delete properties from model or array of models on output of handler
  */
-@middleware()
-export class ContentBlacklistMiddleware
-  implements MiddlewareInterface<ContentBlacklistMiddlewareParams> {
+export class ContentBlacklistMiddleware implements MiddlewareInterface<ContentBlacklistMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

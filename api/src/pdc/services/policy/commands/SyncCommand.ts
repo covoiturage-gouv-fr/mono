@@ -1,17 +1,22 @@
-import { command, CommandInterface, ResultType } from "../../../../ilos/common/index.ts";
+import { command, type CommandInterface, type ResultType } from "../../../../ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
 const log = taggedLogger("[campaign]", { maxLength: 512 });
 
-@command({
-  signature: "campaign:sync",
-  description: "Sync incentive sum and status for all campaigns",
-})
 export class SyncCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "campaign:sync",
+    description: "Sync incentive sum and status for all campaigns",
+  });
+  static readonly inject = [PolicyRepositoryProviderInterfaceResolver] as const;
+
+  protected policyRepository: PolicyRepositoryProviderInterfaceResolver;
   constructor(
-    protected policyRepository: PolicyRepositoryProviderInterfaceResolver,
-  ) {}
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
+  ) {
+    this.policyRepository = policyRepository;
+  }
 
   public async call(): Promise<ResultType> {
     // sync status

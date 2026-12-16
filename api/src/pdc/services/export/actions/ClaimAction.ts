@@ -1,21 +1,25 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/claim.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/claim.contract.ts";
 import { alias } from "../contracts/claim.schema.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("datalake.export.process"),
-    ["validate", alias],
-  ],
-  apiRoute: { path: "/exports/claim", method: "POST", successHttpCode: 200 },
-})
 export class ClaimAction extends AbstractAction {
-  constructor(protected exportRepository: ExportRepositoryInterfaceResolver) {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("datalake.export.process"),
+      ["validate", alias],
+    ],
+    apiRoute: { path: "/exports/claim", method: "POST", successHttpCode: 200 },
+  });
+  static readonly inject = [ExportRepositoryInterfaceResolver] as const;
+
+  protected exportRepository: ExportRepositoryInterfaceResolver;
+  constructor(exportRepository: ExportRepositoryInterfaceResolver) {
     super();
+    this.exportRepository = exportRepository;
   }
 
   protected override async handle(

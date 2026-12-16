@@ -1,16 +1,21 @@
-import { provider } from "../../../../ilos/common/Decorators.ts";
+import { provider } from "../../../../ilos/common/meta.ts";
 import { DenoPostgresConnection } from "../../../../ilos/connection-postgres/DenoPostgresConnection.ts";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
-import { SerializedStoredMetadataInterface } from "../interfaces/engine/MetadataInterface.ts";
+import type { SerializedStoredMetadataInterface } from "../interfaces/engine/MetadataInterface.ts";
 import { MetadataRepositoryProviderInterfaceResolver } from "../interfaces/providers/MetadataRepositoryProviderInterface.ts";
 
-@provider({
-  identifier: MetadataRepositoryProviderInterfaceResolver,
-})
 export class MetadataRepositoryProvider implements MetadataRepositoryProviderInterfaceResolver {
+  static readonly ilos = provider({
+    identifier: MetadataRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected connection: DenoPostgresConnection;
   public readonly table = "policy.policy_metas";
 
-  constructor(protected connection: DenoPostgresConnection) {}
+  constructor(connection: DenoPostgresConnection) {
+    this.connection = connection;
+  }
 
   protected async getSingle(
     policyId: number,

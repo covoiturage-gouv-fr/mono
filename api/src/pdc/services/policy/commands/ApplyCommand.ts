@@ -3,7 +3,7 @@ import { write } from "@/lib/file/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
 import { CampaignRepository } from "@/pdc/providers/campaign/repositories/CampaignRepository.ts";
-import { Timezone } from "@/pdc/providers/validator/index.ts";
+import type { Timezone } from "@/pdc/providers/validator/index.ts";
 import { signature as apply } from "../contracts/apply.contract.ts";
 import { castUserStringToUTC, subDaysTz, today, toISOString } from "../helpers/index.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
@@ -23,61 +23,78 @@ interface CommandOptions {
   perimeter?: string;
 }
 
-@command({
-  signature: "campaign:apply",
-  description: "Apply stateless campaign rules",
-  options: [
-    {
-      signature: "-c, --campaigns <campaigns>",
-      description: "list of campaign_id",
-      default: [],
-      coerce(s: string): number[] {
-        return s
-          .split(",")
-          .map((i: string): number => parseInt(i, 10))
-          .filter((i: number): boolean => !!i);
-      },
-    },
-    {
-      signature: "-f, --from <from>",
-      description: "from date <YYYY-MM-DD>",
-    },
-    {
-      signature: "-t, --to <to>",
-      description: "to date <YYYY-MM-DD>",
-    },
-    {
-      signature: "--tz <tz>",
-      description: "timezone",
-      default: "Europe/Paris",
-    },
-    {
-      signature: "--override",
-      description: "override existing incentives",
-      default: false,
-    },
-    {
-      signature: "--dry-run",
-      description: "simulate apply --override then finalize in memory, write nothing in database (needs -c and --out)",
-      default: false,
-    },
-    {
-      signature: "--out <file>",
-      description: "dry-run: CSV file, one line per trip, amounts in cents",
-    },
-    {
-      signature: "--perimeter <codes>",
-      description: "dry-run: replaces the territory perimeter, <type:code,...> as territory:perimeter (ex. reg:76)",
-    },
-  ],
-})
 export class ApplyCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "campaign:apply",
+    description: "Apply stateless campaign rules",
+    options: [
+      {
+        signature: "-c, --campaigns <campaigns>",
+        description: "list of campaign_id",
+        default: [],
+        coerce(s: string): number[] {
+          return s
+            .split(",")
+            .map((i: string): number => parseInt(i, 10))
+            .filter((i: number): boolean => !!i);
+        },
+      },
+      {
+        signature: "-f, --from <from>",
+        description: "from date <YYYY-MM-DD>",
+      },
+      {
+        signature: "-t, --to <to>",
+        description: "to date <YYYY-MM-DD>",
+      },
+      {
+        signature: "--tz <tz>",
+        description: "timezone",
+        default: "Europe/Paris",
+      },
+      {
+        signature: "--override",
+        description: "override existing incentives",
+        default: false,
+      },
+      {
+        signature: "--dry-run",
+        description:
+          "simulate apply --override then finalize in memory, write nothing in database (needs -c and --out)",
+        default: false,
+      },
+      {
+        signature: "--out <file>",
+        description: "dry-run: CSV file, one line per trip, amounts in cents",
+      },
+      {
+        signature: "--perimeter <codes>",
+        description: "dry-run: replaces the territory perimeter, <type:code,...> as territory:perimeter (ex. reg:76)",
+      },
+    ],
+  });
+  static readonly inject = [
+    KernelInterfaceResolver,
+    PolicyRepositoryProviderInterfaceResolver,
+    CampaignRepository,
+    SimulationService,
+  ] as const;
+
+  protected kernel: KernelInterfaceResolver;
+  private policyRepository: PolicyRepositoryProviderInterfaceResolver;
+  private campaignRepository: CampaignRepository;
+  private simulation: SimulationService;
   constructor(
-    protected kernel: KernelInterfaceResolver,
-    private policyRepository: PolicyRepositoryProviderInterfaceResolver,
-    private campaignRepository: CampaignRepository,
-    private simulation: SimulationService,
-  ) {}
+    kernel: KernelInterfaceResolver,
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
+    campaignRepository: CampaignRepository,
+    simulation: SimulationService,
+  ) {
+    this.kernel = kernel;
+    this.policyRepository = policyRepository;
+    this.campaignRepository = campaignRepository;
+    this.simulation = simulation;
+  }
 
   public async call(options: CommandOptions): Promise<ResultType> {
     try {

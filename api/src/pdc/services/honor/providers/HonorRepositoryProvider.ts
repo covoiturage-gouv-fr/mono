@@ -2,7 +2,7 @@ import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 
-import {
+import type {
   DataSetInterface,
   ParamsInterface as StatsParamsInterface,
   ResultInterface as StatsResultInterface,
@@ -29,13 +29,18 @@ export abstract class HonorRepositoryInterfaceResolver implements HonorRepositor
   }
 }
 
-@provider({
-  identifier: HonorRepositoryInterfaceResolver,
-})
 export class HonorRepositoryProvider implements HonorRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: HonorRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected pgConnection: DenoPostgresConnection;
   private readonly table = "honor.tracking";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async stats(_params: StatsParamsInterface): Promise<StatsResultInterface> {
     // TODO switch from days to months when we have enough data (starts 10/2020)

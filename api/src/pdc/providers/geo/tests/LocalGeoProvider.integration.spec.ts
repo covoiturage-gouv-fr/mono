@@ -3,7 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
 
 import { NotFoundException } from "@/ilos/common/index.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
 import { LocalGeoProvider } from "../providers/LocalGeoProvider.ts";
 

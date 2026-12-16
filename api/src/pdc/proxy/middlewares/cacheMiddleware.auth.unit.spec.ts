@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertInstanceOf } from "@/lib/test/assert.ts";
 import { ForbiddenException } from "@/ilos/common/index.ts";
-import { NextFunction, Request, Response } from "dep:express";
+import type { NextFunction, Request, Response } from "dep:express";
 import { cacheMiddleware } from "./cacheMiddleware.ts";
 
 function run(authToken: string, header?: string): unknown {

@@ -1,6 +1,6 @@
-import { ExcelCampaignConfig } from "@/pdc/services/apdf/interfaces/ExcelTypes.ts";
+import type { ExcelCampaignConfig } from "@/pdc/services/apdf/interfaces/ExcelTypes.ts";
 import { format, toZonedTime } from "dep:date-fns-tz";
-import { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
+import type { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 
 export function normalize(src: APDFTripInterface, config: ExcelCampaignConfig): APDFTripInterface {
   const sd = toZonedTime(src.start_datetime, config.tz);

@@ -1,15 +1,19 @@
-import assert from "node:assert/strict";
-import { beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { ContextType, ForbiddenException, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
-import sinon, { SinonStub } from "dep:sinon";
-import { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
+import { assertEquals, assertRejects } from "dep:assert";
+import { beforeEach, describe, it } from "dep:testing-bdd";
+import {
+  type ContextType,
+  ForbiddenException,
+  KernelInterfaceResolver,
+  NotFoundException,
+} from "@/ilos/common/index.ts";
+import sinon, { type SinonStub } from "dep:sinon";
+import type { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
-import { ParamsInterface, ResultInterface } from "../contracts/find.contract.ts";
+import type { ParamsInterface, ResultInterface } from "../contracts/find.contract.ts";
 import {
   OperatorsEnum,
   PolicyRepositoryProviderInterfaceResolver,
-  SerializedPolicyInterface,
+  type SerializedPolicyInterface,
 } from "../interfaces/index.ts";
 import { FindAction } from "./FindAction.ts";
 
@@ -123,7 +127,7 @@ describe("FindAction", () => {
     const result: ResultInterface = await findAction.handle(params);
 
     // Assert
-    assert.deepStrictEqual(result._id, 1017);
+    assertEquals(result._id, 1017);
   });
 
   it("(policy) FindAction: should work even if allTimeOperator is not defined", async () => {
@@ -158,7 +162,7 @@ describe("FindAction", () => {
     const result: ResultInterface = await findAction.handle(params);
 
     // Assert
-    assert.deepStrictEqual(result._id, 99);
+    assertEquals(result._id, 99);
   });
 
   describe("campagne en brouillon", () => {
@@ -192,13 +196,13 @@ describe("FindAction", () => {
       repositoryStub.resolves(draft());
       kernelInterfaceResolverStub.resolves({ ...operator, uuid: "autre-uuid" });
       await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), NotFoundException);
-      assert.deepStrictEqual(kernelInterfaceResolverStub.called, false);
+      assertEquals(kernelInterfaceResolverStub.called, false);
     });
 
     it("reste visible d'un territoire", async () => {
       repositoryStub.resolves(draft());
       const result = await findAction.handle({ _id: 1017, territory_id: 335 });
-      assert.deepStrictEqual(result.status, PolicyStatusEnum.DRAFT);
+      assertEquals(result.status, PolicyStatusEnum.DRAFT);
     });
   });
 
@@ -218,6 +222,6 @@ describe("FindAction", () => {
     });
     kernelInterfaceResolverStub.resolves({ name: "X", legal_name: "X", siret: "", uuid: "uuid-tiers" });
     const error = await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), ForbiddenException);
-    assert.deepStrictEqual(error.message.includes("uuid-tiers"), false);
+    assertEquals(error.message.includes("uuid-tiers"), false);
   });
 });

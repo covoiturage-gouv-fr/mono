@@ -1,4 +1,4 @@
-import { ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { ExternalCampaignId } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
@@ -8,27 +8,31 @@ import { withCallerTerritory } from "@/pdc/services/dashboard/helpers/externalCa
 import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
-@handler({
-  service: "dashboard",
-  method: "deleteExternalCampaign",
-  middlewares: [
-    externalCampaignsFeatureMiddleware(),
-    ["validate", ExternalCampaignId],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.external_campaign.delete",
-      operator: "operator.external_campaign.delete",
-      territory: "territory.external_campaign.delete",
-    }),
-  ],
-  apiRoute: {
-    path: "/external-campaign/:uuid",
-    action: "dashboard:deleteExternalCampaign",
-    method: "DELETE",
-  },
-})
 export class DeleteExternalCampaignAction extends AbstractAction {
-  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "deleteExternalCampaign",
+    middlewares: [
+      externalCampaignsFeatureMiddleware(),
+      ["validate", ExternalCampaignId],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.external_campaign.delete",
+        operator: "operator.external_campaign.delete",
+        territory: "territory.external_campaign.delete",
+      }),
+    ],
+    apiRoute: {
+      path: "/external-campaign/:uuid",
+      action: "dashboard:deleteExternalCampaign",
+      method: "DELETE",
+    },
+  });
+  static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
+
+  private repository: ExternalCampaignsRepositoryInterfaceResolver;
+  constructor(repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(params: ExternalCampaignId, context: ContextType): Promise<{ success: boolean }> {

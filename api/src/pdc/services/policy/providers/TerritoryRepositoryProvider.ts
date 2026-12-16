@@ -4,19 +4,22 @@ import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import {
   TerritoryCodeEnum,
-  TerritoryCodeInterface,
-  TerritoryRepositoryProviderInterface,
+  type TerritoryCodeInterface,
+  type TerritoryRepositoryProviderInterface,
   TerritoryRepositoryProviderInterfaceResolver,
-  TerritorySelectorsInterface,
+  type TerritorySelectorsInterface,
 } from "../interfaces/index.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 
 const log = taggedLogger("[campaign]");
 
-@provider({
-  identifier: TerritoryRepositoryProviderInterfaceResolver,
-})
 export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: TerritoryRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected pgConnection: DenoPostgresConnection;
   protected readonly getTerritorySelectorFn = "territory.get_selector_by_territory_id";
   protected readonly getByPointFunction = "geo.get_latest_by_point";
   protected readonly getBySelectorFunction = "policy.get_territory_id_by_selector";
@@ -26,7 +29,9 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
   protected readonly companyTable = "company.companies";
   protected readonly perimeterTable = "territory.territory_perimeters";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async findByPoint(
     { lon, lat }: { lon: number; lat: number },

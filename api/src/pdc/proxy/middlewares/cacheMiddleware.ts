@@ -1,6 +1,6 @@
 // create Redis connection
 import { ForbiddenException } from "@/ilos/common/index.ts";
-import { NextFunction, Request, Response } from "dep:express";
+import type { NextFunction, Request, Response } from "dep:express";
 
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { safeCompare } from "@/lib/crypto/safeCompare.ts";
@@ -35,13 +35,13 @@ const defaultRouteConfig: RouteCacheConfig = {
 };
 
 export {
-  CacheFlushResponse,
-  CacheMiddleware,
-  CachePrefix,
+  type CacheFlushResponse,
+  type CacheMiddleware,
+  type CachePrefix,
   CacheTTL,
-  GlobalCacheConfig,
-  RouteCacheConfig,
-  StoreConnection,
+  type GlobalCacheConfig,
+  type RouteCacheConfig,
+  type StoreConnection,
 };
 
 export function cacheMiddleware(

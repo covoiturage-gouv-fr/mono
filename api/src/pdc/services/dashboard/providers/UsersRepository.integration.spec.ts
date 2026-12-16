@@ -3,7 +3,7 @@ import { after as afterAll, before, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 

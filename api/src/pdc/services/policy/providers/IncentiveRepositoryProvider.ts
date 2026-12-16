@@ -6,21 +6,26 @@ import {
   IncentiveRepositoryProviderInterfaceResolver,
   IncentiveStateEnum,
   IncentiveStatusEnum,
-  SerializedIncentiveInterface,
-  SerializedMetadataVariableDefinitionInterface,
+  type SerializedIncentiveInterface,
+  type SerializedMetadataVariableDefinitionInterface,
 } from "../interfaces/index.ts";
 
 const log = taggedLogger("[campaign]");
 
-@provider({
-  identifier: IncentiveRepositoryProviderInterfaceResolver,
-})
 export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderInterfaceResolver {
+  static readonly ilos = provider({
+    identifier: IncentiveRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected pgConnection: DenoPostgresConnection;
   public readonly incentivesTable = "policy.incentives";
   public readonly carpoolTable = "carpool_v2.carpools";
   public readonly carpoolStatusTable = "carpool_v2.status";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async disableOnExcludedCarpool(from: Date, to: Date): Promise<void> {
     await this.pgConnection.query(sql`

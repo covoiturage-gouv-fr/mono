@@ -1,9 +1,8 @@
-import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { ContextType, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
+import { assert, assertRejects } from "dep:assert";
+import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import { type ContextType, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
 import { PolicyStatusEnum } from "@/pdc/services/policy/contracts/common/interfaces/PolicyInterface.ts";
-import { ResultInterface as GetCampaignResultInterface } from "@/pdc/services/policy/contracts/find.contract.ts";
+import type { ResultInterface as GetCampaignResultInterface } from "@/pdc/services/policy/contracts/find.contract.ts";
 import { faker } from "dep:faker";
 import sinon from "dep:sinon";
 import { createGetCampaignResult } from "../helpers/createGetCampaignResult.helper.ts";

@@ -1,7 +1,7 @@
 import sinon from "dep:sinon";
 import { describe, it } from "node:test";
 import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
-import { OperatorsEnum, TerritoryCodeInterface } from "../../interfaces/index.ts";
+import { OperatorsEnum, type TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
 import { PaysDeLaLoire2024 as Handler } from "./20240101_PaysDeLaLoire.ts";
 

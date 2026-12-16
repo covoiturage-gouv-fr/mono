@@ -1,7 +1,6 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { ContextType, ForbiddenException } from "@/ilos/common/index.ts";
+import { assertEquals, assertThrows } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { type ContextType, ForbiddenException } from "@/ilos/common/index.ts";
 import { ExportParams } from "../models/ExportParams.ts";
 import { listAction, requireUserId } from "./ListAction.ts";
 
@@ -12,7 +11,7 @@ const ctx = (user: Record<string, unknown>): ContextType => ({
 
 describe("export: propriétaire obligatoire", () => {
   it("renvoie l'identifiant d'une session utilisateur", () => {
-    assert.deepStrictEqual(requireUserId(ctx({ _id: 42, role: "territory.admin" })), 42);
+    assertEquals(requireUserId(ctx({ _id: 42, role: "territory.admin" })), 42);
   });
 
   // Jeton Bearer (credentials opérateur) : rôle et opérateur, mais pas d'identifiant utilisateur.
@@ -64,8 +63,8 @@ describe("export: liste", () => {
     // deno-lint-ignore no-explicit-any
     const { data } = await (action as any).handle({}, ctx({ _id: 42 }));
 
-    assert.deepStrictEqual(lookups.length, 2);
-    assert.deepStrictEqual(data.map((d: { geo_selector: string[] }) => d.geo_selector), [
+    assertEquals(lookups.length, 2);
+    assertEquals(data.map((d: { geo_selector: string[] }) => d.geo_selector), [
       ['{"aom":["217500016"]}'],
       ['{"aom":["217500016"]}'],
       ['{"com":["75056"]}'],

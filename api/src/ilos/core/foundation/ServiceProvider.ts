@@ -1,10 +1,5 @@
-import { ExtensionInterface, NewableType } from "@/ilos/common/index.ts";
-import {
-  Config,
-  Handlers,
-  Middlewares,
-  Providers,
-} from "../extensions/index.ts";
+import type { ExtensionInterface, NewableType } from "@/ilos/common/index.ts";
+import { Config, Handlers, Middlewares, Providers } from "../extensions/index.ts";
 import { ServiceContainer } from "./ServiceContainer.ts";
 
 /**

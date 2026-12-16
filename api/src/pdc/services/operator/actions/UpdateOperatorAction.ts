@@ -2,28 +2,32 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyFromContextMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/index.ts";
 
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/update.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/update.contract.ts";
 import { alias } from "../contracts/update.schema.ts";
 import { phoneComplianceHelper } from "../helpers/phoneComplianceHelper.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    copyFromContextMiddleware("call.user.operator_id", "_id"),
-    ["validate", alias],
-    hasPermissionByScopeMiddleware("registry.operator.update", [
-      "operator.operator.update",
-      "call.user.operator_id",
-      "_id",
-    ]),
-  ],
-})
 export class UpdateOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      copyFromContextMiddleware("call.user.operator_id", "_id"),
+      ["validate", alias],
+      hasPermissionByScopeMiddleware("registry.operator.update", [
+        "operator.operator.update",
+        "call.user.operator_id",
+        "_id",
+      ]),
+    ],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
+  private operatorRepository: OperatorRepositoryProviderInterfaceResolver;
   constructor(
-    private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
+    operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.operatorRepository = operatorRepository;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {

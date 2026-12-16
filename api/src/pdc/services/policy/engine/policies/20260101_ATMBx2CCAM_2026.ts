@@ -1,14 +1,14 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatefulContextInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatefulContextInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { LimitTargetEnum } from "../helpers/index.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -26,12 +26,14 @@ export const ATMBx2CCAM2026: PolicyHandlerStaticInterface = class extends Abstra
   implements PolicyHandlerInterface {
   static readonly id = "atmb_2ccam_2026";
 
+  public max_amount: number;
   // Configure the number of passenger trips before the incentive price is halved
   private readonly COUNTER_UUID = "c04ddaf2-0d3e-448f-a25f-13327f99199a";
   private readonly COUNTER_LIMIT = 50;
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         this.COUNTER_UUID,

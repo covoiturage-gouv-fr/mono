@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/index.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/index.ts";
 
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
-import { SerializedPolicyInterface } from "../interfaces/index.ts";
+import type { SerializedPolicyInterface } from "../interfaces/index.ts";
 import { PolicyRepositoryProvider } from "./PolicyRepositoryProvider.ts";
 
 describe("PolicyRepositoryProvider", () => {

@@ -1,22 +1,22 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   InvalidParamsException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { get } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { NextFunction } from "dep:express";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /**
  * Check if user has all listed permission
  */
-@middleware()
-export class HasPermissionMiddleware
-  implements MiddlewareInterface<HasPermissionMiddlewareParams> {
+export class HasPermissionMiddleware implements MiddlewareInterface<HasPermissionMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

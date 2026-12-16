@@ -1,8 +1,8 @@
-import { command, CommandInterface, ConfigInterfaceResolver } from "@/ilos/common/index.ts";
+import { command, type CommandInterface, ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { errorCode, formatTaggedLine, taggedLogger } from "@/lib/logger/tagged.ts";
 import { auditLog } from "@/pdc/proxy/audit.ts";
 import {
-  MailTemplateNotificationInterface,
+  type MailTemplateNotificationInterface,
   NotificationTransporterInterfaceResolver,
 } from "@/pdc/providers/notification/index.ts";
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
@@ -29,23 +29,39 @@ export function assertNotificationConfigured(config: ConfigInterfaceResolver): v
   }
 }
 
-@command({
-  signature: "dashboard:purge-inactive-users",
-  description: "Avertit puis supprime les comptes back-office inactifs (RGPD)",
-  options: [
-    { signature: "--inactivity <inactivity>", description: "Seuil d'inactivité (interval PG)", default: "12 months" },
-    { signature: "--grace <grace>", description: "Durée du préavis (interval PG)", default: "7 days" },
-    { signature: "--app-url <appUrl>", description: "URL de reconnexion (défaut : APP_APP_URL)" },
-    { signature: "--dry-run", description: "N'envoie rien et ne supprime rien, log seulement" },
-  ],
-})
 export class PurgeInactiveUsersCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "dashboard:purge-inactive-users",
+    description: "Avertit puis supprime les comptes back-office inactifs (RGPD)",
+    options: [
+      { signature: "--inactivity <inactivity>", description: "Seuil d'inactivité (interval PG)", default: "12 months" },
+      { signature: "--grace <grace>", description: "Durée du préavis (interval PG)", default: "7 days" },
+      { signature: "--app-url <appUrl>", description: "URL de reconnexion (défaut : APP_APP_URL)" },
+      { signature: "--dry-run", description: "N'envoie rien et ne supprime rien, log seulement" },
+    ],
+  });
+  static readonly inject = [
+    ConfigInterfaceResolver,
+    UsersRepositoryInterfaceResolver,
+    NotificationTransporterInterfaceResolver,
+    SessionRepository,
+  ] as const;
+
+  private config: ConfigInterfaceResolver;
+  private usersRepository: UsersRepositoryInterfaceResolver;
+  private emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>;
+  private sessionRepository: SessionRepository;
   constructor(
-    private config: ConfigInterfaceResolver,
-    private usersRepository: UsersRepositoryInterfaceResolver,
-    private emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
-    private sessionRepository: SessionRepository,
-  ) {}
+    config: ConfigInterfaceResolver,
+    usersRepository: UsersRepositoryInterfaceResolver,
+    emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
+    sessionRepository: SessionRepository,
+  ) {
+    this.config = config;
+    this.usersRepository = usersRepository;
+    this.emailer = emailer;
+    this.sessionRepository = sessionRepository;
+  }
 
   public async call(options: Options): Promise<string> {
     assertNotificationConfigured(this.config);

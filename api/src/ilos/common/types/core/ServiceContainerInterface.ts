@@ -1,6 +1,6 @@
-import { ExtensionInterface } from "./ExtensionInterface.ts";
-import { ContainerInterface, IdentifierType } from "../container/index.ts";
-import { NewableType } from "../shared/index.ts";
+import type { ExtensionInterface } from "./ExtensionInterface.ts";
+import type { ContainerInterface, IdentifierType } from "../container/index.ts";
+import type { NewableType } from "../shared/index.ts";
 
 // export type ServiceContainerConstructorInterface<T = any> = new (parent?: ServiceContainerInterface) => T;
 export type ServiceContainerConstructorInterface<T = any> = new (
@@ -24,8 +24,7 @@ export interface ServiceContainerInterface {
   overrideBinding(identifier: IdentifierType, ctor: NewableType<any>): void;
 }
 
-export abstract class ServiceContainerInterfaceResolver
-  implements ServiceContainerInterface {
+export abstract class ServiceContainerInterfaceResolver implements ServiceContainerInterface {
   readonly extensions: NewableType<ExtensionInterface>[] = [];
 
   registerHooks(hooker: object, identifier?: IdentifierType): void {

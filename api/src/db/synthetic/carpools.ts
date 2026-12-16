@@ -1,5 +1,5 @@
 import { Prng } from "./prng.ts";
-import { CarpoolStatus, SyntheticProfile } from "./types.ts";
+import type { CarpoolStatus, SyntheticProfile } from "./types.ts";
 
 export interface Commune {
   arr: string;

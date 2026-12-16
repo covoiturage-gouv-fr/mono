@@ -1,5 +1,5 @@
 import { CommandExtension } from "@/ilos/cli/index.ts";
-import { ExtensionInterface, NewableType, serviceProvider } from "@/ilos/common/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { DefaultTimezoneMiddleware } from "@/pdc/middlewares/DefaultTimezoneMiddleware.ts";
 import { ownScopeGuardMiddlewareBinding } from "@/pdc/services/export/middlewares/OwnScopeGuardMiddleware.ts";
@@ -68,20 +68,21 @@ const validators = [
   failBinding,
 ];
 
-@serviceProvider({
-  config,
-  commands,
-  handlers,
-  providers: [...externalProviders, ...repositories, ...services],
-  validator: [...validators],
-  middlewares: [
-    ...defaultMiddlewareBindings,
-    ["validate", ValidatorMiddleware],
-    ["timezone", DefaultTimezoneMiddleware],
-    ownScopeGuardMiddlewareBinding,
-  ],
-})
 export class ExportServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    commands,
+    handlers,
+    providers: [...externalProviders, ...repositories, ...services],
+    validator: [...validators],
+    middlewares: [
+      ...defaultMiddlewareBindings,
+      ["validate", ValidatorMiddleware],
+      ["timezone", DefaultTimezoneMiddleware],
+      ownScopeGuardMiddlewareBinding,
+    ],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [
     CommandExtension,
     ValidatorExtension,

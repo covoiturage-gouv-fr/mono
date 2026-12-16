@@ -1,5 +1,5 @@
-import { NewableType } from "../shared/index.ts";
-import { ConnectionInterface } from "./ConnectionInterface.ts";
+import type { NewableType } from "../shared/index.ts";
+import type { ConnectionInterface } from "./ConnectionInterface.ts";
 
 export type ConnectionDeclarationType =
   | {

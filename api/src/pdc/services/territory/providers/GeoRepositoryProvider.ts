@@ -1,23 +1,28 @@
 import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
-import {
+import type {
   ParamsInterface as FindBySirenParamsInterface,
   ResultInterface as FindBySirenResultInterface,
 } from "@/pdc/services/territory/contracts/findGeoBySiren.contract.ts";
-import { FindBySiretRawResultInterface } from "../interfaces/FindBySiretRawResultInterface.ts";
+import type { FindBySiretRawResultInterface } from "../interfaces/FindBySiretRawResultInterface.ts";
 import {
-  GeoRepositoryProviderInterface,
+  type GeoRepositoryProviderInterface,
   GeoRepositoryProviderInterfaceResolver,
 } from "../interfaces/GeoRepositoryProviderInterface.ts";
 
-@provider({
-  identifier: GeoRepositoryProviderInterfaceResolver,
-})
 export class GeoRepositoryProvider implements GeoRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: GeoRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected pgConnection: DenoPostgresConnection;
   public readonly getMillesimeFunction = "geo.get_latest_millesime";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async findBySiren(
     params: FindBySirenParamsInterface,

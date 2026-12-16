@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import sql from "../../../../lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataCompactionProvider } from "./MetadataCompactionProvider.ts";
 import { MetadataRepositoryProvider } from "./MetadataRepositoryProvider.ts";
 

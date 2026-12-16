@@ -1,12 +1,17 @@
-import { provider } from "@/ilos/common/Decorators.ts";
+import { provider } from "@/ilos/common/meta.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 
-@provider()
 export class CampaignRepository {
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected connection: DenoPostgresConnection;
   readonly table = "policy.policies";
 
-  constructor(protected connection: DenoPostgresConnection) {}
+  constructor(connection: DenoPostgresConnection) {
+    this.connection = connection;
+  }
 
   public async findByRange(start: Date, end: Date): Promise<number[]> {
     const campaigns = await this.connection.query<{ _id: number }>(sql`

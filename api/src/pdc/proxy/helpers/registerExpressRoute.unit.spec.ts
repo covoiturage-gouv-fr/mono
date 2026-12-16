@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ConflictException, InvalidParamsException } from "@/ilos/common/index.ts";
-import express, { Request, Response } from "dep:express";
+import express, { type Request, type Response } from "dep:express";
 import { answer, privateRouteGuards } from "./registerExpressRoute.ts";
 
 type Flags = Parameters<typeof answer>[1];

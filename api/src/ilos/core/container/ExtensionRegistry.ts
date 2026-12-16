@@ -1,20 +1,24 @@
 import {
-  ContainerInterface,
-  extensionConfigurationMetadataKey,
-  ExtensionConfigurationType,
-  ExtensionInterface,
-  FactoryType,
-  NewableType,
-  ServiceContainerInterface,
+  type ContainerInterface,
+  type ExtensionConfigurationType,
+  type ExtensionInterface,
+  type FactoryType,
+  hasIlos,
+  type NewableType,
+  readExtensionConfig,
+  readIlos,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 import { DependencyTree } from "../helpers/DependencyTree.ts";
 
 export class ExtensionRegistry {
   static readonly key: symbol = Symbol.for("extensions");
+  protected serviceContainer: ServiceContainerInterface;
   protected registry: Map<symbol, ExtensionConfigurationType> = new Map();
   protected container: ContainerInterface;
 
-  constructor(protected serviceContainer: ServiceContainerInterface) {
+  constructor(serviceContainer: ServiceContainerInterface) {
+    this.serviceContainer = serviceContainer;
     this.container = serviceContainer.getContainer();
   }
 
@@ -38,25 +42,20 @@ export class ExtensionRegistry {
   }
 
   get(): ExtensionConfigurationType[] {
-    const isConfigured = (key: symbol): boolean =>
-      Reflect.hasMetadata(key, this.serviceContainer.constructor);
+    const isConfigured = (name: string): boolean => hasIlos(this.serviceContainer.constructor, name);
 
     const tree = new DependencyTree();
     this.all()
       .filter((config: ExtensionConfigurationType) =>
         config.autoload ||
-        (config.decoratorKey && isConfigured(config.decoratorKey))
+        isConfigured(config.name)
       )
       .map((config) => ({
         ...config,
         require: config.require &&
-          config.require.map((extensionConstructor) =>
-            this.getExtensionConfig(extensionConstructor).key
-          ),
+          config.require.map((extensionConstructor) => this.getExtensionConfig(extensionConstructor).key),
       }))
-      .forEach((cfg) =>
-        cfg.key && cfg.require && tree.add(cfg.key, cfg, cfg.require)
-      );
+      .forEach((cfg) => cfg.key && cfg.require && tree.add(cfg.key, cfg, cfg.require));
 
     return tree.resolve();
   }
@@ -76,53 +75,31 @@ export class ExtensionRegistry {
       this.registry.delete(config.key);
     }
 
-    this.container.bind(config.key).toFactory(() => (cfg) =>
-      new extensionConstructor(cfg)
-    );
+    this.container.bind(config.key).toFactory(() => (cfg: unknown) => new extensionConstructor(cfg));
     this.container.bind(ExtensionRegistry.key).toConstantValue(config);
     this.registry.set(config.key, config);
   }
 
   protected getExtensionConfig(
     extensionConstructor: NewableType<ExtensionInterface>,
-  ) {
-    if (
-      !Reflect.hasMetadata(
-        extensionConfigurationMetadataKey,
-        extensionConstructor,
-      )
-    ) {
+  ): ExtensionConfigurationType & { key: symbol } {
+    const config = readExtensionConfig(extensionConstructor);
+    if (!config?.key) {
       throw new Error(
         `Wrong configuration for extension ${extensionConstructor}`,
       );
     }
-
-    return Reflect.getMetadata(
-      extensionConfigurationMetadataKey,
-      extensionConstructor,
-    );
+    return config as ExtensionConfigurationType & { key: symbol };
   }
 
   apply() {
     const extensions = this.get();
     for (const extensionConfig of extensions) {
-      let extensionCtorConfig: any;
-
-      if (
-        Reflect.hasMetadata(
-          extensionConfig.decoratorKey,
-          this.serviceContainer.constructor,
-        )
-      ) {
-        extensionCtorConfig = Reflect.getMetadata(
-          extensionConfig.decoratorKey,
-          this.serviceContainer.constructor,
-        );
-      }
+      const extensionCtorConfig = readIlos(this.serviceContainer.constructor, extensionConfig.name);
 
       if (!extensionConfig.autoload && extensionCtorConfig === undefined) {
         throw new Error(
-          `Missing config for extension ${extensionCtorConfig.name}`,
+          `Missing config for extension ${extensionConfig.name}`,
         );
       }
 

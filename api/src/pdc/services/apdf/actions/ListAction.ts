@@ -1,6 +1,6 @@
 import {
   ConfigInterfaceResolver,
-  ContextType,
+  type ContextType,
   handler,
   KernelInterfaceResolver,
   NotFoundException,
@@ -8,38 +8,50 @@ import {
 import { Action } from "../../../../ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "../../../providers/middleware/index.ts";
-import {
+import type {
   ParamsInterface as CampaignFindParams,
   ResultInterface as CampaignFindResult,
 } from "../../policy/contracts/find.contract.ts";
-import { handlerConfig, ParamsInterface, ResultsInterface } from "../contracts/list.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultsInterface } from "../contracts/list.contract.ts";
 import { alias } from "../contracts/list.schema.ts";
 import { StorageRepositoryProviderInterfaceResolver } from "../interfaces/StorageRepositoryProviderInterface.ts";
 
 const log = taggedLogger("[apdf]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      territory: "territory.apdf.list",
-      operator: "operator.apdf.list",
-      registry: "registry.apdf.list",
-    }),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/apdf/list",
-    method: "POST",
-  },
-})
 export class ListAction extends Action {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        territory: "territory.apdf.list",
+        operator: "operator.apdf.list",
+        registry: "registry.apdf.list",
+      }),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/apdf/list",
+      method: "POST",
+    },
+  });
+  static readonly inject = [
+    KernelInterfaceResolver,
+    StorageRepositoryProviderInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
+  private kernel: KernelInterfaceResolver;
+  private storageRepository: StorageRepositoryProviderInterfaceResolver;
+  private config: ConfigInterfaceResolver;
   constructor(
-    private kernel: KernelInterfaceResolver,
-    private storageRepository: StorageRepositoryProviderInterfaceResolver,
-    private config: ConfigInterfaceResolver,
+    kernel: KernelInterfaceResolver,
+    storageRepository: StorageRepositoryProviderInterfaceResolver,
+    config: ConfigInterfaceResolver,
   ) {
     super();
+    this.kernel = kernel;
+    this.storageRepository = storageRepository;
+    this.config = config;
   }
 
   public override async handle(params: ParamsInterface, context: ContextType): Promise<ResultsInterface> {

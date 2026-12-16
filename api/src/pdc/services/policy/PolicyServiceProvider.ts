@@ -1,4 +1,4 @@
-import { ExtensionInterface, NewableType, serviceProvider } from "../../../ilos/common/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "../../../ilos/common/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "../../../ilos/core/index.ts";
 import { defaultMiddlewareBindings } from "../../providers/middleware/index.ts";
 import { APDFNameProvider } from "../../providers/storage/index.ts";
@@ -33,44 +33,45 @@ import { SimulationRepositoryProvider } from "./simulation/SimulationRepositoryP
 import { SimulationService } from "./simulation/SimulationService.ts";
 import { PerimeterRepositoryProvider } from "../territory/providers/PerimeterRepositoryProvider.ts";
 
-@serviceProvider({
-  config,
-  providers: [
-    APDFNameProvider,
-    IncentiveRepositoryProvider,
-    MetadataCompactionProvider,
-    MetadataRepositoryProvider,
-    PerimeterRepositoryProvider,
-    PolicyRepositoryProvider,
-    SimulationRepositoryProvider,
-    SimulationService,
-    TerritoryRepositoryProvider,
-    TripRepositoryProvider,
-  ],
-  validator: [
-    applySchemaBinding,
-    finalizeSchemaBinding,
-    findSchemaBinding,
-    listSchemaBinding,
-    statsSchemaBinding,
-    syncIncentiveSumSchemaBinding,
-    updateDescriptiveSheetUrlSchemaBinding,
-  ],
-  handlers: [
-    ApplyAction,
-    FinalizeAction,
-    FindAction,
-    ListAction,
-    StatsAction,
-    syncIncentiveSumAction,
-    UpdateDescriptiveSheetUrlAction,
-  ],
-  commands: [ApplyCommand, CompactMetasCommand, FinalizeCommand, StatsCommand, SyncCommand],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ]],
-})
 export class PolicyServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [
+      APDFNameProvider,
+      IncentiveRepositoryProvider,
+      MetadataCompactionProvider,
+      MetadataRepositoryProvider,
+      PerimeterRepositoryProvider,
+      PolicyRepositoryProvider,
+      SimulationRepositoryProvider,
+      SimulationService,
+      TerritoryRepositoryProvider,
+      TripRepositoryProvider,
+    ],
+    validator: [
+      applySchemaBinding,
+      finalizeSchemaBinding,
+      findSchemaBinding,
+      listSchemaBinding,
+      statsSchemaBinding,
+      syncIncentiveSumSchemaBinding,
+      updateDescriptiveSheetUrlSchemaBinding,
+    ],
+    handlers: [
+      ApplyAction,
+      FinalizeAction,
+      FindAction,
+      ListAction,
+      StatsAction,
+      syncIncentiveSumAction,
+      UpdateDescriptiveSheetUrlAction,
+    ],
+    commands: [ApplyCommand, CompactMetasCommand, FinalizeCommand, StatsCommand, SyncCommand],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ]],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

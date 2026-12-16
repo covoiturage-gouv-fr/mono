@@ -1,10 +1,10 @@
-import { ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
+import { type ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { get, omit } from "@/lib/object/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { OperatorClass, PatchRequest, Position } from "@/pdc/providers/carpool/interfaces/index.ts";
+import { OperatorClass, type PatchRequest, type Position } from "@/pdc/providers/carpool/interfaces/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/patch.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/patch.contract.ts";
 import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
 import { alias, v3_5alias } from "../contracts/patch.schema.ts";
 import { assertJourneyDates, assertJourneyNotExpired } from "../helpers/journeyDates.ts";
@@ -18,30 +18,34 @@ export function patchParams(req: { params: Record<string, string>; query: unknow
   return { ...(req.query as object), ...req.body, ...rparams };
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
-    hasPermissionMiddleware("operator.acquisition.create"),
-  ],
-  apiRoute: {
-    path: "/journeys/:operator_journey_id",
-    method: "PATCH",
-    rateLimiter: {
-      key: "rl-acquisition-check",
-      limit: 2_000,
-      windowMinute: 1,
-    },
-    rpcAnswerOnSuccess: false,
-    rpcAnswerOnFailure: true,
-    actionParamsFn: patchParams,
-  },
-})
 export class PatchJourneyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ["validate.versioned", { default: alias, v3_5: v3_5alias }],
+      hasPermissionMiddleware("operator.acquisition.create"),
+    ],
+    apiRoute: {
+      path: "/journeys/:operator_journey_id",
+      method: "PATCH",
+      rateLimiter: {
+        key: "rl-acquisition-check",
+        limit: 2_000,
+        windowMinute: 1,
+      },
+      rpcAnswerOnSuccess: false,
+      rpcAnswerOnFailure: true,
+      actionParamsFn: patchParams,
+    },
+  });
+  static readonly inject = [CarpoolAcquisitionService] as const;
+
+  private acquisitionService: CarpoolAcquisitionService;
   constructor(
-    private acquisitionService: CarpoolAcquisitionService,
+    acquisitionService: CarpoolAcquisitionService,
   ) {
     super();
+    this.acquisitionService = acquisitionService;
   }
 
   protected async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {

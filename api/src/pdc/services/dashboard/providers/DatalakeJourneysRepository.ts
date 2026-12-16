@@ -2,26 +2,33 @@ import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import {
-  CallerScope,
-  JourneysIncentiveByDayParamsInterface,
-  JourneysIncentiveByDayResultInterface,
-  JourneysIncentiveByMonthParamsInterface,
-  JourneysIncentiveByMonthResultInterface,
-  JourneysOperatorsByDayParamsInterface,
-  JourneysOperatorsByDayResultInterface,
-  JourneysOperatorsByMonthParamsInterface,
-  JourneysOperatorsByMonthResultInterface,
-  JourneysRepositoryInterface,
+  type CallerScope,
+  type JourneysIncentiveByDayParamsInterface,
+  type JourneysIncentiveByDayResultInterface,
+  type JourneysIncentiveByMonthParamsInterface,
+  type JourneysIncentiveByMonthResultInterface,
+  type JourneysOperatorsByDayParamsInterface,
+  type JourneysOperatorsByDayResultInterface,
+  type JourneysOperatorsByMonthParamsInterface,
+  type JourneysOperatorsByMonthResultInterface,
+  type JourneysRepositoryInterface,
   JourneysRepositoryInterfaceResolver,
 } from "../interfaces/JourneysRepositoryInterface.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 import { assertCampaignInScope, callerOperatorId, dayWindow } from "./JourneysScope.ts";
 
-@provider({
-  identifier: JourneysRepositoryInterfaceResolver,
-})
 export class DatalakeJourneysRepository implements JourneysRepositoryInterface {
-  constructor(private pgConnection: DenoPostgresConnection, private datalake: DatalakeClient) {}
+  static readonly ilos = provider({
+    identifier: JourneysRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection, DatalakeClient] as const;
+
+  private pgConnection: DenoPostgresConnection;
+  private datalake: DatalakeClient;
+  constructor(pgConnection: DenoPostgresConnection, datalake: DatalakeClient) {
+    this.pgConnection = pgConnection;
+    this.datalake = datalake;
+  }
 
   async getIncentiveByDay(
     params: JourneysIncentiveByDayParamsInterface & CallerScope,

@@ -3,19 +3,24 @@ import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 
 import {
-  CompanyRepositoryProviderInterface,
+  type CompanyRepositoryProviderInterface,
   CompanyRepositoryProviderInterfaceResolver,
 } from "../interfaces/CompanyRepositoryProviderInterface.ts";
 
-import { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
+import type { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
 
-@provider({
-  identifier: CompanyRepositoryProviderInterfaceResolver,
-})
 export class CompanyRepositoryProvider implements CompanyRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: CompanyRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected pgConnection: DenoPostgresConnection;
   public readonly table = "company.companies";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async findById(id: number): Promise<CompanyInterface> {
     const rows = await this.pgConnection.query<CompanyInterface>(sql`

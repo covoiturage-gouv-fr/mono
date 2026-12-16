@@ -1,22 +1,23 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 const log = taggedLogger("[kernel]");
 
 /*
  * Filter call from channel service
  */
-@middleware()
 export class ChannelServiceWhitelistMiddleware implements MiddlewareInterface<ChannelServiceWhitelistMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

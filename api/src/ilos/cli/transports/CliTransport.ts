@@ -1,4 +1,4 @@
-import { KernelInterface, TransportInterface } from "@/ilos/common/index.ts";
+import type { KernelInterface, TransportInterface } from "@/ilos/common/index.ts";
 
 import { runCommand } from "@/ilos/cli/commander.ts";
 
@@ -9,7 +9,9 @@ import { runCommand } from "@/ilos/cli/commander.ts";
  * @implements {TransportInterface}
  */
 export class CliTransport implements TransportInterface<void> {
-  constructor(public kernel: KernelInterface) {
+  public kernel: KernelInterface;
+  constructor(kernel: KernelInterface) {
+    this.kernel = kernel;
   }
 
   getInstance(): void {

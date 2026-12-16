@@ -4,28 +4,32 @@ import { contentBlacklistMiddleware, hasPermissionMiddleware } from "@/pdc/provi
 
 import {
   handlerConfig,
-  ParamsInterface,
-  ResultInterface,
+  type ParamsInterface,
+  type ResultInterface,
 } from "@/pdc/services/territory/contracts/findGeoBySiren.contract.ts";
 import { alias } from "@/pdc/services/territory/contracts/findGeoBySiren.schema.ts";
 import { blacklist } from "../../config/filterOutput.ts";
 import { GeoRepositoryProviderInterfaceResolver } from "../../interfaces/GeoRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.territory.list"),
-    ["validate", alias],
-    contentBlacklistMiddleware(...blacklist),
-  ],
-  apiRoute: {
-    path: "/territory/findGeoBySiren",
-    method: "POST",
-  },
-})
 export class FindGeoBySirenAction extends AbstractAction {
-  constructor(private geoRepository: GeoRepositoryProviderInterfaceResolver) {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.territory.list"),
+      ["validate", alias],
+      contentBlacklistMiddleware(...blacklist),
+    ],
+    apiRoute: {
+      path: "/territory/findGeoBySiren",
+      method: "POST",
+    },
+  });
+  static readonly inject = [GeoRepositoryProviderInterfaceResolver] as const;
+
+  private geoRepository: GeoRepositoryProviderInterfaceResolver;
+  constructor(geoRepository: GeoRepositoryProviderInterfaceResolver) {
     super();
+    this.geoRepository = geoRepository;
   }
 
   public override async handle(params: ParamsInterface): Promise<ResultInterface> {

@@ -1,7 +1,6 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { ContextType, ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
+import { assertEquals, assertRejects } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { type ContextType, ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
 import { UpdateUserAction } from "./UpdateUserAction.ts";
 
 describe("UpdateUserAction", () => {
@@ -41,50 +40,50 @@ describe("UpdateUserAction", () => {
 
   it("modifie un compte du périmètre, de rang inférieur", async () => {
     reset();
-    assert.deepStrictEqual((await action.handle(params, territoryAdmin)).id, 9);
-    assert.deepStrictEqual(updated, [9]);
-    assert.deepStrictEqual(purged, [9]);
+    assertEquals((await action.handle(params, territoryAdmin)).id, 9);
+    assertEquals(updated, [9]);
+    assertEquals(purged, [9]);
   });
 
   it("modifie un compte de même rang et de même famille", async () => {
     reset();
     access = { role: "territory.admin", foreign_scopes: 0 };
     await action.handle(params, territoryAdmin);
-    assert.deepStrictEqual(updated, [9]);
+    assertEquals(updated, [9]);
   });
 
   it("404 hors du périmètre de l'appelant", async () => {
     reset();
     inScope = false;
     await assertRejects(() => action.handle(params, territoryAdmin), NotFoundException);
-    assert.deepStrictEqual(updated, []);
+    assertEquals(updated, []);
   });
 
   it("403 si le compte a un rattachement hors du périmètre actif", async () => {
     reset();
     access = { role: "territory.user", foreign_scopes: 1 };
     await assertRejects(() => action.handle(params, territoryAdmin), ForbiddenException);
-    assert.deepStrictEqual(updated, []);
+    assertEquals(updated, []);
   });
 
   it("403 si le rôle actuel du compte est d'un rang supérieur", async () => {
     reset();
     access = { role: "registry.admin", foreign_scopes: 0 };
     await assertRejects(() => action.handle(params, territoryAdmin), ForbiddenException);
-    assert.deepStrictEqual(updated, []);
+    assertEquals(updated, []);
   });
 
   it("403 si le rôle actuel du compte est d'une autre famille", async () => {
     reset();
     access = { role: "operator.user", foreign_scopes: 0 };
     await assertRejects(() => action.handle(params, territoryAdmin), ForbiddenException);
-    assert.deepStrictEqual(updated, []);
+    assertEquals(updated, []);
   });
 
   it("la permission manageScopes lève ces contrôles", async () => {
     reset();
     access = { role: "operator.admin", foreign_scopes: 3 };
     await action.handle(params, registryAdmin);
-    assert.deepStrictEqual(updated, [9]);
+    assertEquals(updated, [9]);
   });
 });

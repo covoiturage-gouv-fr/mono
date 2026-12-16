@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { assertInstanceOf } from "@/lib/test/assert.ts";
-import { KernelInterface, UnauthorizedException } from "@/ilos/common/index.ts";
-import { NextFunction, Request as ExpressRequest, Response } from "dep:express";
+import { assert, assertEquals, assertInstanceOf, assertStrictEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { type KernelInterface, UnauthorizedException } from "@/ilos/common/index.ts";
+import type { NextFunction, Request as ExpressRequest, Response } from "dep:express";
 import { accessTokenMiddleware } from "./accessTokenMiddleware.ts";
 
 type VerifyFn = (token: string) => Promise<unknown>;
@@ -35,7 +34,7 @@ describe("accessTokenMiddleware", () => {
     const kernel = makeKernel(() => Promise.reject(new Error("verifyToken must not run")));
     const err = await run(kernel, makeReq());
     assertInstanceOf(err, UnauthorizedException);
-    assert.deepStrictEqual(err.httpCode, 401);
+    assertEquals(err.httpCode, 401);
   });
 
   it("rejects with 401 when the Bearer token is empty", async () => {
@@ -50,11 +49,11 @@ describe("accessTokenMiddleware", () => {
       Promise.resolve({ operator_id: 7, role: "operator.admin", token_id: "ops@example.fr" })
     );
     const err = await run(kernel, req);
-    assert.deepStrictEqual(err, undefined); // next() called with no error
+    assertEquals(err, undefined); // next() called with no error
     const user = req.stateless?.user;
-    assert.deepStrictEqual(user?.operator_id, 7);
-    assert.deepStrictEqual(user?.role, "operator.admin");
-    assert.deepStrictEqual(user?.email, "ops@example.fr");
+    assertEquals(user?.operator_id, 7);
+    assertEquals(user?.role, "operator.admin");
+    assertEquals(user?.email, "ops@example.fr");
     assert(Array.isArray(user?.permissions) && user.permissions.length > 0);
   });
 
@@ -63,9 +62,9 @@ describe("accessTokenMiddleware", () => {
     const boom = new UnauthorizedException("nope");
     const kernel = makeKernel(() => Promise.reject(boom));
     const err = await run(kernel, req);
-    assert.strictEqual(err, boom);
+    assertStrictEquals(err, boom);
     // SECURITY: a verification failure must never silently downgrade to an anonymous request.
-    assert.deepStrictEqual(req.stateless, undefined);
+    assertEquals(req.stateless, undefined);
   });
 
   it("never swallows an unexpected error into an anonymous request", async () => {
@@ -73,7 +72,7 @@ describe("accessTokenMiddleware", () => {
     const kernel = makeKernel(() => Promise.reject(new TypeError("infra down")));
     const err = await run(kernel, req);
     assertInstanceOf(err, TypeError);
-    assert.deepStrictEqual(req.stateless, undefined);
+    assertEquals(req.stateless, undefined);
   });
 
   it("forwards even a non-Error rejection instead of continuing anonymously", async () => {
@@ -84,7 +83,7 @@ describe("accessTokenMiddleware", () => {
     const weird = { code: "NOT_AN_ERROR" };
     const kernel = makeKernel(() => Promise.reject(weird));
     const err = await run(kernel, req);
-    assert.strictEqual(err, weird);
-    assert.deepStrictEqual(req.stateless, undefined);
+    assertStrictEquals(err, weird);
+    assertEquals(req.stateless, undefined);
   });
 });

@@ -1,11 +1,10 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { ContextType } from "@/ilos/common/index.ts";
+import { assertEquals, assertRejects } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import type { ContextType } from "@/ilos/common/index.ts";
 
 import {
   HasPermissionByScopeMiddleware,
-  HasPermissionByScopeMiddlewareParams,
+  type HasPermissionByScopeMiddlewareParams,
 } from "./HasPermissionByScopeMiddleware.ts";
 
 describe("has permission by scope middleware", () => {
@@ -96,7 +95,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigUserCreate,
     );
 
-    assert.deepStrictEqual(result, "next() called");
+    assertEquals(result, "next() called");
   });
 
   it("Middleware Scopetoself: has permission to create territory user", async () => {
@@ -110,7 +109,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigUserCreate,
     );
 
-    assert.deepStrictEqual(result, "next() called");
+    assertEquals(result, "next() called");
   });
 
   it("Middleware Scopetoself: territory admin - has no permission to create territory user", async () => {
@@ -149,7 +148,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assert.deepStrictEqual(result, "next() called");
+    assertEquals(result, "next() called");
   });
 
   it("Middleware Scopetoself: super-admin can trip.stats with town filter", async () => {
@@ -160,7 +159,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assert.deepStrictEqual(result, "next() called");
+    assertEquals(result, "next() called");
   });
 
   it("Middleware Scopetoself: territory-admin can trip.stats", async () => {
@@ -179,7 +178,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assert.deepStrictEqual(result, "next() called");
+    assertEquals(result, "next() called");
   });
 
   // Fail-closed : « rien à comparer » ne doit jamais valoir « correspondance ».
@@ -237,6 +236,6 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assert.deepStrictEqual(result, "next() called");
+    assertEquals(result, "next() called");
   });
 });

@@ -3,7 +3,7 @@ import {
   boolean,
   coerce,
   enums,
-  Infer,
+  type Infer,
   nullable,
   object,
   optional,

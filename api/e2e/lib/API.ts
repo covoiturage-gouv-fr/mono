@@ -1,13 +1,13 @@
 import { UnauthorizedException } from "@/ilos/common/index.ts";
 import {
   CreateCredentialsResult,
-  DeleteCredentialsResult,
+  type DeleteCredentialsResult,
   ReadCredentialsResult,
 } from "@/pdc/services/auth/dto/Credentials.ts";
 import { newExceptionFromHttpStatus } from "@/ilos/common/newExceptionFromHttpStatus.ts";
 import { env } from "./config.ts";
 import { faker } from "./faker.ts";
-import { RPCResponse } from "./types.ts";
+import type { RPCResponse } from "./types.ts";
 
 export type HTTPResponse<T = string | object | null> = {
   ok: boolean;

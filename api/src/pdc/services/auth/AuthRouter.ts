@@ -1,13 +1,13 @@
-import { ConfigInterfaceResolver, inject, injectable, KernelInterfaceResolver, proxy } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, injectable, KernelInterfaceResolver, proxy } from "@/ilos/common/index.ts";
 import { env_or_default } from "@/lib/env/index.ts";
 import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
 import { MfaRequiredError, ProConnectOIDCProvider } from "@/pdc/services/auth/providers/ProConnectOIDCProvider.ts";
-import { LoginErrorCode, loginErrorCode } from "@/pdc/services/auth/loginError.ts";
+import { type LoginErrorCode, loginErrorCode } from "@/pdc/services/auth/loginError.ts";
 import { errorCode, proconnectLog } from "@/pdc/services/auth/providers/proconnectLog.ts";
 import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import express, { NextFunction, Request, Response } from "dep:express";
+import express, { type NextFunction, type Request, type Response } from "dep:express";
 import { session } from "../../../config/proxy.ts";
 import { authGuard } from "../../proxy/middlewares/authGuard.ts";
 import { authRateLimiter, loginRateLimiter } from "../../proxy/middlewares/rateLimiter.ts";
@@ -20,16 +20,37 @@ import { isTestAuthEnabled } from "./test/enabled.ts";
 
 const elapsed = (start: number) => Math.round(performance.now() - start);
 
-@injectable()
 export class AuthRouter {
+  static readonly ilos = injectable();
+  static readonly inject = [
+    proxy,
+    KernelInterfaceResolver,
+    ProConnectOIDCProvider,
+    ConfigInterfaceResolver,
+    UserScopeRepository,
+    UserRepository,
+  ] as const;
+
+  private app: express.Express;
+  private kernel: KernelInterfaceResolver;
+  private proConnectOIDCProvider: ProConnectOIDCProvider;
+  private config: ConfigInterfaceResolver;
+  private userScopeRepository: UserScopeRepository;
+  private userRepository: UserRepository;
   constructor(
-    @inject(proxy) private app: express.Express,
-    private kernel: KernelInterfaceResolver,
-    private proConnectOIDCProvider: ProConnectOIDCProvider,
-    private config: ConfigInterfaceResolver,
-    private userScopeRepository: UserScopeRepository,
-    private userRepository: UserRepository,
+    app: express.Express,
+    kernel: KernelInterfaceResolver,
+    proConnectOIDCProvider: ProConnectOIDCProvider,
+    config: ConfigInterfaceResolver,
+    userScopeRepository: UserScopeRepository,
+    userRepository: UserRepository,
   ) {
+    this.app = app;
+    this.kernel = kernel;
+    this.proConnectOIDCProvider = proConnectOIDCProvider;
+    this.config = config;
+    this.userScopeRepository = userScopeRepository;
+    this.userRepository = userRepository;
   }
 
   register() {

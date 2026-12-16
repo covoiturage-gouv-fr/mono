@@ -1,16 +1,21 @@
 import {
-  ContextType,
+  type ContextType,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
   ValidatorInterfaceResolver,
 } from "@/ilos/common/index.ts";
-import { NextFunction } from "dep:express";
+import type { NextFunction } from "dep:express";
 
-@middleware()
 export class ValidatorMiddleware implements MiddlewareInterface {
-  constructor(private validator: ValidatorInterfaceResolver) {}
+  static readonly ilos = middleware();
+  static readonly inject = [ValidatorInterfaceResolver] as const;
+
+  private validator: ValidatorInterfaceResolver;
+  constructor(validator: ValidatorInterfaceResolver) {
+    this.validator = validator;
+  }
 
   async process(
     params: ParamsType,

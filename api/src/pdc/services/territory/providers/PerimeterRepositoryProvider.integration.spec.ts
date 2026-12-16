@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
 import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "./PerimeterRepositoryProvider.ts";
 
 // seeded territory 1 (aom:217500016) only covers 91377, 91471 and 91477 in the geo seed

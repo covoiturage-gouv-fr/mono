@@ -1,4 +1,7 @@
-import { MetadataRepositoryProviderInterfaceResolver, SerializedStoredMetadataInterface } from "../interfaces/index.ts";
+import {
+  MetadataRepositoryProviderInterfaceResolver,
+  type SerializedStoredMetadataInterface,
+} from "../interfaces/index.ts";
 
 /** Same lookup as `policy.policy_metas`: latest row at or before `datetime`, ties broken by insertion order. */
 export class InMemoryMetadataRepository implements MetadataRepositoryProviderInterfaceResolver {

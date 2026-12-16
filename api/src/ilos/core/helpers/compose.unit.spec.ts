@@ -1,6 +1,6 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { ContextType, MiddlewareInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
+import { assertEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import type { ContextType, MiddlewareInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
 import { compose } from "./compose.ts";
 
 describe("Helpers: compose", () => {
@@ -55,6 +55,6 @@ describe("Helpers: compose", () => {
       { channel: { service: "test" } },
       last,
     );
-    assert.deepStrictEqual(result, "Hello Arya Stark, welcome !!!");
+    assertEquals(result, "Hello Arya Stark, welcome !!!");
   });
 });

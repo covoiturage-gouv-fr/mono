@@ -1,18 +1,19 @@
-import { middleware } from "@/ilos/common/Decorators.ts";
+import { middleware } from "@/ilos/common/meta.ts";
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   InvalidRequestException,
-  MiddlewareInterface,
-  ParamsType,
+  type MiddlewareInterface,
+  type ParamsType,
   UnauthorizedException,
 } from "@/ilos/common/index.ts";
 import { get } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { NextFunction } from "dep:express";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
-@middleware()
 export class EnforceOperatorMiddleware implements MiddlewareInterface<void> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

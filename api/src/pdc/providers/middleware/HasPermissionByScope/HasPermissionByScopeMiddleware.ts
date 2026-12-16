@@ -1,15 +1,15 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   InvalidParamsException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { get } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { NextFunction } from "dep:express";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /**
  * Check if user has basePermission, if not check if contextPath equals paramsPath and challenge
@@ -18,8 +18,9 @@ import { ConfiguredMiddleware } from "../interfaces.ts";
  * [registry.user.list, [[ 'territory.user.list', 'call.user.territory_id', 'territory_id']]]
  *    ^ base permission       ^ scoped permission    ^ context path            ^ params path
  */
-@middleware()
 export class HasPermissionByScopeMiddleware implements MiddlewareInterface<HasPermissionByScopeMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

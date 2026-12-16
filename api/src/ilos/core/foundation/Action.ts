@@ -1,10 +1,4 @@
-import {
-  CallType,
-  ContextType,
-  HandlerInterface,
-  ParamsType,
-  ResultType,
-} from "@/ilos/common/index.ts";
+import type { CallType, ContextType, HandlerInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
 
 /**
  * Action parent class, must be decorated

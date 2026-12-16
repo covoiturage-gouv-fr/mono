@@ -8,13 +8,15 @@ interface TestTemplateData {
   word: string;
 }
 
-@injectable()
 class TestTemplate extends AbstractTemplate<TestTemplateData> {
+  static readonly ilos = injectable();
+
   static template = `Hello {{word}}!`;
 }
 
-@injectable()
 class TestErrorTemplate extends AbstractTemplate<TestTemplateData> {
+  static readonly ilos = injectable();
+
   static template = `Hello {{#not_exists}}!`;
 }
 

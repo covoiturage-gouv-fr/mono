@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
 import { KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
 import sinon from "dep:sinon";
-import {
+import type {
   ParamsInterface as FindByUuidParams,
   ResultInterface as FindByUuidResult,
 } from "../../operator/contracts/findbyuuid.contract.ts";
 import { PolicyStatusEnum } from "../../policy/contracts/common/interfaces/PolicyInterface.ts";
-import { ResultInterface as PolicyFindResult } from "../../policy/contracts/find.contract.ts";
+import type { ResultInterface as PolicyFindResult } from "../../policy/contracts/find.contract.ts";
 import { getCampaignOperators, getPolicyUuidList, uuidToOperatorId } from "./getCampaignOperators.helper.ts";
 
 describe("getCampaignOperator", () => {

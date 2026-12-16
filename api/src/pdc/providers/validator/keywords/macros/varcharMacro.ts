@@ -1,4 +1,4 @@
-import { SanitizeInterface } from "../sanitizeKeyword.ts";
+import type { SanitizeInterface } from "../sanitizeKeyword.ts";
 
 export function varcharMacro(): {
   type: string;

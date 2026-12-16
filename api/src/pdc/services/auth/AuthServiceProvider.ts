@@ -14,20 +14,21 @@ import { ProConnectOIDCProvider } from "./providers/ProConnectOIDCProvider.ts";
 import { UserRepository } from "./providers/UserRepository.ts";
 import { UserScopeRepository } from "./providers/UserScopeRepository.ts";
 
-@serviceProvider({
-  config,
-  providers: [
-    UserScopeRepository,
-    UserRepository,
-    OperatorRepository,
-    DexOIDCProvider,
-    ProConnectOIDCProvider,
-    [router, AuthRouter],
-  ],
-  middlewares: [
-    ["validate", ValidatorMiddleware],
-    ...defaultMiddlewareBindings,
-  ],
-  handlers: [CreateAccessTokenAction, ReadCredentialsAction, CreateCredentialsAction, DeleteCredentialsAction],
-})
-export class AuthServiceProvider extends AbstractServiceProvider {}
+export class AuthServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [
+      UserScopeRepository,
+      UserRepository,
+      OperatorRepository,
+      DexOIDCProvider,
+      ProConnectOIDCProvider,
+      [router, AuthRouter],
+    ],
+    middlewares: [
+      ["validate", ValidatorMiddleware],
+      ...defaultMiddlewareBindings,
+    ],
+    handlers: [CreateAccessTokenAction, ReadCredentialsAction, CreateCredentialsAction, DeleteCredentialsAction],
+  });
+}

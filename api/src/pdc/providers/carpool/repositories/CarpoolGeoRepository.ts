@@ -1,18 +1,23 @@
 import { provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
+import { LegacyPostgresConnection, type PoolClient } from "@/ilos/connection-postgres/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { DatabaseException } from "@/pdc/providers/carpool/exceptions/DatabaseException.ts";
-import { CarpoolGeo, Id, Position, ProcessGeoCursor, UpsertableCarpoolGeo } from "../interfaces/index.ts";
+import type { CarpoolGeo, Id, Position, ProcessGeoCursor, UpsertableCarpoolGeo } from "../interfaces/index.ts";
 
 const log = taggedLogger("[geo]");
 
-@provider()
 export class CarpoolGeoRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
+  protected connection: LegacyPostgresConnection;
   readonly table = "carpool_v2.geo";
   readonly carpoolTable = "carpool_v2.carpools";
 
-  constructor(protected connection: LegacyPostgresConnection) {}
+  constructor(connection: LegacyPostgresConnection) {
+    this.connection = connection;
+  }
 
   async findOne(carpool_id: Id, client?: PoolClient): Promise<CarpoolGeo | null> {
     const cl = client ?? (await this.connection.getClient().connect());

@@ -1,20 +1,20 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { get } from "@/lib/object/index.ts";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /*
  * Filter call from channel service
  */
-@middleware()
-export class ChannelServiceBlacklistMiddleware
-  implements MiddlewareInterface<ChannelServiceBlacklistMiddlewareParams> {
+export class ChannelServiceBlacklistMiddleware implements MiddlewareInterface<ChannelServiceBlacklistMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

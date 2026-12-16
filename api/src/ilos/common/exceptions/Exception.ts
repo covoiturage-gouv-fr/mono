@@ -1,4 +1,4 @@
-import { RPCErrorType } from "../types/call/RPCErrorType.ts";
+import type { RPCErrorType } from "../types/call/RPCErrorType.ts";
 
 export class Exception extends Error {
   rpcError?: RPCErrorType;

@@ -6,7 +6,7 @@ import { castUserStringToUTC, subDaysTz, today } from "@/pdc/helpers/dates.helpe
 import { castFromStatusEnum } from "@/pdc/providers/carpool/helpers/castStatus.ts";
 import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
 import { isAfter, isBefore } from "dep:date-fns";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/list.contract.ts";
 import { alias, v3_5alias } from "../contracts/list.schema.ts";
 
 const MAX_LIMIT = 1000;
@@ -16,42 +16,46 @@ export function listLimit(limit?: number): number {
   return Math.min(limit || 50, MAX_LIMIT);
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      operator: "operator.acquisition.status",
-    }),
-  ],
-  apiRoute: {
-    path: "/journeys",
-    method: "GET",
-    rateLimiter: {
-      key: "rl-acquisition-check",
-      limit: 2_000,
-      windowMinute: 1,
-    },
-    rpcAnswerOnSuccess: false,
-    rpcAnswerOnFailure: true,
-    async actionParamsFn(req) {
-      const { query } = req;
-      const q = {
-        ...query,
-      };
-      if ("offset" in q) {
-        q.offset = parseInt(q.offset, 10);
-      }
-      if ("limit" in q) {
-        q.limit = parseInt(q.limit, 10);
-      }
-      return q;
-    },
-  },
-})
 export class ListJourneyAction extends AbstractAction {
-  constructor(private status: CarpoolStatusService) {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ["validate.versioned", { default: alias, v3_5: v3_5alias }],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        operator: "operator.acquisition.status",
+      }),
+    ],
+    apiRoute: {
+      path: "/journeys",
+      method: "GET",
+      rateLimiter: {
+        key: "rl-acquisition-check",
+        limit: 2_000,
+        windowMinute: 1,
+      },
+      rpcAnswerOnSuccess: false,
+      rpcAnswerOnFailure: true,
+      async actionParamsFn(req) {
+        const { query } = req;
+        const q = {
+          ...query,
+        };
+        if ("offset" in q) {
+          q.offset = parseInt(q.offset, 10);
+        }
+        if ("limit" in q) {
+          q.limit = parseInt(q.limit, 10);
+        }
+        return q;
+      },
+    },
+  });
+  static readonly inject = [CarpoolStatusService] as const;
+
+  private status: CarpoolStatusService;
+  constructor(status: CarpoolStatusService) {
     super();
+    this.status = status;
   }
 
   protected async handle(params: ParamsInterface): Promise<ResultInterface> {

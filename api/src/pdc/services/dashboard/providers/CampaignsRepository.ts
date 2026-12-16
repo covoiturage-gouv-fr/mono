@@ -5,35 +5,44 @@ import sql, { join, raw } from "@/lib/pg/sql.ts";
 import {
   APDFNameProvider,
   BucketName,
-  S3Object,
-  S3ObjectList,
+  type S3Object,
+  type S3ObjectList,
   S3StorageProvider,
 } from "@/pdc/providers/storage/index.ts";
 import {
-  CampaignApdfResultInterface,
-  CampaignsParamsInterface,
-  CampaignsRepositoryInterface,
+  type CampaignApdfResultInterface,
+  type CampaignsParamsInterface,
+  type CampaignsRepositoryInterface,
   CampaignsRepositoryInterfaceResolver,
-  CampaignsResultInterface,
-  ScopedCampaignApdfParams,
+  type CampaignsResultInterface,
+  type ScopedCampaignApdfParams,
 } from "../interfaces/CampaignsRepositoryInterface.ts";
 
 const log = taggedLogger("[apdf]");
 
-@provider({
-  identifier: CampaignsRepositoryInterfaceResolver,
-})
 export class CampaignsRepository implements CampaignsRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: CampaignsRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection, S3StorageProvider, APDFNameProvider] as const;
+
+  private pgConnection: DenoPostgresConnection;
+  private s3StorageProvider: S3StorageProvider;
+  private APDFNameProvider: APDFNameProvider;
   private readonly table = "policy.policies";
   private readonly tableIncentives = "policy.incentives";
   private readonly tableTerritory = "territory.territory_group";
   private bucket: BucketName = BucketName.APDF;
 
   constructor(
-    private pgConnection: DenoPostgresConnection,
-    private s3StorageProvider: S3StorageProvider,
-    private APDFNameProvider: APDFNameProvider,
-  ) {}
+    pgConnection: DenoPostgresConnection,
+    s3StorageProvider: S3StorageProvider,
+    APDFNameProvider: APDFNameProvider,
+  ) {
+    this.pgConnection = pgConnection;
+    this.s3StorageProvider = s3StorageProvider;
+    this.APDFNameProvider = APDFNameProvider;
+  }
 
   async getCampaigns(
     params: CampaignsParamsInterface,

@@ -1,21 +1,21 @@
 import { defaultTimezone } from "@/config/time.ts";
-import { ContextType, handler, InvalidParamsException, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, handler, InvalidParamsException, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { env_or_false } from "@/lib/env/index.ts";
 import { getPerformanceTimer } from "@/lib/logger/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { internalOnlyMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { isAfter, max as maxDate, min as minDate } from "dep:date-fns";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/apply.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/apply.contract.ts";
 import { alias } from "../contracts/apply.schema.ts";
 import { Policy } from "../engine/entities/Policy.ts";
 import { subDaysTz, today, toTzString } from "../helpers/index.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import {
-  CarpoolInterface,
+  type CarpoolInterface,
   IncentiveRepositoryProviderInterfaceResolver,
   PolicyRepositoryProviderInterfaceResolver,
-  StatelessIncentiveInterface,
+  type StatelessIncentiveInterface,
   TerritoryRepositoryProviderInterfaceResolver,
   TripRepositoryProviderInterfaceResolver,
 } from "../interfaces/index.ts";
@@ -29,14 +29,25 @@ export interface ProcessPolicyOptions {
   onTrip?: (carpool: CarpoolInterface, incentive: StatelessIncentiveInterface | undefined, reason?: string) => void;
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
-    "validate",
-    alias,
-  ]],
-})
 export class ApplyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [
+    PolicyRepositoryProviderInterfaceResolver,
+    IncentiveRepositoryProviderInterfaceResolver,
+    TripRepositoryProviderInterfaceResolver,
+    TerritoryRepositoryProviderInterfaceResolver,
+  ] as const;
+
+  private policyRepository: PolicyRepositoryProviderInterfaceResolver;
+  private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver;
+  private tripRepository: TripRepositoryProviderInterfaceResolver;
+  private territoryRepository: TerritoryRepositoryProviderInterfaceResolver;
   private readonly context: ContextType = {
     call: {
       user: {},
@@ -47,12 +58,16 @@ export class ApplyAction extends AbstractAction {
   };
 
   constructor(
-    private policyRepository: PolicyRepositoryProviderInterfaceResolver,
-    private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,
-    private tripRepository: TripRepositoryProviderInterfaceResolver,
-    private territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
+    incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,
+    tripRepository: TripRepositoryProviderInterfaceResolver,
+    territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.policyRepository = policyRepository;
+    this.incentiveRepository = incentiveRepository;
+    this.tripRepository = tripRepository;
+    this.territoryRepository = territoryRepository;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {

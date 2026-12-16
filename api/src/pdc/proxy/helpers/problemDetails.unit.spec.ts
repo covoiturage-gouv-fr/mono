@@ -11,7 +11,7 @@ import {
   UnauthorizedException,
   UnprocessableRequestException,
 } from "@/ilos/common/index.ts";
-import { Request, Response } from "dep:express";
+import type { Request, Response } from "dep:express";
 import {
   internalProblem,
   problem,

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertObjectMatch } from "@/lib/test/assert.ts";
 import {
-  ContextType,
+  type ContextType,
   handler,
-  ParamsType,
+  type ParamsType,
   provider,
-  ProviderInterface,
-  ResultType,
+  type ProviderInterface,
+  type ResultType,
   serviceProvider,
 } from "@/ilos/common/index.ts";
 import { Action } from "./Action.ts";
@@ -16,8 +16,9 @@ import { ServiceProvider } from "./ServiceProvider.ts";
 
 describe("Foundation: Kernel", () => {
   async function setup() {
-    @provider()
     class Test implements ProviderInterface {
+      static readonly ilos = provider();
+
       protected base = "";
       boot() {
         this.base = "Hello";
@@ -29,13 +30,17 @@ describe("Foundation: Kernel", () => {
       }
     }
 
-    @handler({
-      service: "string",
-      method: "hi",
-    })
     class BasicAction extends Action {
-      constructor(private test: Test) {
+      static readonly ilos = handler({
+        service: "string",
+        method: "hi",
+      });
+      static readonly inject = [Test] as const;
+
+      private test: Test;
+      constructor(test: Test) {
         super();
+        this.test = test;
       }
       protected async handle(
         params: ParamsType,
@@ -52,13 +57,17 @@ describe("Foundation: Kernel", () => {
       }
     }
 
-    @handler({
-      service: "math",
-      method: "add",
-    })
     class BasicTwoAction extends Action {
-      constructor(private test: Test) {
+      static readonly ilos = handler({
+        service: "math",
+        method: "add",
+      });
+      static readonly inject = [Test] as const;
+
+      private test: Test;
+      constructor(test: Test) {
         super();
+        this.test = test;
       }
       protected async handle(
         params: ParamsType,
@@ -77,23 +86,26 @@ describe("Foundation: Kernel", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [Test],
-      handlers: [BasicTwoAction],
-    })
-    class BasicTwoServiceProvider extends ServiceProvider {}
+    class BasicTwoServiceProvider extends ServiceProvider {
+      static readonly ilos = serviceProvider({
+        providers: [Test],
+        handlers: [BasicTwoAction],
+      });
+    }
 
-    @serviceProvider({
-      providers: [Test],
-      children: [BasicTwoServiceProvider],
-      handlers: [BasicAction],
-    })
-    class BasicServiceProvider extends ServiceProvider {}
+    class BasicServiceProvider extends ServiceProvider {
+      static readonly ilos = serviceProvider({
+        providers: [Test],
+        children: [BasicTwoServiceProvider],
+        handlers: [BasicAction],
+      });
+    }
 
-    @serviceProvider({
-      children: [BasicServiceProvider],
-    })
-    class BasicKernel extends Kernel {}
+    class BasicKernel extends Kernel {
+      static readonly ilos = serviceProvider({
+        children: [BasicServiceProvider],
+      });
+    }
 
     const kernel = new BasicKernel();
     await kernel.bootstrap();

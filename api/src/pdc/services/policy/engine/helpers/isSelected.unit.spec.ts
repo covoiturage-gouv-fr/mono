@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { TerritoryCodeInterface } from "../../interfaces/index.ts";
+import type { TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { isSelected } from "./isSelected.ts";
 
 it("should return true if code is selected", () => {

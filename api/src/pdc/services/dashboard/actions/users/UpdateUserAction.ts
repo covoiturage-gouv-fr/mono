@@ -1,4 +1,4 @@
-import { ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
@@ -16,31 +16,39 @@ export type ResultInterface = {
   id: number;
 };
 
-@handler({
-  service: "dashboard",
-  method: "updateUser",
-  middlewares: [
-    ["validate", UpdateUser],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.user.update",
-      territory: "territory.user.update",
-      operator: "operator.user.update",
-    }),
-    userScopeGuardMiddleware(),
-  ],
-  apiRoute: {
-    path: "/dashboard/user",
-    action: "dashboard:updateUser",
-    method: "PUT",
-  },
-})
 export class UpdateUserAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "updateUser",
+    middlewares: [
+      ["validate", UpdateUser],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.user.update",
+        territory: "territory.user.update",
+        operator: "operator.user.update",
+      }),
+      userScopeGuardMiddleware(),
+    ],
+    apiRoute: {
+      path: "/dashboard/user",
+      action: "dashboard:updateUser",
+      method: "PUT",
+    },
+  });
+  static readonly inject = [UsersRepositoryInterfaceResolver, SessionRepository, UserScopeRepository] as const;
+
+  private repository: UsersRepositoryInterfaceResolver;
+  private sessionRepository: SessionRepository;
+  private userScopeRepository: UserScopeRepository;
   constructor(
-    private repository: UsersRepositoryInterfaceResolver,
-    private sessionRepository: SessionRepository,
-    private userScopeRepository: UserScopeRepository,
+    repository: UsersRepositoryInterfaceResolver,
+    sessionRepository: SessionRepository,
+    userScopeRepository: UserScopeRepository,
   ) {
     super();
+    this.repository = repository;
+    this.sessionRepository = sessionRepository;
+    this.userScopeRepository = userScopeRepository;
   }
 
   public override async handle(params: UpdateUser, context: ContextType): Promise<ResultInterface> {

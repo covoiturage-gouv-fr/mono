@@ -1,14 +1,14 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
   TerritoryCodeEnum,
-  TerritorySelectorsInterface,
+  type TerritorySelectorsInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import {
@@ -69,6 +69,7 @@ export const PMGF2026: PolicyHandlerStaticInterface = class extends AbstractPoli
   implements PolicyHandlerInterface {
   static readonly id = "pmgf_2026";
 
+  public max_amount: number;
   protected operator_class = ["B", "C"];
 
   protected readonly operators: TimestampedOperators = [
@@ -78,8 +79,9 @@ export const PMGF2026: PolicyHandlerStaticInterface = class extends AbstractPoli
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       // Au-delà de 6 "trajets passager" pour le conducteur maximum par jour
       [

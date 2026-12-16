@@ -1,27 +1,34 @@
 import { ConfigInterfaceResolver, provider } from "@/ilos/common/index.ts";
 import {
-  MailTemplateNotificationInterface,
+  type MailTemplateNotificationInterface,
   NotificationTransporterInterfaceResolver,
 } from "@/pdc/providers/notification/index.ts";
 import { WelcomeUserNotification } from "../notifications/WelcomeUserNotification.ts";
 import {
-  BrevoProviderInterface,
+  type BrevoProviderInterface,
   BrevoProviderInterfaceResolver,
-  SendWelcomeEmailParams,
+  type SendWelcomeEmailParams,
 } from "../interfaces/BrevoProviderInterface.ts";
 
-@provider({
-  identifier: BrevoProviderInterfaceResolver,
-})
 export class BrevoProvider implements BrevoProviderInterface {
+  static readonly ilos = provider({
+    identifier: BrevoProviderInterfaceResolver,
+  });
+  static readonly inject = [ConfigInterfaceResolver, NotificationTransporterInterfaceResolver] as const;
+
+  private config: ConfigInterfaceResolver;
+  private emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>;
   private apiUrl: string = "";
   private apiKey: string = "";
   private welcomeTemplateId: number = 0;
 
   constructor(
-    private config: ConfigInterfaceResolver,
-    private emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
-  ) {}
+    config: ConfigInterfaceResolver,
+    emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
+  ) {
+    this.config = config;
+    this.emailer = emailer;
+  }
 
   async init(): Promise<void> {
     this.apiUrl = this.config.get("brevo.apiUrl", "");

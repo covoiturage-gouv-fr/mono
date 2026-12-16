@@ -1,5 +1,5 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   handler,
   InvalidParamsException,
@@ -15,7 +15,7 @@ import {
 } from "@/pdc/providers/middleware/middlewares.ts";
 import { ownScopeGuardMiddleware } from "@/pdc/services/export/middlewares/OwnScopeGuardMiddleware.ts";
 import { maxActivePerUser, maxEndDefault, minStartDefault } from "../config/export.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/create.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/create.contract.ts";
 import { aliasV3 } from "../contracts/create.schema.ts";
 import { Export } from "../models/Export.ts";
 import { ExportParams } from "../models/ExportParams.ts";
@@ -45,39 +45,45 @@ export function exportEndLimit(now: Date, tz: string): Date {
   return new Date(today - maxEndDefault + 2 * dayMs);
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.export.create"),
-    ["timezone", DefaultTimezoneMiddleware],
-    // Avant les recopies de contexte, qui écrasent le périmètre demandé.
-    ownScopeGuardMiddleware(),
-    copyFromContextMiddleware(`call.user.operator_id`, "operator_id", false),
-    copyFromContextMiddleware(
-      `call.user.territory_id`,
-      "territory_id",
-      undefined,
-    ),
-    castToArrayMiddleware(["operator_id", "territory_id"]),
-    ["validate", aliasV3],
-    validateDateMiddleware({
-      startPath: "start_at",
-      endPath: "end_at",
-      minStart: () => new Date(new Date().getTime() - minStartDefault),
-    }),
-  ],
-  apiRoute: {
-    path: "/exports",
-    method: "POST",
-    successHttpCode: 201,
-  },
-})
 export class CreateAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.export.create"),
+      ["timezone", DefaultTimezoneMiddleware],
+      // Avant les recopies de contexte, qui écrasent le périmètre demandé.
+      ownScopeGuardMiddleware(),
+      copyFromContextMiddleware(`call.user.operator_id`, "operator_id", false),
+      copyFromContextMiddleware(
+        `call.user.territory_id`,
+        "territory_id",
+        undefined,
+      ),
+      castToArrayMiddleware(["operator_id", "territory_id"]),
+      ["validate", aliasV3],
+      validateDateMiddleware({
+        startPath: "start_at",
+        endPath: "end_at",
+        minStart: () => new Date(new Date().getTime() - minStartDefault),
+      }),
+    ],
+    apiRoute: {
+      path: "/exports",
+      method: "POST",
+      successHttpCode: 201,
+    },
+  });
+  static readonly inject = [ExportRepositoryInterfaceResolver, TerritoryServiceInterfaceResolver] as const;
+
+  protected exportRepository: ExportRepositoryInterfaceResolver;
+  protected territoryService: TerritoryServiceInterfaceResolver;
   constructor(
-    protected exportRepository: ExportRepositoryInterfaceResolver,
-    protected territoryService: TerritoryServiceInterfaceResolver,
+    exportRepository: ExportRepositoryInterfaceResolver,
+    territoryService: TerritoryServiceInterfaceResolver,
   ) {
     super();
+    this.exportRepository = exportRepository;
+    this.territoryService = territoryService;
   }
 
   protected override async handle(

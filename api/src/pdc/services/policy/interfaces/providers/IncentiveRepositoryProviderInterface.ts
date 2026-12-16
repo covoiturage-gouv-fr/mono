@@ -1,4 +1,4 @@
-import { IncentiveStatusEnum, SerializedIncentiveInterface } from "../index.ts";
+import { IncentiveStatusEnum, type SerializedIncentiveInterface } from "../index.ts";
 
 export abstract class IncentiveRepositoryProviderInterfaceResolver {
   abstract updateStatefulAmount(

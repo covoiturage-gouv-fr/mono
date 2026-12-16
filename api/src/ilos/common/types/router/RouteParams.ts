@@ -1,5 +1,5 @@
-import { ContextType, ParamsType } from "@/ilos/common/types/index.ts";
-import { Request, Response } from "dep:express";
+import type { ContextType, ParamsType } from "@/ilos/common/types/index.ts";
+import type { Request, Response } from "dep:express";
 
 export interface RouteParams {
   /**

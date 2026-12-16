@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { OperatorsEnum } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "./getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "./getOperatorsAt.ts";
 
 // Unit test the getOperators method based on GrandPoitiers configuration
 describe("getOperatorsAt", () => {

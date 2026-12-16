@@ -1,19 +1,19 @@
-import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
-import { ContextType } from "@/ilos/common/index.ts";
+import { assertEquals } from "dep:assert";
+import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import type { ContextType } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import {
   assertHandler,
-  DenoDbContext,
-  KernelContext,
+  type DenoDbContext,
+  type KernelContext,
   makeDenoDbBeforeAfter,
   makeKernelBeforeAfter,
 } from "@/pdc/providers/test/index.ts";
 import { ExportServiceProvider as ExportSP } from "@/pdc/services/export/ExportServiceProvider.ts";
 import { Export } from "@/pdc/services/export/models/Export.ts";
 import { NotificationService } from "@/pdc/services/export/services/NotificationService.ts";
-import { handlerConfig, ResultInterface } from "../contracts/complete.contract.ts";
+import { handlerConfig, type ResultInterface } from "../contracts/complete.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);
 const { before: denoDbBefore, after: denoDbAfter } = makeDenoDbBeforeAfter();
@@ -60,7 +60,7 @@ describe("CompleteAction", () => {
     else c.bind(token).toConstantValue(value);
   }
 
-  before(async () => {
+  beforeAll(async () => {
     db = await denoDbBefore();
     kc = await kernelBefore();
     await kc.kernel.getContainer().get(DenoPostgresConnection).down();
@@ -83,7 +83,7 @@ describe("CompleteAction", () => {
     });
   });
 
-  after(async () => {
+  afterAll(async () => {
     await kernelAfter(kc);
     await denoDbAfter(db);
   });
@@ -97,15 +97,15 @@ describe("CompleteAction", () => {
       handlerConfig,
       { uuid, file_size: 4096 },
       async (response: ResultInterface) => {
-        assert.deepStrictEqual(response.status, "success");
+        assertEquals(response.status, "success");
 
         const row = await fetchByUuid(uuid);
-        assert.deepStrictEqual(row.status, "success");
-        assert.deepStrictEqual(row.filename, `${uuid}.csv.zip`);
-        assert.deepStrictEqual(Number(row.file_size), 4096);
+        assertEquals(row.status, "success");
+        assertEquals(row.filename, `${uuid}.csv.zip`);
+        assertEquals(Number(row.file_size), 4096);
 
-        assert.deepStrictEqual(successCalls.length, 1);
-        assert.deepStrictEqual(successCalls[0].exp.uuid, uuid);
+        assertEquals(successCalls.length, 1);
+        assertEquals(successCalls[0].exp.uuid, uuid);
       },
     );
 
@@ -116,8 +116,8 @@ describe("CompleteAction", () => {
       handlerConfig,
       { uuid, file_size: 4096 },
       async (response: ResultInterface) => {
-        assert.deepStrictEqual(response.status, "success");
-        assert.deepStrictEqual(successCalls.length, 1);
+        assertEquals(response.status, "success");
+        assertEquals(successCalls.length, 1);
       },
     );
   });
@@ -137,10 +137,10 @@ describe("CompleteAction", () => {
       handlerConfig,
       { uuid, file_size: 4096 },
       async (response: ResultInterface) => {
-        assert.deepStrictEqual(response.status, "failure"); // stays failure, not resurrected
+        assertEquals(response.status, "failure"); // stays failure, not resurrected
         const row = await fetchByUuid(uuid);
-        assert.deepStrictEqual(row.status, "failure");
-        assert.deepStrictEqual(successCalls.length, emailsBefore); // no download-link email
+        assertEquals(row.status, "failure");
+        assertEquals(successCalls.length, emailsBefore); // no download-link email
       },
     );
   });

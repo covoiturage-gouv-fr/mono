@@ -18,29 +18,41 @@ export const DeleteTerritory = object({
   id: Id,
 });
 
-@handler({
-  service: "dashboard",
-  method: "deleteTerritory",
-  middlewares: [
-    ["validate-superstruct", DeleteTerritory],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.territory.delete",
-      territory: "territory.territory.delete", // TODO: FIXME: remove this and copyGroupIdAndApplyGroupPermissionMiddlewares will throw 'no permissions defined'
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/territory/:id",
-    action: "dashboard:deleteTerritory",
-    method: "DELETE",
-  },
-})
 export class DeleteTerritoryActionV2 extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "deleteTerritory",
+    middlewares: [
+      ["validate-superstruct", DeleteTerritory],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.territory.delete",
+        territory: "territory.territory.delete", // TODO: FIXME: remove this and copyGroupIdAndApplyGroupPermissionMiddlewares will throw 'no permissions defined'
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/territory/:id",
+      action: "dashboard:deleteTerritory",
+      method: "DELETE",
+    },
+  });
+  static readonly inject = [
+    TerritoryRepositoryProviderInterfaceResolver,
+    UserScopeRepository,
+    SessionRepository,
+  ] as const;
+
+  private territoryRepository: TerritoryRepositoryProviderInterfaceResolver;
+  private userScopeRepository: UserScopeRepository;
+  private sessionRepository: SessionRepository;
   constructor(
-    private territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
-    private userScopeRepository: UserScopeRepository,
-    private sessionRepository: SessionRepository,
+    territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
+    userScopeRepository: UserScopeRepository,
+    sessionRepository: SessionRepository,
   ) {
     super();
+    this.territoryRepository = territoryRepository;
+    this.userScopeRepository = userScopeRepository;
+    this.sessionRepository = sessionRepository;
   }
 
   public override async handle(params: ParamsInterface): Promise<void> {

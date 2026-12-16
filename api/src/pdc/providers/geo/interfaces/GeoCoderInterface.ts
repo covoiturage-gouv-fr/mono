@@ -1,4 +1,4 @@
-import { PointInterface } from "./PointInterface.ts";
+import type { PointInterface } from "./PointInterface.ts";
 
 export interface GeoCoderInterface {
   literalToPosition(literal: string): Promise<PointInterface>;

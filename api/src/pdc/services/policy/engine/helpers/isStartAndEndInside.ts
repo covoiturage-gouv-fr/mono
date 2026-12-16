@@ -1,17 +1,9 @@
 import type { GeoJSON } from "@/pdc/services/geo/contracts/GeoJson.ts";
 import { NotEligibleTargetException } from "@/pdc/services/policy/engine/exceptions/NotEligibleTargetException.ts";
 import { booleanPointInPolygon } from "dep:turf-boolean-point-in-polygon";
-import type {
-  Feature,
-  MultiPolygon,
-  Polygon,
-  Properties,
-} from "dep:turf-helpers";
+import type { Feature, MultiPolygon, Polygon, Properties } from "dep:turf-helpers";
 import { multiPolygon, point, polygon } from "dep:turf-helpers";
-import {
-  StatelessContextInterface,
-  StatelessRuleHelper,
-} from "../../interfaces/index.ts";
+import type { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
 
 export const isStartAndEndInside: StatelessRuleHelper<GeoJSON> = (
   ctx: StatelessContextInterface,

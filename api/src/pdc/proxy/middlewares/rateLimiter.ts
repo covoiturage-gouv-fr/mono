@@ -1,9 +1,9 @@
 import { env_or_default, env_or_fail } from "@/lib/env/index.ts";
-import { Request, Response } from "dep:express";
+import type { Request, Response } from "dep:express";
 import rateLimit, {
   ipKeyGenerator,
-  Options as RateLimiterOptions,
-  RateLimitRequestHandler,
+  type Options as RateLimiterOptions,
+  type RateLimitRequestHandler,
 } from "dep:express-rate-limit";
 import RateLimitRedisStore from "dep:rate-limit-redis";
 import { Redis as RedisClient } from "dep:redis";

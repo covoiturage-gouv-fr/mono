@@ -1,14 +1,14 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { get } from "@/lib/object/index.ts";
-import { ConfiguredMiddleware } from "@/pdc/providers/middleware/interfaces.ts";
-import { NextFunction } from "dep:express";
+import type { ConfiguredMiddleware } from "@/pdc/providers/middleware/interfaces.ts";
+import type { NextFunction } from "dep:express";
 
 // Un identifiant de périmètre soumis par l'appelant, avant le passage en tableau.
 function asIds(value: unknown): number[] {
@@ -17,8 +17,9 @@ function asIds(value: unknown): number[] {
 }
 
 // Périmètre demandé = absent ou celui de la session ; les rôles registry.* ne sont pas concernés.
-@middleware()
 export class OwnScopeGuardMiddleware implements MiddlewareInterface {
+  static readonly ilos = middleware();
+
   async process(params: ParamsType, context: ContextType, next: NextFunction): Promise<ResultType> {
     const role = String(get(context, "call.user.role", ""));
     const scopes = [

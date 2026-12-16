@@ -5,7 +5,7 @@ import { env_or_false } from "@/lib/env/index.ts";
 import { getPerformanceTimer } from "@/lib/logger/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { internalOnlyMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/finalize.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/finalize.contract.ts";
 import { alias } from "../contracts/finalize.schema.ts";
 import { signature as syncincentivesumSignature } from "../contracts/syncIncentiveSum.contract.ts";
 import { MetadataStore } from "../engine/entities/MetadataStore.ts";
@@ -16,9 +16,9 @@ import {
   IncentiveStatusEnum,
   MetadataLifetime,
   MetadataRepositoryProviderInterfaceResolver,
-  PolicyInterface,
+  type PolicyInterface,
   PolicyRepositoryProviderInterfaceResolver,
-  StatefulIncentiveInterface,
+  type StatefulIncentiveInterface,
 } from "../interfaces/index.ts";
 
 const log = taggedLogger("[campaign]");
@@ -31,22 +31,40 @@ type DefaultParamsInterface = Omit<Required<ParamsInterface>, "from" | "to"> & {
   to: Date;
 };
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
-    "validate",
-    alias,
-  ]],
-})
 export class FinalizeAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [
+    PolicyRepositoryProviderInterfaceResolver,
+    IncentiveRepositoryProviderInterfaceResolver,
+    MetadataRepositoryProviderInterfaceResolver,
+    KernelInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
+  private policyRepository: PolicyRepositoryProviderInterfaceResolver;
+  private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver;
+  private metaRepository: MetadataRepositoryProviderInterfaceResolver;
+  private kernel: KernelInterfaceResolver;
+  private config: ConfigInterfaceResolver;
   constructor(
-    private policyRepository: PolicyRepositoryProviderInterfaceResolver,
-    private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,
-    private metaRepository: MetadataRepositoryProviderInterfaceResolver,
-    private kernel: KernelInterfaceResolver,
-    private config: ConfigInterfaceResolver,
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
+    incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,
+    metaRepository: MetadataRepositoryProviderInterfaceResolver,
+    kernel: KernelInterfaceResolver,
+    config: ConfigInterfaceResolver,
   ) {
     super();
+    this.policyRepository = policyRepository;
+    this.incentiveRepository = incentiveRepository;
+    this.metaRepository = metaRepository;
+    this.kernel = kernel;
+    this.config = config;
   }
 
   public override async handle(params: ParamsInterface): Promise<ResultInterface> {

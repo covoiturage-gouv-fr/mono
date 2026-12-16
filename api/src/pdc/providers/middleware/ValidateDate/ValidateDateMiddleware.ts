@@ -1,15 +1,15 @@
 import {
-  ContextType,
+  type ContextType,
   InvalidParamsException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { get, set } from "@/lib/object/index.ts";
 import { endOfDay, startOfDay } from "dep:date-fns";
-import { NextFunction } from "dep:express";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { NextFunction } from "dep:express";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 // Une chaîne ISO (corps JSON non encore converti) est comparée comme une date, pas comme du texte.
 function toDate(value: unknown): Date | undefined {
@@ -20,8 +20,9 @@ function toDate(value: unknown): Date | undefined {
 /*
  * Check date validity
  */
-@middleware()
 export class ValidateDateMiddleware implements MiddlewareInterface<ValidateDateMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

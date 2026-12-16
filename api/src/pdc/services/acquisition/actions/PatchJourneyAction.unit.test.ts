@@ -1,12 +1,11 @@
-import { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "@/ilos/common/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { PatchRequest } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
-import { OperatorClass, Position } from "@/pdc/providers/carpool/interfaces/common.ts";
+import type { PatchRequest } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
+import { OperatorClass, type Position } from "@/pdc/providers/carpool/interfaces/common.ts";
 import { PatchJourneyAction, patchParams } from "@/pdc/services/acquisition/actions/PatchJourneyAction.ts";
-import { ParamsInterface } from "@/pdc/services/acquisition/contracts/patch.contract.ts";
-import assert from "node:assert/strict";
-import { before, describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import type { ParamsInterface } from "@/pdc/services/acquisition/contracts/patch.contract.ts";
+import { assertEquals, assertThrows } from "dep:assert";
+import { beforeAll, describe, it } from "dep:testing-bdd";
 
 describe("PatchJourneyAction", () => {
   class TestPatchJourneyAction extends PatchJourneyAction {
@@ -59,7 +58,7 @@ describe("PatchJourneyAction", () => {
 
   let action: TestPatchJourneyAction;
 
-  before(() => {
+  beforeAll(() => {
     const acquisitionService = {} as CarpoolAcquisitionService;
     action = new TestPatchJourneyAction(acquisitionService);
   });
@@ -70,7 +69,7 @@ describe("PatchJourneyAction", () => {
   it("should convert payload to request", () => {
     const request: PatchRequest = action.testConvertPayloadToRequest(context, params);
 
-    assert.deepStrictEqual(request, {
+    assertEquals(request, {
       operator_journey_id: params.operator_journey_id,
       operator_trip_id: params.operator_trip_id,
       operator_class: params.operator_class,
@@ -87,7 +86,7 @@ describe("PatchJourneyAction", () => {
 
   it("should wrap datetime", () => {
     const start = action.testWrapDatetime(params, "start");
-    assert.deepStrictEqual(start, {
+    assertEquals(start, {
       start_datetime: params.start.datetime,
       start_position: { lat: params.start.lat, lon: params.start.lon },
     });
@@ -98,18 +97,18 @@ describe("PatchJourneyAction", () => {
       // @ts-expect-error unsupported datetime key
       action.testWrapDatetime(params, "nawak");
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Missing 'nawak' parameter");
+      assertEquals(e.message, "Missing 'nawak' parameter");
     }
   });
 
   it("should wrap api version", () => {
     const apiVersion = action.testWrapApiVersion(context);
-    assert.deepStrictEqual(apiVersion, { api_version: "3" });
+    assertEquals(apiVersion, { api_version: "3" });
   });
 
   it("should wrap operator id", () => {
     const operatorId = action.testWrapOperatorId(context);
-    assert.deepStrictEqual(operatorId, { operator_id: 1 });
+    assertEquals(operatorId, { operator_id: 1 });
   });
 
   it("should fail on missing operator id", () => {
@@ -117,13 +116,13 @@ describe("PatchJourneyAction", () => {
       // @ts-expect-error missing operator id
       action.testWrapOperatorId({ call: { user: {} } });
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Missing 'operator_id' in context");
+      assertEquals(e.message, "Missing 'operator_id' in context");
     }
   });
 
   it("should wrap operator class", () => {
     const operatorClass = action.testWrapOperatorClass(params);
-    assert.deepStrictEqual(operatorClass, { operator_class: OperatorClass.C });
+    assertEquals(operatorClass, { operator_class: OperatorClass.C });
   });
 
   it("should fail on invalid operator class", () => {
@@ -131,13 +130,13 @@ describe("PatchJourneyAction", () => {
       // @ts-expect-error invalid operator class
       action.testWrapOperatorClass({ operator_class: "nawak" });
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Invalid 'operator_class' parameter");
+      assertEquals(e.message, "Invalid 'operator_class' parameter");
     }
   });
 
   it("should wrap operator trip id", () => {
     const operatorTripId = action.testWrapOperatorTripId(params);
-    assert.deepStrictEqual(operatorTripId, { operator_trip_id: params.operator_trip_id });
+    assertEquals(operatorTripId, { operator_trip_id: params.operator_trip_id });
   });
 });
 
@@ -163,7 +162,7 @@ describe("PatchJourneyAction versions", () => {
     const e = assertThrows(() => action.check(v3_5, params(new Date().toISOString(), "2099-01-01T00:00:00Z"))) as {
       rpcError: { data: string };
     };
-    assert.deepStrictEqual(e.rpcError.data, "La fin du trajet ne peut pas être dans le futur");
+    assertEquals(e.rpcError.data, "La fin du trajet ne peut pas être dans le futur");
   });
   it("v3.5 refuse une fin avant le départ", () => {
     const start = new Date(Date.now() - 1_800_000).toISOString();
@@ -189,13 +188,13 @@ describe("PatchJourneyAction versions", () => {
       assertThrows(() => patchParams(req("v3.5", { operator_journey_id: "x" })));
     });
     it("v3.4 ignore operator_journey_id du corps : le chemin l'emporte", () => {
-      assert.deepStrictEqual(patchParams(req("v3.4", { operator_journey_id: "x", distance: 1 })), {
+      assertEquals(patchParams(req("v3.4", { operator_journey_id: "x", distance: 1 })), {
         operator_journey_id: "abc",
         distance: 1,
       });
     });
     it("v3.5 sans operator_journey_id dans le corps", () => {
-      assert.deepStrictEqual(patchParams(req("v3.5", { distance: 1 })), { operator_journey_id: "abc", distance: 1 });
+      assertEquals(patchParams(req("v3.5", { distance: 1 })), { operator_journey_id: "abc", distance: 1 });
     });
   });
 });

@@ -1,17 +1,17 @@
-import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
-import { ContextType } from "@/ilos/common/index.ts";
+import { assertEquals } from "dep:assert";
+import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import type { ContextType } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import {
   assertHandler,
-  DenoDbContext,
-  KernelContext,
+  type DenoDbContext,
+  type KernelContext,
   makeDenoDbBeforeAfter,
   makeKernelBeforeAfter,
 } from "@/pdc/providers/test/index.ts";
 import { ExportServiceProvider as ExportSP } from "@/pdc/services/export/ExportServiceProvider.ts";
-import { handlerConfig, ResultInterface } from "../contracts/claim.contract.ts";
+import { handlerConfig, type ResultInterface } from "../contracts/claim.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);
 const { before: denoDbBefore, after: denoDbAfter } = makeDenoDbBeforeAfter();
@@ -48,7 +48,7 @@ describe("ClaimAction", () => {
     return rows[0];
   }
 
-  before(async () => {
+  beforeAll(async () => {
     db = await denoDbBefore();
     kc = await kernelBefore();
     await kc.kernel.getContainer().get(DenoPostgresConnection).down();
@@ -62,7 +62,7 @@ describe("ClaimAction", () => {
       .toConstantValue(new LegacyPostgresConnection({ connectionString }));
   });
 
-  after(async () => {
+  afterAll(async () => {
     await kernelAfter(kc);
     await denoDbAfter(db);
   });
@@ -76,12 +76,12 @@ describe("ClaimAction", () => {
       handlerConfig,
       { targets: ["operator"] },
       async (response: ResultInterface) => {
-        assert.deepStrictEqual(response !== null, true);
-        assert.deepStrictEqual(response!.target, "operator");
-        assert.deepStrictEqual(response!.uuid, uuid);
+        assertEquals(response !== null, true);
+        assertEquals(response!.target, "operator");
+        assertEquals(response!.uuid, uuid);
 
         const row = await fetchByUuid(response!.uuid);
-        assert.deepStrictEqual(row?.status, "running");
+        assertEquals(row?.status, "running");
       },
     );
   });
@@ -93,7 +93,7 @@ describe("ClaimAction", () => {
       handlerConfig,
       { targets: ["territory"] },
       async (response: ResultInterface) => {
-        assert.deepStrictEqual(response, null);
+        assertEquals(response, null);
       },
     );
   });

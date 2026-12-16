@@ -1,7 +1,7 @@
 import { distance } from "dep:turf-distance";
 import { point } from "dep:turf-helpers";
 
-import { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
+import type { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
 
 interface IsCloseToParams {
   position: { lat: number; lon: number };

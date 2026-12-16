@@ -1,5 +1,5 @@
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
-import { SerializedPolicyInterface } from "../index.ts";
+import type { SerializedPolicyInterface } from "../index.ts";
 
 export abstract class PolicyRepositoryProviderInterfaceResolver {
   abstract find(

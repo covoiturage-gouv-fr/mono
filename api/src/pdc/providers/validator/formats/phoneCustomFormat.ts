@@ -1,4 +1,4 @@
-import { Format } from "@/pdc/providers/validator/index.ts";
+import type { Format } from "@/pdc/providers/validator/index.ts";
 import { isValidPhone } from "../lib/phone.ts";
 
 /**

@@ -11,9 +11,14 @@ export interface CurrentIncentive {
 }
 
 /** Read-only queries of the campaign:apply dry-run. */
-@provider()
 export class SimulationRepositoryProvider {
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected pgConnection: DenoPostgresConnection;
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async findCurrentIncentives(policy_id: number, from: Date, to: Date): Promise<CurrentIncentive[]> {
     return await this.pgConnection.query<CurrentIncentive>(sql`

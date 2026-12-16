@@ -1,6 +1,6 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { InitHookInterface, provider, serviceProvider } from "@/ilos/common/index.ts";
+import { assertEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { type InitHookInterface, provider, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
 import { Providers } from "./Providers.ts";
 
@@ -12,19 +12,21 @@ describe("Providers extension", () => {
       }
     }
 
-    @provider({
-      identifier: ProviderResolver,
-    })
     class Provider {
+      static readonly ilos = provider({
+        identifier: ProviderResolver,
+      });
+
       scream(): string {
         return "AAA";
       }
     }
 
-    @serviceProvider({
-      providers: [Provider],
-    })
     class ServiceProvider extends ServiceContainer {
+      static readonly ilos = serviceProvider({
+        providers: [Provider],
+      });
+
       extensions = [Providers];
     }
     const test = new ServiceProvider();
@@ -32,7 +34,7 @@ describe("Providers extension", () => {
     await test.register();
 
     const screamer = test.getContainer().get(ProviderResolver);
-    assert.deepStrictEqual(screamer.scream(), "AAA");
+    assertEquals(screamer.scream(), "AAA");
   });
 
   it("works with multiple bindings", async () => {
@@ -43,10 +45,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @provider({
-      identifier: [ProviderResolver, "aaa"],
-    })
     class Provider {
+      static readonly ilos = provider({
+        identifier: [ProviderResolver, "aaa"],
+      });
+
       screamed = 0;
       scream(): string {
         this.screamed = 1;
@@ -54,10 +57,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [Provider],
-    })
     class ServiceProvider extends ServiceContainer {
+      static readonly ilos = serviceProvider({
+        providers: [Provider],
+      });
+
       extensions = [Providers];
     }
 
@@ -66,9 +70,9 @@ describe("Providers extension", () => {
     await test.register();
     const container = test.getContainer();
     const screamer = container.get(ProviderResolver);
-    assert.deepStrictEqual(screamer.scream(), "AAA");
+    assertEquals(screamer.scream(), "AAA");
     const screamer1 = container.get<ProviderResolver>("aaa");
-    assert.deepStrictEqual(screamer1.screamed, 1);
+    assertEquals(screamer1.screamed, 1);
   });
 
   it("works with init hook", async () => {
@@ -78,10 +82,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @provider({
-      identifier: ProviderResolver,
-    })
     class Provider implements InitHookInterface {
+      static readonly ilos = provider({
+        identifier: ProviderResolver,
+      });
+
       screamType = "AAA";
       init() {
         this.screamType = "BBB";
@@ -91,10 +96,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [Provider],
-    })
     class ServiceProvider extends ServiceContainer {
+      static readonly ilos = serviceProvider({
+        providers: [Provider],
+      });
+
       extensions = [Providers];
     }
     const test = new ServiceProvider();
@@ -103,6 +109,6 @@ describe("Providers extension", () => {
     await test.init();
 
     const screamer = test.getContainer().get(ProviderResolver);
-    assert.deepStrictEqual(screamer.scream(), "BBB");
+    assertEquals(screamer.scream(), "BBB");
   });
 });

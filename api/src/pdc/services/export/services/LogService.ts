@@ -58,11 +58,16 @@ export abstract class LogServiceInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: LogServiceInterfaceResolver,
-})
 export class LogService {
-  constructor(protected logRepository: LogRepositoryInterfaceResolver) {}
+  static readonly ilos = provider({
+    identifier: LogServiceInterfaceResolver,
+  });
+  static readonly inject = [LogRepositoryInterfaceResolver] as const;
+
+  protected logRepository: LogRepositoryInterfaceResolver;
+  constructor(logRepository: LogRepositoryInterfaceResolver) {
+    this.logRepository = logRepository;
+  }
 
   public async created(
     export_id: number,

@@ -14,13 +14,18 @@ export abstract class UserRepositoryInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: UserRepositoryInterfaceResolver,
-})
 export class UserRepository {
+  static readonly ilos = provider({
+    identifier: UserRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  protected connection: DenoPostgresConnection;
   protected readonly table = "auth.users";
 
-  constructor(protected connection: DenoPostgresConnection) {}
+  constructor(connection: DenoPostgresConnection) {
+    this.connection = connection;
+  }
 
   public async find(_id: number): Promise<UserInterface | null> {
     const rows = await this.connection.query<UserInterface>(sql`

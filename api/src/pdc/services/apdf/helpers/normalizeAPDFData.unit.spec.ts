@@ -1,7 +1,7 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { ExcelCampaignConfig } from "../interfaces/ExcelTypes.ts";
-import { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
+import { assertEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import type { ExcelCampaignConfig } from "../interfaces/ExcelTypes.ts";
+import type { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 import { normalize } from "./normalizeAPDFData.helper.ts";
 
 describe("normalizeAPDFData", () => {
@@ -40,21 +40,21 @@ describe("normalizeAPDFData", () => {
 
   it("converts passenger_contribution from cents to euros", () => {
     const result = normalize(fakeTrip({ passenger_contribution: 180 }), config);
-    assert.deepStrictEqual(result.passenger_contribution, 1.8);
+    assertEquals(result.passenger_contribution, 1.8);
   });
 
   it("keeps null passenger_contribution as null", () => {
     const result = normalize(fakeTrip({ passenger_contribution: null }), config);
-    assert.deepStrictEqual(result.passenger_contribution, null);
+    assertEquals(result.passenger_contribution, null);
   });
 
   it("converts operator_declared_incentive from cents to euros", () => {
     const result = normalize(fakeTrip({ operator_declared_incentive: 150 }), config);
-    assert.deepStrictEqual(result.operator_declared_incentive, 1.5);
+    assertEquals(result.operator_declared_incentive, 1.5);
   });
 
   it("keeps null operator_declared_incentive as null", () => {
     const result = normalize(fakeTrip({ operator_declared_incentive: null }), config);
-    assert.deepStrictEqual(result.operator_declared_incentive, null);
+    assertEquals(result.operator_declared_incentive, null);
   });
 });

@@ -1,4 +1,4 @@
-import { ExtensionInterface, NewableType, serviceProvider } from "@/ilos/common/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
@@ -20,44 +20,45 @@ import { binding as listBinding, bindingV3_5 as listBindingV3_5 } from "./contra
 import { binding as patchBinding, bindingV3_5 as patchBindingV3_5 } from "./contracts/patch.schema.ts";
 import { binding as statusBinding, bindingV3_5 as statusBindingV3_5 } from "./contracts/status.schema.ts";
 
-@serviceProvider({
-  config,
-  commands: [
-    ProcessGeoCommand,
-    JourneyStatusCommand,
-  ],
-  providers: [
-    GeoProvider,
-    CarpoolAcquisitionService,
-    CarpoolStatusService,
-  ],
-  validator: [
-    v3binding,
-    v3_5binding,
-    listBinding,
-    listBindingV3_5,
-    cancelBinding,
-    cancelBindingV3_5,
-    statusBinding,
-    statusBindingV3_5,
-    patchBinding,
-    patchBindingV3_5,
-  ],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ], [
-    "validate.versioned",
-    VersionedValidatorMiddleware,
-  ]],
-  handlers: [
-    CancelJourneyAction,
-    CreateJourneyAction,
-    StatusJourneyAction,
-    ListJourneyAction,
-    PatchJourneyAction,
-  ],
-})
 export class AcquisitionServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    commands: [
+      ProcessGeoCommand,
+      JourneyStatusCommand,
+    ],
+    providers: [
+      GeoProvider,
+      CarpoolAcquisitionService,
+      CarpoolStatusService,
+    ],
+    validator: [
+      v3binding,
+      v3_5binding,
+      listBinding,
+      listBindingV3_5,
+      cancelBinding,
+      cancelBindingV3_5,
+      statusBinding,
+      statusBindingV3_5,
+      patchBinding,
+      patchBindingV3_5,
+    ],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ], [
+      "validate.versioned",
+      VersionedValidatorMiddleware,
+    ]],
+    handlers: [
+      CancelJourneyAction,
+      CreateJourneyAction,
+      StatusJourneyAction,
+      ListJourneyAction,
+      PatchJourneyAction,
+    ],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

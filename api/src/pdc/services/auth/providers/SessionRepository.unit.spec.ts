@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { HookRegistry } from "@/ilos/core/container/index.ts";
-import { ServiceContainerInterface } from "@/ilos/common/index.ts";
+import type { ServiceContainerInterface } from "@/ilos/common/index.ts";
 import { SessionRepository } from "./SessionRepository.ts";
 
 describe("SessionRepository lifecycle", () => {

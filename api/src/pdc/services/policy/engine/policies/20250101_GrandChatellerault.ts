@@ -1,14 +1,14 @@
-import { Timezone } from "../../../../providers/validator/types.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { Timezone } from "../../../../providers/validator/types.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAdultOrThrow } from "../helpers/isAdultOrThrow.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -41,6 +41,7 @@ export const GrandChatellerault2025: PolicyHandlerStaticInterface = class extend
   static readonly id = "grand_chatellerault_2025";
   static readonly tz: Timezone = "Europe/Paris";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2025-01-01T00:00:00+0100"),
@@ -60,8 +61,9 @@ export const GrandChatellerault2025: PolicyHandlerStaticInterface = class extend
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "24338FBE-6E41-4C7D-B3FA-969EF0CB3789",
@@ -142,5 +144,4 @@ export const GrandChatellerault2025: PolicyHandlerStaticInterface = class extend
       },
     };
   }
-
 };

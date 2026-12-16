@@ -1,7 +1,7 @@
-import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
-import { CarpoolInterface } from "../interfaces/index.ts";
+import { assertEquals } from "dep:assert";
+import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+import type { CarpoolInterface } from "../interfaces/index.ts";
 import { TripRepositoryProvider } from "./TripRepositoryProvider.ts";
 
 describe("TripRepositoryProvider", () => {
@@ -9,12 +9,12 @@ describe("TripRepositoryProvider", () => {
   let repository: TripRepositoryProvider;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new TripRepositoryProvider(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 
@@ -29,6 +29,6 @@ describe("TripRepositoryProvider", () => {
     ) {
       batches.push(rows);
     }
-    assert.deepStrictEqual(batches, []);
+    assertEquals(batches, []);
   });
 });

@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { LimitTargetEnum, watchForGlobalMaxAmount, watchForPersonMaxTripByDay } from "../helpers/limits.ts";
@@ -19,6 +19,7 @@ import { AbstractPolicyHandler } from "./AbstractPolicyHandler.ts";
 export const SMTC2024Passenger: PolicyHandlerStaticInterface = class extends AbstractPolicyHandler
   implements PolicyHandlerInterface {
   static readonly id = "smtc_2024_passenger";
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2024-01-01T00:00:00+0100"),
@@ -27,8 +28,9 @@ export const SMTC2024Passenger: PolicyHandlerStaticInterface = class extends Abs
   ];
   protected operator_class = ["B", "C"];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "be9c45cf-5e07-4c37-b8bf-59601e3607f7",
@@ -86,5 +88,4 @@ export const SMTC2024Passenger: PolicyHandlerStaticInterface = class extends Abs
       },
     };
   }
-
 };

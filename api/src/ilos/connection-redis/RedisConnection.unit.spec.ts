@@ -1,11 +1,13 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { Redis } from "dep:redis";
+import { assertEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import type { Redis } from "dep:redis";
 import { RedisConnection } from "./RedisConnection.ts";
 
 class FakeClientConnection extends RedisConnection {
-  constructor(private readonly fake: Record<string, unknown>) {
+  private readonly fake: Record<string, unknown>;
+  constructor(fake: Record<string, unknown>) {
     super("redis://unused");
+    this.fake = fake;
     this.client = this.fake as unknown as Redis;
   }
   protected override buildClient(): Redis {
@@ -18,7 +20,7 @@ describe("RedisConnection down", () => {
     const connection = new RedisConnection("redis://redis.invalid:6379");
     await connection.init();
     await connection.down();
-    assert.deepStrictEqual(connection.getClient().status, "end");
+    assertEquals(connection.getClient().status, "end");
   });
 
   it("resolves when the client is waiting to reconnect", async () => {
@@ -36,7 +38,7 @@ describe("RedisConnection down", () => {
       disconnect: () => calls.push("disconnect"),
     });
     await connection.down();
-    assert.deepStrictEqual(calls, ["quit"]);
+    assertEquals(calls, ["quit"]);
   });
 
   it("disconnects when quit hangs", async () => {
@@ -47,7 +49,7 @@ describe("RedisConnection down", () => {
       disconnect: () => calls.push("disconnect"),
     });
     await connection.down(10);
-    assert.deepStrictEqual(calls, ["disconnect"]);
+    assertEquals(calls, ["disconnect"]);
   });
 
   it("does nothing on an ended client", async () => {
@@ -58,6 +60,6 @@ describe("RedisConnection down", () => {
       disconnect: () => calls.push("disconnect"),
     });
     await connection.down();
-    assert.deepStrictEqual(calls, []);
+    assertEquals(calls, []);
   });
 });

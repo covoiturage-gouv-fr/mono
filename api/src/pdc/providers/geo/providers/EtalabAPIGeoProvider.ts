@@ -2,10 +2,11 @@ import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import fetcher from "@/lib/fetcher/index.ts";
 import { get } from "@/lib/object/index.ts";
 import { URLSearchParams } from "dep:url";
-import { InseeCoderInterface, PointInterface } from "../interfaces/index.ts";
+import type { InseeCoderInterface, PointInterface } from "../interfaces/index.ts";
 
-@provider()
 export class EtalabAPIGeoProvider implements InseeCoderInterface {
+  static readonly ilos = provider();
+
   protected domain = "https://geo.api.gouv.fr";
 
   async positionToInsee(geo: PointInterface): Promise<string> {

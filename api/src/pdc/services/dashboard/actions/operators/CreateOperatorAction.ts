@@ -9,25 +9,29 @@ export type ResultInterface = {
   id: number;
 };
 
-@handler({
-  service: "dashboard",
-  method: "createOperator",
-  middlewares: [
-    ["validate", CreateOperator],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.operator.create",
-      operator: "operator.operator.create",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/operator",
-    action: "dashboard:createOperator",
-    method: "POST",
-  },
-})
 export class CreateOperatorAction extends AbstractAction {
-  constructor(private repository: OperatorsRepositoryInterfaceResolver) {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "createOperator",
+    middlewares: [
+      ["validate", CreateOperator],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.operator.create",
+        operator: "operator.operator.create",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/operator",
+      action: "dashboard:createOperator",
+      method: "POST",
+    },
+  });
+  static readonly inject = [OperatorsRepositoryInterfaceResolver] as const;
+
+  private repository: OperatorsRepositoryInterfaceResolver;
+  constructor(repository: OperatorsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(data: CreateOperator): Promise<ResultInterface> {

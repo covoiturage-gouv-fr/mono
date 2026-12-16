@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   command as commandDecorator,
-  ExtensionInterface,
+  type ExtensionInterface,
   kernel as kernelDecorator,
-  NewableType,
+  type NewableType,
 } from "@/ilos/common/index.ts";
 import { Kernel } from "@/ilos/core/index.ts";
 import sinon from "dep:sinon";
@@ -13,26 +13,28 @@ import { CliTransport } from "./CliTransport.ts";
 
 describe("Cli transport", () => {
   const fake = sinon.fake();
-  @commandDecorator({
-    signature: "hello <name>",
-    description: "The hello world command",
-    options: [
-      {
-        signature: "-h, --hi",
-        description: "Say hi",
-      },
-    ],
-  })
   class BasicCommand {
+    static readonly ilos = commandDecorator({
+      signature: "hello <name>",
+      description: "The hello world command",
+      options: [
+        {
+          signature: "-h, --hi",
+          description: "Say hi",
+        },
+      ],
+    });
+
     public async call(name: string, options?: any): Promise<void> {
       fake(name, options);
     }
   }
 
-  @kernelDecorator({
-    commands: [BasicCommand],
-  })
   class BasicKernel extends Kernel {
+    static readonly ilos = kernelDecorator({
+      commands: [BasicCommand],
+    });
+
     override readonly extensions: NewableType<ExtensionInterface>[] = [CommandExtension];
   }
 

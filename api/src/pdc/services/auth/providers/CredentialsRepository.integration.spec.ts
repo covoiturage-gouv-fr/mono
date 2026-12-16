@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before as beforeAll, describe, it } from "node:test";
 
 import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
 import { CredentialsRepository } from "./CredentialsRepository.ts";
 

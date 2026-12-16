@@ -2,27 +2,32 @@ import { NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
 import { likeContains } from "@/lib/pg/likeContains.ts";
-import { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
+import type { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
 import {
-  CreateOperatorDataInterface,
-  CreateOperatorResultInterface,
-  DeleteOperatorParamsInterface,
-  DeleteOperatorResultInterface,
-  OperatorsParamsInterface,
-  OperatorsRepositoryInterface,
+  type CreateOperatorDataInterface,
+  type CreateOperatorResultInterface,
+  type DeleteOperatorParamsInterface,
+  type DeleteOperatorResultInterface,
+  type OperatorsParamsInterface,
+  type OperatorsRepositoryInterface,
   OperatorsRepositoryInterfaceResolver,
-  OperatorsResultInterface,
-  UpdateOperatorDataInterface,
-  UpdateOperatorResultInterface,
+  type OperatorsResultInterface,
+  type UpdateOperatorDataInterface,
+  type UpdateOperatorResultInterface,
 } from "../interfaces/OperatorsRepositoryInterface.ts";
 
-@provider({
-  identifier: OperatorsRepositoryInterfaceResolver,
-})
 export class OperatorsRepository implements OperatorsRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: OperatorsRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  private pgConnection: DenoPostgresConnection;
   private readonly table = "operator.operators";
 
-  constructor(private pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async getOperators(
     params: OperatorsParamsInterface,

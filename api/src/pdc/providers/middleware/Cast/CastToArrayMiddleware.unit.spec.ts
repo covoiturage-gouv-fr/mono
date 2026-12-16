@@ -1,9 +1,9 @@
 // deno-fmt-ignore-file
 
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { ContextType } from "@/ilos/common/index.ts";
-import { CastToArrayMiddleware, HelperArgs } from "./CastToArrayMiddleware.ts";
+import { assertEquals } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import type { ContextType } from "@/ilos/common/index.ts";
+import { CastToArrayMiddleware, type HelperArgs } from "./CastToArrayMiddleware.ts";
 
 // typescript brainf???
 
@@ -34,7 +34,7 @@ describe("CastToArrayMiddleware", () => {
         nextMock,
         helperArgs,
       );
-      assert.deepStrictEqual(result, expected);
+      assertEquals(result, expected);
   }
 
   // test cases

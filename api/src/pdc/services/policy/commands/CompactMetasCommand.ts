@@ -1,4 +1,4 @@
-import { command, CommandInterface, ResultType } from "../../../../ilos/common/index.ts";
+import { command, type CommandInterface, type ResultType } from "../../../../ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { MetadataCompactionProvider } from "../providers/MetadataCompactionProvider.ts";
 
@@ -11,34 +11,39 @@ interface CommandOptions {
   dryRun: boolean;
 }
 
-@command({
-  signature: "campaign:compact-metas",
-  description: "Compact superseded rows of policy_metas older than the horizon",
-  options: [
-    {
-      signature: "--before <before>",
-      description: "only rows with datetime before this date <YYYY-MM-DD>",
-    },
-    {
-      signature: "--horizon-days <days>",
-      description: "only rows older than N days (ignored with --before)",
-      default: 31,
-      coerce: (v: string) => parseInt(v, 10),
-    },
-    {
-      signature: "--policy <policy>",
-      description: "only this campaign id",
-      coerce: (v: string) => parseInt(v, 10),
-    },
-    {
-      signature: "--dry-run",
-      description: "count the rows to delete without deleting",
-      default: false,
-    },
-  ],
-})
 export class CompactMetasCommand implements CommandInterface {
-  constructor(protected compaction: MetadataCompactionProvider) {}
+  static readonly ilos = command({
+    signature: "campaign:compact-metas",
+    description: "Compact superseded rows of policy_metas older than the horizon",
+    options: [
+      {
+        signature: "--before <before>",
+        description: "only rows with datetime before this date <YYYY-MM-DD>",
+      },
+      {
+        signature: "--horizon-days <days>",
+        description: "only rows older than N days (ignored with --before)",
+        default: 31,
+        coerce: (v: string) => parseInt(v, 10),
+      },
+      {
+        signature: "--policy <policy>",
+        description: "only this campaign id",
+        coerce: (v: string) => parseInt(v, 10),
+      },
+      {
+        signature: "--dry-run",
+        description: "count the rows to delete without deleting",
+        default: false,
+      },
+    ],
+  });
+  static readonly inject = [MetadataCompactionProvider] as const;
+
+  protected compaction: MetadataCompactionProvider;
+  constructor(compaction: MetadataCompactionProvider) {
+    this.compaction = compaction;
+  }
 
   public async call(options: CommandOptions): Promise<ResultType> {
     const before = options.before ?? this.horizonDate(options.horizonDays);

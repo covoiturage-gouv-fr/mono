@@ -1,5 +1,5 @@
 import { ConflictException, NotFoundException, provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
+import { LegacyPostgresConnection, type PoolClient } from "@/ilos/connection-postgres/index.ts";
 import { env_or_false } from "@/lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { addMinutes, differenceInHours, endOfDay, startOfDay } from "@/pdc/helpers/dates.helper.ts";
@@ -7,19 +7,19 @@ import { getTzFromLon } from "@/pdc/helpers/geo.helper.ts";
 import {
   CarpoolAnomalyStatusEnum,
   CarpoolFraudStatusEnum,
-  Position,
+  type Position,
 } from "@/pdc/providers/carpool/interfaces/common.ts";
 import { GeoProvider } from "@/pdc/providers/geo/index.ts";
 import {
-  CancelRequest,
+  type CancelRequest,
   CarpoolAcquisitionStatusEnum,
   MAX_TRIPS_PER_DAY,
-  PatchRequest,
-  ProcessGeoParams,
-  ProcessGeoResults,
-  RegisterRequest,
-  RegisterResponse,
-  TermsViolationErrorDetails,
+  type PatchRequest,
+  type ProcessGeoParams,
+  type ProcessGeoResults,
+  type RegisterRequest,
+  type RegisterResponse,
+  type TermsViolationErrorDetails,
 } from "../interfaces/index.ts";
 import { CarpoolGeoRepository } from "../repositories/CarpoolGeoRepository.ts";
 import { CarpoolLookupRepository } from "../repositories/CarpoolLookupRepository.ts";
@@ -30,17 +30,42 @@ import { CarpoolAcquisitionStatus } from "../status/index.ts";
 
 const log = taggedLogger("[geo]");
 
-@provider()
 export class CarpoolAcquisitionService {
+  static readonly ilos = provider();
+  static readonly inject = [
+    LegacyPostgresConnection,
+    CarpoolStatusRepository,
+    CarpoolRequestRepository,
+    CarpoolLookupRepository,
+    CarpoolRepository,
+    CarpoolGeoRepository,
+    GeoProvider,
+  ] as const;
+
+  protected connection: LegacyPostgresConnection;
+  protected statusRepository: CarpoolStatusRepository;
+  protected requestRepository: CarpoolRequestRepository;
+  protected lookupRepository: CarpoolLookupRepository;
+  protected carpoolRepository: CarpoolRepository;
+  protected geoRepository: CarpoolGeoRepository;
+  protected geoService: GeoProvider;
   constructor(
-    protected connection: LegacyPostgresConnection,
-    protected statusRepository: CarpoolStatusRepository,
-    protected requestRepository: CarpoolRequestRepository,
-    protected lookupRepository: CarpoolLookupRepository,
-    protected carpoolRepository: CarpoolRepository,
-    protected geoRepository: CarpoolGeoRepository,
-    protected geoService: GeoProvider,
-  ) {}
+    connection: LegacyPostgresConnection,
+    statusRepository: CarpoolStatusRepository,
+    requestRepository: CarpoolRequestRepository,
+    lookupRepository: CarpoolLookupRepository,
+    carpoolRepository: CarpoolRepository,
+    geoRepository: CarpoolGeoRepository,
+    geoService: GeoProvider,
+  ) {
+    this.connection = connection;
+    this.statusRepository = statusRepository;
+    this.requestRepository = requestRepository;
+    this.lookupRepository = lookupRepository;
+    this.carpoolRepository = carpoolRepository;
+    this.geoRepository = geoRepository;
+    this.geoService = geoService;
+  }
 
   public async verifyTermsViolation(data: {
     operator_id: number;

@@ -1,19 +1,22 @@
 import {
   extension,
-  HandlerInterface,
-  NewableType,
-  RegisterHookInterface,
-  ServiceContainerInterface,
+  type HandlerInterface,
+  type NewableType,
+  type RegisterHookInterface,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 
 import { Middlewares } from "./Middlewares.ts";
 
-@extension({
-  name: "handlers",
-  require: [Middlewares],
-})
 export class Handlers implements RegisterHookInterface {
-  constructor(protected readonly handlers: NewableType<HandlerInterface>[]) {
+  static readonly ilos = extension({
+    name: "handlers",
+    require: [Middlewares],
+  });
+
+  protected readonly handlers: NewableType<HandlerInterface>[];
+  constructor(handlers: NewableType<HandlerInterface>[]) {
+    this.handlers = handlers;
     //
   }
 

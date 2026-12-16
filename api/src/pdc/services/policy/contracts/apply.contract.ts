@@ -1,4 +1,4 @@
-import { Timezone } from '@/pdc/providers/validator/index.ts';
+import type { Timezone } from "@/pdc/providers/validator/index.ts";
 
 export type ParamsInterface = Partial<{
   policy_id: number;
@@ -11,8 +11,8 @@ export type ParamsInterface = Partial<{
 export type ResultInterface = void;
 
 export const handlerConfig = {
-  service: 'campaign',
-  method: 'apply',
+  service: "campaign",
+  method: "apply",
 } as const;
 
 export const signature = `${handlerConfig.service}:${handlerConfig.method}` as const;

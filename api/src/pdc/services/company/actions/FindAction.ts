@@ -9,22 +9,28 @@ import { maskSiren } from "@/pdc/services/auth/providers/proconnectLog.ts";
 const log = taggedLogger("[company]");
 
 import { signature as fetchSignature } from "../contracts/fetch.contract.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/find.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/find.contract.ts";
 import { alias } from "../contracts/find.schema.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("common.company.find"), [
-    "validate",
-    alias,
-  ]],
-})
 export class FindAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("common.company.find"), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [CompanyRepositoryProviderInterfaceResolver, KernelInterfaceResolver] as const;
+
+  private repository: CompanyRepositoryProviderInterfaceResolver;
+  private kernel: KernelInterfaceResolver;
   constructor(
-    private repository: CompanyRepositoryProviderInterfaceResolver,
-    private kernel: KernelInterfaceResolver,
+    repository: CompanyRepositoryProviderInterfaceResolver,
+    kernel: KernelInterfaceResolver,
   ) {
     super();
+    this.repository = repository;
+    this.kernel = kernel;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {

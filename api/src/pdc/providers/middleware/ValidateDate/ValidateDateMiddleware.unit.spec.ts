@@ -1,9 +1,8 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
+import { assertEquals, assertRejects } from "dep:assert";
+import { describe, it } from "dep:testing-bdd";
+import { type ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
 
-import { ValidateDateMiddleware, ValidateDateMiddlewareParams } from "./ValidateDateMiddleware.ts";
+import { ValidateDateMiddleware, type ValidateDateMiddlewareParams } from "./ValidateDateMiddleware.ts";
 
 async function process(
   middlewareParams: ValidateDateMiddlewareParams,
@@ -123,11 +122,11 @@ it("Middleware ValidateDate: should apply default if start missing", async () =>
   };
 
   const result = await process(middlewareParams, callParams);
-  assert.deepStrictEqual(
+  assertEquals(
     result.params.date.start.toDateString(),
     middlewareParams.minStart().toDateString(),
   );
-  assert.deepStrictEqual(
+  assertEquals(
     (callParams.date as any).start.toDateString(),
     middlewareParams.minStart().toDateString(),
   );
@@ -149,11 +148,11 @@ it("Middleware ValidateDate: should apply default if end missing", async () => {
   };
 
   const result = await process(middlewareParams, callParams);
-  assert.deepStrictEqual(
+  assertEquals(
     result.params.date.end.toDateString(),
     middlewareParams.maxEnd().toDateString(),
   );
-  assert.deepStrictEqual(
+  assertEquals(
     (callParams.date as any).end.toDateString(),
     middlewareParams.maxEnd().toDateString(),
   );

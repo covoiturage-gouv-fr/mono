@@ -1,15 +1,15 @@
 import { provider } from "@/ilos/common/index.ts";
-import { Cursor, DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { type Cursor, DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { set } from "@/lib/object/index.ts";
 import sql, { empty, raw } from "@/lib/pg/sql.ts";
-import { UnboundedSlices } from "../../policy/contracts/common/interfaces/Slices.ts";
-import { PolicyStatsInterface } from "../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { UnboundedSlices } from "../../policy/contracts/common/interfaces/Slices.ts";
+import type { PolicyStatsInterface } from "../contracts/interfaces/PolicySliceStatInterface.ts";
 import {
-  CampaignSearchParamsInterface,
-  DataRepositoryInterface,
+  type CampaignSearchParamsInterface,
+  type DataRepositoryInterface,
   DataRepositoryProviderInterfaceResolver,
 } from "../interfaces/APDFRepositoryProviderInterface.ts";
-import { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
+import type { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 
 type PolicyStatsRow = {
   total_count: number;
@@ -18,8 +18,11 @@ type PolicyStatsRow = {
   [slice_key: string]: number | string;
 };
 
-@provider({ identifier: DataRepositoryProviderInterfaceResolver })
 export class DataRepositoryProvider implements DataRepositoryInterface {
+  static readonly ilos = provider({ identifier: DataRepositoryProviderInterfaceResolver });
+  static readonly inject = [DenoPostgresConnection] as const;
+
+  public pgConnection: DenoPostgresConnection;
   protected readonly carpoolV2Table = "carpool_v2.carpools";
   protected readonly carpoolV2StatusTable = "carpool_v2.status";
   protected readonly carpoolV2GeoTable = "carpool_v2.geo";
@@ -27,7 +30,8 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
   protected readonly geoPerimetersTable = "geo.perimeters";
   protected readonly operatorsTable = "operator.operators";
 
-  constructor(public pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
   }
 
   /**
@@ -208,11 +212,17 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
         cc.operator_class
 
       from ${raw(this.policyIncentivesTable)} pi
-      join ${raw(this.carpoolV2Table)} cc on cc.operator_id = pi.operator_id and cc.operator_journey_id = pi.operator_journey_id
+      join ${
+      raw(this.carpoolV2Table)
+    } cc on cc.operator_id = pi.operator_id and cc.operator_journey_id = pi.operator_journey_id
       join ${raw(this.carpoolV2StatusTable)} cs on cc._id = cs.carpool_id
       join ${raw(this.carpoolV2GeoTable)} cg on cc._id = cg.carpool_id
-      left join ${raw(this.geoPerimetersTable)} gps on cg.start_geo_code = gps.arr and gps.year = geo.get_latest_millesime_or(extract(year from cc.start_datetime)::smallint)
-      left join ${raw(this.geoPerimetersTable)} gpe on cg.end_geo_code = gpe.arr and gpe.year = geo.get_latest_millesime_or(extract(year from cc.end_datetime)::smallint)
+      left join ${
+      raw(this.geoPerimetersTable)
+    } gps on cg.start_geo_code = gps.arr and gps.year = geo.get_latest_millesime_or(extract(year from cc.start_datetime)::smallint)
+      left join ${
+      raw(this.geoPerimetersTable)
+    } gpe on cg.end_geo_code = gpe.arr and gpe.year = geo.get_latest_millesime_or(extract(year from cc.end_datetime)::smallint)
       left join ${raw(this.operatorsTable)} oo on oo._id = cc.operator_id
       ${declaredJoin}
 

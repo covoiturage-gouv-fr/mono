@@ -1,12 +1,12 @@
-import { ConfigInterfaceResolver, ContextType, handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, type ContextType, handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import { Action } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
 import { internalOnlyMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { BucketName, S3StorageProvider } from "@/pdc/providers/storage/index.ts";
 import { unlink } from "dep:fs-promises";
-import { ResultInterface as PolicyResultInterface } from "../../policy/contracts/find.contract.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/export.contract.ts";
+import type { ResultInterface as PolicyResultInterface } from "../../policy/contracts/find.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/export.contract.ts";
 import { alias } from "../contracts/export.schema.ts";
 import { castExportParams } from "../helpers/castExportParams.helper.ts";
 import { getCampaignOperators } from "../helpers/getCampaignOperators.helper.ts";
@@ -16,20 +16,41 @@ import { BuildExcel } from "../providers/excel/BuildExcel.ts";
 
 const log = taggedLogger("[apdf]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares("apdf"), ["validate", alias]],
-})
 export class ExportAction extends Action {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares("apdf"), ["validate", alias]],
+  });
+  static readonly inject = [
+    KernelInterfaceResolver,
+    CheckCampaign,
+    S3StorageProvider,
+    DataRepositoryProviderInterfaceResolver,
+    BuildExcel,
+    ConfigInterfaceResolver,
+  ] as const;
+
+  private kernel: KernelInterfaceResolver;
+  private checkCampaign: CheckCampaign;
+  private s3StorageProvider: S3StorageProvider;
+  private apdfRepositoryProvider: DataRepositoryProviderInterfaceResolver;
+  private buildExcel: BuildExcel;
+  private config: ConfigInterfaceResolver;
   constructor(
-    private kernel: KernelInterfaceResolver,
-    private checkCampaign: CheckCampaign,
-    private s3StorageProvider: S3StorageProvider,
-    private apdfRepositoryProvider: DataRepositoryProviderInterfaceResolver,
-    private buildExcel: BuildExcel,
-    private config: ConfigInterfaceResolver,
+    kernel: KernelInterfaceResolver,
+    checkCampaign: CheckCampaign,
+    s3StorageProvider: S3StorageProvider,
+    apdfRepositoryProvider: DataRepositoryProviderInterfaceResolver,
+    buildExcel: BuildExcel,
+    config: ConfigInterfaceResolver,
   ) {
     super();
+    this.kernel = kernel;
+    this.checkCampaign = checkCampaign;
+    this.s3StorageProvider = s3StorageProvider;
+    this.apdfRepositoryProvider = apdfRepositoryProvider;
+    this.buildExcel = buildExcel;
+    this.config = config;
   }
 
   public override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {
