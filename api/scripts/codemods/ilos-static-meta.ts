@@ -15,7 +15,7 @@
  * Extensions are built by ExtensionRegistry with their config, never injected: no `inject`.
  *
  * Usage, from api/ (runtime-agnostic: node: modules only):
- *   deno run --no-lock --allow-read=. --allow-env --allow-write=src,e2e --allow-run=deno \
+ *   deno run --no-lock --allow-read=. --allow-env --allow-write=src,e2e --allow-run \
  *     scripts/codemods/ilos-static-meta.ts [--dry-run] [paths...]
  */
 // deno-lint-ignore no-import-prefix -- dev-only tool, exact version pinned outside deno.jsonc
@@ -232,7 +232,7 @@ function cleanImports(sf: ts.SourceFile, text: string): string {
   const out = ts.createSourceFile(sf.fileName, text, ts.ScriptTarget.ESNext, true);
   const edits: Edit[] = [];
   const injectUsed = (node: ts.Node): boolean =>
-    (ts.isIdentifier(node) && node.text === "inject" && !ts.isImportSpecifier(node.parent)) ||
+    (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "inject") ||
     !!ts.forEachChild(node, injectUsed);
   for (const stmt of out.statements) {
     if (!ts.isImportDeclaration(stmt)) continue;
@@ -276,7 +276,12 @@ for (const file of files) {
   const legacyImport = sf.statements.some((s) =>
     ts.isImportDeclaration(s) && LEGACY_MODULE.test((s.moduleSpecifier as ts.StringLiteral).text)
   );
-  if (!edits.length && !legacyImport) continue;
+  const injectImport = sf.statements.some((s) =>
+    ts.isImportDeclaration(s) && /\/ilos\/common\//.test((s.moduleSpecifier as ts.StringLiteral).text) &&
+    s.importClause?.namedBindings && ts.isNamedImports(s.importClause.namedBindings) &&
+    s.importClause.namedBindings.elements.some((el) => el.name.text === "inject")
+  );
+  if (!edits.length && !legacyImport && !injectImport) continue;
   valueImports(sf, valueTokens, edits);
   const text = cleanImports(sf, apply(sf.text, edits));
   if (text === sf.text) continue;
@@ -286,7 +291,7 @@ for (const file of files) {
 
 if (changed.length && !dryRun) {
   const fmt = spawnSync("deno", ["fmt", "--quiet", ...changed], { cwd: apiDir });
-  if (fmt.status !== 0) console.log("deno fmt unavailable or failed: format the converted files");
+  if (fmt.status !== 0) console.log("deno fmt failed: format the converted files");
 }
 for (const file of changed) console.log(`converted ${relative(apiDir, file)}`);
 for (const r of reports) console.log(`MANUAL ${r.file}:${r.line} ${r.message}`);
