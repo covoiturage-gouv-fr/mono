@@ -1,0 +1,68 @@
+import { assertEquals, assertRejects, assertStringIncludes, assertThrows } from "dep:assert";
+import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { createServer, IncomingMessage, Server, ServerResponse } from "node:http";
+import { AddressInfo } from "node:net";
+import { Readable } from "node:stream";
+import { MAX_PUT_SIZE, S3Client, S3Error } from "./S3Client.ts";
+
+const SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
+
+describe("S3Client", () => {
+  let server: Server;
+  let endpoint: string;
+  let handler: (req: IncomingMessage, res: ServerResponse) => void = () => {};
+  let hits = 0;
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      hits++;
+      handler(req, res);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  const client = (timeoutMs?: number) =>
+    new S3Client({ endpoint, region: "fr-par", accessKey: "AKIAIOSFODNN7EXAMPLE", secretKey: SECRET, timeoutMs });
+
+  it("rejects non-http endpoints", () => {
+    assertThrows(() => new S3Client({ endpoint: "ftp://x", region: "r", accessKey: "a", secretKey: "s" }));
+  });
+
+  it("aborts after the timeout", async () => {
+    handler = () => {};
+    await assertRejects(async () => {
+      for await (const _ of client(50).listObjects("bucket")) { /* drain */ }
+    });
+  });
+
+  it("does not follow redirects and keeps secrets out of errors", async () => {
+    handler = (_req, res) => {
+      res.writeHead(301, { location: "http://elsewhere.test/" });
+      res.end("<html>moved</html>");
+    };
+    const err = await assertRejects(async () => {
+      for await (const _ of client().listObjects("bucket")) { /* drain */ }
+    }, S3Error);
+    assertEquals((err as S3Error).statusCode, 301);
+    assertEquals((err as S3Error).code, "UnknownError");
+    assertEquals(err.message.includes(SECRET) || err.message.includes("AKIA"), false);
+    assertStringIncludes(err.message, "ListObjectsV2");
+  });
+
+  it("refuses objects above the single PUT limit without sending them", async () => {
+    hits = 0;
+    const stream = Readable.from([]);
+    await assertRejects(
+      () => client().putObject("bucket", "k", { stream, size: MAX_PUT_SIZE + 1, sha256: "x" }),
+      RangeError,
+    );
+    assertEquals(hits, 0);
+    assertEquals(stream.destroyed, true);
+  });
+});
