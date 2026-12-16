@@ -12,14 +12,14 @@
     "serve": "npx serve out -p 4200"
   },
   "dependencies": {
-    "@codegouvfr/react-dsfr": "^1.36.1",
+    "@codegouvfr/react-dsfr": "^1.36.2",
     "@hookform/resolvers": "^7.0.12",
     "file-saver": "^2.0.5",
-    "next": "16.5.0",
+    "next": "16.5.1",
     "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sass": "^1.108.2",
+    "sass": "^1.109.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -29,8 +29,8 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10.14.0",
-    "eslint-config-next": "16.5.0",
+    "eslint-config-next": "16.5.1",
     "typescript": "^5",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.75.0"
   }
 }
