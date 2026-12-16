@@ -1,12 +1,13 @@
-export enum ExportLogEvent {
-  CREATED = "created",
-  CANCELLED = "cancelled",
-  RUNNING = "running",
-  SUCCESS = "success",
-  FAILURE = "failure",
-  SEND = "send",
-  UPLOAD = "upload",
-}
+export const ExportLogEvent = {
+  CREATED: "created",
+  CANCELLED: "cancelled",
+  RUNNING: "running",
+  SUCCESS: "success",
+  FAILURE: "failure",
+  SEND: "send",
+  UPLOAD: "upload",
+} as const;
+export type ExportLogEvent = (typeof ExportLogEvent)[keyof typeof ExportLogEvent];
 
 export class ExportLog {
   public id: number;
