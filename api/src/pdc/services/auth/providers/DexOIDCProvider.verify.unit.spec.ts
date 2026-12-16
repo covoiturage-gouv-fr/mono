@@ -1,3 +1,5 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { assertEquals, assertInstanceOf, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { createRemoteJWKSet, errors, exportJWK, generateKeyPair, jwtVerify, SignJWT } from "dep:jose";
@@ -8,7 +10,7 @@ const CLIENT_ID = "rpc-client";
 
 type Alg = "RS256" | "ES256";
 const keys = {} as Record<Alg, { privateKey: CryptoKey; kid: string }>;
-let server: Deno.HttpServer;
+let server: Server;
 let baseUrl: string;
 
 async function sign(
@@ -49,15 +51,19 @@ describe("DexOIDCProvider.verifyToken (JWKS local)", () => {
       keys[alg] = { privateKey, kid };
       jwks.keys.push({ ...(await exportJWK(publicKey)), kid, alg, use: "sig" });
     }
-    server = Deno.serve(
-      { hostname: "127.0.0.1", port: 0, onListen: () => {} },
-      (req) => new URL(req.url).pathname === "/keys" ? Response.json(jwks) : new Response("not found", { status: 404 }),
-    );
-    baseUrl = `http://127.0.0.1:${server.addr.port}`;
+    server = createServer((req, res) => {
+      if (req.url === "/keys") {
+        res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(jwks));
+      } else {
+        res.writeHead(404).end("not found");
+      }
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
   afterAll(async () => {
-    await server.shutdown();
+    await new Promise((resolve) => server.close(resolve));
   });
 
   for (const alg of ["RS256", "ES256"] as const) {

@@ -1,3 +1,5 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { assertEquals, assertMatch, assertNotEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import * as client from "dep:openid-client";
@@ -10,7 +12,7 @@ import {
   ProConnectOIDCProvider,
 } from "./ProConnectOIDCProvider.ts";
 
-let server: Deno.HttpServer;
+let server: Server;
 let baseUrl: string;
 let pkce = true;
 
@@ -38,12 +40,13 @@ function makeProvider(requireMfa: boolean) {
 }
 
 describe("ProConnectOIDCProvider (discovery locale)", () => {
-  beforeAll(() => {
-    server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen: () => {} }, (req) => {
-      if (new URL(req.url).pathname !== "/.well-known/openid-configuration") {
-        return new Response("not found", { status: 404 });
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      if (req.url !== "/.well-known/openid-configuration") {
+        res.writeHead(404).end("not found");
+        return;
       }
-      return Response.json({
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({
         issuer: baseUrl,
         authorization_endpoint: `${baseUrl}/authorize`,
         token_endpoint: `${baseUrl}/token`,
@@ -54,13 +57,14 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
         subject_types_supported: ["public"],
         id_token_signing_alg_values_supported: ["RS256"],
         ...(pkce ? { code_challenge_methods_supported: ["S256"] } : {}),
-      });
+      }));
     });
-    baseUrl = `http://127.0.0.1:${server.addr.port}`;
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
   afterAll(async () => {
-    await server.shutdown();
+    await new Promise((resolve) => server.close(resolve));
   });
 
   it("construit l'URL d'autorisation avec scope, state, nonce, redirect_uri et claims MFA", async () => {
