@@ -248,6 +248,57 @@ describe("DenoPostgresConnection - characterization: errors and transactions", (
     assertEquals(rows, []);
   });
 
+  it("a single statement failing on its last row persists nothing and the pooled connection stays usable", async () => {
+    const e = await assertRejects(() => connection.query(sql`INSERT INTO ${raw(table)} (id) VALUES (20), (21), (20)`));
+    assertEquals(sqlState(e), "23505");
+    assertEquals(await within(connection.query(sql`SELECT id FROM ${raw(table)} WHERE id IN (20, 21)`)), []);
+  });
+
+  it("a parameterized statement failing leaves nothing behind and the pooled connection stays usable", async () => {
+    await assertRejects(() => connection.query(sql`INSERT INTO ${raw(table)} (id) SELECT ${30} / ${0}`));
+    assertEquals(await within(connection.query(sql`SELECT id FROM ${raw(table)} WHERE id = ${30}`)), []);
+  });
+
+  it("a successful multi-statement text persists every statement, with or without a trailing semicolon", async () => {
+    await connection.query(
+      sql`INSERT INTO ${raw(table)} (id) VALUES (40); INSERT INTO ${raw(table)} (id) VALUES (41);`,
+    );
+    await connection.query(
+      sql`INSERT INTO ${raw(table)} (id) VALUES (42); UPDATE ${raw(table)} SET v = 'm' WHERE id = 40`,
+    );
+    const rows = await connection.query<{ id: number; v: string | null }>(
+      sql`SELECT id, v FROM ${raw(table)} WHERE id BETWEEN 40 AND 42 ORDER BY id`,
+    );
+    assertEquals(rows, [{ id: 40, v: "m" }, { id: 41, v: null }, { id: 42, v: null }]);
+  });
+
+  it("a multi-statement text failing on the second statement persists nothing (atomic)", async () => {
+    await assertRejects(() =>
+      connection.query(sql`INSERT INTO ${raw(table)} (id) VALUES (50); INSERT INTO ${raw(table)} (id) VALUES (50)`)
+    );
+    assertEquals(await within(connection.query(sql`SELECT id FROM ${raw(table)} WHERE id = 50`)), []);
+  });
+
+  it("SET LOCAL in a multi-statement text applies to the following statement only, then does not leak", async () => {
+    const rows = await connection.query<{ t: string }>(
+      sql`SET LOCAL statement_timeout = 4321; SELECT current_setting('statement_timeout') AS t`,
+    );
+    assertEquals(rows, [{ t: "4321ms" }]);
+    assertEquals(await connection.query(sql`SELECT current_setting('statement_timeout') AS t`), [{ t: "0" }]);
+  });
+
+  it("a lone SET LOCAL has no lasting effect", async () => {
+    await connection.query(sql`SET LOCAL statement_timeout = 4321`);
+    assertEquals(await connection.query(sql`SELECT current_setting('statement_timeout') AS t`), [{ t: "0" }]);
+  });
+
+  it("queryArray and queryObject return the same rows, parameterized or not", async () => {
+    assertEquals(await connection.queryArray(sql`SELECT ${7}::int AS a, 'x'::text AS b`), [[7, "x"]]);
+    assertEquals(await connection.queryObject(sql`SELECT ${7}::int AS a, 'x'::text AS b`), [{ a: 7, b: "x" }]);
+    assertEquals(await connection.queryArray(sql`SELECT 1::int, 2::int`), [[1, 2]]);
+    assertEquals(await connection.queryObject(sql`SELECT 1::int AS a`), [{ a: 1 }]);
+  });
+
   it("query commits: the write is visible from another connection", async () => {
     await connection.query(sql`INSERT INTO ${raw(table)} (id, v) VALUES (10, 'x')`);
     const other = connect(1);
