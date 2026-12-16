@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { Redis } from "dep:redis";
 import { RedisConnection } from "./RedisConnection.ts";
 
@@ -20,7 +20,7 @@ describe("RedisConnection down", () => {
     const connection = new RedisConnection("redis://redis.invalid:6379");
     await connection.init();
     await connection.down();
-    assertEquals(connection.getClient().status, "end");
+    assert.deepStrictEqual(connection.getClient().status, "end");
   });
 
   it("resolves when the client is waiting to reconnect", async () => {
@@ -38,7 +38,7 @@ describe("RedisConnection down", () => {
       disconnect: () => calls.push("disconnect"),
     });
     await connection.down();
-    assertEquals(calls, ["quit"]);
+    assert.deepStrictEqual(calls, ["quit"]);
   });
 
   it("disconnects when quit hangs", async () => {
@@ -49,7 +49,7 @@ describe("RedisConnection down", () => {
       disconnect: () => calls.push("disconnect"),
     });
     await connection.down(10);
-    assertEquals(calls, ["disconnect"]);
+    assert.deepStrictEqual(calls, ["disconnect"]);
   });
 
   it("does nothing on an ended client", async () => {
@@ -60,6 +60,6 @@ describe("RedisConnection down", () => {
       disconnect: () => calls.push("disconnect"),
     });
     await connection.down();
-    assertEquals(calls, []);
+    assert.deepStrictEqual(calls, []);
   });
 });

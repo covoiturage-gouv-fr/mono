@@ -1,6 +1,7 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { type Stub, stub } from "dep:testing-mock";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
+import { type Stub, stub } from "@/lib/test/mock.ts";
 import { NotFoundException } from "@/ilos/common/index.ts";
 
 import { EtalabBaseAdresseNationaleProvider } from "../providers/index.ts";
@@ -29,12 +30,12 @@ describe("EtalabBaseAdresseNationaleProvider (fetch simulé)", () => {
   describe("positionToInsee", () => {
     it("envoie lat/lon sur /reverse et retourne le citycode", async () => {
       stubFetch(() => json(ban.reverse));
-      assertEquals(await provider.positionToInsee(insee.position), insee.code);
+      assert.deepStrictEqual(await provider.positionToInsee(insee.position), insee.code);
 
       const url = calledUrl();
-      assertEquals(url.origin + url.pathname, "https://api-adresse.data.gouv.fr/reverse");
-      assertEquals(Object.fromEntries(url.searchParams), { lat: "48.721505", lon: "2.26188" });
-      assertEquals(fetchStub.calls[0].args[1]?.method, "GET");
+      assert.deepStrictEqual(url.origin + url.pathname, "https://api-adresse.data.gouv.fr/reverse");
+      assert.deepStrictEqual(Object.fromEntries(url.searchParams), { lat: "48.721505", lon: "2.26188" });
+      assert.deepStrictEqual(fetchStub.calls[0].args[1]?.method, "GET");
     });
 
     it("NotFound si aucune feature", async () => {
@@ -76,14 +77,14 @@ describe("EtalabBaseAdresseNationaleProvider (fetch simulé)", () => {
   describe("literalToPosition", () => {
     it("envoie q/limit/autocomplete sur /search et retourne lon/lat", async () => {
       stubFetch(() => json(ban.search));
-      assertEquals(await provider.literalToPosition(geo.literal), {
+      assert.deepStrictEqual(await provider.literalToPosition(geo.literal), {
         lon: geo.position.lon,
         lat: geo.position.lat,
       });
 
       const url = calledUrl();
-      assertEquals(url.origin + url.pathname, "https://api-adresse.data.gouv.fr/search");
-      assertEquals(Object.fromEntries(url.searchParams), {
+      assert.deepStrictEqual(url.origin + url.pathname, "https://api-adresse.data.gouv.fr/search");
+      assert.deepStrictEqual(Object.fromEntries(url.searchParams), {
         q: "30 avenue carnot massy",
         limit: "1",
         autocomplete: "0",

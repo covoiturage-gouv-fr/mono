@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import {
   type ContextType,
   ForbiddenException,
@@ -127,7 +128,7 @@ describe("FindAction", () => {
     const result: ResultInterface = await findAction.handle(params);
 
     // Assert
-    assertEquals(result._id, 1017);
+    assert.deepStrictEqual(result._id, 1017);
   });
 
   it("(policy) FindAction: should work even if allTimeOperator is not defined", async () => {
@@ -162,7 +163,7 @@ describe("FindAction", () => {
     const result: ResultInterface = await findAction.handle(params);
 
     // Assert
-    assertEquals(result._id, 99);
+    assert.deepStrictEqual(result._id, 99);
   });
 
   describe("campagne en brouillon", () => {
@@ -196,13 +197,13 @@ describe("FindAction", () => {
       repositoryStub.resolves(draft());
       kernelInterfaceResolverStub.resolves({ ...operator, uuid: "autre-uuid" });
       await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), NotFoundException);
-      assertEquals(kernelInterfaceResolverStub.called, false);
+      assert.deepStrictEqual(kernelInterfaceResolverStub.called, false);
     });
 
     it("reste visible d'un territoire", async () => {
       repositoryStub.resolves(draft());
       const result = await findAction.handle({ _id: 1017, territory_id: 335 });
-      assertEquals(result.status, PolicyStatusEnum.DRAFT);
+      assert.deepStrictEqual(result.status, PolicyStatusEnum.DRAFT);
     });
   });
 
@@ -222,6 +223,6 @@ describe("FindAction", () => {
     });
     kernelInterfaceResolverStub.resolves({ name: "X", legal_name: "X", siret: "", uuid: "uuid-tiers" });
     const error = await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), ForbiddenException);
-    assertEquals(error.message.includes("uuid-tiers"), false);
+    assert.deepStrictEqual(error.message.includes("uuid-tiers"), false);
   });
 });

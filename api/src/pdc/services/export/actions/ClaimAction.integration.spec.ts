@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import type { ContextType } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
@@ -48,7 +48,7 @@ describe("ClaimAction", () => {
     return rows[0];
   }
 
-  beforeAll(async () => {
+  before(async () => {
     db = await denoDbBefore();
     kc = await kernelBefore();
     await kc.kernel.getContainer().get(DenoPostgresConnection).down();
@@ -62,7 +62,7 @@ describe("ClaimAction", () => {
       .toConstantValue(new LegacyPostgresConnection({ connectionString }));
   });
 
-  afterAll(async () => {
+  after(async () => {
     await kernelAfter(kc);
     await denoDbAfter(db);
   });
@@ -76,12 +76,12 @@ describe("ClaimAction", () => {
       handlerConfig,
       { targets: ["operator"] },
       async (response: ResultInterface) => {
-        assertEquals(response !== null, true);
-        assertEquals(response!.target, "operator");
-        assertEquals(response!.uuid, uuid);
+        assert.deepStrictEqual(response !== null, true);
+        assert.deepStrictEqual(response!.target, "operator");
+        assert.deepStrictEqual(response!.uuid, uuid);
 
         const row = await fetchByUuid(response!.uuid);
-        assertEquals(row?.status, "running");
+        assert.deepStrictEqual(row?.status, "running");
       },
     );
   });
@@ -93,7 +93,7 @@ describe("ClaimAction", () => {
       handlerConfig,
       { targets: ["territory"] },
       async (response: ResultInterface) => {
-        assertEquals(response, null);
+        assert.deepStrictEqual(response, null);
       },
     );
   });

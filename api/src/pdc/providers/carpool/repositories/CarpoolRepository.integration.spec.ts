@@ -1,5 +1,6 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool, updatableCarpool } from "../mocks/database/carpool.ts";
@@ -11,12 +12,12 @@ describe("Carpool Repository", () => {
 
   const { before, after } = makeLegacyDbBeforeAfter();
 
-  beforeAll(async () => {
+  before(async () => {
     db = await before();
     repository = new CarpoolRepository(db.connection);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(db);
   });
 
@@ -100,6 +101,6 @@ describe("Carpool Repository", () => {
       text: `SELECT passenger_payments IS NULL AS is_sql_null FROM ${repository.table} WHERE _id = $1`,
       values: [carpool._id],
     });
-    assertEquals(result.rows[0].is_sql_null, true);
+    assert.deepStrictEqual(result.rows[0].is_sql_null, true);
   });
 });

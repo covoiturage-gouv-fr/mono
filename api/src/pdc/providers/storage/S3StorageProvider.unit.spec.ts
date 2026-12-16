@@ -6,8 +6,8 @@ import { createHash, createHmac } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createServer, IncomingMessage, Server, ServerResponse } from "node:http";
-import { AddressInfo } from "node:net";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { setEnv } from "@/lib/env/index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
@@ -168,10 +168,13 @@ describe("S3StorageProvider", () => {
 
       const list = await provider.list(BucketName.APDF, "1153");
 
-      assert.deepStrictEqual(list.map((o) => ({ key: o.key, size: o.size, etag: o.etag, lastModified: o.lastModified })), [
-        { key: "1153/a&b.xlsx", size: 42, etag: "abc123", lastModified: new Date("2026-12-01T08:00:00.000Z") },
-        { key: "1153/empty.xlsx", size: 0, etag: "def456", lastModified: new Date("2026-12-02T09:30:00.000Z") },
-      ]);
+      assert.deepStrictEqual(
+        list.map((o) => ({ key: o.key, size: o.size, etag: o.etag, lastModified: o.lastModified })),
+        [
+          { key: "1153/a&b.xlsx", size: 42, etag: "abc123", lastModified: new Date("2026-12-01T08:00:00.000Z") },
+          { key: "1153/empty.xlsx", size: 0, etag: "def456", lastModified: new Date("2026-12-02T09:30:00.000Z") },
+        ],
+      );
       assert.deepStrictEqual(requests.length, 2);
       const [first, second] = requests.map((r) => new URL(r.url, endpoint));
       assert.deepStrictEqual(requests.map((r) => r.method), ["GET", "GET"]);

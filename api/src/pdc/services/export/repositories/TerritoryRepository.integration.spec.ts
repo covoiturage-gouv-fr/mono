@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { TerritoryRepository } from "./TerritoryRepository.ts";
@@ -13,7 +13,7 @@ describe("TerritoryRepository: custom territories", () => {
   let custom_id: number;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  beforeAll(async () => {
+  before(async () => {
     db = await before();
     repository = new TerritoryRepository(db.connection);
     custom_id = await new PerimeterRepositoryProvider(db.connection).createTerritory("Custom export", undefined, {
@@ -23,7 +23,7 @@ describe("TerritoryRepository: custom territories", () => {
     });
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(db);
   });
 
@@ -33,7 +33,7 @@ describe("TerritoryRepository: custom territories", () => {
       new Date("2026-02-01T00:00:00Z"),
       new Date("2026-03-01T00:00:00Z"),
     );
-    assertEquals(arr, ["91471", "91477"]);
+    assert.deepStrictEqual(arr, ["91471", "91477"]);
   });
 
   it("returns null for a territory without perimeter version", async () => {
@@ -42,11 +42,11 @@ describe("TerritoryRepository: custom territories", () => {
       new Date("2026-02-01T00:00:00Z"),
       new Date("2026-03-01T00:00:00Z"),
     );
-    assertEquals(arr, null);
+    assert.deepStrictEqual(arr, null);
   });
 
   it("names territory groups", async () => {
-    assertEquals(await repository.getTerritoryGroupNames([custom_id, SEEDED_TERRITORY]), [
+    assert.deepStrictEqual(await repository.getTerritoryGroupNames([custom_id, SEEDED_TERRITORY]), [
       "Custom export",
       "Ile-De-France-Mobilité",
     ]);

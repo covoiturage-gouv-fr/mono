@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertStrictEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { handler, type HandlerInterface, lib, middleware, provider } from "@/ilos/common/index.ts";
 import { Container } from "../index.ts";
 
@@ -31,7 +32,7 @@ describe("Container", () => {
 
     const container = new Container();
     const h = container.resolve(Test);
-    assertEquals(h.hello.world, "!!");
+    assert.deepStrictEqual(h.hello.world, "!!");
 
     container.setHandler(Test);
 
@@ -43,7 +44,7 @@ describe("Container", () => {
       params: null,
       context: null,
     });
-    assertEquals(hBis, "!!");
+    assert.deepStrictEqual(hBis, "!!");
   });
 
   it("should inject a provider", async () => {
@@ -87,7 +88,7 @@ describe("Container", () => {
 
     const container = new Container();
     const h = container.resolve(Test);
-    assertEquals(h.hello.world, "yeah");
+    assert.deepStrictEqual(h.hello.world, "yeah");
 
     container.setHandler(Test);
     const hbis = await container.getHandler<null, null, string>({
@@ -98,7 +99,7 @@ describe("Container", () => {
       params: null,
       context: null,
     });
-    assertEquals(hbis, "yeah");
+    assert.deepStrictEqual(hbis, "yeah");
   });
 
   it("should work without a boot provider", async () => {
@@ -128,7 +129,7 @@ describe("Container", () => {
 
     const container = new Container();
     const h = container.resolve(Test);
-    assertEquals(h.hello.world, "yeah");
+    assert.deepStrictEqual(h.hello.world, "yeah");
 
     container.setHandler(Test);
 
@@ -140,7 +141,7 @@ describe("Container", () => {
       params: null,
       context: null,
     });
-    assertEquals(hbis, "yeah");
+    assert.deepStrictEqual(hbis, "yeah");
   });
   it("resolves bindings as singletons and calls boot once after construction", () => {
     let constructed = 0;
@@ -171,11 +172,11 @@ describe("Container", () => {
     container.bind(UsesBooted).toSelf();
     const a = container.get(UsesBooted);
     const b = container.get(UsesBooted);
-    assertStrictEquals(a, b);
-    assertStrictEquals(a.booted, container.get(Booted));
+    assert.strictEqual(a, b);
+    assert.strictEqual(a.booted, container.get(Booted));
     assert(a.booted.ready);
-    assertEquals(constructed, 1);
-    assertEquals(booted, 1);
+    assert.deepStrictEqual(constructed, 1);
+    assert.deepStrictEqual(booted, 1);
   });
 
   it("does not call boot on handlers or middlewares", () => {
@@ -197,7 +198,7 @@ describe("Container", () => {
     const container = new Container();
     container.get(NoBootHandler);
     container.get(NoBootMiddleware);
-    assertEquals(booted, 0);
+    assert.deepStrictEqual(booted, 0);
   });
 
   it("injects tokens in constructor order and aliases share the singleton", () => {
@@ -230,8 +231,8 @@ describe("Container", () => {
     container.bind(FooResolver).toService(Foo);
     const h = container.get(Ordered);
     assert(h.bar instanceof Bar);
-    assertEquals(h.foo.name(), "foo");
-    assertStrictEquals(h.foo, container.get(Foo));
+    assert.deepStrictEqual(h.foo.name(), "foo");
+    assert.strictEqual(h.foo, container.get(Foo));
   });
 
   it("looks up parent bindings and autobinds classes in the requesting container", () => {
@@ -244,9 +245,9 @@ describe("Container", () => {
     const parent = new Container();
     parent.bind(Shared).toSelf();
     const child = parent.createChild();
-    assertStrictEquals(child.parent, parent);
-    assertStrictEquals(child.root, parent);
-    assertStrictEquals(child.get(Shared), parent.get(Shared));
+    assert.strictEqual(child.parent, parent);
+    assert.strictEqual(child.root, parent);
+    assert.strictEqual(child.get(Shared), parent.get(Shared));
     const local = child.get(Local);
     assert(child.isBound(Local));
     assert(!parent.isBound(Local));
@@ -270,7 +271,7 @@ describe("Container", () => {
     parent.bind(Consumer).toSelf();
     const child = parent.createChild();
     child.bind(DepResolver).toConstantValue({ value: () => "child" });
-    assertEquals(child.get(Consumer).dep.value(), "child");
+    assert.deepStrictEqual(child.get(Consumer).dep.value(), "child");
   });
 
   it("getAll returns the bindings of the nearest container defining the identifier", () => {
@@ -279,9 +280,9 @@ describe("Container", () => {
     parent.bind(key).toConstantValue(1);
     parent.bind(key).toConstantValue(2);
     const child = parent.createChild();
-    assertEquals(child.getAll(key), [1, 2]);
+    assert.deepStrictEqual(child.getAll(key), [1, 2]);
     child.bind(key).toConstantValue(3);
-    assertEquals(child.getAll(key), [3]);
+    assert.deepStrictEqual(child.getAll(key), [3]);
     assertThrows(() => parent.get(key));
     assertThrows(() => parent.getAll(Symbol.for("test:missing")));
   });
@@ -294,7 +295,7 @@ describe("Container", () => {
     assertThrows(() => child.unbind(key));
     assertThrows(() => child.rebind(key));
     parent.rebind(key).toConstantValue("rebound");
-    assertEquals(child.get(key), "rebound");
+    assert.deepStrictEqual(child.get(key), "rebound");
     parent.unbind(key);
     assert(!child.isBound(key));
     assertThrows(() => child.get(key));
@@ -323,7 +324,7 @@ describe("Container", () => {
     const container = new Container();
     container.bind(factoryKey).toFactory(() => (cfg: unknown) => new Made(cfg));
     const factory = container.get<(cfg: unknown) => Made>(factoryKey);
-    assertEquals(factory("x").cfg, "x");
+    assert.deepStrictEqual(factory("x").cfg, "x");
     container.bind(ctorKey).to(Made);
     assert(container.get(ctorKey) instanceof Made);
   });
@@ -362,10 +363,10 @@ describe("Container", () => {
     childB.bind(TargetResolver).toConstantValue(new TargetB());
     assert(childA.get(alias) instanceof TargetA);
     assert(childB.get(alias) instanceof TargetB);
-    assertStrictEquals(childA.get(alias), childA.get(TargetResolver));
+    assert.strictEqual(childA.get(alias), childA.get(TargetResolver));
     const rebound = new TargetB();
     childA.rebind(TargetResolver).toConstantValue(rebound);
-    assertStrictEquals(childA.get(alias), rebound);
+    assert.strictEqual(childA.get(alias), rebound);
   });
   it("wraps boot errors and keeps the original as cause", () => {
     const original = new Error("boom");
@@ -380,6 +381,6 @@ describe("Container", () => {
       Error,
       "@postConstruct error in class Failing: boom",
     );
-    assertStrictEquals(error.cause, original);
+    assert.strictEqual(error.cause, original);
   });
 });

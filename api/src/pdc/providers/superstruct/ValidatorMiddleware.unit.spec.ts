@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertRejects } from "dep:assert";
-import { beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { handler, kernel as kernelDecorator, serviceProvider } from "@/ilos/common/meta.ts";
 import { Exception } from "@/ilos/common/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
@@ -57,7 +58,7 @@ describe("Validator Middleware v2", () => {
   }
 
   const kernel = new Kernel();
-  beforeAll(async () => {
+  before(async () => {
     await kernel.bootstrap();
   });
 
@@ -71,7 +72,7 @@ describe("Validator Middleware v2", () => {
       async () => await kernel.call("test:testA", { id: 1, name: 1 }, { channel: { service: "test" } }),
       Exception,
     );
-    assertEquals(err.rpcError?.data, [
+    assert.deepStrictEqual(err.rpcError?.data, [
       "name : Expected a string, but received: 1",
     ]);
   });
@@ -81,6 +82,6 @@ describe("Validator Middleware v2", () => {
       async () => await kernel.call("test:testB", { id: 1, name: "toto" }, { channel: { service: "test" } }),
       Exception,
     );
-    assertEquals(err.rpcError?.data, "Validator has not been properly configured : {}");
+    assert.deepStrictEqual(err.rpcError?.data, "Validator has not been properly configured : {}");
   });
 });

@@ -1,5 +1,5 @@
-import { assert, assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import {
   ConfigInterfaceResolver,
   kernel,
@@ -40,6 +40,6 @@ describe("Bootstrap", () => {
     const container = k.getContainer();
     assert(container.get(DeclaredServiceProvider) instanceof DeclaredServiceProvider);
     assert(container.get(ExtraServiceProvider) instanceof ExtraServiceProvider);
-    assertEquals(container.get(ConfigInterfaceResolver).get("hello"), "world");
+    assert.deepStrictEqual(container.get(ConfigInterfaceResolver).get("hello"), "world");
   });
 });

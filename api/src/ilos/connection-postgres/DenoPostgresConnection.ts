@@ -4,7 +4,7 @@ import { assert, number, pattern, refine, string, type } from "dep:superstruct";
 import { env_or_default } from "../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "../../lib/logger/tagged.ts";
 import sql, { Sql } from "../../lib/pg/sql.ts";
-import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "../common/index.ts";
+import type { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "../common/index.ts";
 import { isPostgresInsecure, pgConnectionConfig } from "./pgConnectionConfig.ts";
 import { pgTypeOverrides } from "./pgTypes.ts";
 

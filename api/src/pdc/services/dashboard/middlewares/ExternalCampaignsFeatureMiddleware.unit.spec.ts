@@ -2,7 +2,7 @@ import process from "node:process";
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
-import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { ExternalCampaignsFeatureMiddleware } from "./ExternalCampaignsFeatureMiddleware.ts";
 
 describe("ExternalCampaignsFeatureMiddleware", () => {

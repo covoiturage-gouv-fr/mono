@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { type ContextType, ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
 import { ExportStatus } from "../models/Export.ts";
 import { GetDownloadLinkAction } from "./GetDownloadLinkAction.ts";
@@ -33,14 +34,14 @@ describe("export: lien de téléchargement", () => {
 
   it("signe le fichier d'un export terminé de l'utilisateur", async () => {
     const { call, signed } = setup(done);
-    assertEquals(await call(ctx({ _id: 42 })), { url: "https://storage/export.csv" });
-    assertEquals(signed, ["export.csv"]);
+    assert.deepStrictEqual(await call(ctx({ _id: 42 })), { url: "https://storage/export.csv" });
+    assert.deepStrictEqual(signed, ["export.csv"]);
   });
 
   it("404 pour l'export d'un autre utilisateur", async () => {
     const { call, signed } = setup(done);
     await assertRejects(() => call(ctx({ _id: 7 })), NotFoundException);
-    assertEquals(signed.length, 0);
+    assert.deepStrictEqual(signed.length, 0);
   });
 
   it("403 sans session utilisateur", async () => {
@@ -52,7 +53,7 @@ describe("export: lien de téléchargement", () => {
     for (const status of Object.values(ExportStatus).filter((s) => s !== ExportStatus.SUCCESS)) {
       const { call, signed } = setup({ ...done, status, filename: null });
       await assertRejects(() => call(ctx({ _id: 42 })), NotFoundException);
-      assertEquals(signed.length, 0);
+      assert.deepStrictEqual(signed.length, 0);
     }
   });
 });

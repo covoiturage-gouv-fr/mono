@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import type { ContextType, ParamsType, ResultType } from "@/ilos/common/index.ts";
 
 import { HasPermissionMiddleware } from "./HasPermissionMiddleware.ts";
@@ -33,7 +34,7 @@ const callFactory = (
 it("Permission middleware: matching 1 permission", async () => {
   const permissions = ["test.ok"];
   const { params, context } = callFactory(permissions);
-  assertEquals(
+  assert.deepStrictEqual(
     await middleware.process(params, context, () => {}, permissions),
     undefined,
   );

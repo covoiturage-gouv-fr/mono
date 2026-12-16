@@ -1,6 +1,6 @@
-import { assert, assertEquals, assertStrictEquals } from "dep:assert";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { NextFunction } from "dep:express";
-import { describe, it } from "dep:testing-bdd";
 import {
   children,
   ConfigInterfaceResolver,
@@ -62,7 +62,7 @@ describe("Foundation: ServiceProvider", () => {
       context: defaultContext,
       method: "",
     });
-    assertEquals(response, 0);
+    assert.deepStrictEqual(response, 0);
   });
 
   it("should register handler with extension", async () => {
@@ -128,7 +128,7 @@ describe("Foundation: ServiceProvider", () => {
       params: { name: "Sam" },
       context: defaultContext,
     });
-    assertEquals(response, " Sam");
+    assert.deepStrictEqual(response, " Sam");
   });
 
   it("should register handler with alias and nested service providers", async () => {
@@ -233,7 +233,7 @@ describe("Foundation: ServiceProvider", () => {
       params: { name: "Sam" },
       context: defaultContext,
     });
-    assertEquals(response, "Hello Sam");
+    assert.deepStrictEqual(response, "Hello Sam");
 
     const handlerTwoInstance = container.getHandler({
       service: "test",
@@ -244,14 +244,14 @@ describe("Foundation: ServiceProvider", () => {
       params: { add: [21, 21] },
       context: defaultContext,
     });
-    assertEquals(responseTwo, "Hello 42");
+    assert.deepStrictEqual(responseTwo, "Hello 42");
 
     const responseTwoBis = await handlerTwoInstance({
       method: "fake",
       params: { add: [21, 21] },
       context: defaultContext,
     });
-    assertEquals(responseTwoBis, "Hi 42");
+    assert.deepStrictEqual(responseTwoBis, "Hi 42");
   });
   it("registers children in their own child container", async () => {
     class PingAction extends Action {
@@ -273,10 +273,10 @@ describe("Foundation: ServiceProvider", () => {
     const container = sp.getContainer();
     const child = container.get(ChildServiceProvider);
     assert(child instanceof ChildServiceProvider);
-    assertEquals(container.getAll(children), [child]);
-    assertStrictEquals(child.getContainer().parent, container);
+    assert.deepStrictEqual(container.getAll(children), [child]);
+    assert.strictEqual(child.getContainer().parent, container);
     const ping = container.getHandler({ signature: "child:ping" });
-    assertEquals(await ping({ method: "", params: {}, context: defaultContext }), "pong");
+    assert.deepStrictEqual(await ping({ method: "", params: {}, context: defaultContext }), "pong");
   });
 
   it("binds middlewares by alias and handlers use them", async () => {
@@ -301,7 +301,7 @@ describe("Foundation: ServiceProvider", () => {
     await sp.register();
     await sp.init();
     const echo = sp.getContainer().getHandler({ signature: "mw:echo" });
-    assertEquals(await echo({ method: "", params: { text: "hi" }, context: defaultContext }), "HI");
+    assert.deepStrictEqual(await echo({ method: "", params: { text: "hi" }, context: defaultContext }), "HI");
   });
 
   it("inherits extension config per key from the parent kernel", async () => {
@@ -328,7 +328,7 @@ describe("Foundation: ServiceProvider", () => {
     await k.bootstrap();
     const container = k.getContainer();
     assert(container.isBound(Inherited));
-    assertEquals(container.get(ConfigInterfaceResolver).get("hello.world"), "from parent");
-    assertEquals(await k.call("inherit:get", {}, defaultContext), "inherited");
+    assert.deepStrictEqual(container.get(ConfigInterfaceResolver).get("hello.world"), "from parent");
+    assert.deepStrictEqual(await k.call("inherit:get", {}, defaultContext), "inherited");
   });
 });

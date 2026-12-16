@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parse } from "dep:yaml";
 import { readFileSync } from "node:fs";
-import { Struct, validate } from "@/lib/superstruct/index.ts";
+import { type Struct, validate } from "@/lib/superstruct/index.ts";
 import {
   CreateExternalCampaign,
   CROSS_RULES,

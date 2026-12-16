@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { type ContextType, ForbiddenException } from "@/ilos/common/index.ts";
 import { OwnScopeGuardMiddleware } from "./OwnScopeGuardMiddleware.ts";
 
@@ -31,16 +32,16 @@ describe("OwnScopeGuardMiddleware", () => {
   });
 
   it("OK sur son propre périmètre", async () => {
-    assertEquals(await middleware.process({ operator_id: [1] }, ctx(operatorUser), next), "next() called");
-    assertEquals(await middleware.process({ territory_id: 1 }, ctx(territoryUser), next), "next() called");
+    assert.deepStrictEqual(await middleware.process({ operator_id: [1] }, ctx(operatorUser), next), "next() called");
+    assert.deepStrictEqual(await middleware.process({ territory_id: 1 }, ctx(territoryUser), next), "next() called");
   });
 
   it("OK quand l'appelant ne précise pas de périmètre", async () => {
-    assertEquals(await middleware.process({}, ctx(operatorUser), next), "next() called");
+    assert.deepStrictEqual(await middleware.process({}, ctx(operatorUser), next), "next() called");
   });
 
   it("OK pour un rôle registry : accès à tout", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process({ operator_id: [2], territory_id: [3] }, ctx(registryAdmin), next),
       "next() called",
     );
@@ -81,7 +82,7 @@ describe("OwnScopeGuardMiddleware", () => {
   });
 
   it("OK pour un rôle registry sans territoire avec un geo_selector", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process({ geo_selector: { com: ["75056"] } }, ctx(registryAdmin), next),
       "next() called",
     );
@@ -95,7 +96,7 @@ describe("OwnScopeGuardMiddleware", () => {
   });
 
   it("OK pour un rôle opérateur avec un geo_selector", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process({ geo_selector: { com: ["75056"] } }, ctx(operatorUser), next),
       "next() called",
     );

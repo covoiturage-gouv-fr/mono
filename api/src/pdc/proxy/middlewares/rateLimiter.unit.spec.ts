@@ -1,7 +1,7 @@
-import { assertEquals, assertNotEquals } from "dep:assert";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import express, { type Request, type Response } from "dep:express";
 import { MemoryStore } from "dep:express-rate-limit";
-import { describe, it } from "dep:testing-bdd";
 import { preAuthRateLimiter, rateLimiter, rateLimitKey } from "./rateLimiter.ts";
 
 const fakeReq = (
@@ -11,38 +11,38 @@ const fakeReq = (
 
 describe("rateLimitKey", () => {
   it("keys an operator token by operator_id", () => {
-    assertEquals(rateLimitKey(fakeReq("203.0.113.9", { user: { operator_id: 42 } })), "operator:42");
+    assert.deepStrictEqual(rateLimitKey(fakeReq("203.0.113.9", { user: { operator_id: 42 } })), "operator:42");
   });
 
   it("separates two operators behind the same IPv6 /56", () => {
     const a = rateLimitKey(fakeReq("2001:db8:0:1::1", { user: { operator_id: 1 } }));
     const b = rateLimitKey(fakeReq("2001:db8:0:1::2", { user: { operator_id: 2 } }));
-    assertNotEquals(a, b);
+    assert.notDeepStrictEqual(a, b);
   });
 
   it("keeps the same operator key across IPs", () => {
     const a = rateLimitKey(fakeReq("203.0.113.9", { user: { operator_id: 5 } }));
     const b = rateLimitKey(fakeReq("2001:db8::1", { user: { operator_id: 5 } }));
-    assertEquals(a, b);
+    assert.deepStrictEqual(a, b);
   });
 
   it("falls back to the /56 IP key without identity", () => {
     const a = rateLimitKey(fakeReq("2001:db8:0:1::1"));
-    assertEquals(a, rateLimitKey(fakeReq("2001:db8:0:1:ffff::2")));
-    assertEquals(a, "2001:db8::/56");
+    assert.deepStrictEqual(a, rateLimitKey(fakeReq("2001:db8:0:1:ffff::2")));
+    assert.deepStrictEqual(a, "2001:db8::/56");
   });
 
   it("returns the raw IP for IPv4", () => {
-    assertEquals(rateLimitKey(fakeReq("203.0.113.9")), "203.0.113.9");
+    assert.deepStrictEqual(rateLimitKey(fakeReq("203.0.113.9")), "203.0.113.9");
   });
 
   it("ignores a stateless user without operator_id", () => {
-    assertEquals(rateLimitKey(fakeReq("203.0.113.9", { user: {} })), "203.0.113.9");
+    assert.deepStrictEqual(rateLimitKey(fakeReq("203.0.113.9", { user: {} })), "203.0.113.9");
   });
 
   it("ignores a non-integer or negative operator_id", () => {
-    assertEquals(rateLimitKey(fakeReq("203.0.113.9", { user: { operator_id: "1; DEL *" } })), "203.0.113.9");
-    assertEquals(rateLimitKey(fakeReq("203.0.113.9", { user: { operator_id: -3 } })), "203.0.113.9");
+    assert.deepStrictEqual(rateLimitKey(fakeReq("203.0.113.9", { user: { operator_id: "1; DEL *" } })), "203.0.113.9");
+    assert.deepStrictEqual(rateLimitKey(fakeReq("203.0.113.9", { user: { operator_id: -3 } })), "203.0.113.9");
   });
 });
 
@@ -69,7 +69,7 @@ describe("rateLimiter keying", () => {
       return res.status;
     };
     try {
-      assertEquals([await hit("1"), await hit("2"), await hit("1"), await hit(), await hit()], [
+      assert.deepStrictEqual([await hit("1"), await hit("2"), await hit("1"), await hit(), await hit()], [
         200,
         200,
         429,
@@ -107,7 +107,7 @@ describe("rateLimiter", () => {
   it("blocks the third request from the same IPv4 address", async () => {
     await withServer(2, async (hit) => {
       const codes = [await hit("203.0.113.9"), await hit("203.0.113.9"), await hit("203.0.113.9")];
-      assertEquals(codes, [200, 200, 429]);
+      assert.deepStrictEqual(codes, [200, 200, 429]);
     });
   });
 
@@ -115,7 +115,7 @@ describe("rateLimiter", () => {
   it("buckets IPv6 addresses of the same /64 together", async () => {
     await withServer(2, async (hit) => {
       const codes = [await hit("2001:db8:0:1::1"), await hit("2001:db8:0:1::2"), await hit("2001:db8:0:1::3")];
-      assertEquals(codes, [200, 200, 429]);
+      assert.deepStrictEqual(codes, [200, 200, 429]);
     });
   });
 });
@@ -139,16 +139,16 @@ describe("rateLimiter 429", () => {
 
   it("v3.5+ : problem+json too-many-requests", async () => {
     const r = await limited("/v3.5/journeys");
-    assertEquals(r.status, 429);
-    assertEquals(r.type?.startsWith("application/problem+json"), true);
-    assertEquals(r.body.type.endsWith("/v3.5/problems/too-many-requests"), true);
-    assertEquals(r.body.status, 429);
+    assert.deepStrictEqual(r.status, 429);
+    assert.deepStrictEqual(r.type?.startsWith("application/problem+json"), true);
+    assert.deepStrictEqual(r.body.type.endsWith("/v3.5/problems/too-many-requests"), true);
+    assert.deepStrictEqual(r.body.status, 429);
   });
 
   it("v3.4 : corps historique inchangé", async () => {
     const r = await limited("/v3.4/journeys");
-    assertEquals(r.status, 429);
-    assertEquals(r.body, { error: { code: 429, message: "Too many requests" } });
+    assert.deepStrictEqual(r.status, 429);
+    assert.deepStrictEqual(r.body, { error: { code: 429, message: "Too many requests" } });
   });
 });
 
@@ -180,7 +180,7 @@ describe("preAuthRateLimiter", () => {
         await res.text();
         return res.status;
       };
-      assertEquals([
+      assert.deepStrictEqual([
         await hit("2001:db8:0:1::1", "1"),
         await hit("2001:db8:0:1::2", "2"),
         await hit("203.0.113.9", "1"),
@@ -200,14 +200,14 @@ describe("preAuthRateLimiter", () => {
       };
       await get("/v3.5/journeys", "203.0.113.1");
       const v35 = await get("/v3.5/journeys", "203.0.113.1");
-      assertEquals(v35.status, 429);
-      assertEquals(v35.type?.startsWith("application/problem+json"), true);
-      assertEquals(v35.body.type.endsWith("/v3.5/problems/too-many-requests"), true);
+      assert.deepStrictEqual(v35.status, 429);
+      assert.deepStrictEqual(v35.type?.startsWith("application/problem+json"), true);
+      assert.deepStrictEqual(v35.body.type.endsWith("/v3.5/problems/too-many-requests"), true);
 
       await get("/v3.4/journeys", "203.0.113.2");
       const v34 = await get("/v3.4/journeys", "203.0.113.2");
-      assertEquals(v34.status, 429);
-      assertEquals(v34.body, { error: { code: 429, message: "Too many requests" } });
+      assert.deepStrictEqual(v34.status, 429);
+      assert.deepStrictEqual(v34.body, { error: { code: 429, message: "Too many requests" } });
     });
   });
 });

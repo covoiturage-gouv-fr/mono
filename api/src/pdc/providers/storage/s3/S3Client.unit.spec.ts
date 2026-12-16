@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { assertRejects, assertStringIncludes, assertThrows } from "@/lib/test/assert.ts";
-import { createServer, IncomingMessage, Server, ServerResponse } from "node:http";
-import { AddressInfo } from "node:net";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
 import { MAX_LIST_PAGES, MAX_PUT_SIZE, S3Client, S3Error } from "./S3Client.ts";
 

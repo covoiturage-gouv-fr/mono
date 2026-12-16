@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import type { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
 import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { findVersionAt } from "../helpers/perimeters.ts";
@@ -97,8 +98,8 @@ describe("PerimeterCommand", () => {
     await command.call("create", ["epci:200056232"], { name: "SCoT", siret: "12345678900011", yes: true });
 
     const [_id, territory] = [...repository.territories].at(-1)!;
-    assertEquals(territory, { name: "SCoT", company: "12345678900011", selectors: [] });
-    assertEquals(repository.of(_id), [{
+    assert.deepStrictEqual(territory, { name: "SCoT", company: "12345678900011", selectors: [] });
+    assert.deepStrictEqual(repository.of(_id), [{
       version: 1,
       arr: ["91377", "91471", "91477"],
       valid_from: new Date("2018-12-31T23:00:00Z"),
@@ -116,12 +117,12 @@ describe("PerimeterCommand", () => {
       Error,
       `${CUSTOM}`,
     );
-    assertEquals(repository.territories.size, 2);
+    assert.deepStrictEqual(repository.territories.size, 2);
   });
 
   it("create does not write in dry-run", async () => {
     await command.call("create", ["com:91471"], { name: "SCoT", dryRun: true });
-    assertEquals(repository.territories.size, 2);
+    assert.deepStrictEqual(repository.territories.size, 2);
   });
 
   it("other actions require an existing territory", async () => {
@@ -132,7 +133,7 @@ describe("PerimeterCommand", () => {
   it("add on a standard territory builds on its selectors", async () => {
     await command.call("add", ["com:91471"], { territory: STANDARD, yes: true, from: "2026-01-01" });
 
-    assertEquals(repository.of(STANDARD), [{
+    assert.deepStrictEqual(repository.of(STANDARD), [{
       version: 1,
       arr: ["91377", "91471", "91477"],
       valid_from: new Date("2025-12-31T23:00:00Z"),
@@ -145,7 +146,7 @@ describe("PerimeterCommand", () => {
     await command.call("remove", ["com:91471"], { territory: CUSTOM, yes: true, from: "2026-07-01" });
     await command.call("add", ["arr:69381"], { territory: CUSTOM, yes: true, from: "2026-03-01", to: "2026-04-01" });
 
-    assertEquals(repository.of(CUSTOM).map((v) => [v.arr, v.valid_from, v.valid_to]), [
+    assert.deepStrictEqual(repository.of(CUSTOM).map((v) => [v.arr, v.valid_from, v.valid_to]), [
       [["91377", "91471", "91477"], new Date("2025-12-31T23:00:00Z"), null],
       [["91377", "91477"], new Date("2026-06-30T22:00:00Z"), null],
       [["69381", "91377", "91471", "91477"], new Date("2026-02-28T23:00:00Z"), new Date("2026-03-31T22:00:00Z")],
@@ -157,7 +158,7 @@ describe("PerimeterCommand", () => {
     await command.call("set", ["arr:69381"], { territory: CUSTOM, yes: true, from: "2026-01-01" });
     await command.call("rollback", [], { territory: CUSTOM, yes: true, from: "2026-01-01", toVersion: 1 });
 
-    assertEquals(repository.of(CUSTOM).map((v) => v.arr), [
+    assert.deepStrictEqual(repository.of(CUSTOM).map((v) => v.arr), [
       ["91377", "91471", "91477"],
       ["69381"],
       ["91377", "91471", "91477"],
@@ -170,7 +171,7 @@ describe("PerimeterCommand", () => {
       Error,
       "aom:123456789",
     );
-    assertEquals(repository.of(CUSTOM).length, 0);
+    assert.deepStrictEqual(repository.of(CUSTOM).length, 0);
   });
 
   it("refuses an empty perimeter", async () => {
@@ -180,7 +181,7 @@ describe("PerimeterCommand", () => {
       Error,
       "vide",
     );
-    assertEquals(repository.of(CUSTOM).length, 1);
+    assert.deepStrictEqual(repository.of(CUSTOM).length, 1);
   });
 
   it("refuses a change without effect", async () => {
@@ -194,7 +195,7 @@ describe("PerimeterCommand", () => {
 
   it("dry-run does not write", async () => {
     await command.call("add", ["com:91471"], { territory: CUSTOM, dryRun: true });
-    assertEquals(repository.of(CUSTOM).length, 0);
+    assert.deepStrictEqual(repository.of(CUSTOM).length, 0);
   });
 
   it("remap adds successor codes from --from, keeping the base range", async () => {
@@ -206,7 +207,7 @@ describe("PerimeterCommand", () => {
     });
     await command.call("remap", [], { territory: CUSTOM, yes: true, from: "2026-07-01" });
 
-    assertEquals(repository.of(CUSTOM)[1], {
+    assert.deepStrictEqual(repository.of(CUSTOM)[1], {
       version: 2,
       arr: ["91377", "91471", "91477", "91999"],
       valid_from: new Date("2026-06-30T22:00:00Z"),
@@ -218,14 +219,14 @@ describe("PerimeterCommand", () => {
     await command.call("add", ["com:91471"], { territory: CUSTOM, yes: true, from: "2026-01-01" });
     await command.call("remap", [], { all: true, yes: true, from: "2026-07-01" });
 
-    assertEquals(repository.of(CUSTOM).map((v) => v.arr), [["91471"], ["91471", "91999"]]);
-    assertEquals(repository.of(STANDARD).length, 0);
+    assert.deepStrictEqual(repository.of(CUSTOM).map((v) => v.arr), [["91471"], ["91471", "91999"]]);
+    assert.deepStrictEqual(repository.of(STANDARD).length, 0);
   });
 
   it("remap does nothing without evolution", async () => {
     await command.call("add", ["arr:69381"], { territory: CUSTOM, yes: true, from: "2026-01-01" });
     await command.call("remap", [], { territory: CUSTOM, yes: true, from: "2026-07-01" });
-    assertEquals(repository.of(CUSTOM).length, 1);
+    assert.deepStrictEqual(repository.of(CUSTOM).length, 1);
   });
 
   it("refuses unknown action", async () => {

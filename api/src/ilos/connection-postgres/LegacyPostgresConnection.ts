@@ -1,4 +1,4 @@
-import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "@/ilos/common/index.ts";
+import type { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "@/ilos/common/index.ts";
 import { env_or_fail, env_or_int } from "@/lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import type { PoolConfig } from "dep:pg";
