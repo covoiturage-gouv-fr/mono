@@ -1,8 +1,11 @@
 import { assertEquals } from "dep:assert";
-import { afterEach, describe, it } from "dep:testing-bdd";
+import { afterAll, afterEach, beforeAll, describe, it } from "dep:testing-bdd";
 import sinon from "dep:sinon";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import process from "node:process";
-import { catchErrors, cwd, registerGracefulShutdown, registerOnSignal } from "./index.ts";
+import { catchErrors, createErrorHandlers, cwd, registerGracefulShutdown, registerOnSignal } from "./index.ts";
 
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 const until = async (cond: () => boolean, max = 1000) => {
@@ -11,6 +14,17 @@ const until = async (cond: () => boolean, max = 1000) => {
 
 describe("lib/process", () => {
   const disposers: Array<() => void> = [];
+  // Node writes report.*.json on SIGUSR2 when report-on-signal is enabled: keep them out of the tree
+  const report = (process as unknown as { report?: { directory: string } }).report;
+  const reportDir = mkdtempSync(join(tmpdir(), "process-report-"));
+  const initialReportDir = report?.directory;
+  beforeAll(() => {
+    if (report) report.directory = reportDir;
+  });
+  afterAll(() => {
+    if (report) report.directory = initialReportDir ?? "";
+    rmSync(reportDir, { recursive: true, force: true });
+  });
   afterEach(() => {
     disposers.splice(0).forEach((d) => d());
     sinon.restore();
@@ -93,61 +107,64 @@ describe("lib/process", () => {
   });
 });
 
-describe("catchErrors", () => {
-  const origUE = process.listeners("uncaughtException");
-  const origUR = process.listeners("unhandledRejection");
-  let dispose: (() => void) | undefined;
-  afterEach(() => {
-    dispose?.();
-    dispose = undefined;
-    sinon.restore();
-  });
-
+describe("createErrorHandlers", () => {
   it("closes handlers then exits 1 on uncaught exception", async () => {
     const exits: number[] = [];
     const closed: string[] = [];
-    dispose = catchErrors([() => Promise.resolve(void closed.push("a"))], {
+    const { uncaughtException } = createErrorHandlers([() => Promise.resolve(void closed.push("a"))], {
       timeout: 0,
       exitFn: (c) => void exits.push(c),
     });
-    process.emit("uncaughtException", new Error("boom"), "uncaughtException");
-    await tick();
+    await uncaughtException(new Error("boom"));
     assertEquals(closed, ["a"]);
     assertEquals(exits, [1]);
   });
 
   it("exits 1 on unhandled rejection by default", async () => {
     const exits: number[] = [];
-    dispose = catchErrors([], { timeout: 0, exitFn: (c) => void exits.push(c) });
-    process.emit("unhandledRejection", new Error("boom"), Promise.resolve());
-    await tick();
+    const { unhandledRejection } = createErrorHandlers([], { timeout: 0, exitFn: (c) => void exits.push(c) });
+    await unhandledRejection(new Error("boom"));
     assertEquals(exits, [1]);
   });
 
   it("closes handlers but does not exit when exitOnUncaughtPromiseException is false", async () => {
     const exits: number[] = [];
     const closed: string[] = [];
-    dispose = catchErrors([() => Promise.resolve(void closed.push("a"))], {
+    const { unhandledRejection } = createErrorHandlers([() => Promise.resolve(void closed.push("a"))], {
       timeout: 0,
       exitOnUncaughtPromiseException: false,
       exitFn: (c) => void exits.push(c),
     });
-    process.emit("unhandledRejection", new Error("boom"), Promise.resolve());
-    await tick();
+    await unhandledRejection(new Error("boom"));
     assertEquals(closed, ["a"]);
     assertEquals(exits, []);
   });
 
   it("keeps exiting 1 when a close handler fails", async () => {
     const exits: number[] = [];
-    dispose = catchErrors([() => Promise.reject(new Error("x"))], { timeout: 0, exitFn: (c) => void exits.push(c) });
-    process.emit("uncaughtException", new Error("boom"), "uncaughtException");
-    await tick();
+    const { uncaughtException } = createErrorHandlers([() => Promise.reject(new Error("x"))], {
+      timeout: 0,
+      exitFn: (c) => void exits.push(c),
+    });
+    await uncaughtException(new Error("boom"));
     assertEquals(exits, [1]);
   });
+});
 
-  it("disposer removes the listeners", () => {
-    catchErrors([], { timeout: 0 })();
+describe("catchErrors", () => {
+  const origUE = process.listeners("uncaughtException");
+  const origUR = process.listeners("unhandledRejection");
+  const added = (event: "uncaughtException" | "unhandledRejection", orig: Function[]) =>
+    process.listeners(event).filter((l) => !orig.includes(l));
+
+  it("registers one listener per event and the disposer removes them", () => {
+    const dispose = catchErrors([], { timeout: 0 });
+    try {
+      assertEquals(added("uncaughtException", origUE).length, 1);
+      assertEquals(added("unhandledRejection", origUR).length, 1);
+    } finally {
+      dispose();
+    }
     assertEquals(process.listeners("uncaughtException"), origUE);
     assertEquals(process.listeners("unhandledRejection"), origUR);
   });

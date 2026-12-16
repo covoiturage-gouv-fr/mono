@@ -100,17 +100,19 @@ export function registerGracefulShutdown(
   return () => disposers.forEach((d) => d());
 }
 
-export function catchErrors(
+export interface CatchErrorsOptions {
+  exitOnUncaughtPromiseException?: boolean;
+  timeout?: number;
+  exitFn?: (code: number) => void;
+}
+
+export function createErrorHandlers(
   closeHandlers: Array<() => Promise<unknown>> = [],
   {
     exitOnUncaughtPromiseException = true,
     timeout = 30,
     exitFn = exit,
-  }: {
-    exitOnUncaughtPromiseException?: boolean;
-    timeout?: number;
-    exitFn?: (code: number) => void;
-  } = {},
+  }: CatchErrorsOptions = {},
 ) {
   async function shutdown(): Promise<void> {
     // shut down anyway after `timeout` seconds
@@ -130,24 +132,29 @@ export function catchErrors(
     }
   }
 
-  async function uncaughtExceptionHandler(error: unknown) {
-    log.error("uncaught exception", { error: errorCode(error) });
-    await shutdown();
-    exitFn(1);
-  }
-  process.on("uncaughtException", uncaughtExceptionHandler);
-
-  async function unhandledRejectionHandler(error: unknown) {
-    log.error("unhandled rejection", { error: errorCode(error) });
-    await shutdown();
-    if (exitOnUncaughtPromiseException) {
+  return {
+    async uncaughtException(error: unknown) {
+      log.error("uncaught exception", { error: errorCode(error) });
+      await shutdown();
       exitFn(1);
-    }
-  }
-  process.on("unhandledRejection", unhandledRejectionHandler);
+    },
+    async unhandledRejection(error: unknown) {
+      log.error("unhandled rejection", { error: errorCode(error) });
+      await shutdown();
+      if (exitOnUncaughtPromiseException) {
+        exitFn(1);
+      }
+    },
+  };
+}
+
+export function catchErrors(closeHandlers: Array<() => Promise<unknown>> = [], options: CatchErrorsOptions = {}) {
+  const handlers = createErrorHandlers(closeHandlers, options);
+  process.on("uncaughtException", handlers.uncaughtException);
+  process.on("unhandledRejection", handlers.unhandledRejection);
 
   return () => {
-    process.off("uncaughtException", uncaughtExceptionHandler);
-    process.off("unhandledRejection", unhandledRejectionHandler);
+    process.off("uncaughtException", handlers.uncaughtException);
+    process.off("unhandledRejection", handlers.unhandledRejection);
   };
 }
