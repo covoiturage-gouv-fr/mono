@@ -1,13 +1,13 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import {
@@ -51,8 +51,10 @@ export const CovoitIDFM2026: PolicyHandlerStaticInterface = class extends Abstra
   implements PolicyHandlerInterface {
   static readonly id = "covoit_idfm_2026";
 
-  constructor(public max_amount: number) {
+  public max_amount: number;
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       // Nous appliquerons un plafonnement de soutien financier d’IDFM à 200 € par mois et par conducteur.
       [

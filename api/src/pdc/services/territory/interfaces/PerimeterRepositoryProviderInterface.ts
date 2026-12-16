@@ -1,5 +1,5 @@
-import { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
-import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
+import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 
 export interface ArrDescriptionInterface {
   arr: string;

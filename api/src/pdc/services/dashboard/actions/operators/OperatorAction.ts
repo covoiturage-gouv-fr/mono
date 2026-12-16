@@ -1,7 +1,7 @@
 import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
-import { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
+import type { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
 import { Operators } from "@/pdc/services/dashboard/dto/Operators.ts";
 import { OperatorsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
 export type ResultInterface = {
@@ -31,8 +31,10 @@ export class OperatorAction extends AbstractAction {
   });
   static readonly inject = [OperatorsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: OperatorsRepositoryInterfaceResolver) {
+  private repository: OperatorsRepositoryInterfaceResolver;
+  constructor(repository: OperatorsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(params: Operators): Promise<ResultInterface> {

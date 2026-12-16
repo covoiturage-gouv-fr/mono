@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { getLocalAomsAt, LocalAomEnds } from "./getLocalAomsAt.ts";
+import { getLocalAomsAt, type LocalAomEnds } from "./getLocalAomsAt.ts";
 
 describe("getLocalAomsAt", () => {
   const all = ["A", "B", "C"];

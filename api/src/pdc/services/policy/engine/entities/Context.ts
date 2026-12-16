@@ -1,4 +1,4 @@
-import {
+import type {
   CarpoolInterface,
   MetadataAccessorInterface,
   MetadataRegistryInterface,
@@ -9,16 +9,23 @@ import {
   StatelessContextInterface,
   StatelessIncentiveInterface,
 } from "../../interfaces/index.ts";
-import { Timezone } from "@/pdc/providers/validator/types.ts";
+import type { Timezone } from "@/pdc/providers/validator/types.ts";
 import { Incentive } from "./Incentive.ts";
 import { MetadataRegistry } from "./MetadataRegistry.ts";
 
 export class StatelessContext implements StatelessContextInterface {
+  public incentive: StatelessIncentiveInterface;
+  public meta: MetadataRegistryInterface;
+  public carpool: CarpoolInterface;
   constructor(
-    public incentive: StatelessIncentiveInterface,
-    public meta: MetadataRegistryInterface,
-    public carpool: CarpoolInterface,
-  ) {}
+    incentive: StatelessIncentiveInterface,
+    meta: MetadataRegistryInterface,
+    carpool: CarpoolInterface,
+  ) {
+    this.incentive = incentive;
+    this.meta = meta;
+    this.carpool = carpool;
+  }
 
   static fromCarpool(
     policy_id: number,
@@ -41,10 +48,15 @@ export class StatelessContext implements StatelessContextInterface {
 }
 
 export class StatefulContext implements StatefulContextInterface {
+  public incentive: StatefulIncentiveInterface;
+  public meta: MetadataAccessorInterface;
   constructor(
-    public incentive: StatefulIncentiveInterface,
-    public meta: MetadataAccessorInterface,
-  ) {}
+    incentive: StatefulIncentiveInterface,
+    meta: MetadataAccessorInterface,
+  ) {
+    this.incentive = incentive;
+    this.meta = meta;
+  }
 
   static async fromIncentive(
     store: MetadataStoreInterface,

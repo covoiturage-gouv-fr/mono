@@ -1,4 +1,4 @@
-import { TerritoryCodeInterface, TerritorySelectorsInterface } from "../../interfaces/index.ts";
+import type { TerritoryCodeInterface, TerritorySelectorsInterface } from "../../interfaces/index.ts";
 
 export function isSelected(
   code: TerritoryCodeInterface,

@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   InvalidParamsException,
   TooManyRequestsException,

@@ -6,10 +6,10 @@ import { Policy } from "../engine/entities/Policy.ts";
 import { MontluconCommunaute2026 } from "../engine/policies/20260101_Montlucon_2026.ts";
 import { generateCarpool } from "../engine/tests/helpers.ts";
 import {
-  CarpoolInterface,
+  type CarpoolInterface,
   OperatorsEnum,
   PolicyRepositoryProviderInterfaceResolver,
-  SerializedPolicyInterface,
+  type SerializedPolicyInterface,
 } from "../interfaces/index.ts";
 import { InMemoryIncentiveRepository } from "../simulation/InMemoryIncentiveRepository.ts";
 import { InMemoryMetadataRepository } from "../simulation/InMemoryMetadataRepository.ts";

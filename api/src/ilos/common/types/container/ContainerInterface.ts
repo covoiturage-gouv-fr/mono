@@ -1,7 +1,7 @@
-import { ContextType, ParamsType, ResultType } from "../call/index.ts";
-import { FunctionalHandlerInterface, HandlerConfigType, HandlerInterface } from "../handler/index.ts";
-import { NewableType } from "../shared/index.ts";
-import { IdentifierType } from "./IdentifierType.ts";
+import type { ContextType, ParamsType, ResultType } from "../call/index.ts";
+import type { FunctionalHandlerInterface, HandlerConfigType, HandlerInterface } from "../handler/index.ts";
+import type { NewableType } from "../shared/index.ts";
+import type { IdentifierType } from "./IdentifierType.ts";
 
 export type FactoryContext = { container: ContainerInterface };
 

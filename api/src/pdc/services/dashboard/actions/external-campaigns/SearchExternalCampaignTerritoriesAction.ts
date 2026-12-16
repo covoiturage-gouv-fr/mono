@@ -8,7 +8,7 @@ import {
 } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   ExternalCampaignsRepositoryInterfaceResolver,
-  TerritorySearchResult,
+  type TerritorySearchResult,
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
@@ -39,8 +39,10 @@ export class SearchExternalCampaignTerritoriesAction extends AbstractAction {
   });
   static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+  private repository: ExternalCampaignsRepositoryInterfaceResolver;
+  constructor(repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   // Les couples (type, code) renvoyés sont ceux que la création accepte.

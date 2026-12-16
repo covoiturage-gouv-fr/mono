@@ -1,9 +1,9 @@
 import {
-  CommandInterface,
+  type CommandInterface,
   extension,
-  NewableType,
-  RegisterHookInterface,
-  ServiceContainerInterface,
+  type NewableType,
+  type RegisterHookInterface,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 import { identifierList } from "../constants.ts";
 
@@ -13,7 +13,10 @@ export class CommandExtension implements RegisterHookInterface {
     autoload: true,
   });
 
-  constructor(readonly commands: NewableType<NewableType<CommandInterface>>[] = []) {}
+  readonly commands: NewableType<NewableType<CommandInterface>>[];
+  constructor(commands: NewableType<NewableType<CommandInterface>>[] = []) {
+    this.commands = commands;
+  }
 
   register(serviceContainer: ServiceContainerInterface) {
     for (const command of this.commands) {

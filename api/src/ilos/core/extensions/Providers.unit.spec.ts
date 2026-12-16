@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { InitHookInterface, provider, serviceProvider } from "@/ilos/common/index.ts";
+import { type InitHookInterface, provider, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
 import { Providers } from "./Providers.ts";
 

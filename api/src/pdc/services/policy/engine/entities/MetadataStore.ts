@@ -1,13 +1,13 @@
 import {
-  MetadataAccessorInterface,
+  type MetadataAccessorInterface,
   MetadataLifetime,
-  MetadataRegistryInterface,
+  type MetadataRegistryInterface,
   MetadataRepositoryProviderInterfaceResolver,
-  MetadataStoreInterface,
-  SerializedAccessibleMetadataInterface,
-  SerializedMetadataVariableDefinitionInterface,
-  SerializedStoredMetadataInterface,
-  StoredMetadataVariableInterface,
+  type MetadataStoreInterface,
+  type SerializedAccessibleMetadataInterface,
+  type SerializedMetadataVariableDefinitionInterface,
+  type SerializedStoredMetadataInterface,
+  type StoredMetadataVariableInterface,
 } from "../../interfaces/index.ts";
 import { UnknownMetaException } from "../exceptions/UnknownMetaException.ts";
 import { MetadataAccessor } from "./MetadataAccessor.ts";
@@ -22,11 +22,14 @@ function getDefaultVariableDefinition(
 }
 
 export class MetadataStore implements MetadataStoreInterface {
+  protected readonly repository?: MetadataRepositoryProviderInterfaceResolver;
   public cache: Map<string, StoredMetadataVariableInterface> = new Map();
 
   constructor(
-    protected readonly repository?: MetadataRepositoryProviderInterfaceResolver,
-  ) {}
+    repository?: MetadataRepositoryProviderInterfaceResolver,
+  ) {
+    this.repository = repository;
+  }
 
   async load(registry: MetadataRegistryInterface): Promise<MetadataAccessorInterface> {
     const variables = registry.export();

@@ -1,5 +1,5 @@
-import { S3ObjectList } from "@/pdc/providers/storage/index.ts";
-import { EnrichedApdfType } from "../contracts/list.contract.ts";
+import type { S3ObjectList } from "@/pdc/providers/storage/index.ts";
+import type { EnrichedApdfType } from "../contracts/list.contract.ts";
 
 // TODO fix
 export type SerializedPolicyInterface = any;

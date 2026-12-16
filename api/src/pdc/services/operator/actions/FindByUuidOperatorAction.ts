@@ -2,7 +2,7 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/findbyuuid.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/findbyuuid.contract.ts";
 import { alias } from "../contracts/findbyuuid.schema.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
@@ -16,10 +16,12 @@ export class FindByUuidOperatorAction extends AbstractAction {
   });
   static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
 
+  private operatorRepository: OperatorRepositoryProviderInterfaceResolver;
   constructor(
-    private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
+    operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.operatorRepository = operatorRepository;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {

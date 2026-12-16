@@ -1,26 +1,29 @@
 import {
-  CallType,
-  ContainerInterface,
-  ContextType,
-  FunctionalHandlerInterface,
-  HandlerConfigType,
-  HandlerInterface,
-  MiddlewareInterface,
-  NewableType,
-  ParamsType,
+  type CallType,
+  type ContainerInterface,
+  type ContextType,
+  type FunctionalHandlerInterface,
+  type HandlerConfigType,
+  type HandlerInterface,
+  type MiddlewareInterface,
+  type NewableType,
+  type ParamsType,
   readHandlerMeta,
-  ResultType,
-  SingleMiddlewareConfigType,
+  type ResultType,
+  type SingleMiddlewareConfigType,
 } from "@/ilos/common/index.ts";
 import { handlerListIdentifier } from "@/ilos/core/constants.ts";
-import { NextFunction } from "dep:express";
+import type { NextFunction } from "dep:express";
 import { compose } from "../helpers/index.ts";
 import { normalizeHandlerConfig } from "../helpers/normalizeHandlerConfig.ts";
 
 export class HandlerRegistry {
   static readonly key: symbol = handlerListIdentifier;
 
-  constructor(protected container: ContainerInterface) {}
+  protected container: ContainerInterface;
+  constructor(container: ContainerInterface) {
+    this.container = container;
+  }
 
   /**
    * Get all registred handlers

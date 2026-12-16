@@ -1,14 +1,14 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { beforeEach, describe, it } from "dep:testing-bdd";
 import * as common from "@/ilos/common/index.ts";
-import sinon, { SinonStub } from "dep:sinon";
-import { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
+import sinon, { type SinonStub } from "dep:sinon";
+import type { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
-import { ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
+import type { ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
 import {
   OperatorsEnum,
   PolicyRepositoryProviderInterfaceResolver,
-  SerializedPolicyInterface,
+  type SerializedPolicyInterface,
 } from "../interfaces/index.ts";
 import { ListAction } from "./ListAction.ts";
 

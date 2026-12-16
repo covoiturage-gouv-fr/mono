@@ -1,11 +1,11 @@
-import { ClientOptions, Pool } from "dep:postgres";
+import { type ClientOptions, Pool } from "dep:postgres";
 import "./noDelay.ts";
 import { array, assert, boolean, number, object, pattern, refine, string, union } from "dep:superstruct";
 import { env_or_default } from "../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "../../lib/logger/tagged.ts";
 import { pgTlsOptions } from "./pgTlsOptions.ts";
 import sql, { Sql } from "../../lib/pg/sql.ts";
-import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "../common/index.ts";
+import type { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "../common/index.ts";
 
 export type Cursor<TResult> = {
   read: (rowCount?: number) => AsyncGenerator<TResult[]>;

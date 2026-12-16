@@ -1,4 +1,4 @@
-import { Timezone } from "@/pdc/providers/validator/index.ts";
+import type { Timezone } from "@/pdc/providers/validator/index.ts";
 
 export type ParamsInterface = Partial<{
   to: string;

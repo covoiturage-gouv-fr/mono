@@ -1,14 +1,19 @@
 import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { MetadataAccessorInterface, SerializedAccessibleMetadataInterface } from "../../interfaces/index.ts";
+import type { MetadataAccessorInterface, SerializedAccessibleMetadataInterface } from "../../interfaces/index.ts";
 import { UnknownMetaException } from "../exceptions/UnknownMetaException.ts";
 
 const log = taggedLogger("[campaign]");
 
 export class MetadataAccessor implements MetadataAccessorInterface {
+  public readonly datetime: Date;
+  public readonly data: Map<string, SerializedAccessibleMetadataInterface>;
   constructor(
-    public readonly datetime: Date,
-    public readonly data: Map<string, SerializedAccessibleMetadataInterface> = new Map(),
-  ) {}
+    datetime: Date,
+    data: Map<string, SerializedAccessibleMetadataInterface> = new Map(),
+  ) {
+    this.datetime = datetime;
+    this.data = data;
+  }
 
   static import(
     datetime: Date,

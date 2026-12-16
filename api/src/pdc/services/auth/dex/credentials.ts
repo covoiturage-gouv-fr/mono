@@ -1,4 +1,4 @@
-import { ChannelCredentials, credentials } from "dep:grpc";
+import { type ChannelCredentials, credentials } from "dep:grpc";
 import { Buffer } from "dep:buffer";
 
 export type DexTlsConfig = {

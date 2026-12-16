@@ -1,10 +1,10 @@
 import { coerceIntList } from "@/ilos/cli/index.ts";
-import { command, CommandInterface, ContextType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { command, type CommandInterface, type ContextType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { set } from "@/lib/object/index.ts";
 import { CampaignRepository } from "@/pdc/providers/campaign/repositories/CampaignRepository.ts";
 import { fromZonedTime } from "dep:date-fns-tz";
-import { ParamsInterface as ExportParams, signature as exportSignature } from "../contracts/export.contract.ts";
+import { type ParamsInterface as ExportParams, signature as exportSignature } from "../contracts/export.contract.ts";
 import { castExportParams } from "../helpers/castExportParams.helper.ts";
 
 const log = taggedLogger("[apdf]", { maxLength: 512 });
@@ -57,10 +57,15 @@ export class ExportCommand implements CommandInterface {
   });
   static readonly inject = [KernelInterfaceResolver, CampaignRepository] as const;
 
+  private kernel: KernelInterfaceResolver;
+  protected campaignsRepository: CampaignRepository;
   constructor(
-    private kernel: KernelInterfaceResolver,
-    protected campaignsRepository: CampaignRepository,
-  ) {}
+    kernel: KernelInterfaceResolver,
+    campaignsRepository: CampaignRepository,
+  ) {
+    this.kernel = kernel;
+    this.campaignsRepository = campaignsRepository;
+  }
 
   public async call(options: Options): Promise<string> {
     const params: Partial<ExportParams> = {

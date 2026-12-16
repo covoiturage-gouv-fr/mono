@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { OperatorsEnum } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "./getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "./getOperatorsAt.ts";
 
 // Unit test the getOperators method based on GrandPoitiers configuration
 describe("getOperatorsAt", () => {

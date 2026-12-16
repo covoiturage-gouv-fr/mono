@@ -6,9 +6,12 @@ export class OperatorRepository {
   static readonly ilos = provider();
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected denoConnection: DenoPostgresConnection;
   public readonly table = "operator.operators";
 
-  constructor(protected denoConnection: DenoPostgresConnection) {}
+  constructor(denoConnection: DenoPostgresConnection) {
+    this.denoConnection = denoConnection;
+  }
 
   // Soft-deleted operators still exist: their leftover keys must stay readable and deletable
   async exists(operator_id: number, { active = false } = {}): Promise<boolean> {

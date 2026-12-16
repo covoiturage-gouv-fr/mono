@@ -1,13 +1,13 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
-  TerritorySelectorsInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
+  type TerritorySelectorsInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { LimitTargetEnum, watchForGlobalMaxAmount, watchForPersonMaxAmountByMonth } from "../helpers/limits.ts";
@@ -22,6 +22,7 @@ export const ATMB202305: PolicyHandlerStaticInterface = class extends AbstractPo
   implements PolicyHandlerInterface {
   static readonly id = "atmb_2023";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2023-05-02T00:00:00+0200"),
@@ -36,8 +37,9 @@ export const ATMB202305: PolicyHandlerStaticInterface = class extends AbstractPo
   protected readonly operator_class = ["B", "C"];
   protected readonly policy_change_date = new Date("2023-12-18");
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "AFE1C47D-BF05-4FA9-9133-853D29797D09",
@@ -114,5 +116,4 @@ export const ATMB202305: PolicyHandlerStaticInterface = class extends AbstractPo
       },
     };
   }
-
 };

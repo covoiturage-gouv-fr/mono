@@ -1,14 +1,14 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { get } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
-import { ConfiguredMiddleware } from "@/pdc/providers/middleware/interfaces.ts";
+import type { NextFunction } from "dep:express";
+import type { ConfiguredMiddleware } from "@/pdc/providers/middleware/interfaces.ts";
 
 // Permission de manipulation des champs privilégiés, détenue par registry.admin seul.
 export const MANAGE_SCOPES_PERMISSION = "registry.user.manageScopes";

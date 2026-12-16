@@ -1,15 +1,15 @@
 import { provider } from "@/ilos/common/index.ts";
-import { Cursor, DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { type Cursor, DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { set } from "@/lib/object/index.ts";
 import sql, { empty, raw } from "@/lib/pg/sql.ts";
-import { UnboundedSlices } from "../../policy/contracts/common/interfaces/Slices.ts";
-import { PolicyStatsInterface } from "../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { UnboundedSlices } from "../../policy/contracts/common/interfaces/Slices.ts";
+import type { PolicyStatsInterface } from "../contracts/interfaces/PolicySliceStatInterface.ts";
 import {
-  CampaignSearchParamsInterface,
-  DataRepositoryInterface,
+  type CampaignSearchParamsInterface,
+  type DataRepositoryInterface,
   DataRepositoryProviderInterfaceResolver,
 } from "../interfaces/APDFRepositoryProviderInterface.ts";
-import { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
+import type { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 
 type PolicyStatsRow = {
   total_count: number;
@@ -22,6 +22,7 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
   static readonly ilos = provider({ identifier: DataRepositoryProviderInterfaceResolver });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  public pgConnection: DenoPostgresConnection;
   protected readonly carpoolV2Table = "carpool_v2.carpools";
   protected readonly carpoolV2StatusTable = "carpool_v2.status";
   protected readonly carpoolV2GeoTable = "carpool_v2.geo";
@@ -29,7 +30,8 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
   protected readonly geoPerimetersTable = "geo.perimeters";
   protected readonly operatorsTable = "operator.operators";
 
-  constructor(public pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
   }
 
   /**

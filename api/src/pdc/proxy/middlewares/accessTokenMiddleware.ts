@@ -1,7 +1,7 @@
-import { KernelInterface, UnauthorizedException } from "@/ilos/common/index.ts";
+import { type KernelInterface, UnauthorizedException } from "@/ilos/common/index.ts";
 import { getPermissions } from "@/pdc/services/auth/config/permissions.ts";
 import { DexOIDCProvider } from "@/pdc/services/auth/providers/DexOIDCProvider.ts";
-import { NextFunction, Request as ExpressRequest, Response } from "dep:express";
+import type { NextFunction, Request as ExpressRequest, Response } from "dep:express";
 
 function getTokenFromRequest(req: ExpressRequest): string {
   const match = String(req.headers.authorization ?? "").match(/^Bearer\s+(.+)$/i);

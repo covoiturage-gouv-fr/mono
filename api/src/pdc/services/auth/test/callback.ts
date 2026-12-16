@@ -2,7 +2,7 @@ import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { safeCompare } from "@/lib/crypto/safeCompare.ts";
 import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
-import { Request, Response } from "dep:express";
+import type { Request, Response } from "dep:express";
 import { getPermissions } from "../config/permissions.ts";
 
 function rpcError(res: Response, code: number, message: string) {

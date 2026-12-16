@@ -1,5 +1,5 @@
-import { ContactsInterface } from "../../../../shared/common/interfaces/ContactsInterface.ts";
-import { OperatorInterface } from "./common/interfaces/OperatorInterface.ts";
+import type { ContactsInterface } from "../../../../shared/common/interfaces/ContactsInterface.ts";
+import type { OperatorInterface } from "./common/interfaces/OperatorInterface.ts";
 
 export interface ParamsInterface {
   _id: number;

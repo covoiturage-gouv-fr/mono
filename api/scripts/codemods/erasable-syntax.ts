@@ -171,6 +171,18 @@ function resolveSymbol(symbol: ts.Symbol | undefined): ts.Symbol | undefined {
   return target.declarations?.length ? target : undefined;
 }
 
+// A class re-exported with `export type { C }` is a type for its importers.
+function typeOnlyAlias(symbol: ts.Symbol | undefined): boolean {
+  for (let s = symbol; s && s.flags & ts.SymbolFlags.Alias; s = checker.getImmediateAliasedSymbol(s)) {
+    const decl = s.declarations?.[0];
+    if (
+      decl && (ts.isImportSpecifier(decl) || ts.isExportSpecifier(decl)) && decl !== symbol?.declarations?.[0] &&
+      (decl.isTypeOnly || (ts.isExportSpecifier(decl) && decl.parent.parent.isTypeOnly))
+    ) return true;
+  }
+  return false;
+}
+
 function inTypePosition(id: ts.Identifier): boolean {
   for (let n: ts.Node = id; n.parent; n = n.parent) {
     const p = n.parent;
@@ -206,11 +218,15 @@ function onlyTypeReferences(sf: ts.SourceFile, name: string): boolean {
 function isTypeSpecifier(sf: ts.SourceFile, spec: ts.ImportSpecifier | ts.ExportSpecifier): boolean {
   const local = spec.name.text;
   if (ts.isExportSpecifier(spec)) {
-    const symbol = resolveSymbol(checker.getExportSpecifierLocalTargetSymbol(spec));
+    const local = checker.getExportSpecifierLocalTargetSymbol(spec);
+    const symbol = resolveSymbol(local);
+    if (typeOnlyAlias(local)) return true;
     if (symbol) return !(symbol.flags & ts.SymbolFlags.Value);
     return false;
   }
-  const symbol = resolveSymbol(checker.getSymbolAtLocation(spec.name));
+  const alias = checker.getSymbolAtLocation(spec.name);
+  const symbol = resolveSymbol(alias);
+  if (typeOnlyAlias(alias)) return true;
   if (symbol) return !(symbol.flags & ts.SymbolFlags.Value);
   return onlyTypeReferences(sf, local);
 }

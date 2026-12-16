@@ -1,7 +1,7 @@
 import { coerceDate } from "@/ilos/cli/index.ts";
-import { command, CommandInterface } from "@/ilos/common/index.ts";
+import { command, type CommandInterface } from "@/ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { Timezone } from "@/pdc/providers/validator/index.ts";
+import type { Timezone } from "@/pdc/providers/validator/index.ts";
 import { ExportTarget } from "../models/Export.ts";
 import { ExportParams } from "../models/ExportParams.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
@@ -82,10 +82,15 @@ export class CreateCommand implements CommandInterface {
   });
   static readonly inject = [ExportRepositoryInterfaceResolver, TerritoryServiceInterfaceResolver] as const;
 
+  protected exportRepository: ExportRepositoryInterfaceResolver;
+  protected territoryService: TerritoryServiceInterfaceResolver;
   constructor(
-    protected exportRepository: ExportRepositoryInterfaceResolver,
-    protected territoryService: TerritoryServiceInterfaceResolver,
-  ) {}
+    exportRepository: ExportRepositoryInterfaceResolver,
+    territoryService: TerritoryServiceInterfaceResolver,
+  ) {
+    this.exportRepository = exportRepository;
+    this.territoryService = territoryService;
+  }
 
   public async call(options: Options): Promise<void> {
     const {

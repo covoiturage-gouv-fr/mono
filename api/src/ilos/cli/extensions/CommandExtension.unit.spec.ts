@@ -62,7 +62,10 @@ describe("CommandExtension", () => {
       static readonly ilos = command({ signature: "greet <name>" });
       static readonly inject = [Greeter] as const;
 
-      constructor(private greeter: Greeter) {}
+      private greeter: Greeter;
+      constructor(greeter: Greeter) {
+        this.greeter = greeter;
+      }
       async call(name: string) {
         fake(this.greeter.greet(name));
       }

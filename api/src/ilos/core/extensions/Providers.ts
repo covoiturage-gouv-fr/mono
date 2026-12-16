@@ -1,10 +1,10 @@
 import {
   extension,
-  IdentifierType,
-  NewableType,
+  type IdentifierType,
+  type NewableType,
   readIlos,
-  RegisterHookInterface,
-  ServiceContainerInterface,
+  type RegisterHookInterface,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 
 export class Providers implements RegisterHookInterface {
@@ -13,9 +13,11 @@ export class Providers implements RegisterHookInterface {
     // TODO add require: ['*'] in order to process this extension last
   });
 
+  protected readonly alias: (NewableType<any> | [IdentifierType, NewableType<any>])[];
   constructor(
-    protected readonly alias: (NewableType<any> | [IdentifierType, NewableType<any>])[],
+    alias: (NewableType<any> | [IdentifierType, NewableType<any>])[],
   ) {
+    this.alias = alias;
     //
   }
 

@@ -2,7 +2,7 @@ import { assertEquals, assertExists } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 
 import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
 import { CredentialsRepository } from "./CredentialsRepository.ts";
 

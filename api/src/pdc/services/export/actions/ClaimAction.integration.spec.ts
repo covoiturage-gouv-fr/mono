@@ -1,17 +1,17 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import {
   assertHandler,
-  DenoDbContext,
-  KernelContext,
+  type DenoDbContext,
+  type KernelContext,
   makeDenoDbBeforeAfter,
   makeKernelBeforeAfter,
 } from "@/pdc/providers/test/index.ts";
 import { ExportServiceProvider as ExportSP } from "@/pdc/services/export/ExportServiceProvider.ts";
-import { handlerConfig, ResultInterface } from "../contracts/claim.contract.ts";
+import { handlerConfig, type ResultInterface } from "../contracts/claim.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);
 const { before: denoDbBefore, after: denoDbAfter } = makeDenoDbBeforeAfter();

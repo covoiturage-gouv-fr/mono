@@ -1,13 +1,13 @@
 import {
-  BoundedSlices,
+  type BoundedSlices,
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAfter } from "../helpers/isAfter.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -26,6 +26,7 @@ export const Occitanie20232024: PolicyHandlerStaticInterface = class extends Abs
   implements PolicyHandlerInterface {
   static readonly id = "occitanie_2022";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2021-01-05T00:00:00+0100"),
@@ -45,8 +46,9 @@ export const Occitanie20232024: PolicyHandlerStaticInterface = class extends Abs
     { start: 20_000, end: 30_000 },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "E8E1B5F5-64D5-48B9-8BBB-A64C33C500D8",
@@ -124,5 +126,4 @@ export const Occitanie20232024: PolicyHandlerStaticInterface = class extends Abs
       },
     };
   }
-
 };

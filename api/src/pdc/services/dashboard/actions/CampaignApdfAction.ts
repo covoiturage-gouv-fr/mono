@@ -4,7 +4,7 @@ import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/m
 import { CampaignApdf } from "@/pdc/services/dashboard/dto/CampaignApdf.ts";
 import {
   CampaignsRepositoryInterfaceResolver,
-  ScopedCampaignApdfParams,
+  type ScopedCampaignApdfParams,
 } from "@/pdc/services/dashboard/interfaces/CampaignsRepositoryInterface.ts";
 
 export type ResultInterface = {
@@ -37,8 +37,10 @@ export class CampaignApdfAction extends AbstractAction {
   });
   static readonly inject = [CampaignsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: CampaignsRepositoryInterfaceResolver) {
+  private repository: CampaignsRepositoryInterfaceResolver;
+  constructor(repository: CampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   // `validate` précède la recopie de périmètre : l'appelant ne peut pas fournir lui-même

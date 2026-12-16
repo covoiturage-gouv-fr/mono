@@ -1,6 +1,12 @@
-import { ContextType, middleware, MiddlewareInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
+import {
+  type ContextType,
+  middleware,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
+} from "@/ilos/common/index.ts";
 import { get, set } from "@/lib/object/index.ts";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /*
  * Extract data from context and copy to request params

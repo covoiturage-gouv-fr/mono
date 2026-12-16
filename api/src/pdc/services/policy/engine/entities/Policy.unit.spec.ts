@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { it } from "dep:testing-bdd";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
-import {
+import type {
   CarpoolInterface,
   PolicyHandlerInterface,
   PolicyHandlerParamsInterface,

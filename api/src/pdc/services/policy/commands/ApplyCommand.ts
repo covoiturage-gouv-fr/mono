@@ -1,8 +1,14 @@
-import { command, CommandInterface, ContextType, KernelInterfaceResolver, ResultType } from "@/ilos/common/index.ts";
+import {
+  command,
+  type CommandInterface,
+  type ContextType,
+  KernelInterfaceResolver,
+  type ResultType,
+} from "@/ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
 import { CampaignRepository } from "@/pdc/providers/campaign/repositories/CampaignRepository.ts";
-import { Timezone } from "@/pdc/providers/validator/index.ts";
+import type { Timezone } from "@/pdc/providers/validator/index.ts";
 import { signature as apply } from "../contracts/apply.contract.ts";
 import { castUserStringToUTC, subDaysTz, today, toISOString } from "../helpers/index.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
@@ -79,12 +85,21 @@ export class ApplyCommand implements CommandInterface {
     SimulationService,
   ] as const;
 
+  protected kernel: KernelInterfaceResolver;
+  private policyRepository: PolicyRepositoryProviderInterfaceResolver;
+  private campaignRepository: CampaignRepository;
+  private simulation: SimulationService;
   constructor(
-    protected kernel: KernelInterfaceResolver,
-    private policyRepository: PolicyRepositoryProviderInterfaceResolver,
-    private campaignRepository: CampaignRepository,
-    private simulation: SimulationService,
-  ) {}
+    kernel: KernelInterfaceResolver,
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
+    campaignRepository: CampaignRepository,
+    simulation: SimulationService,
+  ) {
+    this.kernel = kernel;
+    this.policyRepository = policyRepository;
+    this.campaignRepository = campaignRepository;
+    this.simulation = simulation;
+  }
 
   public async call(options: CommandOptions): Promise<ResultType> {
     try {

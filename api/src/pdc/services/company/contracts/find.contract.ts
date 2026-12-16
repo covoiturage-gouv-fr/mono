@@ -1,4 +1,4 @@
-import { CompanyInterface } from "../../../../shared/common/interfaces/CompanyInterface2.ts";
+import type { CompanyInterface } from "../../../../shared/common/interfaces/CompanyInterface2.ts";
 
 export interface ParamsInterface {
   query: {

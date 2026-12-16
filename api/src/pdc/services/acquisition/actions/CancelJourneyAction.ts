@@ -1,9 +1,9 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/cancel.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/cancel.contract.ts";
 import { alias, v3_5alias } from "../contracts/cancel.schema.ts";
 
 export class CancelJourneyAction extends AbstractAction {
@@ -29,10 +29,12 @@ export class CancelJourneyAction extends AbstractAction {
   });
   static readonly inject = [CarpoolAcquisitionService] as const;
 
+  private acquisitionService: CarpoolAcquisitionService;
   constructor(
-    private acquisitionService: CarpoolAcquisitionService,
+    acquisitionService: CarpoolAcquisitionService,
   ) {
     super();
+    this.acquisitionService = acquisitionService;
   }
 
   protected override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {

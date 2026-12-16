@@ -1,5 +1,5 @@
 import { assertEquals, assertNotEquals } from "dep:assert";
-import express, { Request, Response } from "dep:express";
+import express, { type Request, type Response } from "dep:express";
 import { MemoryStore } from "dep:express-rate-limit";
 import { describe, it } from "dep:testing-bdd";
 import { preAuthRateLimiter, rateLimiter, rateLimitKey } from "./rateLimiter.ts";

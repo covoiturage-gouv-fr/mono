@@ -1,4 +1,4 @@
-import { Infer, object, optional } from "@/lib/superstruct/index.ts";
+import { type Infer, object, optional } from "@/lib/superstruct/index.ts";
 import { DateOnly, Id, Year } from "@/pdc/providers/superstruct/shared/index.ts";
 
 export const JourneysByDay = object({

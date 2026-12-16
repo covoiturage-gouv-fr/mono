@@ -1,6 +1,12 @@
 import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ConfigInterfaceResolver, kernel, KernelInterface, NewableType, serviceProvider } from "@/ilos/common/index.ts";
+import {
+  ConfigInterfaceResolver,
+  kernel,
+  type KernelInterface,
+  type NewableType,
+  serviceProvider,
+} from "@/ilos/common/index.ts";
 import { ServiceProvider } from "@/ilos/core/index.ts";
 import { Bootstrap } from "./Bootstrap.ts";
 import { Kernel } from "./Kernel.ts";

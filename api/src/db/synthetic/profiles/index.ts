@@ -1,4 +1,4 @@
-import { SyntheticProfile } from "../types.ts";
+import type { SyntheticProfile } from "../types.ts";
 import { pentest } from "./pentest.ts";
 
 export const profiles: Record<string, SyntheticProfile> = { pentest };

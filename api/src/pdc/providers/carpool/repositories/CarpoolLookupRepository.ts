@@ -1,18 +1,21 @@
 import { provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
+import { LegacyPostgresConnection, type PoolClient } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
-import { SelectableCarpool, SelectableCarpoolStatus } from "../interfaces/database/lookup.ts";
-import { Id, Uuid } from "../interfaces/index.ts";
+import type { SelectableCarpool, SelectableCarpoolStatus } from "../interfaces/database/lookup.ts";
+import type { Id, Uuid } from "../interfaces/index.ts";
 
 export class CarpoolLookupRepository {
   static readonly ilos = provider();
   static readonly inject = [LegacyPostgresConnection] as const;
 
+  protected connection: LegacyPostgresConnection;
   readonly table = "carpool_v2.carpools";
   readonly statusTable = "carpool_v2.status";
   readonly incentiveTable = "carpool_v2.operator_incentives";
 
-  constructor(protected connection: LegacyPostgresConnection) {}
+  constructor(connection: LegacyPostgresConnection) {
+    this.connection = connection;
+  }
 
   public async countJourneyBy(selectors: {
     identity_key: string[];
