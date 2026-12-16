@@ -7,10 +7,9 @@ updates:
     directories:
       - /app-partners
       - /app-observatory
-      - /app-attestation-forms
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -23,7 +22,7 @@ updates:
   - package-ecosystem: npm
     directory: /app-attestation
     schedule:
-      interval: weekly
+      interval: daily
     ignore:
       - dependency-name: "*"
 
@@ -31,7 +30,7 @@ updates:
   - package-ecosystem: npm
     directory: /cms
     schedule:
-      interval: weekly
+      interval: daily
     ignore:
       - dependency-name: "*"
 
@@ -40,7 +39,7 @@ updates:
       - /docker/cms
       - /docker/cms/prod
     schedule:
-      interval: weekly
+      interval: daily
     ignore:
       - dependency-name: "*"
 
@@ -51,7 +50,7 @@ updates:
       - /landing
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -73,7 +72,7 @@ updates:
       - /docker/redis
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -86,7 +85,7 @@ updates:
     directory: /
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -101,7 +100,7 @@ updates:
       - /.github/actions/*
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
