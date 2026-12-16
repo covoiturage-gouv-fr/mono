@@ -1,18 +1,20 @@
 import { MetadataRegistryInterface, SerializedMetadataVariableDefinitionInterface } from "../index.ts";
 
-export enum IncentiveStateEnum {
-  Regular = "regular",
-  Null = "null",
-  Disabled = "disabled",
-}
+export const IncentiveStateEnum = {
+  Regular: "regular",
+  Null: "null",
+  Disabled: "disabled",
+} as const;
+export type IncentiveStateEnum = (typeof IncentiveStateEnum)[keyof typeof IncentiveStateEnum];
 
-export enum IncentiveStatusEnum {
-  Draft = "draft",
-  Pending = "pending",
-  Validated = "validated",
-  Warning = "warning",
-  Error = "error",
-}
+export const IncentiveStatusEnum = {
+  Draft: "draft",
+  Pending: "pending",
+  Validated: "validated",
+  Warning: "warning",
+  Error: "error",
+} as const;
+export type IncentiveStatusEnum = (typeof IncentiveStatusEnum)[keyof typeof IncentiveStatusEnum];
 
 export interface SerializedIncentiveInterface<T = number> {
   _id: T;

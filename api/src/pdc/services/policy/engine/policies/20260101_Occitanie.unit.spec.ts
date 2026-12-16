@@ -715,7 +715,7 @@ describe("Occitanie 2026 - Bascules de fin de campagne des AOM locales", () => {
 
   it("annexe 2 complète conservée dans inner et notEmployerSirens", () => {
     for (const siren of ["243400017", "243400470", "200066355"]) {
-      assertEquals(occitanie2026Data.inner.includes(siren as TerritoryCodeEnum.Mobility), true);
+      assertEquals(occitanie2026Data.inner.includes(siren as typeof TerritoryCodeEnum.Mobility), true);
       assertEquals(occitanie2026Data.notEmployerSirens.has(siren), true);
     }
     assertEquals(occitanie2026Data.notEmployerSirens.has("393623939"), true);

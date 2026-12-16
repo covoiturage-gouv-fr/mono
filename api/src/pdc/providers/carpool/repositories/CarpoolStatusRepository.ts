@@ -25,7 +25,7 @@ export class CarpoolStatusRepository {
    */
   public async setGeoProcessingStatus(
     carpool_id: Id,
-    status: CarpoolAcquisitionStatusEnum.Processed | CarpoolAcquisitionStatusEnum.Failed,
+    status: typeof CarpoolAcquisitionStatusEnum.Processed | typeof CarpoolAcquisitionStatusEnum.Failed,
     client?: PoolClient,
   ): Promise<void> {
     const cl = client ?? this.connection.getClient();

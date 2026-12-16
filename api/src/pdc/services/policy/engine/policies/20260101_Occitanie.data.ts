@@ -640,7 +640,7 @@ export const occitanie2026Data = {
   },
 
   // AOM locales (annexe 2 complète) ; la liste exclue à une date = getLocalAomsAt(inner, innerEnds, date)
-  inner: aom20250101.keys().toArray() as TerritoryCodeEnum.Mobility[],
+  inner: aom20250101.keys().toArray() as (typeof TerritoryCodeEnum.Mobility)[],
 
   innerEnds: localAomEnds,
 
@@ -648,7 +648,7 @@ export const occitanie2026Data = {
   notEmployerSirens: new Set([...aom20250101.keys(), ...otherAomSirens, ...aomDelegateSirens]),
 
   // Bassins
-  areas: bassins20260101.keys().toArray() as TerritoryCodeEnum.Arr[],
+  areas: bassins20260101.keys().toArray() as (typeof TerritoryCodeEnum.Arr)[],
 
   // Helper
   innerByName(name: string): string {
