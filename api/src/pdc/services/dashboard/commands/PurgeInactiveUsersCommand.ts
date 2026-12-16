@@ -29,17 +29,24 @@ export function assertNotificationConfigured(config: ConfigInterfaceResolver): v
   }
 }
 
-@command({
-  signature: "dashboard:purge-inactive-users",
-  description: "Avertit puis supprime les comptes back-office inactifs (RGPD)",
-  options: [
-    { signature: "--inactivity <inactivity>", description: "Seuil d'inactivité (interval PG)", default: "12 months" },
-    { signature: "--grace <grace>", description: "Durée du préavis (interval PG)", default: "7 days" },
-    { signature: "--app-url <appUrl>", description: "URL de reconnexion (défaut : APP_APP_URL)" },
-    { signature: "--dry-run", description: "N'envoie rien et ne supprime rien, log seulement" },
-  ],
-})
 export class PurgeInactiveUsersCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "dashboard:purge-inactive-users",
+    description: "Avertit puis supprime les comptes back-office inactifs (RGPD)",
+    options: [
+      { signature: "--inactivity <inactivity>", description: "Seuil d'inactivité (interval PG)", default: "12 months" },
+      { signature: "--grace <grace>", description: "Durée du préavis (interval PG)", default: "7 days" },
+      { signature: "--app-url <appUrl>", description: "URL de reconnexion (défaut : APP_APP_URL)" },
+      { signature: "--dry-run", description: "N'envoie rien et ne supprime rien, log seulement" },
+    ],
+  });
+  static readonly inject = [
+    ConfigInterfaceResolver,
+    UsersRepositoryInterfaceResolver,
+    NotificationTransporterInterfaceResolver,
+    SessionRepository,
+  ] as const;
+
   constructor(
     private config: ConfigInterfaceResolver,
     private usersRepository: UsersRepositoryInterfaceResolver,

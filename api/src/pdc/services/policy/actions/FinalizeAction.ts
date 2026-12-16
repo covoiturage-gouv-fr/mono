@@ -31,14 +31,22 @@ type DefaultParamsInterface = Omit<Required<ParamsInterface>, "from" | "to"> & {
   to: Date;
 };
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
-    "validate",
-    alias,
-  ]],
-})
 export class FinalizeAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [
+    PolicyRepositoryProviderInterfaceResolver,
+    IncentiveRepositoryProviderInterfaceResolver,
+    MetadataRepositoryProviderInterfaceResolver,
+    KernelInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
   constructor(
     private policyRepository: PolicyRepositoryProviderInterfaceResolver,
     private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,

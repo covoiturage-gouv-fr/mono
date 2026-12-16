@@ -113,10 +113,11 @@ export class Bootstrap {
       ...this.serviceProviders,
     ];
 
-    @kernel({
-      children: serviceProviders,
-    })
-    class CustomKernel extends kernelConstructor {}
+    class CustomKernel extends kernelConstructor {
+      static readonly ilos = kernel({
+        children: serviceProviders,
+      });
+    }
 
     return CustomKernel;
   }

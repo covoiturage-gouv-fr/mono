@@ -12,10 +12,12 @@ import {
 
 const log = taggedLogger("[campaign]");
 
-@provider({
-  identifier: IncentiveRepositoryProviderInterfaceResolver,
-})
 export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderInterfaceResolver {
+  static readonly ilos = provider({
+    identifier: IncentiveRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly incentivesTable = "policy.incentives";
   public readonly carpoolTable = "carpool_v2.carpools";
   public readonly carpoolStatusTable = "carpool_v2.status";

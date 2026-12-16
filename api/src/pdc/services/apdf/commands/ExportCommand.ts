@@ -18,43 +18,45 @@ interface Options {
   verbose: boolean;
 }
 
-@command({
-  signature: "apdf:export",
-  description: "Export APDF",
-  options: [
-    {
-      signature: "-c, --campaigns <campaigns>",
-      description: "List of campaign/policy id separated by ,",
-      coerce: coerceIntList,
-      default: [],
-    },
-    {
-      signature: "-o, --operators <operators>",
-      description: "List of operators id separated by ,",
-      coerce: coerceIntList,
-    },
-    {
-      signature: "-s, --start <start>",
-      description: "Start date (YYYY-MM-DD)",
-      default: null,
-    },
-    {
-      signature: "-e, --end <end>",
-      description: "End date (YYYY-MM-DD)",
-      default: null,
-    },
-    {
-      signature: "--tz <tz>",
-      description: "Output timezone",
-      default: "Europe/Paris",
-    },
-    {
-      signature: "--verbose",
-      description: "Display CLI specific logger.info()",
-    },
-  ],
-})
 export class ExportCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "apdf:export",
+    description: "Export APDF",
+    options: [
+      {
+        signature: "-c, --campaigns <campaigns>",
+        description: "List of campaign/policy id separated by ,",
+        coerce: coerceIntList,
+        default: [],
+      },
+      {
+        signature: "-o, --operators <operators>",
+        description: "List of operators id separated by ,",
+        coerce: coerceIntList,
+      },
+      {
+        signature: "-s, --start <start>",
+        description: "Start date (YYYY-MM-DD)",
+        default: null,
+      },
+      {
+        signature: "-e, --end <end>",
+        description: "End date (YYYY-MM-DD)",
+        default: null,
+      },
+      {
+        signature: "--tz <tz>",
+        description: "Output timezone",
+        default: "Europe/Paris",
+      },
+      {
+        signature: "--verbose",
+        description: "Display CLI specific logger.info()",
+      },
+    ],
+  });
+  static readonly inject = [KernelInterfaceResolver, CampaignRepository] as const;
+
   constructor(
     private kernel: KernelInterfaceResolver,
     protected campaignsRepository: CampaignRepository,

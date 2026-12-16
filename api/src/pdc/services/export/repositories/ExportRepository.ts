@@ -148,10 +148,12 @@ export abstract class ExportRepositoryInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: ExportRepositoryInterfaceResolver,
-})
 export class ExportRepository {
+  static readonly ilos = provider({
+    identifier: ExportRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection, LogServiceInterfaceResolver] as const;
+
   protected readonly exportsTable = "export.exports";
 
   constructor(
@@ -188,7 +190,10 @@ export class ExportRepository {
   }
 
   private static readonly UPDATABLE_COLUMNS: ReadonlySet<string> = new Set([
-    "status", "filename", "file_size", "error",
+    "status",
+    "filename",
+    "file_size",
+    "error",
   ]);
 
   public async update(id: number, data: ExportUpdateData): Promise<void> {

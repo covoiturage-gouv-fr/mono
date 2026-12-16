@@ -12,8 +12,10 @@ export type DatalakeByMonthRow = Omit<DatalakeByDayRow, "start_date"> & { year: 
 
 const TIMEOUT_MS = 5000;
 
-@provider()
 export class DatalakeClient {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver] as const;
+
   private url = "";
   private key = "";
 

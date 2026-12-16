@@ -18,24 +18,26 @@ export type ResultInterface = {
   outcome: "user_deleted" | "scope_released";
 };
 
-@handler({
-  service: "dashboard",
-  method: "deleteUser",
-  middlewares: [
-    ["validate", DeleteUser],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.user.delete",
-      territory: "territory.user.delete",
-      operator: "operator.user.delete",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/user/:id",
-    action: "dashboard:deleteUser",
-    method: "DELETE",
-  },
-})
 export class DeleteUserAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "deleteUser",
+    middlewares: [
+      ["validate", DeleteUser],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.user.delete",
+        territory: "territory.user.delete",
+        operator: "operator.user.delete",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/user/:id",
+      action: "dashboard:deleteUser",
+      method: "DELETE",
+    },
+  });
+  static readonly inject = [UsersRepositoryInterfaceResolver, SessionRepository, UserScopeRepository] as const;
+
   constructor(
     private repository: UsersRepositoryInterfaceResolver,
     private sessionRepository: SessionRepository,

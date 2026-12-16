@@ -6,8 +6,10 @@ import { InseeCoderInterface, PointInterface } from "../interfaces/index.ts";
 
 const log = taggedLogger("[geo]");
 
-@provider()
 export class LocalGeoProvider implements InseeCoderInterface {
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection] as const;
+
   protected fn = "geo.get_latest_by_point";
   protected fb = "geo.get_closest_country";
   protected fbclose = "geo.get_closest_com";

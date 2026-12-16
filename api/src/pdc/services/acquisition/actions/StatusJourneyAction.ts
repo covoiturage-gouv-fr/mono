@@ -5,27 +5,29 @@ import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/m
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/status.contract.ts";
 import { alias, v3_5alias } from "../contracts/status.schema.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      operator: "operator.acquisition.status",
-    }),
-  ],
-  apiRoute: {
-    path: "/journeys/:operator_journey_id",
-    method: "GET",
-    rateLimiter: {
-      key: "rl-acquisition-check",
-      limit: 2_000,
-      windowMinute: 1,
-    },
-    rpcAnswerOnSuccess: false,
-    rpcAnswerOnFailure: true,
-  },
-})
 export class StatusJourneyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ["validate.versioned", { default: alias, v3_5: v3_5alias }],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        operator: "operator.acquisition.status",
+      }),
+    ],
+    apiRoute: {
+      path: "/journeys/:operator_journey_id",
+      method: "GET",
+      rateLimiter: {
+        key: "rl-acquisition-check",
+        limit: 2_000,
+        windowMinute: 1,
+      },
+      rpcAnswerOnSuccess: false,
+      rpcAnswerOnFailure: true,
+    },
+  });
+  static readonly inject = [CarpoolStatusService] as const;
+
   constructor(
     private statusService: CarpoolStatusService,
   ) {

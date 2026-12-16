@@ -8,23 +8,25 @@ export type ResultInterface = {
   message: string;
 };
 
-@handler({
-  service: "dashboard",
-  method: "updateOperator",
-  middlewares: [
-    ["validate", UpdateOperator],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.operator.update",
-      operator: "operator.operator.update",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/operator",
-    action: "dashboard:updateOperator",
-    method: "PUT",
-  },
-})
 export class UpdateOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "updateOperator",
+    middlewares: [
+      ["validate", UpdateOperator],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.operator.update",
+        operator: "operator.operator.update",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/operator",
+      action: "dashboard:updateOperator",
+      method: "PUT",
+    },
+  });
+  static readonly inject = [OperatorsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: OperatorsRepositoryInterfaceResolver) {
     super();
   }

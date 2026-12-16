@@ -1,30 +1,32 @@
-import { handler } from "@/ilos/common/Decorators.ts";
+import { handler } from "@/ilos/common/meta.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { UnauthorizedException, UnexpectedException } from "../../../../ilos/common/index.ts";
 import { CreateAccessTokenParams, CreateAccessTokenResult } from "../dto/Credentials.ts";
 import { DexClient } from "../providers/DexClient.ts";
 import { DexOIDCProvider } from "../providers/DexOIDCProvider.ts";
 
-@handler({
-  service: "auth",
-  method: "accessToken",
-  middlewares: [
-    ["validate", CreateAccessTokenParams],
-  ],
-  apiRoute: {
-    path: "/auth/access_token",
-    method: "POST",
-    public: true,
-    rateLimiter: {
-      key: "rl-auth",
-      limit: 20,
-      windowMinute: 1,
-    },
-    successHttpCode: 201,
-    rpcAnswerOnFailure: true,
-  },
-})
 export class CreateAccessTokenAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "auth",
+    method: "accessToken",
+    middlewares: [
+      ["validate", CreateAccessTokenParams],
+    ],
+    apiRoute: {
+      path: "/auth/access_token",
+      method: "POST",
+      public: true,
+      rateLimiter: {
+        key: "rl-auth",
+        limit: 20,
+        windowMinute: 1,
+      },
+      successHttpCode: 201,
+      rpcAnswerOnFailure: true,
+    },
+  });
+  static readonly inject = [DexClient, DexOIDCProvider] as const;
+
   constructor(private dexClient: DexClient, private dexOIDCProvider: DexOIDCProvider) {
     super();
   }

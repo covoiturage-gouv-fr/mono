@@ -14,9 +14,9 @@ import { ConfiguredMiddleware } from "../interfaces.ts";
 /**
  * Check if user has all listed permission
  */
-@middleware()
-export class HasPermissionMiddleware
-  implements MiddlewareInterface<HasPermissionMiddlewareParams> {
+export class HasPermissionMiddleware implements MiddlewareInterface<HasPermissionMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

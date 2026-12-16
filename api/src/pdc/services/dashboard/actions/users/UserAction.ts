@@ -15,24 +15,26 @@ export type ResultInterface = {
 
 // `method` distinct de UsersAction : les deux déclaraient `dashboard:users`, et le registre
 // des handlers garde silencieusement le premier enregistré — ce handler-ci ne servait jamais.
-@handler({
-  service: "dashboard",
-  method: "user",
-  middlewares: [
-    ["validate", Users],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.user.list",
-      territory: "territory.user.list",
-      operator: "operator.user.list",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/user/:id",
-    action: "dashboard:user",
-    method: "GET",
-  },
-})
 export class UserAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "user",
+    middlewares: [
+      ["validate", Users],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.user.list",
+        territory: "territory.user.list",
+        operator: "operator.user.list",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/user/:id",
+      action: "dashboard:user",
+      method: "GET",
+    },
+  });
+  static readonly inject = [UsersRepositoryInterfaceResolver] as const;
+
   constructor(private repository: UsersRepositoryInterfaceResolver) {
     super();
   }

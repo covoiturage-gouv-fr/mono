@@ -29,10 +29,12 @@ export abstract class HonorRepositoryInterfaceResolver implements HonorRepositor
   }
 }
 
-@provider({
-  identifier: HonorRepositoryInterfaceResolver,
-})
 export class HonorRepositoryProvider implements HonorRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: HonorRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   private readonly table = "honor.tracking";
 
   constructor(protected pgConnection: DenoPostgresConnection) {}

@@ -5,16 +5,19 @@ import { Container } from "../index.ts";
 
 describe("Container", () => {
   it("should define a handler and call it using a generic lib()", async () => {
-    @lib()
     class _Hello {
+      static readonly ilos = lib();
+
       public world = "!!";
     }
 
-    @handler({
-      service: "test",
-      method: "hello",
-    })
     class Test implements HandlerInterface {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hello",
+      });
+      static readonly inject = [_Hello] as const;
+
       public readonly middlewares = [];
       constructor(public hello: _Hello) {}
 
@@ -41,13 +44,16 @@ describe("Container", () => {
   });
 
   it("should inject a provider", async () => {
-    @lib()
     class _HelloLib {
+      static readonly ilos = lib();
+
       public world = "yeah";
     }
 
-    @provider()
     class _Hello {
+      static readonly ilos = provider();
+      static readonly inject = [_HelloLib] as const;
+
       public world = "!!";
       constructor(public helloLib: _HelloLib) {}
       boot() {
@@ -55,11 +61,13 @@ describe("Container", () => {
       }
     }
 
-    @handler({
-      service: "test",
-      method: "hello",
-    })
     class Test implements HandlerInterface {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hello",
+      });
+      static readonly inject = [_Hello] as const;
+
       public readonly middlewares = [];
       constructor(public hello: _Hello) {}
 
@@ -85,16 +93,19 @@ describe("Container", () => {
   });
 
   it("should work without a boot provider", async () => {
-    @provider()
     class _Hello {
+      static readonly ilos = provider();
+
       public world = "yeah";
     }
 
-    @handler({
-      service: "test",
-      method: "hello",
-    })
     class Test implements HandlerInterface {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hello",
+      });
+      static readonly inject = [_Hello] as const;
+
       public readonly middlewares = [];
       constructor(public hello: _Hello) {}
 
@@ -122,8 +133,9 @@ describe("Container", () => {
   it("resolves bindings as singletons and calls boot once after construction", () => {
     let constructed = 0;
     let booted = 0;
-    @provider()
     class Booted {
+      static readonly ilos = provider();
+
       public ready = false;
       constructor() {
         constructed += 1;
@@ -133,8 +145,10 @@ describe("Container", () => {
         this.ready = true;
       }
     }
-    @handler({ service: "test", method: "boot" })
     class UsesBooted {
+      static readonly ilos = handler({ service: "test", method: "boot" });
+      static readonly inject = [Booted] as const;
+
       constructor(public booted: Booted) {}
     }
     const container = new Container();
@@ -151,14 +165,16 @@ describe("Container", () => {
 
   it("does not call boot on handlers or middlewares", () => {
     let booted = 0;
-    @handler({ service: "test", method: "noboot" })
     class NoBootHandler {
+      static readonly ilos = handler({ service: "test", method: "noboot" });
+
       boot() {
         booted += 1;
       }
     }
-    @middleware()
     class NoBootMiddleware {
+      static readonly ilos = middleware();
+
       boot() {
         booted += 1;
       }
@@ -173,16 +189,20 @@ describe("Container", () => {
     abstract class FooResolver {
       abstract name(): string;
     }
-    @provider({ identifier: FooResolver })
     class Foo extends FooResolver {
+      static readonly ilos = provider({ identifier: FooResolver });
+
       name() {
         return "foo";
       }
     }
-    @provider()
-    class Bar {}
-    @handler({ service: "test", method: "order" })
+    class Bar {
+      static readonly ilos = provider();
+    }
     class Ordered {
+      static readonly ilos = handler({ service: "test", method: "order" });
+      static readonly inject = [Bar, FooResolver] as const;
+
       constructor(public bar: Bar, public foo: FooResolver) {}
     }
     const container = new Container();
@@ -195,10 +215,12 @@ describe("Container", () => {
   });
 
   it("looks up parent bindings and autobinds classes in the requesting container", () => {
-    @provider()
-    class Shared {}
-    @provider()
-    class Local {}
+    class Shared {
+      static readonly ilos = provider();
+    }
+    class Local {
+      static readonly ilos = provider();
+    }
     const parent = new Container();
     parent.bind(Shared).toSelf();
     const child = parent.createChild();
@@ -215,8 +237,10 @@ describe("Container", () => {
     abstract class DepResolver {
       abstract value(): string;
     }
-    @provider()
     class Consumer {
+      static readonly ilos = provider();
+      static readonly inject = [DepResolver] as const;
+
       constructor(public dep: DepResolver) {}
     }
     const parent = new Container();
@@ -254,8 +278,9 @@ describe("Container", () => {
   });
 
   it("resolve() builds an instance without keeping the binding", () => {
-    @provider()
-    class Temp {}
+    class Temp {
+      static readonly ilos = provider();
+    }
     const container = new Container();
     const a = container.resolve(Temp);
     assert(a instanceof Temp);

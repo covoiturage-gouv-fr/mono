@@ -13,10 +13,12 @@ import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/
 
 const log = taggedLogger("[campaign]");
 
-@provider({
-  identifier: TerritoryRepositoryProviderInterfaceResolver,
-})
 export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: TerritoryRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   protected readonly getTerritorySelectorFn = "territory.get_selector_by_territory_id";
   protected readonly getByPointFunction = "geo.get_latest_by_point";
   protected readonly getBySelectorFunction = "policy.get_territory_id_by_selector";

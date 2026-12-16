@@ -23,10 +23,17 @@ import {
 
 const log = taggedLogger("[geo]");
 
-@provider({
-  identifier: GeoProviderInterfaceResolver,
-})
 export class GeoProvider implements GeoProviderInterface {
+  static readonly ilos = provider({
+    identifier: GeoProviderInterfaceResolver,
+  });
+  static readonly inject = [
+    EtalabAPIGeoProvider,
+    EtalabBaseAdresseNationaleProvider,
+    LocalGeoProvider,
+    OSRMProvider,
+  ] as const;
+
   protected geoCoderProviders: GeoCoderInterface[] = [];
   protected inseeCoderProviders: InseeCoderInterface[] = [];
   protected inseeReverseCoderProviders: InseeReverseCoderInterface[] = [];

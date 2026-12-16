@@ -6,19 +6,21 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/pa
 import { alias } from "../contracts/patchThumbnail.schema.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    copyFromContextMiddleware("call.user.operator_id", "_id"),
-    ["validate", alias],
-    hasPermissionByScopeMiddleware("registry.operator.patchThumbnail", [
-      "operator.operator.patchThumbnail",
-      "call.user.operator_id",
-      "_id",
-    ]),
-  ],
-})
 export class PatchThumbnailOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      copyFromContextMiddleware("call.user.operator_id", "_id"),
+      ["validate", alias],
+      hasPermissionByScopeMiddleware("registry.operator.patchThumbnail", [
+        "operator.operator.patchThumbnail",
+        "call.user.operator_id",
+        "_id",
+      ]),
+    ],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {

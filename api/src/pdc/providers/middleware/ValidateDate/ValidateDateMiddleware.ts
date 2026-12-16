@@ -20,8 +20,9 @@ function toDate(value: unknown): Date | undefined {
 /*
  * Check date validity
  */
-@middleware()
 export class ValidateDateMiddleware implements MiddlewareInterface<ValidateDateMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

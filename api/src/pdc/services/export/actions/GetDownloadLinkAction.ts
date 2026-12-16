@@ -9,18 +9,20 @@ import { ExportRepositoryInterfaceResolver } from "../repositories/ExportReposit
 import { StorageService } from "../services/StorageService.ts";
 import { requireUserId } from "./ListAction.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.export.list"),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/exports/download-link/:id",
-    method: "GET",
-  },
-})
 export class GetDownloadLinkAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.export.list"),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/exports/download-link/:id",
+      method: "GET",
+    },
+  });
+  static readonly inject = [StorageService, ExportRepositoryInterfaceResolver] as const;
+
   constructor(
     protected storage: StorageService,
     protected exportRepository: ExportRepositoryInterfaceResolver,

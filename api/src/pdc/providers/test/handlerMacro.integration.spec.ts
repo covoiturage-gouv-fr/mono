@@ -22,8 +22,9 @@ describe("handler macro", () => {
     }
   }
 
-  @handlerDecorator(handlerConfig)
   class Action extends AbstractAction {
+    static readonly ilos = handlerDecorator(handlerConfig);
+
     override async handle(
       params: ParamsInterface,
       _context: ContextType,
@@ -35,10 +36,11 @@ describe("handler macro", () => {
     }
   }
 
-  @serviceProviderDecorator({
-    handlers: [Action],
-  })
-  class ServiceProvider extends AbstractServiceProvider {}
+  class ServiceProvider extends AbstractServiceProvider {
+    static readonly ilos = serviceProviderDecorator({
+      handlers: [Action],
+    });
+  }
 
   const { before, after } = makeKernelBeforeAfter(ServiceProvider);
   let context: KernelContext;

@@ -16,20 +16,22 @@ import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.t
 
 const log = taggedLogger("[campaign]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.policy.list"),
-    copyFromContextMiddleware("call.user.territory_id", "territory_id"),
-    copyFromContextMiddleware(`call.user.operator_id`, "operator_id"),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/campaign/list",
-    method: "POST",
-  },
-})
 export class ListAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.policy.list"),
+      copyFromContextMiddleware("call.user.territory_id", "territory_id"),
+      copyFromContextMiddleware(`call.user.operator_id`, "operator_id"),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/campaign/list",
+      method: "POST",
+    },
+  });
+  static readonly inject = [KernelInterfaceResolver, PolicyRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private kernel: KernelInterfaceResolver,
     private repository: PolicyRepositoryProviderInterfaceResolver,

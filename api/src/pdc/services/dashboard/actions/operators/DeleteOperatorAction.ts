@@ -16,23 +16,30 @@ export type ResultInterface = {
   message: string;
 };
 
-@handler({
-  service: "dashboard",
-  method: "deleteOperator",
-  middlewares: [
-    ["validate", DeleteOperator],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.operator.delete",
-      operator: "operator.operator.delete",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/operator/:id",
-    action: "dashboard:deleteOperator",
-    method: "DELETE",
-  },
-})
 export class DeleteOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "deleteOperator",
+    middlewares: [
+      ["validate", DeleteOperator],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.operator.delete",
+        operator: "operator.operator.delete",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/operator/:id",
+      action: "dashboard:deleteOperator",
+      method: "DELETE",
+    },
+  });
+  static readonly inject = [
+    OperatorsRepositoryInterfaceResolver,
+    DexClient,
+    UserScopeRepository,
+    SessionRepository,
+  ] as const;
+
   constructor(
     private repository: OperatorsRepositoryInterfaceResolver,
     private dexClient: DexClient,

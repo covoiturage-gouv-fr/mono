@@ -7,8 +7,9 @@ import { NextFunction } from "dep:express";
  * Set the params.tz property to the default time zone
  * if it is not already set.
  */
-@middleware()
 export class DefaultTimezoneMiddleware<TParams extends { tz: Timezone }> {
+  static readonly ilos = middleware();
+
   async process(
     params: TParams,
     context: ContextType,

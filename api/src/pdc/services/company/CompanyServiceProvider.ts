@@ -11,17 +11,18 @@ import { binding as findBinding } from "./contracts/find.schema.ts";
 import { CompanyDataSourceProvider } from "./providers/CompanyDataSourceProvider.ts";
 import { CompanyRepositoryProvider } from "./providers/CompanyRepositoryProvider.ts";
 
-@serviceProvider({
-  config,
-  providers: [CompanyRepositoryProvider, CompanyDataSourceProvider],
-  validator: [fetchBinding, fetchBindingCommand, findBinding],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ]],
-  handlers: [FetchAction, FindAction],
-  commands: [FetchCommand],
-})
 export class CompanyServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [CompanyRepositoryProvider, CompanyDataSourceProvider],
+    validator: [fetchBinding, fetchBindingCommand, findBinding],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ]],
+    handlers: [FetchAction, FindAction],
+    commands: [FetchCommand],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

@@ -15,8 +15,9 @@ const log = taggedLogger("[kernel]");
 /*
  * Filter call from channel service
  */
-@middleware()
 export class ChannelServiceWhitelistMiddleware implements MiddlewareInterface<ChannelServiceWhitelistMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

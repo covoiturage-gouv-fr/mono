@@ -8,25 +8,27 @@ import { withCallerTerritory } from "@/pdc/services/dashboard/helpers/externalCa
 import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
-@handler({
-  service: "dashboard",
-  method: "deleteExternalCampaign",
-  middlewares: [
-    externalCampaignsFeatureMiddleware(),
-    ["validate", ExternalCampaignId],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.external_campaign.delete",
-      operator: "operator.external_campaign.delete",
-      territory: "territory.external_campaign.delete",
-    }),
-  ],
-  apiRoute: {
-    path: "/external-campaign/:uuid",
-    action: "dashboard:deleteExternalCampaign",
-    method: "DELETE",
-  },
-})
 export class DeleteExternalCampaignAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "deleteExternalCampaign",
+    middlewares: [
+      externalCampaignsFeatureMiddleware(),
+      ["validate", ExternalCampaignId],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.external_campaign.delete",
+        operator: "operator.external_campaign.delete",
+        territory: "territory.external_campaign.delete",
+      }),
+    ],
+    apiRoute: {
+      path: "/external-campaign/:uuid",
+      action: "dashboard:deleteExternalCampaign",
+      method: "DELETE",
+    },
+  });
+  static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
   }

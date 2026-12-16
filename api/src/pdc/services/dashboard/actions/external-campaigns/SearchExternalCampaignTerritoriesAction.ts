@@ -12,31 +12,33 @@ import {
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
-@handler({
-  service: "dashboard",
-  method: "searchExternalCampaignTerritories",
-  middlewares: [
-    externalCampaignsFeatureMiddleware(),
-    ["validate", SearchExternalCampaignTerritories],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.external_campaign.territories",
-      operator: "operator.external_campaign.territories",
-      territory: "territory.external_campaign.territories",
-    }),
-  ],
-  apiRoute: {
-    path: "/external-campaign/territories",
-    action: "dashboard:searchExternalCampaignTerritories",
-    method: "GET",
-    rateLimiter: { key: "rl-territory-search", limit: 60, windowMinute: 1 },
-    // Référentiel annuel : les réponses 200 seules se mettent en cache privé.
-    async responseFn(res, result) {
-      res.set("Cache-Control", "private, max-age=3600");
-      res.json(result);
-    },
-  },
-})
 export class SearchExternalCampaignTerritoriesAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "searchExternalCampaignTerritories",
+    middlewares: [
+      externalCampaignsFeatureMiddleware(),
+      ["validate", SearchExternalCampaignTerritories],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.external_campaign.territories",
+        operator: "operator.external_campaign.territories",
+        territory: "territory.external_campaign.territories",
+      }),
+    ],
+    apiRoute: {
+      path: "/external-campaign/territories",
+      action: "dashboard:searchExternalCampaignTerritories",
+      method: "GET",
+      rateLimiter: { key: "rl-territory-search", limit: 60, windowMinute: 1 },
+      // Référentiel annuel : les réponses 200 seules se mettent en cache privé.
+      async responseFn(res, result) {
+        res.set("Cache-Control", "private, max-age=3600");
+        res.json(result);
+      },
+    },
+  });
+  static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
   }

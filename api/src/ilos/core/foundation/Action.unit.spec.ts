@@ -24,8 +24,9 @@ describe("Foundation: Action", () => {
       },
     };
 
-    @middleware()
     class MinusMiddleware implements MiddlewareInterface {
+      static readonly ilos = middleware();
+
       async process(
         params: ParamsType,
         context: ContextType,
@@ -36,8 +37,9 @@ describe("Foundation: Action", () => {
       }
     }
 
-    @middleware()
     class HelloMiddleware implements MiddlewareInterface {
+      static readonly ilos = middleware();
+
       async process(
         params: ParamsType,
         context: ContextType,
@@ -48,8 +50,9 @@ describe("Foundation: Action", () => {
       }
     }
 
-    @middleware()
     class WorldMiddleware implements MiddlewareInterface {
+      static readonly ilos = middleware();
+
       async process(
         params: ParamsType,
         context: ContextType,
@@ -63,15 +66,16 @@ describe("Foundation: Action", () => {
     async function build(
       action: NewableType<HandlerInterface>,
     ): Promise<FunctionalHandlerInterface> {
-      @serviceProvider({
-        handlers: [action],
-        middlewares: [
-          ["minus", MinusMiddleware],
-          ["hello", HelloMiddleware],
-          ["world", WorldMiddleware],
-        ],
-      })
-      class Kernel extends AbstractKernel {}
+      class Kernel extends AbstractKernel {
+        static readonly ilos = serviceProvider({
+          handlers: [action],
+          middlewares: [
+            ["minus", MinusMiddleware],
+            ["hello", HelloMiddleware],
+            ["world", WorldMiddleware],
+          ],
+        });
+      }
       const kernel = new Kernel();
 
       await kernel.bootstrap();
@@ -90,12 +94,13 @@ describe("Foundation: Action", () => {
 
   it("Action: works", async () => {
     const { defaultContext, build } = setup();
-    @handler({
-      service: "action",
-      method: "test",
-      middlewares: [],
-    })
     class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "action",
+        method: "test",
+        middlewares: [],
+      });
+
       protected async handle(
         params: ParamsType,
         context: ContextType,
@@ -125,12 +130,13 @@ describe("Foundation: Action", () => {
 
   it("Action: should work with middleware", async () => {
     const { defaultContext, build } = setup();
-    @handler({
-      service: "action",
-      method: "test",
-      middlewares: ["minus"],
-    })
     class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "action",
+        method: "test",
+        middlewares: ["minus"],
+      });
+
       protected async handle(
         params: ParamsType,
         context: ContextType,
@@ -160,12 +166,13 @@ describe("Foundation: Action", () => {
 
   it("Action: should work with ordered middleware", async () => {
     const { defaultContext, build } = setup();
-    @handler({
-      service: "action",
-      method: "test",
-      middlewares: ["hello", "world"],
-    })
     class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "action",
+        method: "test",
+        middlewares: ["hello", "world"],
+      });
+
       protected async handle(
         params: ParamsType,
         context: ContextType,
@@ -191,12 +198,13 @@ describe("Foundation: Action", () => {
 
   it("should raise an error if no handle method is defined", async () => {
     const { defaultContext, build } = setup();
-    @handler({
-      service: "action",
-      method: "test",
-      middlewares: [],
-    })
-    class BasicAction extends Action {}
+    class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "action",
+        method: "test",
+        middlewares: [],
+      });
+    }
     const action = await build(BasicAction);
     assertRejects(
       async () => {

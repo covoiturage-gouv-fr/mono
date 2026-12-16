@@ -32,8 +32,10 @@ const creatorOf = (m?: CredentialsMeta): CredentialsWithMeta["created_by"] => {
     : null;
 };
 
-@provider()
 export class DexClient implements InitHookInterface {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver, RevokedCredentialsRepository, CredentialsRepository] as const;
+
   #client: DexGrpcClient | undefined;
 
   constructor(

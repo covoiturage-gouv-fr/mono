@@ -20,66 +20,68 @@ export type Options = {
   tz: Timezone;
 };
 
-@command({
-  signature: "export:create",
-  description: "Create an export request",
-  options: [
-    {
-      signature: "-c, --created_by <created_by>",
-      description: "User id",
-      default: 0,
-      coerce(value: string): number {
-        return parseInt(value, 10);
-      },
-    },
-    {
-      signature: "-o, --operator_id [operator_id...]",
-      description: "[repeatable] Operator id",
-      default: [],
-    },
-    {
-      signature: "--target <target>",
-      description: "Select which fields to export (territory*, operator)",
-      default: ExportTarget.TERRITORY,
-      coerce(value: string): ExportTarget {
-        if (Object.values(ExportTarget).includes(value as ExportTarget)) {
-          return value as ExportTarget;
-        }
-
-        log.warn("invalid target, using default", { target: value, default: ExportTarget.TERRITORY });
-        return ExportTarget.TERRITORY;
-      },
-    },
-    {
-      signature: "-t, --territory [territory_id...]",
-      description: "[repeatable] Territory id",
-      default: [],
-    },
-    {
-      signature: "-g --geo <geo...>",
-      description: "[repeatable] Geo selector <type>:<code> (types: aom, com, epci, dep, reg)",
-      default: [],
-    },
-    {
-      signature: "-s, --start <start>",
-      description: "Start date (YYYY-MM-DD)",
-      default: null,
-      coerce: coerceDate,
-    },
-    {
-      signature: "-e, --end <end>",
-      description: "End date (YYYY-MM-DD)",
-      default: null,
-      coerce: coerceDate,
-    },
-    {
-      signature: "--tz <tz>",
-      description: "Output timezone",
-      default: "Europe/Paris",
-    },
-  ],
-})
 export class CreateCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "export:create",
+    description: "Create an export request",
+    options: [
+      {
+        signature: "-c, --created_by <created_by>",
+        description: "User id",
+        default: 0,
+        coerce(value: string): number {
+          return parseInt(value, 10);
+        },
+      },
+      {
+        signature: "-o, --operator_id [operator_id...]",
+        description: "[repeatable] Operator id",
+        default: [],
+      },
+      {
+        signature: "--target <target>",
+        description: "Select which fields to export (territory*, operator)",
+        default: ExportTarget.TERRITORY,
+        coerce(value: string): ExportTarget {
+          if (Object.values(ExportTarget).includes(value as ExportTarget)) {
+            return value as ExportTarget;
+          }
+
+          log.warn("invalid target, using default", { target: value, default: ExportTarget.TERRITORY });
+          return ExportTarget.TERRITORY;
+        },
+      },
+      {
+        signature: "-t, --territory [territory_id...]",
+        description: "[repeatable] Territory id",
+        default: [],
+      },
+      {
+        signature: "-g --geo <geo...>",
+        description: "[repeatable] Geo selector <type>:<code> (types: aom, com, epci, dep, reg)",
+        default: [],
+      },
+      {
+        signature: "-s, --start <start>",
+        description: "Start date (YYYY-MM-DD)",
+        default: null,
+        coerce: coerceDate,
+      },
+      {
+        signature: "-e, --end <end>",
+        description: "End date (YYYY-MM-DD)",
+        default: null,
+        coerce: coerceDate,
+      },
+      {
+        signature: "--tz <tz>",
+        description: "Output timezone",
+        default: "Europe/Paris",
+      },
+    ],
+  });
+  static readonly inject = [ExportRepositoryInterfaceResolver, TerritoryServiceInterfaceResolver] as const;
+
   constructor(
     protected exportRepository: ExportRepositoryInterfaceResolver,
     protected territoryService: TerritoryServiceInterfaceResolver,

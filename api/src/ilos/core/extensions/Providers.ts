@@ -7,11 +7,12 @@ import {
   ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 
-@extension({
-  name: "providers",
-  // TODO add require: ['*'] in order to process this extension last
-})
 export class Providers implements RegisterHookInterface {
+  static readonly ilos = extension({
+    name: "providers",
+    // TODO add require: ['*'] in order to process this extension last
+  });
+
   constructor(
     protected readonly alias: (NewableType<any> | [IdentifierType, NewableType<any>])[],
   ) {

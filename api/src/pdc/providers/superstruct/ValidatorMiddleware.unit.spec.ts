@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertRejects } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
-import { handler, kernel as kernelDecorator, serviceProvider } from "@/ilos/common/Decorators.ts";
+import { handler, kernel as kernelDecorator, serviceProvider } from "@/ilos/common/meta.ts";
 import { Exception } from "@/ilos/common/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { Kernel as AbstractKernel } from "@/ilos/framework/index.ts";
@@ -13,44 +13,47 @@ describe("Validator Middleware v2", () => {
     name: superstruct.string(),
   });
 
-  @handler({
-    service: "test",
-    method: "testA",
-    middlewares: [["validate", Test]],
-  })
   class ActionA extends AbstractAction {
+    static readonly ilos = handler({
+      service: "test",
+      method: "testA",
+      middlewares: [["validate", Test]],
+    });
+
     protected override async handle(): Promise<string> {
       return "ok";
     }
   }
 
-  @handler({
-    service: "test",
-    method: "testB",
-    middlewares: [["validate", {}]],
-  })
   class ActionB extends AbstractAction {
+    static readonly ilos = handler({
+      service: "test",
+      method: "testB",
+      middlewares: [["validate", {}]],
+    });
+
     protected override async handle(): Promise<string> {
       return "ok";
     }
   }
 
-  @serviceProvider({
-    middlewares: [[
-      "validate",
-      ValidatorMiddleware,
-    ]],
-    handlers: [
-      ActionA,
-      ActionB,
-    ],
-  })
-  class ServiceProvider extends AbstractServiceProvider {}
+  class ServiceProvider extends AbstractServiceProvider {
+    static readonly ilos = serviceProvider({
+      middlewares: [[
+        "validate",
+        ValidatorMiddleware,
+      ]],
+      handlers: [
+        ActionA,
+        ActionB,
+      ],
+    });
+  }
 
-  @kernelDecorator({
-    children: [ServiceProvider],
-  })
   class Kernel extends AbstractKernel {
+    static readonly ilos = kernelDecorator({
+      children: [ServiceProvider],
+    });
   }
 
   const kernel = new Kernel();

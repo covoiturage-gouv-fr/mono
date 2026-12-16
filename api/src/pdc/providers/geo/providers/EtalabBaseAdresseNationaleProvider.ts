@@ -4,8 +4,9 @@ import { get } from "@/lib/object/index.ts";
 import { URLSearchParams } from "dep:url";
 import { GeoCoderInterface, InseeCoderInterface, PointInterface } from "../interfaces/index.ts";
 
-@provider()
 export class EtalabBaseAdresseNationaleProvider implements GeoCoderInterface, InseeCoderInterface {
+  static readonly ilos = provider();
+
   protected domain = "https://api-adresse.data.gouv.fr";
 
   async literalToPosition(literal: string): Promise<PointInterface> {

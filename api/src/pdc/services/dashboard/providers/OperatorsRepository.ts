@@ -16,10 +16,12 @@ import {
   UpdateOperatorResultInterface,
 } from "../interfaces/OperatorsRepositoryInterface.ts";
 
-@provider({
-  identifier: OperatorsRepositoryInterfaceResolver,
-})
 export class OperatorsRepository implements OperatorsRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: OperatorsRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   private readonly table = "operator.operators";
 
   constructor(private pgConnection: DenoPostgresConnection) {}

@@ -6,10 +6,11 @@ import {
   ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 
-@extension({
-  name: "middlewares",
-})
 export class Middlewares implements RegisterHookInterface {
+  static readonly ilos = extension({
+    name: "middlewares",
+  });
+
   constructor(
     protected readonly middlewares: (NewableType<MiddlewareInterface> | [
       string,

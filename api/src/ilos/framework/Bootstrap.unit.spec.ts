@@ -13,12 +13,15 @@ class TestBootstrap extends Bootstrap {
 
 describe("Bootstrap", () => {
   it("extends the kernel with extra service providers and keeps its config", async () => {
-    @serviceProvider({})
-    class DeclaredServiceProvider extends ServiceProvider {}
-    @serviceProvider({})
-    class ExtraServiceProvider extends ServiceProvider {}
-    @kernel({ config: { hello: "world" }, children: [DeclaredServiceProvider] })
-    class AppKernel extends Kernel {}
+    class DeclaredServiceProvider extends ServiceProvider {
+      static readonly ilos = serviceProvider({});
+    }
+    class ExtraServiceProvider extends ServiceProvider {
+      static readonly ilos = serviceProvider({});
+    }
+    class AppKernel extends Kernel {
+      static readonly ilos = kernel({ config: { hello: "world" }, children: [DeclaredServiceProvider] });
+    }
 
     const CustomKernel = new TestBootstrap({
       kernel: () => AppKernel,

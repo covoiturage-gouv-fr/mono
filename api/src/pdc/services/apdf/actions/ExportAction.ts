@@ -16,11 +16,20 @@ import { BuildExcel } from "../providers/excel/BuildExcel.ts";
 
 const log = taggedLogger("[apdf]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares("apdf"), ["validate", alias]],
-})
 export class ExportAction extends Action {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares("apdf"), ["validate", alias]],
+  });
+  static readonly inject = [
+    KernelInterfaceResolver,
+    CheckCampaign,
+    S3StorageProvider,
+    DataRepositoryProviderInterfaceResolver,
+    BuildExcel,
+    ConfigInterfaceResolver,
+  ] as const;
+
   constructor(
     private kernel: KernelInterfaceResolver,
     private checkCampaign: CheckCampaign,

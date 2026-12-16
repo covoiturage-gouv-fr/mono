@@ -7,19 +7,21 @@ import { alias } from "../contracts/update.schema.ts";
 import { phoneComplianceHelper } from "../helpers/phoneComplianceHelper.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    copyFromContextMiddleware("call.user.operator_id", "_id"),
-    ["validate", alias],
-    hasPermissionByScopeMiddleware("registry.operator.update", [
-      "operator.operator.update",
-      "call.user.operator_id",
-      "_id",
-    ]),
-  ],
-})
 export class UpdateOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      copyFromContextMiddleware("call.user.operator_id", "_id"),
+      ["validate", alias],
+      hasPermissionByScopeMiddleware("registry.operator.update", [
+        "operator.operator.update",
+        "call.user.operator_id",
+        "_id",
+      ]),
+    ],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {

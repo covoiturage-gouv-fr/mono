@@ -4,8 +4,10 @@ import sql, { join, raw } from "@/lib/pg/sql.ts";
 import { DatabaseException } from "../exceptions/DatabaseException.ts";
 import { InsertableCarpoolRequest, WrittenCarpoolRequest } from "../interfaces/index.ts";
 
-@provider()
 export class CarpoolRequestRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
   readonly table = "carpool_v2.requests";
 
   constructor(protected connection: LegacyPostgresConnection) {}

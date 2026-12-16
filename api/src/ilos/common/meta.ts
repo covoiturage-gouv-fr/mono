@@ -3,7 +3,8 @@ import { extensionConfigurationMetadataKey } from "./types/core/ExtensionInterfa
 import type { IdentifierType } from "./types/container/index.ts";
 import { HandlerMeta } from "./types/handler/index.ts";
 import type { RouteParams } from "./types/router/index.ts";
-import type { SingleMiddlewareConfigType } from "./types/handler/index.ts";
+import type { HandlerConfigType, MiddlewareConfigType, SingleMiddlewareConfigType } from "./types/handler/index.ts";
+import type { CommandOptions } from "./types/command/CommandInterface.ts";
 
 export type IlosKind =
   | "handler"
@@ -103,4 +104,53 @@ export function injectTokens(ctor: unknown): readonly IdentifierType[] {
     if (inject) tokens[Number(index)] = inject.value;
   }
   return tokens;
+}
+
+export const proxy = Symbol.for("PROXY");
+export const router = Symbol.for("ROUTER");
+export const children = Symbol.for("CHILDREN");
+
+type Config = { [key: string]: any };
+
+export function handler(config: HandlerConfigType & MiddlewareConfigType & Config): IlosMeta {
+  return {
+    method: "*",
+    version: "latest",
+    local: true,
+    middlewares: [],
+    ...config,
+    kind: "handler",
+  };
+}
+
+export function provider(config: Config = {}): IlosMeta {
+  return { ...config, kind: "provider" };
+}
+
+export function serviceProvider(config: Config): IlosMeta {
+  return { ...config, kind: "serviceProvider" };
+}
+
+export function kernel(config: Config): IlosMeta {
+  return { ...config, kind: "kernel" };
+}
+
+export function command(config: CommandOptions): IlosMeta {
+  return { ...config, kind: "command" };
+}
+
+export function extension(config: Omit<ExtensionConfigurationType, "key">): IlosMeta {
+  return { ...config, kind: "extension" };
+}
+
+export function middleware(): IlosMeta {
+  return { kind: "middleware" };
+}
+
+export function injectable(): IlosMeta {
+  return { kind: "injectable" };
+}
+
+export function lib(): IlosMeta {
+  return { kind: "injectable" };
 }

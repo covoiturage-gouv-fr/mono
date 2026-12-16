@@ -3,8 +3,10 @@ import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { CarpoolLabel } from "../interfaces/database/label.ts";
 
-@provider()
 export class CarpoolLabelRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
   readonly carpoolTable = "carpool_v2.carpools";
   readonly fraudTable = "fraudcheck.labels";
   readonly anomalyTable = "anomaly.labels";

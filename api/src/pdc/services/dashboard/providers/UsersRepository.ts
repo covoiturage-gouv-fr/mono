@@ -31,10 +31,12 @@ type ScopeSeedData = {
   scopes?: Array<{ territory_id: number; is_default?: boolean }>;
 };
 
-@provider({
-  identifier: UsersRepositoryInterfaceResolver,
-})
 export class UsersRepository implements UsersRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: UsersRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection, UserScopeRepository] as const;
+
   private readonly table = "auth.users";
   private readonly tableScopes = "auth.user_scopes";
   private readonly tableTerritory = "territory.territory_group";

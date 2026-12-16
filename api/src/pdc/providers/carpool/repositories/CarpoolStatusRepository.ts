@@ -5,8 +5,10 @@ import { CarpoolAcquisitionStatusEnum, CarpoolFraudStatusEnum } from "@/pdc/prov
 import { CarpoolStatus } from "../interfaces/database/label.ts";
 import { Id, InsertableCarpoolAcquisitionStatus } from "../interfaces/index.ts";
 
-@provider()
 export class CarpoolStatusRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
   readonly table = "carpool_v2.status";
   readonly carpoolTable = "carpool_v2.carpools";
   readonly termsViolationErrorLabelTable = "carpool_v2.terms_violation_error_labels";
