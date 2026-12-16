@@ -1,11 +1,10 @@
-import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { pipeline } from "node:stream/promises";
 import { ConfigInterfaceResolver, provider, ProviderInterface } from "../../../ilos/common/index.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { filenameFromPath, getBucketCredentials, getBucketName } from "./helpers/buckets.ts";
+import { sha256File } from "./helpers/sha256File.ts";
 import { S3ObjectList } from "./index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
 import { S3Client } from "./s3/S3Client.ts";
@@ -78,9 +77,8 @@ export class S3StorageProvider implements ProviderInterface {
     const bucketName = getBucketName(bucket);
 
     try {
-      const hash = createHash("sha256");
-      await pipeline(createReadStream(filepath), hash);
-      await client.putObject(bucketName, key, { stream: createReadStream(filepath), size, sha256: hash.digest("hex") });
+      const sha256 = await sha256File(filepath, size);
+      await client.putObject(bucketName, key, { stream: createReadStream(filepath), size, sha256 });
       return key;
     } catch (e) {
       log.error("upload failed", { bucket: bucketName, key, error: errorCode(e) });
