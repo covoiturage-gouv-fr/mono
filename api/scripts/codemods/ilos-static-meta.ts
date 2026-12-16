@@ -11,6 +11,7 @@
  * class (interface, union, primitive...) are left untouched and reported for a manual fix.
  *
  * Idempotent: only decorated classes are rewritten. Rerun after a rebase to convert new code.
+ * Resolves `@/` and `#/` (package.json imports) to src/, so it also runs after the portable imports.
  *
  * Extensions are built by ExtensionRegistry with their config, never injected: no `inject`.
  *
@@ -72,7 +73,7 @@ const options: ts.CompilerOptions = {
 const host = ts.createCompilerHost(options, true);
 host.resolveModuleNameLiterals = (literals, containingFile) =>
   literals.map(({ text }) => {
-    const target = text.startsWith("@/")
+    const target = text.startsWith("@/") || text.startsWith("#/")
       ? join(apiDir, "src", text.slice(2))
       : text.startsWith(".")
       ? resolve(dirname(containingFile), text)

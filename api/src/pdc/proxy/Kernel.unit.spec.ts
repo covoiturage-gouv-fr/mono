@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
+import process from "node:process";
 import { identifierList } from "@/ilos/cli/constants.ts";
 import {
   injectTokens,
@@ -43,19 +44,22 @@ describe("Kernel boot smoke", () => {
   it("resolves every handler, middleware, router and command of the application", async () => {
     const saved = new Map<string, string | undefined>();
     const setEnv = (k: string, v: string) => {
-      saved.set(k, Deno.env.get(k));
-      Deno.env.set(k, v);
+      saved.set(k, process.env[k]);
+      process.env[k] = v;
     };
     for (const [k, v] of Object.entries(requiredEnv)) {
-      if (Deno.env.get(k) === undefined) setEnv(k, v);
+      if (process.env[k] === undefined) setEnv(k, v);
     }
     for (const [k, v] of Object.entries(hostlessUrls)) {
-      if (!URL.parse(Deno.env.get(k) ?? "")?.hostname) setEnv(k, v);
+      if (!URL.parse(process.env[k] ?? "")?.hostname) setEnv(k, v);
     }
     try {
       await smoke();
     } finally {
-      for (const [k, v] of saved) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
+      for (const [k, v] of saved) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
     }
   });
 });
