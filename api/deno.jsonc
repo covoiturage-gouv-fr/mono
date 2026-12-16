@@ -52,9 +52,7 @@
     "dep:s3-lite-client": "jsr:@bradenmacdonald/s3-lite-client@^1.0",
     "dep:postgres": "jsr:@db/postgres@0.19.5",
     "dep:jose": "https://deno.land/x/jose@v5.6.3/index.ts",
-    "dep:bcrypt": "https://deno.land/x/bcrypt@v0.4.1/mod.ts", // replace with @felix/bcrypt
-    // worker.ts must be listed to be listed in deno.lock and cached
-    "dep:bcrypt-worker": "https://deno.land/x/bcrypt@v0.4.1/src/worker.ts",
+    "dep:bcrypt": "npm:bcryptjs@3.0.3",
     "dep:grpc": "npm:@grpc/grpc-js@^1.14",
     "dep:grpc-proto-loader": "npm:@grpc/proto-loader@^0.8",
     "dep:sinon": "npm:sinon@^22"

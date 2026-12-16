@@ -1,22 +1,14 @@
 import { exists } from "@/lib/file/index.ts";
-import { compare, genSalt, hash } from "dep:bcrypt";
+import bcrypt from "dep:bcrypt";
 import { createHash as nodeCreateHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 
-// // This is a workaround to keep the bcrypt worker in the bundle
-// // otherwise it will not be cached by Deno.
-import * as _bcrypt_worker from "dep:bcrypt-worker";
-function _force_keep_bcrypt_worker() {
-  return _bcrypt_worker;
-}
-
 export async function bcrypt_hash(plaintext: string, round: number = 10): Promise<string> {
-  const salt = await genSalt(round);
-  return await hash(plaintext, salt);
+  return await bcrypt.hash(plaintext, await bcrypt.genSalt(round));
 }
 
 export async function bcrypt_compare(plaintext: string, hash: string): Promise<boolean> {
-  return await compare(plaintext, hash);
+  return await bcrypt.compare(plaintext, hash);
 }
 
 /**
