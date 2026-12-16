@@ -13,10 +13,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 
-// Alias de test : gardés tels quels jusqu'au remplacement des libs de test.
+// Alias de test : gardés tels quels jusqu'au remplacement des libs de test ; la liste se vide après #4040.
 const KEEP = new Set(["assert", "expect", "testing-bdd", "testing-mock"]);
 
-// alias `dep:` -> specifier portable (clé de l'import map Deno / nom du package Node)
+// alias `dep:` -> specifier portable (clé de l'import map Deno / nom du package Node).
+// Les alias déjà migrés par les PR amont (reflect-metadata, inversify, collections, crypto, encoding, log, s3-lite-client, postgres, path, bcrypt-worker) restent tant que la base est `next` ; une entrée absente du code est sans effet.
 const ALIASES: Record<string, string> = {
   "reflect-metadata": "reflect-metadata",
   "inversify": "inversify",
@@ -26,8 +27,8 @@ const ALIASES: Record<string, string> = {
   "zlib": "node:zlib",
   "fs": "node:fs",
   "fs-promises": "node:fs/promises",
-  "superstruct": "@superstruct/core",
-  "yaml": "@std/yaml",
+  "superstruct": "superstruct",
+  "yaml": "yaml",
   "faker": "@faker-js/faker",
   "commander": "commander",
   "csv-parse": "csv-parse",
@@ -60,17 +61,17 @@ const ALIASES: Record<string, string> = {
   "mjml": "mjml",
   "helmet": "helmet",
   "nodemailer": "nodemailer",
-  "semver": "@std/semver",
+  "semver": "semver",
   "collections": "@std/collections",
   "crypto": "@std/crypto",
   "encoding": "@std/encoding",
-  "openid-client": "@panva/openid-client",
+  "openid-client": "openid-client",
   "log": "@std/log",
   "s3-lite-client": "@bradenmacdonald/s3-lite-client",
   "postgres": "@db/postgres",
   "jose": "jose",
   "path": "@std/path/posix",
-  "bcrypt": "bcrypt",
+  "bcrypt": "bcryptjs",
   "bcrypt-worker": "bcrypt/src/worker.ts",
   "grpc": "@grpc/grpc-js",
   "grpc-proto-loader": "@grpc/proto-loader",
@@ -88,6 +89,7 @@ const CONTEXTS: RegExp[] = [
 ];
 
 const SKIP_DIRS = new Set(["node_modules", ".git"]);
+const CODEMODS_DIR = "scripts/codemods";
 const EXT = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 
 const args = process.argv.slice(2);
@@ -127,6 +129,7 @@ function* walk(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
     if (SKIP_DIRS.has(name)) continue;
     const p = join(dir, name);
+    if (relative(root, p) === CODEMODS_DIR) continue;
     if (statSync(p).isDirectory()) yield* walk(p);
     else if (EXT.test(name) && p !== self) yield p;
   }

@@ -102,7 +102,6 @@
     "npm:reflect-metadata@0.2.2": "0.2.2",
     "npm:sinon@22": "22.1.0",
     "npm:sinon@22.1.0": "22.1.0",
-    "npm:xss@1": "1.0.17",
     "npm:xss@1.0.17": "1.0.17"
   },
   "jsr": {
