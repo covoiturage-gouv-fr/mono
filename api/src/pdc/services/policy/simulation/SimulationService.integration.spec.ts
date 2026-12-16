@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before as beforeAll, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
@@ -149,7 +149,7 @@ describe("SimulationService", () => {
     );
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

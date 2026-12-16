@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import {
   CarpoolAcquisitionStatusEnum,
@@ -21,7 +21,7 @@ describe("CarpoolStatusRepository", () => {
 
   const { before, after } = makeLegacyDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new CarpoolStatusRepository(db.connection);
     carpoolRepository = new CarpoolRepository(db.connection);
@@ -29,7 +29,7 @@ describe("CarpoolStatusRepository", () => {
     carpool_id = carpool._id;
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

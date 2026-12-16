@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
@@ -8,10 +8,10 @@ import { UsersRepository } from "./UsersRepository.ts";
 describe("auth.users deletion_warned_at", () => {
   let db: DenoDbContext;
   const { before, after } = makeDenoDbBeforeAfter();
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
   });
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 
@@ -30,7 +30,7 @@ describe("UsersRepository purge selection", () => {
   let repository: UsersRepository;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
     // A: à avertir (operator, inactif 13 mois, jamais averti)
@@ -58,7 +58,7 @@ describe("UsersRepository purge selection", () => {
       VALUES ('registry-delete@purge.test', 'F', 'F', 'registry.admin', now() - '13 months'::interval, now() - '8 days'::interval)`,
     );
   });
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

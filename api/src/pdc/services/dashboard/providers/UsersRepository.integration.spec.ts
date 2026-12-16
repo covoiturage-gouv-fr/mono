@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after as afterAll, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
@@ -16,7 +16,7 @@ describe("UsersRepository", () => {
 
   let scopeRepository: UserScopeRepository;
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     scopeRepository = new UserScopeRepository(db.connection);
     repository = new UsersRepository(db.connection, scopeRepository);
@@ -196,7 +196,7 @@ describe("UsersRepository multi-scope (pivot)", () => {
     `);
   }
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
     await ensureTerritory(310);
@@ -411,7 +411,7 @@ describe("UsersRepository : accès et e-mail", () => {
   const base = { role: "territory.admin" as const, operator_id: null, territory_id: 310 };
   const idOf = async (email: string) => (await repository.getUsers({ search: email })).data[0].id;
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
     for (const id of [310, 311]) {

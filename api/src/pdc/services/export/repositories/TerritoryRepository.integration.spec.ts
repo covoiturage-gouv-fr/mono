@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { TerritoryRepository } from "./TerritoryRepository.ts";
@@ -13,7 +13,7 @@ describe("TerritoryRepository: custom territories", () => {
   let custom_id: number;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new TerritoryRepository(db.connection);
     custom_id = await new PerimeterRepositoryProvider(db.connection).createTerritory("Custom export", undefined, {
@@ -23,7 +23,7 @@ describe("TerritoryRepository: custom territories", () => {
     });
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

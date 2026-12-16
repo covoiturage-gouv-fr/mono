@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
@@ -10,12 +10,12 @@ describe("GeoRepositoryProvider", () => {
   let repository: GeoRepositoryProvider;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new GeoRepositoryProvider(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
 
 import sql from "@/lib/pg/sql.ts";
@@ -42,12 +42,12 @@ describe("UserScopeRepository", () => {
     return uid;
   }
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new UserScopeRepository(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

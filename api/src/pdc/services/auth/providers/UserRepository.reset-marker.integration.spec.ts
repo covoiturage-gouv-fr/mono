@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { UserRepository } from "./UserRepository.ts";
@@ -10,7 +10,7 @@ describe("UserRepository reset deletion marker on login", () => {
   let repository: UserRepository;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new UserRepository(db.connection, new UserScopeRepository(db.connection));
     await db.connection.query(
@@ -18,7 +18,7 @@ describe("UserRepository reset deletion marker on login", () => {
       VALUES ('login@reset.test', 'L', 'L', 'operator.user', now() - '13 months'::interval, now() - '2 days'::interval)`,
     );
   });
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

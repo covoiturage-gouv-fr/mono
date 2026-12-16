@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertObjectMatch } from "@/lib/test/assert.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
@@ -15,7 +15,7 @@ describe("CarpoolRequestRepository", () => {
   let carpool_id: Id;
   const { before, after } = makeLegacyDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new CarpoolRequestRepository(db.connection);
     carpoolRepository = new CarpoolRepository(db.connection);
@@ -23,7 +23,7 @@ describe("CarpoolRequestRepository", () => {
     carpool_id = carpool._id;
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

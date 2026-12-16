@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { Id } from "../interfaces/index.ts";
@@ -12,12 +12,12 @@ describe("Carpool Repository", () => {
 
   const { before, after } = makeLegacyDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new CarpoolRepository(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

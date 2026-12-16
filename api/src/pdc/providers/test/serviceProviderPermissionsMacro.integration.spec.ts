@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import {
   ContextType,
   ForbiddenException,
@@ -92,11 +92,11 @@ describe("Permission", () => {
   );
 
   let context: KernelContext;
-  before(async () => {
+  beforeAll(async () => {
     context = await before();
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(context);
   });
 

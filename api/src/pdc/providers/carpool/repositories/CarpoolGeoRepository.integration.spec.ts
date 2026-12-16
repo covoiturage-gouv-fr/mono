@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, afterEach, before, beforeEach, describe, it } from "node:test";
+import { after as afterAll, afterEach, before as beforeAll, beforeEach, describe, it } from "node:test";
 import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { PoolClient } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
@@ -18,14 +18,14 @@ describe("CarpoolGeoRepository", () => {
   let conn: PoolClient;
 
   const { before, after } = makeLegacyDbBeforeAfter();
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new CarpoolGeoRepository(db.connection);
     carpoolRepository = new CarpoolRepository(db.connection);
     const carpool = await carpoolRepository.register(insertableCarpool);
     carpool_id = carpool._id;
   });
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
   beforeEach(async () => {

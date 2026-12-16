@@ -1,6 +1,7 @@
 /**
  * Passe les tests de @std/{testing,assert,expect} (alias dep:*) à node:test et node:assert/strict.
- * Rejouable : un fichier déjà converti n'est pas touché.
+ * Rejouable : un fichier déjà converti n'est pas touché, un fichier partiellement converti est complété
+ * (les imports node:test, node:assert et @/lib/test/* existants sont fusionnés, pas dupliqués).
  *
  *   deno run -A --no-lock api/scripts/codemods/node-test.ts [--dry] [chemin...]   (défaut : api/src et api/e2e)
  *
@@ -22,6 +23,13 @@ const ASSERT_METHODS: Record<string, string> = {
   assertNotEquals: "notDeepStrictEqual",
   assertStrictEquals: "strictEqual",
   assertMatch: "match",
+};
+// std comparison -> operator, rewritten as assert.ok(a < b[, msg])
+const ASSERT_COMPARISONS: Record<string, string> = {
+  assertLess: "<",
+  assertLessOrEqual: "<=",
+  assertGreater: ">",
+  assertGreaterOrEqual: ">=",
 };
 // kept as is: semantics differ from node:assert (see src/lib/test/assert.ts)
 const ASSERT_HELPERS = new Set([
@@ -79,7 +87,11 @@ export function convert(fileName: string, source: string): Result {
 
   const declared = new Set<string>();
   const collectDeclared = (n: ts.Node) => {
-    if (ts.isVariableDeclaration(n) || ts.isFunctionDeclaration(n) || ts.isParameter(n) || ts.isClassDeclaration(n)) {
+    // BindingElement: `const { before, after } = makeDbBeforeAfter()` must not clash with node:test hooks
+    if (
+      ts.isVariableDeclaration(n) || ts.isFunctionDeclaration(n) || ts.isParameter(n) || ts.isClassDeclaration(n) ||
+      ts.isBindingElement(n)
+    ) {
       if (n.name && ts.isIdentifier(n.name)) declared.add(n.name.text);
     }
     ts.forEachChild(n, collectDeclared);
@@ -101,8 +113,9 @@ export function convert(fileName: string, source: string): Result {
   }
   for (const n of asserts) {
     if (n === "assert") nodeAssertNames.add("assert");
-    else if (n === "assertFalse" || n === "assertExists" || n in ASSERT_METHODS) nodeAssertNames.add("assert");
-    else if (ASSERT_HELPERS.has(n)) helperNames.add(n);
+    else if (n === "assertFalse" || n === "assertExists" || n in ASSERT_METHODS || n in ASSERT_COMPARISONS) {
+      nodeAssertNames.add("assert");
+    } else if (ASSERT_HELPERS.has(n)) helperNames.add(n);
     else manual.push(`${fileName} unsupported assert import ${n}`);
   }
   for (const n of mocks) if (!MOCK_NAMES.has(n)) manual.push(`${fileName} unsupported mock import ${n}`);
@@ -136,10 +149,25 @@ export function convert(fileName: string, source: string): Result {
       if (!isMember && bdd.has(name) && name in BDD_RENAMES && !aliased.has(name)) {
         edits.push({ start: n.getStart(), end: n.getEnd(), text: BDD_RENAMES[name] });
       } else if (
-        !isMember && asserts.has(name) && (name === "assertFalse" || name === "assertExists" || name in ASSERT_METHODS)
+        !isMember && asserts.has(name) &&
+        (name === "assertFalse" || name === "assertExists" || name in ASSERT_METHODS || name in ASSERT_COMPARISONS)
       ) {
         if (!call) manual.push(`${at(n)} ${name} used as a value`);
-        else if (name === "assertExists") {
+        else if (name in ASSERT_COMPARISONS) {
+          const [left, right, message] = call.arguments;
+          if (!left || !right || call.arguments.length > 3) manual.push(`${at(n)} ${name} with unexpected arguments`);
+          else {
+            const operand = (e: ts.Expression) =>
+              needsParens(e) && !ts.isLiteralExpression(e) ? `(${e.getText()})` : e.getText();
+            const tail = message ? `, ${message.getText()}` : "";
+            edits.push({
+              start: call.getStart(),
+              end: call.getEnd(),
+              text: `assert.ok(${operand(left)} ${ASSERT_COMPARISONS[name]} ${operand(right)}${tail})`,
+            });
+            return;
+          }
+        } else if (name === "assertExists") {
           const [first] = call.arguments;
           edits.push({ start: n.getStart(), end: first.getStart(), text: "assert.ok(" });
           if (needsParens(first)) {
@@ -250,19 +278,48 @@ export function convert(fileName: string, source: string): Result {
 
   visit(sf);
 
+  // imports already present (partially converted file): merged into the generated ones, not duplicated
+  const existing = (match: (spec: string) => boolean) =>
+    sf.statements.filter(
+      (s): s is ts.ImportDeclaration =>
+        ts.isImportDeclaration(s) && ts.isStringLiteral(s.moduleSpecifier) && match(s.moduleSpecifier.text),
+    );
+  const hasAssertImport = existing((m) => m === "node:assert/strict").some((s) =>
+    s.importClause?.name?.text === "assert"
+  );
+  const merged = new Set<ts.ImportDeclaration>();
+  const mergeLine = (match: (spec: string) => boolean, fallback: string, names: Set<string>): string | undefined => {
+    if (!names.size) return undefined;
+    let spec = fallback;
+    for (const imp of existing(match)) {
+      spec = (imp.moduleSpecifier as ts.StringLiteral).text;
+      const nb = imp.importClause?.namedBindings;
+      if (nb && ts.isNamedImports(nb)) { for (const el of nb.elements) names.add(el.getText()); }
+      merged.add(imp);
+    }
+    return `import { ${[...names].sort().join(", ")} } from "${spec}";`;
+  };
+
   const lines: string[] = [];
-  if (nodeAssertNames.size) lines.push(`import assert from "node:assert/strict";`);
-  if (nodeTestNames.size) lines.push(`import { ${[...nodeTestNames].sort().join(", ")} } from "node:test";`);
-  const helpers = [...helperNames].sort();
-  if (helpers.length) lines.push(`import { ${helpers.join(", ")} } from "@/lib/test/assert.ts";`);
-  if (mocks.size) lines.push(`import { ${[...mocks].sort().join(", ")} } from "@/lib/test/mock.ts";`);
+  if (nodeAssertNames.size && !hasAssertImport) lines.push(`import assert from "node:assert/strict";`);
+  const testLine = mergeLine((m) => m === "node:test", "node:test", nodeTestNames);
+  if (testLine) lines.push(testLine);
+  const helperLine = mergeLine((m) => /\/lib\/test\/assert\.ts$/.test(m), "@/lib/test/assert.ts", helperNames);
+  if (helperLine) lines.push(helperLine);
+  const mockLine = mergeLine((m) => /\/lib\/test\/mock\.ts$/.test(m), "@/lib/test/mock.ts", new Set(mocks));
+  if (mockLine) lines.push(mockLine);
 
   imports.forEach((imp, i) => {
     const start = imp.getStart();
     let end = imp.getEnd();
     if (source[end] === "\n") end++;
-    edits.push({ start, end, text: i === 0 ? lines.join("\n") + "\n" : "" });
+    edits.push({ start, end, text: i === 0 && lines.length ? lines.join("\n") + "\n" : "" });
   });
+  for (const imp of merged) {
+    let end = imp.getEnd();
+    if (source[end] === "\n") end++;
+    edits.push({ start: imp.getStart(), end, text: "" });
+  }
 
   // drop overlapping edits (a nested expect replaced by its parent), apply from the end
   const sorted = edits.sort((x, y) => y.start - x.start || y.end - x.end);

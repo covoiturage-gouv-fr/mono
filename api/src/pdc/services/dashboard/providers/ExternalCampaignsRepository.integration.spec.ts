@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before as beforeAll, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertRejects, assertStringIncludes } from "@/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
 import sql from "@/lib/pg/sql.ts";
@@ -78,7 +78,7 @@ describe("ExternalCampaignsRepository", () => {
     [op1, op2] = ops.map((o) => o._id);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/index.ts";
 
@@ -37,7 +37,7 @@ describe("PolicyRepositoryProvider", () => {
   }
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     territory_id = 1;
     db = await before();
     repository = new PolicyRepositoryProvider(
@@ -47,7 +47,7 @@ describe("PolicyRepositoryProvider", () => {
     territory_id = 1;
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
@@ -34,13 +34,13 @@ describe("UserRepository.authenticateByEmail", () => {
     return { id: rows[0]._id, email };
   }
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     scopes = new UserScopeRepository(db.connection);
     repository = new UserRepository(db.connection, scopes);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 
@@ -107,12 +107,12 @@ describe("UserRepository.findById", () => {
   let repository: UserRepository;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new UserRepository(db.connection, new UserScopeRepository(db.connection));
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

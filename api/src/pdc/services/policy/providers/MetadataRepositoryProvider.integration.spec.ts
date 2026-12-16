@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataRepositoryProvider } from "./MetadataRepositoryProvider.ts";
@@ -10,12 +10,12 @@ describe("MetadataRepositoryProvider", () => {
 
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new MetadataRepositoryProvider(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

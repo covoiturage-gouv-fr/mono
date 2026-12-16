@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
@@ -11,14 +11,14 @@ describe("TerritoryRepositoryProvider", () => {
   let repository: TerritoryRepositoryProvider;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     legacy = new LegacyPostgresConnection({ connectionString: db.db.currentConnectionString });
     await legacy.up();
     repository = new TerritoryRepositoryProvider(legacy);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await legacy.down();
     await after(db);
   });
@@ -61,7 +61,7 @@ describe("TerritoryRepositoryProvider", () => {
 
   // La modale utilisateur ne charge plus de liste bornée à 200 : la recherche doit atteindre tout le catalogue.
   describe("list search over a large catalogue", () => {
-    before(async () => {
+    beforeAll(async () => {
       await db.connection.query(sql`
         INSERT INTO territory.territory_group (name, company_id)
         SELECT 'Catalogue ' || lpad(n::text, 4, '0'), NULL FROM generate_series(1, 250) AS n
@@ -94,7 +94,7 @@ describe("TerritoryRepositoryProvider", () => {
   describe("restriction to a set of territories", () => {
     let ids: number[];
 
-    before(async () => {
+    beforeAll(async () => {
       const rows = await db.connection.query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name, company_id)
         VALUES ('Périmètre restreint A', NULL), ('Périmètre restreint B', NULL), ('Périmètre restreint C', NULL)

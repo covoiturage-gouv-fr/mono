@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertRejects } from "@/lib/test/assert.ts";
 import { NotFoundException } from "@/ilos/common/index.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
@@ -9,12 +9,12 @@ describe("OperatorsRepository (siret et suppression)", () => {
   let repository: OperatorsRepository;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new OperatorsRepository(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

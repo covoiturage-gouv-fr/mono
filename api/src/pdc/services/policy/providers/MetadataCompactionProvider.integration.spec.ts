@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, beforeEach, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, beforeEach, describe, it } from "node:test";
 import sql from "../../../../lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataCompactionProvider } from "./MetadataCompactionProvider.ts";
@@ -20,13 +20,13 @@ describe("MetadataCompactionProvider", () => {
   const { before, after } = makeDenoDbBeforeAfter();
   const BEFORE = "2026-10-10";
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     compaction = new MetadataCompactionProvider(db.connection);
     repository = new MetadataRepositoryProvider(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 

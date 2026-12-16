@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 
@@ -10,13 +10,13 @@ describe("IncentiveRepositoryProvider", () => {
   let db: DenoDbContext;
   let repository: IncentiveRepositoryProvider | undefined;
   const { before, after } = makeDenoDbBeforeAfter();
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new IncentiveRepositoryProvider(
       db.connection,
     );
   });
-  after(async () => {
+  afterAll(async () => {
     repository = undefined;
     await after(db);
   });
@@ -201,14 +201,14 @@ describe("IncentiveRepositoryProvider", () => {
       meta: [],
     });
 
-    before(async () => {
+    beforeAll(async () => {
       await repository!.createOrUpdateMany([
         draft("inside", new Date(to.getTime() - 60_000)),
         draft("boundary", to),
       ]);
     });
 
-    after(async () => {
+    afterAll(async () => {
       await db.connection.query(sql`
         DELETE FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${policy_id}
       `);

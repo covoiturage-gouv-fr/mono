@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
@@ -18,12 +18,12 @@ describe("DataRepositoryProvider", () => {
     end_date: new Date("2099-02-01T00:00:00Z"),
   };
 
-  before(async () => {
+  beforeAll(async () => {
     db = await before();
     repository = new DataRepositoryProvider(db.connection);
   });
 
-  after(async () => {
+  afterAll(async () => {
     await after(db);
   });
 
