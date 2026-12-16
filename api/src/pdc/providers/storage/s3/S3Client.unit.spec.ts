@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { createServer, IncomingMessage, Server, ServerResponse } from "node:http";
 import { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
-import { MAX_PUT_SIZE, S3Client, S3Error } from "./S3Client.ts";
+import { MAX_LIST_PAGES, MAX_PUT_SIZE, S3Client, S3Error } from "./S3Client.ts";
 
 const SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
 
@@ -53,6 +53,36 @@ describe("S3Client", () => {
     assertEquals((err as S3Error).code, "UnknownError");
     assertEquals(err.message.includes(SECRET) || err.message.includes("AKIA"), false);
     assertStringIncludes(err.message, "ListObjectsV2");
+  });
+
+  const truncated = (token: string) =>
+    `<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>${token}</NextContinuationToken>` +
+    `<Contents><Key>k</Key><Size>1</Size></Contents></ListBucketResult>`;
+
+  it("stops when the continuation token repeats", async () => {
+    hits = 0;
+    handler = (_req, res) => res.end(truncated("same"));
+    await assertRejects(
+      async () => {
+        for await (const _ of client().listObjects("bucket")) { /* drain */ }
+      },
+      Error,
+      "repeated continuation token",
+    );
+    assertEquals(hits, 2);
+  });
+
+  it("caps the number of pages", async () => {
+    hits = 0;
+    handler = (_req, res) => res.end(truncated(`t${hits}`));
+    await assertRejects(
+      async () => {
+        for await (const _ of client().listObjects("bucket")) { /* drain */ }
+      },
+      Error,
+      `more than ${MAX_LIST_PAGES} pages`,
+    );
+    assertEquals(hits, MAX_LIST_PAGES);
   });
 
   it("refuses objects above the single PUT limit without sending them", async () => {
