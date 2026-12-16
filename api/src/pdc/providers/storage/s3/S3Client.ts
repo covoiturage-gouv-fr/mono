@@ -21,6 +21,8 @@ export type PutObjectBody = {
 
 /** Single PUT limit of S3. */
 export const MAX_PUT_SIZE = 5 * 1024 ** 3;
+/** 1000 pages of 1000 keys. */
+export const MAX_LIST_PAGES = 1000;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const UPLOAD_TIMEOUT_MS = 30 * 60_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 ** 2;
@@ -66,12 +68,17 @@ export class S3Client {
 
   async *listObjects(bucket: string, prefix = ""): AsyncGenerator<S3Object> {
     let token: string | undefined;
+    let pages = 0;
     do {
+      if (++pages > MAX_LIST_PAGES) throw new Error(`ListObjectsV2 returned more than ${MAX_LIST_PAGES} pages`);
       const query: QueryParams = [["list-type", "2"], ["prefix", prefix], ["delimiter", ""], ["max-keys", "1000"]];
       if (token) query.push(["continuation-token", token]);
       const text = await this.#request("ListObjectsV2", "GET", `/${uriEncode(bucket)}/`, query);
       const page: ListObjectsPage = parseListObjectsV2(text);
       yield* page.objects;
+      if (page.nextContinuationToken && page.nextContinuationToken === token) {
+        throw new Error("ListObjectsV2 returned a repeated continuation token");
+      }
       token = page.nextContinuationToken;
     } while (token);
   }
