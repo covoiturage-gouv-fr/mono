@@ -57,11 +57,13 @@ export function registerOnSignal(
   f: () => void | Promise<void>,
 ) {
   Deno.addSignalListener(signal, f);
+  return () => Deno.removeSignalListener(signal, f);
 }
 
 export function registerGracefulShutdown(
   closeHandlers: Array<() => Promise<unknown>> = [],
   timeout = 30,
+  exitFn: (code: number) => void = exit,
 ) {
   function gracefullShutDown(signal: Deno.Signal) {
     return async () => {
@@ -70,7 +72,7 @@ export function registerGracefulShutdown(
       if (timeout) {
         setTimeout(() => {
           log.error("shutdown timeout");
-          exit(1);
+          exitFn(1);
         }, timeout * 1000);
       }
 
@@ -84,15 +86,18 @@ export function registerGracefulShutdown(
         }
       }
       if (isError) {
-        exit(1);
+        exitFn(1);
       }
 
       log.info("shutdown done");
-      exit(0);
+      exitFn(0);
     };
   }
-  registerOnSignal("SIGINT", gracefullShutDown("SIGINT"));
-  registerOnSignal("SIGTERM", gracefullShutDown("SIGTERM"));
+  const disposers = [
+    registerOnSignal("SIGINT", gracefullShutDown("SIGINT")),
+    registerOnSignal("SIGTERM", gracefullShutDown("SIGTERM")),
+  ];
+  return () => disposers.forEach((d) => d());
 }
 
 export function catchErrors(
