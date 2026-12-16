@@ -85,6 +85,21 @@ describe("S3Client", () => {
     assertEquals(hits, MAX_LIST_PAGES);
   });
 
+  for (const key of ["a/../b", "./a", "a/.", "..", "", "a\uD800b"]) {
+    it(`refuses the key ${JSON.stringify(key)} and releases the stream`, async () => {
+      hits = 0;
+      const stream = Readable.from([Buffer.from("x")]);
+      await assertRejects(() => client().putObject("bucket", key, { stream, size: 1, sha256: "x" }), RangeError);
+      assertEquals(hits, 0);
+      assertEquals(stream.destroyed, true);
+      assertThrows(() => client().presignedGetUrl("bucket", key, 60), RangeError);
+    });
+  }
+
+  it("accepts dots inside key segments", () => {
+    assertStringIncludes(client().presignedGetUrl("bucket", "a/.b/c..d/e.", 60), "/bucket/a/.b/c..d/e.?");
+  });
+
   it("refuses objects above the single PUT limit without sending them", async () => {
     hits = 0;
     const stream = Readable.from([]);

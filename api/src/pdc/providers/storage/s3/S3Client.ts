@@ -38,6 +38,14 @@ export class S3Error extends Error {
   }
 }
 
+// "." and ".." segments are normalised away by HTTP clients and servers, which breaks the signature.
+function checkKey(key: string): string {
+  if (!key || !key.isWellFormed() || key.split("/").some((s) => s === "." || s === "..")) {
+    throw new RangeError("Invalid S3 object key");
+  }
+  return key;
+}
+
 /**
  * Path-style S3 client limited to ListObjectsV2, single PUT and presigned GET.
  * node:http(s) rather than fetch: Deno's fetch drops Content-Length on streamed bodies (S3 answers 411).
@@ -84,11 +92,14 @@ export class S3Client {
   }
 
   async putObject(bucket: string, key: string, body: PutObjectBody): Promise<void> {
-    if (body.size > MAX_PUT_SIZE) {
+    try {
+      const path = objectPath(bucket, checkKey(key));
+      if (body.size > MAX_PUT_SIZE) throw new RangeError(`Object larger than ${MAX_PUT_SIZE} bytes`);
+      await this.#request("PutObject", "PUT", path, [], body, UPLOAD_TIMEOUT_MS);
+    } catch (e) {
       body.stream.destroy();
-      throw new RangeError(`Object larger than ${MAX_PUT_SIZE} bytes`);
+      throw e;
     }
-    await this.#request("PutObject", "PUT", objectPath(bucket, key), [], body, UPLOAD_TIMEOUT_MS);
   }
 
   presignedGetUrl(bucket: string, key: string, expiresIn: number): string {
@@ -96,7 +107,7 @@ export class S3Client {
       method: "GET",
       origin: this.#origin,
       host: this.#host,
-      path: objectPath(bucket, key),
+      path: objectPath(bucket, checkKey(key)),
       expiresIn,
     });
   }
