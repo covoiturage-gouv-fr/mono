@@ -173,6 +173,11 @@ test-unit:
   just test --parallel --ignore="$serial" '**/*.unit.spec.ts'
   just test ${serial//,/ }
 
+# Check that api/src and api/e2e survive Node native type stripping (Node >= 26)
+[group('tests')]
+check-erasable *paths:
+  node scripts/check-erasable.ts {{ paths }}
+
 # Run test:e2e
 [group('tests')]
 test-e2e:
