@@ -314,4 +314,23 @@ describe("Container", () => {
     assertThrows(() => container.get(Missing), Error, "Missing");
     assertThrows(() => container.get(Partial), Error, "Partial");
   });
+
+  it("resolves service aliases on every call from the requesting container", () => {
+    abstract class TargetResolver {}
+    class TargetA extends TargetResolver {}
+    class TargetB extends TargetResolver {}
+    const alias = Symbol.for("test:alias");
+    const parent = new Container();
+    parent.bind(alias).toService(TargetResolver);
+    const childA = parent.createChild();
+    const childB = parent.createChild();
+    childA.bind(TargetResolver).toConstantValue(new TargetA());
+    childB.bind(TargetResolver).toConstantValue(new TargetB());
+    assert(childA.get(alias) instanceof TargetA);
+    assert(childB.get(alias) instanceof TargetB);
+    assertStrictEquals(childA.get(alias), childA.get(TargetResolver));
+    const rebound = new TargetB();
+    childA.rebind(TargetResolver).toConstantValue(rebound);
+    assertStrictEquals(childA.get(alias), rebound);
+  });
 });

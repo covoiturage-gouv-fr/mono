@@ -20,6 +20,8 @@ type Binding = {
   resolve?: (context: Container) => unknown;
   cached: boolean;
   cache?: unknown;
+  // Aliases are never cached: resolved on every call from the requesting container, as inversify does.
+  transient?: boolean;
 };
 
 const nameOf = (identifier: IdentifierType): string =>
@@ -68,6 +70,7 @@ export class Container implements ContainerInterface {
         binding.cache = value;
       },
       toService: (service) => {
+        binding.transient = true;
         binding.resolve = (context) => context.get(service);
       },
       toFactory: (factory) => {
@@ -169,9 +172,12 @@ export class Container implements ContainerInterface {
     }
     this.resolving.add(identifier);
     try {
-      binding.cache = binding.resolve(this);
-      binding.cached = true;
-      return binding.cache;
+      const value = binding.resolve(this);
+      if (!binding.transient) {
+        binding.cache = value;
+        binding.cached = true;
+      }
+      return value;
     } finally {
       this.resolving.delete(identifier);
     }
