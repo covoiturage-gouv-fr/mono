@@ -1,8 +1,8 @@
 import { assert, assertEquals, assertRejects } from "dep:assert";
 import { it } from "dep:testing-bdd";
 
-import { Extensions } from "@/ilos/core/index.ts";
-import { env } from "@/lib/env/index.ts";
+import { Extensions } from "#/ilos/core/index.ts";
+import { env } from "#/lib/env/index.ts";
 import * as dataSource from "../config/dataSource.ts";
 import { CompanyDataSourceProvider } from "./CompanyDataSourceProvider.ts";
 

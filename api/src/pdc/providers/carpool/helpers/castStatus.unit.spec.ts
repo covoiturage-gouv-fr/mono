@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { it } from "dep:testing-bdd";
-import { CarpoolAnomalyStatusEnum } from "@/pdc/providers/carpool/interfaces/common.ts";
+import { CarpoolAnomalyStatusEnum } from "#/pdc/providers/carpool/interfaces/common.ts";
 import { CarpoolAcquisitionStatusEnum, CarpoolFraudStatusEnum, CarpoolStatusEnum } from "../interfaces/index.ts";
 import { castFromStatusEnum, castToStatusEnum } from "./castStatus.ts";
 

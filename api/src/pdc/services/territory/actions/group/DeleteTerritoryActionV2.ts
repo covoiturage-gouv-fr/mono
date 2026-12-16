@@ -1,12 +1,12 @@
-import { handler } from "@/ilos/common/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { object } from "@/lib/superstruct/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/helpers.ts";
-import { Id } from "@/pdc/providers/superstruct/shared/index.ts";
-import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import { TerritoryRepositoryProviderInterfaceResolver } from "@/pdc/services/territory/interfaces/TerritoryRepositoryProviderInterface.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { object } from "#/lib/superstruct/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/helpers.ts";
+import { Id } from "#/pdc/providers/superstruct/shared/index.ts";
+import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
+import { TerritoryRepositoryProviderInterfaceResolver } from "#/pdc/services/territory/interfaces/TerritoryRepositoryProviderInterface.ts";
 
 const log = taggedLogger("[territory]");
 

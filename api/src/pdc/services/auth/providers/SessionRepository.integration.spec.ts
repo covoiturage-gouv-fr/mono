@@ -1,8 +1,8 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { env_or_default } from "@/lib/env/index.ts";
-import { SESSION_KEY_PREFIX } from "@/pdc/proxy/middlewares/sessionMiddleware.ts";
-import { Redis } from "dep:redis";
+import { env_or_default } from "#/lib/env/index.ts";
+import { SESSION_KEY_PREFIX } from "#/pdc/proxy/middlewares/sessionMiddleware.ts";
+import { Redis } from "ioredis";
 import { SessionRepository } from "./SessionRepository.ts";
 
 describe("SessionRepository.destroyByUser", () => {

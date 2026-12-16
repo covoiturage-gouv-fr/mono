@@ -1,5 +1,5 @@
-import { env_or_default } from "@/lib/env/index.ts";
-import * as log from "dep:log";
+import { env_or_default } from "#/lib/env/index.ts";
+import * as log from "@std/log";
 
 export function setupLogger(level: log.LevelName): void {
   const consoleHandler = new log.ConsoleHandler(level, {

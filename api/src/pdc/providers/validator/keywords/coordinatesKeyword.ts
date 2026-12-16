@@ -1,4 +1,4 @@
-import { KeywordDefinition } from "@/pdc/providers/validator/index.ts";
+import { KeywordDefinition } from "#/pdc/providers/validator/index.ts";
 
 export const coordinatesKeyword: KeywordDefinition = {
   keyword: "coordinates",

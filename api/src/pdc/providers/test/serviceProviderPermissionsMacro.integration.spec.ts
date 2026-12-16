@@ -7,18 +7,18 @@ import {
   middleware,
   MiddlewareInterface,
   serviceProvider as serviceProviderDecorator,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import {
   Action as AbstractAction,
   ServiceProvider as AbstractServiceProvider,
-} from "@/ilos/core/index.ts";
-import { get } from "@/lib/object/index.ts";
+} from "#/ilos/core/index.ts";
+import { get } from "#/lib/object/index.ts";
 import {
   assertErrorHandler,
   assertSuccessHandler,
-} from "@/pdc/providers/test/handlerMacro.ts";
-import { makeKernelBeforeAfter } from "@/pdc/providers/test/helpers.ts";
-import { KernelContext } from "@/pdc/providers/test/index.ts";
+} from "#/pdc/providers/test/handlerMacro.ts";
+import { makeKernelBeforeAfter } from "#/pdc/providers/test/helpers.ts";
+import { KernelContext } from "#/pdc/providers/test/index.ts";
 
 describe("Permission", () => {
   const handlerConfig = {

@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { EnvNotFoundException } from "@/lib/env/index.ts";
+import { EnvNotFoundException } from "#/lib/env/index.ts";
 import { accounts } from "./test.ts";
 
 const KEYS = [

@@ -1,4 +1,4 @@
-import { RouteParams } from "@/ilos/common/index.ts";
+import { RouteParams } from "#/ilos/common/index.ts";
 
 export type HandlerConfigType = {
   service?: string;

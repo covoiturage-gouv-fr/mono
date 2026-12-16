@@ -1,7 +1,7 @@
-import { provider } from "@/ilos/common/index.ts";
-import { Cursor, DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { set } from "@/lib/object/index.ts";
-import sql, { empty, raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { Cursor, DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { set } from "#/lib/object/index.ts";
+import sql, { empty, raw } from "#/lib/pg/sql.ts";
 import { UnboundedSlices } from "../../policy/contracts/common/interfaces/Slices.ts";
 import { PolicyStatsInterface } from "../contracts/interfaces/PolicySliceStatInterface.ts";
 import {

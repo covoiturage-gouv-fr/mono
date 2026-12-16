@@ -1,4 +1,4 @@
-import { env_or_fail } from "@/lib/env/index.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
 
 export const s3UploadEnabled = env_or_fail("APP_APDF_S3_UPLOAD_ENABLED", "true") === "true";
 

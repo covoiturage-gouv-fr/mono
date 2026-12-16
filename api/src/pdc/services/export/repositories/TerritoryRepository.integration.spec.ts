@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { TerritoryRepository } from "./TerritoryRepository.ts";
 
 // seeded territory 1 (aom:217500016) has selectors but no perimeter version

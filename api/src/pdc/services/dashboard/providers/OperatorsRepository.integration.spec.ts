@@ -1,7 +1,7 @@
 import { assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { NotFoundException } from "@/ilos/common/index.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import { NotFoundException } from "#/ilos/common/index.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { OperatorsRepository } from "./OperatorsRepository.ts";
 
 describe("OperatorsRepository (siret et suppression)", () => {

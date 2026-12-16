@@ -1,6 +1,6 @@
-import { ContextType } from "@/ilos/common/index.ts";
-import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
-import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
+import { ContextType } from "#/ilos/common/index.ts";
+import { AjvValidator } from "#/pdc/providers/validator/AjvValidator.ts";
+import { ValidatorExtension } from "#/pdc/providers/validator/ValidatorExtension.ts";
 import { assertEquals, assertRejects, assertThrows } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
 import { v3_5alias, v3_5binding, v3alias, v3binding } from "../contracts/create.schema.ts";

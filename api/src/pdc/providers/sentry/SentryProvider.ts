@@ -1,6 +1,6 @@
-import { ConfigInterfaceResolver, provider, ProviderInterface } from "@/ilos/common/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { get } from "@/lib/object/index.ts";
+import { ConfigInterfaceResolver, provider, ProviderInterface } from "#/ilos/common/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { get } from "#/lib/object/index.ts";
 import { Sentry } from "./Sentry.ts";
 
 const log = taggedLogger("[sentry]");

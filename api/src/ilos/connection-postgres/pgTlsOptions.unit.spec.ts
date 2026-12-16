@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
-import { setEnv } from "@/lib/env/index.ts";
+import { setEnv } from "#/lib/env/index.ts";
 import { pgTlsOptions } from "./pgTlsOptions.ts";
 
 const CA = "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----";

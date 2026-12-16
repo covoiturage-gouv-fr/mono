@@ -1,6 +1,6 @@
-import { set } from "@/lib/object/index.ts";
-import { array } from "@/lib/superstruct/index.ts";
-import { create, defaulted, enums, Infer, number, object, optional, string } from "dep:superstruct";
+import { set } from "#/lib/object/index.ts";
+import { array } from "#/lib/superstruct/index.ts";
+import { create, defaulted, enums, Infer, number, object, optional, string } from "@superstruct/core";
 import { faker, opt, phonetrunc } from "../lib/faker.ts";
 
 const Incentive = object({

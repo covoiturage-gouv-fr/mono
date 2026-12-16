@@ -1,12 +1,12 @@
 import { assertEquals, assertRejects, assertStringIncludes, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { NotificationTransporterInterfaceResolver } from "@/pdc/providers/notification/index.ts";
-import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { NotificationTransporterInterfaceResolver } from "#/pdc/providers/notification/index.ts";
+import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
 import {
   InactiveUserToWarn,
   UsersRepositoryInterfaceResolver,
-} from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 import { assertNotificationConfigured, PurgeInactiveUsersCommand } from "./PurgeInactiveUsersCommand.ts";
 
 const appUrl = "https://partenaire.example.com";

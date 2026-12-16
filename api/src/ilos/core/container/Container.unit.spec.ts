@@ -5,7 +5,7 @@ import {
   HandlerInterface,
   lib,
   provider,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { Container } from "../index.ts";
 
 describe("Container", () => {

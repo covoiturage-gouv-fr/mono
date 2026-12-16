@@ -1,7 +1,7 @@
 import { assertEquals, assertInstanceOf, assertStrictEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
-import { errors } from "dep:jose";
+import { ServiceUnavailableException, UnauthorizedException } from "#/ilos/common/index.ts";
+import { errors } from "jose";
 import { DexOIDCProvider, parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
 
 const {

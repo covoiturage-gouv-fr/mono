@@ -1,8 +1,8 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { Request, Response } from "dep:express";
-import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { Request, Response } from "express";
+import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import { testCallbackRoute } from "./callback.ts";
 
 function makeConfig(map: Map<string, string>): ConfigInterfaceResolver {

@@ -1,8 +1,8 @@
 import { assert, assertEquals, assertNotEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
+import sql from "#/lib/pg/sql.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { ApplyAction } from "../actions/ApplyAction.ts";
 import { FinalizeAction } from "../actions/FinalizeAction.ts";
 import { IncentiveRepositoryProvider } from "../providers/IncentiveRepositoryProvider.ts";

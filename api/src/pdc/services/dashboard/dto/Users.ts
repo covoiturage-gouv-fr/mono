@@ -1,6 +1,6 @@
-import { array, Infer, object, optional } from "@/lib/superstruct/index.ts";
-import { boolean, nullable, pattern, string } from "@/lib/superstruct/index.ts";
-import { Email, Id, NullableId, PlainText, Role, Varchar } from "@/pdc/providers/superstruct/shared/index.ts";
+import { array, Infer, object, optional } from "#/lib/superstruct/index.ts";
+import { boolean, nullable, pattern, string } from "#/lib/superstruct/index.ts";
+import { Email, Id, NullableId, PlainText, Role, Varchar } from "#/pdc/providers/superstruct/shared/index.ts";
 
 // SIRET de connexion ProConnect : 14 chiffres ; le contrôle de connexion ne compare que les 9 premiers (SIREN).
 export const LoginSiret = nullable(pattern(string(), /^\d{14}$/));

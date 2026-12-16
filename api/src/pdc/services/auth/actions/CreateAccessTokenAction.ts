@@ -1,5 +1,5 @@
-import { handler } from "@/ilos/common/Decorators.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
+import { handler } from "#/ilos/common/Decorators.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
 import { UnauthorizedException, UnexpectedException } from "../../../../ilos/common/index.ts";
 import { CreateAccessTokenParams, CreateAccessTokenResult } from "../dto/Credentials.ts";
 import { DexClient } from "../providers/DexClient.ts";

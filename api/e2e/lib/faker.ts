@@ -1,6 +1,6 @@
-import { createHash } from "@/lib/crypto/index.ts";
-import { removeAccents } from "@/lib/str/accents.ts";
-import { Faker, fr } from "dep:faker";
+import { createHash } from "#/lib/crypto/index.ts";
+import { removeAccents } from "#/lib/str/accents.ts";
+import { Faker, fr } from "@faker-js/faker";
 
 interface FakerExtra {
   siren(): string;

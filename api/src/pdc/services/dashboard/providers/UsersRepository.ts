@@ -1,10 +1,10 @@
-import { PostgresError } from "dep:postgres";
-import { ConflictException, NotFoundException, provider } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw } from "@/lib/pg/sql.ts";
-import { likeContains } from "@/lib/pg/likeContains.ts";
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import { UserResult } from "@/pdc/services/dashboard/actions/users/UsersAction.ts";
+import { PostgresError } from "@db/postgres";
+import { ConflictException, NotFoundException, provider } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { join, raw } from "#/lib/pg/sql.ts";
+import { likeContains } from "#/lib/pg/likeContains.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
+import { UserResult } from "#/pdc/services/dashboard/actions/users/UsersAction.ts";
 import {
   CallerScope,
   CreateUserDataInterface,
@@ -19,7 +19,7 @@ import {
   UsersRepositoryInterface,
   UsersRepositoryInterfaceResolver,
   UsersResultInterface,
-} from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 
 const UNIQUE_VIOLATION = "23505";
 const DUPLICATE_EMAIL = "Un compte existe déjà avec cet e-mail";

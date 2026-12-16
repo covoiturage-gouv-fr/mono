@@ -1,9 +1,9 @@
-import { InvalidParamsException } from "@/ilos/common/index.ts";
+import { InvalidParamsException } from "#/ilos/common/index.ts";
 import type {
   ExternalCampaignInput,
   ExternalCampaignsRepositoryInterface,
   ResolvedTerritory,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 type Territory = Pick<ExternalCampaignInput, "territory_type" | "territory_code">;
 

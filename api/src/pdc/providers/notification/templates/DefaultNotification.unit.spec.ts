@@ -1,9 +1,9 @@
 import { assert, assertEquals } from "dep:assert";
 import { beforeEach, describe, it } from "dep:testing-bdd";
-import { Extensions } from "@/ilos/core/index.ts";
-import { HandlebarsTemplateProvider } from "@/pdc/providers/template/index.ts";
-import mailer, { Mail } from "dep:nodemailer";
-import sinon from "dep:sinon";
+import { Extensions } from "#/ilos/core/index.ts";
+import { HandlebarsTemplateProvider } from "#/pdc/providers/template/index.ts";
+import mailer, { Mail } from "nodemailer";
+import sinon from "sinon";
 import {
   DefaultNotification,
   DefaultTemplateData,

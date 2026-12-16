@@ -3,10 +3,10 @@ import {
   ContextType,
   handler as handlerDecorator,
   serviceProvider as serviceProviderDecorator,
-} from "@/ilos/common/index.ts";
-import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
-import { makeKernelBeforeAfter } from "@/pdc/providers/test/helpers.ts";
-import { assertErrorHandler, assertSuccessHandler, KernelContext } from "@/pdc/providers/test/index.ts";
+} from "#/ilos/common/index.ts";
+import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
+import { makeKernelBeforeAfter } from "#/pdc/providers/test/helpers.ts";
+import { assertErrorHandler, assertSuccessHandler, KernelContext } from "#/pdc/providers/test/index.ts";
 
 describe("handler macro", () => {
   const handlerConfig = {

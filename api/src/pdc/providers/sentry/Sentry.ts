@@ -1,3 +1,3 @@
-import * as Sentry from "dep:sentry";
+import * as Sentry from "@sentry/node";
 
 export { Sentry };

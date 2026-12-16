@@ -1,10 +1,10 @@
 import { assert, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { ContextType, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
-import { PolicyStatusEnum } from "@/pdc/services/policy/contracts/common/interfaces/PolicyInterface.ts";
-import { ResultInterface as GetCampaignResultInterface } from "@/pdc/services/policy/contracts/find.contract.ts";
-import { faker } from "dep:faker";
-import sinon from "dep:sinon";
+import { ContextType, KernelInterfaceResolver, NotFoundException } from "#/ilos/common/index.ts";
+import { PolicyStatusEnum } from "#/pdc/services/policy/contracts/common/interfaces/PolicyInterface.ts";
+import { ResultInterface as GetCampaignResultInterface } from "#/pdc/services/policy/contracts/find.contract.ts";
+import { faker } from "@faker-js/faker";
+import sinon from "sinon";
 import { createGetCampaignResult } from "../helpers/createGetCampaignResult.helper.ts";
 import { CheckCampaign } from "./CheckCampaign.ts";
 

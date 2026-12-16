@@ -1,9 +1,9 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { Users } from "@/pdc/services/dashboard/dto/Users.ts";
-import { UsersRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
-import { maskPrivilegedFields, UserResult } from "@/pdc/services/dashboard/actions/users/UsersAction.ts";
+import { ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { Users } from "#/pdc/services/dashboard/dto/Users.ts";
+import { UsersRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+import { maskPrivilegedFields, UserResult } from "#/pdc/services/dashboard/actions/users/UsersAction.ts";
 export type ResultInterface = {
   meta: {
     page: number;

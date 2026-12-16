@@ -14,7 +14,7 @@ import {
   TerritorySelectorsInterface,
   UnboundedSlices,
 } from "../index.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import { TerritoryPerimeterInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 
 export interface PolicyInterface {
   _id: number;

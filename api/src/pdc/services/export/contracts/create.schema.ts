@@ -1,5 +1,5 @@
-import { TerritoryCodeEnum } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
-import { territoryCodeSchema } from "@/pdc/services/territory/contracts/common/schema.ts";
+import { TerritoryCodeEnum } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
+import { territoryCodeSchema } from "#/pdc/services/territory/contracts/common/schema.ts";
 
 const geoSelectorSchema = {
   ...territoryCodeSchema,

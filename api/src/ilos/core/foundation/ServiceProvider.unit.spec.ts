@@ -8,7 +8,7 @@ import {
   ProviderInterface,
   ResultType,
   serviceProvider,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { Action } from "./Action.ts";
 import { ServiceProvider as ParentServiceProvider } from "./ServiceProvider.ts";
 

@@ -1,6 +1,6 @@
-import { command, CommandInterface, HandlerConfigType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
-import { handlerListIdentifier } from "@/ilos/core/constants.ts";
-import { logger } from "@/lib/logger/index.ts";
+import { command, CommandInterface, HandlerConfigType, KernelInterfaceResolver } from "#/ilos/common/index.ts";
+import { handlerListIdentifier } from "#/ilos/core/constants.ts";
+import { logger } from "#/lib/logger/index.ts";
 
 @command({
   signature: "list",

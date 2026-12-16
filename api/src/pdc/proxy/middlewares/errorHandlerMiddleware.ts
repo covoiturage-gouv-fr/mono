@@ -1,7 +1,7 @@
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { problemFromError, ProblemSlug, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
 import { requestPath, routePattern } from "./requestRoute.ts";
-import { NextFunction, Request, Response } from "dep:express";
+import { NextFunction, Request, Response } from "express";
 import { STATUS_CODES } from "node:http";
 
 const RETRY_AFTER_SECONDS = 5;

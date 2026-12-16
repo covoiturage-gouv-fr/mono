@@ -24,11 +24,11 @@ import {
   ForbiddenException,
   InvalidParamsException,
   TooManyRequestsException,
-} from "@/ilos/common/index.ts";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { set } from "@/lib/object/index.ts";
-import sql from "@/lib/pg/sql.ts";
-import { User, users } from "@/pdc/providers/migration/seeds/users.ts";
+} from "#/ilos/common/index.ts";
+import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { set } from "#/lib/object/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { User, users } from "#/pdc/providers/migration/seeds/users.ts";
 import {
   AJVParamsInterface,
   assertHandler,
@@ -36,11 +36,11 @@ import {
   KernelContext,
   makeDenoDbBeforeAfter,
   makeKernelBeforeAfter,
-} from "@/pdc/providers/test/index.ts";
-import { ExportServiceProvider as ExportSP } from "@/pdc/services/export/ExportServiceProvider.ts";
-import { Export, ExportStatus, ExportTarget } from "@/pdc/services/export/models/Export.ts";
-import { ExportParams } from "@/pdc/services/export/models/ExportParams.ts";
-import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
+} from "#/pdc/providers/test/index.ts";
+import { ExportServiceProvider as ExportSP } from "#/pdc/services/export/ExportServiceProvider.ts";
+import { Export, ExportStatus, ExportTarget } from "#/pdc/services/export/models/Export.ts";
+import { ExportParams } from "#/pdc/services/export/models/ExportParams.ts";
+import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { maxActivePerUser } from "../config/export.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/create.contract.ts";
 

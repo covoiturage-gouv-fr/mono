@@ -1,4 +1,4 @@
-import { Exception } from "@/ilos/common/index.ts";
+import { Exception } from "#/ilos/common/index.ts";
 
 export class ServiceDisabledException extends Exception {
   constructor() {

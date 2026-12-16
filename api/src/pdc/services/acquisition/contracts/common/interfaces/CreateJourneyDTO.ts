@@ -1,4 +1,4 @@
-import { OperatorClass } from "@/pdc/providers/carpool/interfaces/common.ts";
+import { OperatorClass } from "#/pdc/providers/carpool/interfaces/common.ts";
 
 export interface Incentive {
   index: number;

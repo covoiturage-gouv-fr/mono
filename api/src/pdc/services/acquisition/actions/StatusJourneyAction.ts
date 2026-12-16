@@ -1,7 +1,7 @@
-import { ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { ContextType, handler, NotFoundException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { CarpoolStatusService } from "#/pdc/providers/carpool/providers/CarpoolStatusService.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/status.contract.ts";
 import { alias, v3_5alias } from "../contracts/status.schema.ts";
 

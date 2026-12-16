@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
+import { ForbiddenException, NotFoundException } from "#/ilos/common/index.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 import { DatalakeJourneysRepository } from "./DatalakeJourneysRepository.ts";
 

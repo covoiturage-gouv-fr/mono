@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { PostgresError } from "dep:postgres";
-import { ConflictException } from "@/ilos/common/index.ts";
+import { PostgresError } from "@db/postgres";
+import { ConflictException } from "#/ilos/common/index.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
 type Query = { text: string; values: unknown[] };

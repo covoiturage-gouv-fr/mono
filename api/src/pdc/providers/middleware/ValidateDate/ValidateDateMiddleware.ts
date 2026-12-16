@@ -5,10 +5,10 @@ import {
   MiddlewareInterface,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
-import { get, set } from "@/lib/object/index.ts";
-import { endOfDay, startOfDay } from "dep:date-fns";
-import { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { get, set } from "#/lib/object/index.ts";
+import { endOfDay, startOfDay } from "date-fns";
+import { NextFunction } from "express";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
 // Une chaîne ISO (corps JSON non encore converti) est comparée comme une date, pas comme du texte.

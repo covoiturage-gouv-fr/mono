@@ -1,9 +1,9 @@
 import type {
   CreateExternalCampaign,
   EXTERNAL_CAMPAIGN_STATUSES,
-} from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+} from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 
-import type { TerritorySearch } from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
+import type { TerritorySearch } from "#/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
 
 export type ExternalCampaignStatus = (typeof EXTERNAL_CAMPAIGN_STATUSES)[number];
 

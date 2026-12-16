@@ -1,4 +1,4 @@
-import { middleware } from "@/ilos/common/Decorators.ts";
+import { middleware } from "#/ilos/common/Decorators.ts";
 import {
   ContextType,
   ForbiddenException,
@@ -6,9 +6,9 @@ import {
   MiddlewareInterface,
   ParamsType,
   UnauthorizedException,
-} from "@/ilos/common/index.ts";
-import { get } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { get } from "#/lib/object/index.ts";
+import { NextFunction } from "express";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
 @middleware()

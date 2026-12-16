@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException, UnauthorizedException } from "@/ilos/common/index.ts";
+import { ForbiddenException, NotFoundException, UnauthorizedException } from "#/ilos/common/index.ts";
 import { expect } from "dep:expect";
 import { describe, it } from "dep:testing-bdd";
 import {

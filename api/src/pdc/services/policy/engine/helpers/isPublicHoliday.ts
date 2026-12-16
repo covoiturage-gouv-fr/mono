@@ -1,6 +1,6 @@
 import { StatelessContextInterface } from "../../interfaces/index.ts";
-import { defaultTimezone } from "@/config/time.ts";
-import { toTzString } from "@/pdc/helpers/dates.helper.ts";
+import { defaultTimezone } from "#/config/time.ts";
+import { toTzString } from "#/pdc/helpers/dates.helper.ts";
 
 interface IsPublicHolidayParams {
   tz?: string;

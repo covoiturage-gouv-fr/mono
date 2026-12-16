@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { InvalidArgumentError } from "dep:commander";
+import { InvalidArgumentError } from "commander";
 import { coerceDate, coerceInt, coerceIntList } from "./coerce.ts";
 
 describe("coerce integer", () => {

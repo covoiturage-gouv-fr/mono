@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from "../../../../ilos/common/index.ts";
 import { Action } from "../../../../ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "../../../providers/middleware/index.ts";
 import {
   ParamsInterface as CampaignFindParams,

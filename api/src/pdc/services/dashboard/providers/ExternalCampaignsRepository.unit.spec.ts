@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ServiceUnavailableException } from "@/ilos/common/index.ts";
-import type { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { ServiceUnavailableException } from "#/ilos/common/index.ts";
+import type { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { ExternalCampaignsRepository } from "./ExternalCampaignsRepository.ts";
 
 const search = { q: "saint", types: ["com"] as const, limit: 20, offset: 0 };

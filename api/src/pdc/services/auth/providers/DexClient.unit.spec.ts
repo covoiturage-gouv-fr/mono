@@ -1,10 +1,10 @@
 import { assertEquals, assertMatch, assertRejects, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { stub } from "dep:testing-mock";
-import { logger } from "@/lib/logger/index.ts";
-import { ConflictException } from "@/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
+import { ConflictException } from "#/ilos/common/index.ts";
 import { DexClient, MAX_KEYS_PER_OPERATOR } from "./DexClient.ts";
-import { ConfigStore } from "@/ilos/core/extensions/Config.ts";
+import { ConfigStore } from "#/ilos/core/extensions/Config.ts";
 
 function setup(
   passwords: { email: string; username: string }[],

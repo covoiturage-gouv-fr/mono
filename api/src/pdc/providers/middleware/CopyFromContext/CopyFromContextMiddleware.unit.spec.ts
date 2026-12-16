@@ -1,6 +1,6 @@
 import { assertObjectMatch } from "dep:assert";
 import { it } from "dep:testing-bdd";
-import { ContextType, ParamsType, ResultType } from "@/ilos/common/index.ts";
+import { ContextType, ParamsType, ResultType } from "#/ilos/common/index.ts";
 import { CopyFromContextMiddleware } from "./CopyFromContextMiddleware.ts";
 
 const middleware = new CopyFromContextMiddleware();

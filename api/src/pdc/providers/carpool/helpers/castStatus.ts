@@ -1,4 +1,4 @@
-import { CarpoolAnomalyStatusEnum } from "@/pdc/providers/carpool/interfaces/common.ts";
+import { CarpoolAnomalyStatusEnum } from "#/pdc/providers/carpool/interfaces/common.ts";
 import { CarpoolStatus } from "../interfaces/database/label.ts";
 import {
   CarpoolAcquisitionStatusEnum,

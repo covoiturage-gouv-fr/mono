@@ -1,4 +1,4 @@
-import { Timezone } from "@/pdc/providers/validator/types.ts";
+import { Timezone } from "#/pdc/providers/validator/types.ts";
 import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,

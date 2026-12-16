@@ -1,10 +1,10 @@
-import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { basePath, join } from "@/lib/path/index.ts";
-import { Options as ParseOptions, parse } from "dep:csv-parse";
-import { add as addDate } from "dep:date-fns";
-import { createReadStream } from "dep:fs";
-import { URL } from "dep:url";
+import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { basePath, join } from "#/lib/path/index.ts";
+import { Options as ParseOptions, parse } from "csv-parse";
+import { add as addDate } from "date-fns";
+import { createReadStream } from "node:fs";
+import { URL } from "node:url";
 import { migrateSQL } from "./migrations.ts";
 import { Carpool, carpoolsV2 } from "./seeds/carpools.ts";
 import { companies, Company } from "./seeds/companies.ts";

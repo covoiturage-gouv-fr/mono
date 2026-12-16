@@ -5,10 +5,10 @@ import {
   MiddlewareInterface,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
-import { get } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
-import { ConfiguredMiddleware } from "@/pdc/providers/middleware/interfaces.ts";
+} from "#/ilos/common/index.ts";
+import { get } from "#/lib/object/index.ts";
+import { NextFunction } from "express";
+import { ConfiguredMiddleware } from "#/pdc/providers/middleware/interfaces.ts";
 
 // Permission de manipulation des champs privilégiés, détenue par registry.admin seul.
 export const MANAGE_SCOPES_PERMISSION = "registry.user.manageScopes";

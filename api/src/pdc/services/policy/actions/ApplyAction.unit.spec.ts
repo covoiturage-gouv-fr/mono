@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import sinon from "dep:sinon";
+import sinon from "sinon";
 import { Policy } from "../engine/entities/Policy.ts";
 import { generateCarpool } from "../engine/tests/helpers.ts";
 import {

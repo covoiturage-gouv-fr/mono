@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { ServiceUnavailableException } from "@/ilos/common/index.ts";
+import { ServiceUnavailableException } from "#/ilos/common/index.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 
 const KEY = "secret-key";

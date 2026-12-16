@@ -1,6 +1,6 @@
-import { ContextType } from "@/ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { keyRef } from "@/pdc/services/auth/providers/RevokedCredentialsRepository.ts";
+import { ContextType } from "#/ilos/common/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { keyRef } from "#/pdc/services/auth/providers/RevokedCredentialsRepository.ts";
 
 const log = taggedLogger("[credentials]");
 

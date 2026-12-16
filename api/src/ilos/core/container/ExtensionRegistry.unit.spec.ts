@@ -9,7 +9,7 @@ import {
   NewableType,
   ServiceContainerInterface,
   serviceProvider,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
 import { ExtensionRegistry } from "./ExtensionRegistry.ts";
 

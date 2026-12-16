@@ -1,4 +1,4 @@
-import type { ContainerInterface as InversifyContainerInterface, ContainerOptions, Factory } from "dep:inversify";
+import type { ContainerInterface as InversifyContainerInterface, ContainerOptions, Factory } from "inversify";
 
 import { ContextType, ParamsType, ResultType } from "../call/index.ts";
 import { FunctionalHandlerInterface, HandlerConfigType, HandlerInterface } from "../handler/index.ts";

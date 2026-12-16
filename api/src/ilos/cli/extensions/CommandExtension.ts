@@ -4,7 +4,7 @@ import {
   NewableType,
   RegisterHookInterface,
   ServiceContainerInterface,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { identifierList } from "../constants.ts";
 
 @extension({

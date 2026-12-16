@@ -1,8 +1,8 @@
 import type {
   ParamsInterface as CreateParamsInterface,
   ResultInterface as CreateResultInterface,
-} from "@/pdc/services/territory/contracts/create.contract.ts";
-import type { ResultInterface as ListResultInterface } from "@/pdc/services/territory/contracts/list.contract.ts";
+} from "#/pdc/services/territory/contracts/create.contract.ts";
+import type { ResultInterface as ListResultInterface } from "#/pdc/services/territory/contracts/list.contract.ts";
 import { TerritoryListParams } from "./../actions/group/ListTerritoryActionV2.ts";
 
 export type { CreateParamsInterface, CreateResultInterface, ListResultInterface };

@@ -1,13 +1,13 @@
-import type { GeoJSON } from "@/pdc/services/geo/contracts/GeoJson.ts";
-import { NotEligibleTargetException } from "@/pdc/services/policy/engine/exceptions/NotEligibleTargetException.ts";
-import { booleanPointInPolygon } from "dep:turf-boolean-point-in-polygon";
+import type { GeoJSON } from "#/pdc/services/geo/contracts/GeoJson.ts";
+import { NotEligibleTargetException } from "#/pdc/services/policy/engine/exceptions/NotEligibleTargetException.ts";
+import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import type {
   Feature,
   MultiPolygon,
   Polygon,
   Properties,
-} from "dep:turf-helpers";
-import { multiPolygon, point, polygon } from "dep:turf-helpers";
+} from "@turf/helpers";
+import { multiPolygon, point, polygon } from "@turf/helpers";
 import {
   StatelessContextInterface,
   StatelessRuleHelper,

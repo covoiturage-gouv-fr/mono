@@ -5,8 +5,8 @@ import {
   ParamsType,
   ResultType,
   ValidatorInterfaceResolver,
-} from "@/ilos/common/index.ts";
-import { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { NextFunction } from "express";
 
 @middleware()
 export class ValidatorMiddleware implements MiddlewareInterface {

@@ -1,5 +1,5 @@
-import { CommandOptions } from "@/ilos/common/types/command/CommandInterface.ts";
-import { injectable } from "dep:inversify";
+import { CommandOptions } from "#/ilos/common/types/command/CommandInterface.ts";
+import { injectable } from "inversify";
 import { identifierCfg } from "../cli/constants.ts";
 
 export function command(config: CommandOptions) {

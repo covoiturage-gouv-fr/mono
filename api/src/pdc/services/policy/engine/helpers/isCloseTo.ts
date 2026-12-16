@@ -1,5 +1,5 @@
-import { distance } from "dep:turf-distance";
-import { point } from "dep:turf-helpers";
+import { distance } from "@turf/distance";
+import { point } from "@turf/helpers";
 
 import { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
 

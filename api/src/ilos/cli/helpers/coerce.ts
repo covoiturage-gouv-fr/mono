@@ -1,4 +1,4 @@
-import { InvalidArgumentError } from "dep:commander";
+import { InvalidArgumentError } from "commander";
 
 export function coerceIntList(s: string): number[] {
   if (!s || !s.length) return [];

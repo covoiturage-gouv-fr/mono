@@ -4,13 +4,13 @@ import {
   InvalidRequestException,
   UnprocessableRequestException,
   ValidatorInterfaceResolver,
-} from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { get } from "@/lib/object/index.ts";
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+} from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { get } from "#/lib/object/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
+import { RegisterRequest, RegisterResponse } from "#/pdc/providers/carpool/interfaces/acquisition.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, PayloadV3, ResultInterface } from "../contracts/create.contract.ts";
 import { v3_5alias, v3alias } from "../contracts/create.schema.ts";
 import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";

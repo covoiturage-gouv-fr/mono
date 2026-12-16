@@ -1,6 +1,6 @@
-import * as connections from "@/config/connections.ts";
-import * as proxy from "@/config/proxy.ts";
-import { env_or_fail } from "@/lib/env/index.ts";
+import * as connections from "#/config/connections.ts";
+import * as proxy from "#/config/proxy.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
 import * as dex from "./dex.ts";
 import * as permissions from "./permissions.ts";
 import * as proconnect from "./proconnect.ts";

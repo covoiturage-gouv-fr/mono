@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { NextFunction, Request as ExpressRequest, Response } from "dep:express";
+import { NextFunction, Request as ExpressRequest, Response } from "express";
 import { requireUser } from "./authGuard.ts";
 
 function mockRes() {

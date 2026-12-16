@@ -1,14 +1,14 @@
 import { assertEquals, assertRejects, assertStringIncludes } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { ConflictException, NotFoundException } from "@/ilos/common/index.ts";
-import sql from "@/lib/pg/sql.ts";
-import { foldText } from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { foldText } from "#/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { LIMITS } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import type {
   ExternalCampaignActor,
   ExternalCampaignInput,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { ExternalCampaignsRepository } from "./ExternalCampaignsRepository.ts";
 
 describe("ExternalCampaignsRepository", () => {

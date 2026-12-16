@@ -1,6 +1,6 @@
-import { defaultTimezone } from "@/config/time.ts";
-import { toZonedTime } from "@/pdc/helpers/dates.helper.ts";
-import { Timezone } from "@/pdc/providers/validator/types.ts";
+import { defaultTimezone } from "#/config/time.ts";
+import { toZonedTime } from "#/pdc/helpers/dates.helper.ts";
+import { Timezone } from "#/pdc/providers/validator/types.ts";
 import {
   MetadataLifetime,
   MetadataRegistryInterface,

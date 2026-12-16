@@ -1,4 +1,4 @@
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { problemFromError } from "./problemDetails.ts";
 import { violationMessages } from "./violationMessages.ts";
 
