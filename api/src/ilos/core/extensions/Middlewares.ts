@@ -1,9 +1,9 @@
 import {
   extension,
-  MiddlewareInterface,
-  NewableType,
-  RegisterHookInterface,
-  ServiceContainerInterface,
+  type MiddlewareInterface,
+  type NewableType,
+  type RegisterHookInterface,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 
 export class Middlewares implements RegisterHookInterface {
@@ -11,12 +11,17 @@ export class Middlewares implements RegisterHookInterface {
     name: "middlewares",
   });
 
+  protected readonly middlewares: (NewableType<MiddlewareInterface> | [
+    string,
+    NewableType<MiddlewareInterface>,
+  ])[];
   constructor(
-    protected readonly middlewares: (NewableType<MiddlewareInterface> | [
+    middlewares: (NewableType<MiddlewareInterface> | [
       string,
       NewableType<MiddlewareInterface>,
     ])[],
   ) {
+    this.middlewares = middlewares;
     //
   }
 

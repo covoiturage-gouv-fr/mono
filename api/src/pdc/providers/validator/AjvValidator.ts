@@ -1,14 +1,14 @@
 import {
   ConfigInterfaceResolver,
   InvalidParamsException,
-  NewableType,
+  type NewableType,
   provider,
-  ValidatorInterface,
+  type ValidatorInterface,
 } from "@/ilos/common/index.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { uuid } from "@/pdc/providers/test/helpers.ts";
-import { Ajv, ErrorObject, Format, KeywordDefinition, ValidateFunction } from "dep:ajv";
+import { Ajv, type ErrorObject, type Format, type KeywordDefinition, type ValidateFunction } from "dep:ajv";
 import ajvErrors from "dep:ajverrors";
 import addFormats from "dep:ajvformats";
 import ajvKeywords from "dep:ajvkeywords";
@@ -19,6 +19,7 @@ export class AjvValidator implements ValidatorInterface {
   static readonly ilos = provider();
   static readonly inject = [ConfigInterfaceResolver] as const;
 
+  protected config: ConfigInterfaceResolver;
   protected ajv: Ajv | null = null;
   protected bindings: Map<any, ValidateFunction> = new Map();
   protected validationErrors: ErrorObject[] = [];
@@ -27,7 +28,9 @@ export class AjvValidator implements ValidatorInterface {
     return this.validationErrors || [];
   }
 
-  constructor(protected config: ConfigInterfaceResolver) {}
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   boot() {
     const ajvConfig = {

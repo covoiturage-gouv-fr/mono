@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { it } from "dep:testing-bdd";
-import { TerritoryCodeInterface } from "../../interfaces/index.ts";
+import type { TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
 import { startsOrEndsAtOrThrow } from "./startsOrEndsAtOrThrow.ts";

@@ -1,15 +1,15 @@
-import { Timezone } from "../../../../providers/validator/types.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { Timezone } from "../../../../providers/validator/types.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAdultOrThrow } from "../helpers/isAdultOrThrow.ts";
-import { isAfter, IsAfterParams } from "../helpers/isAfter.ts";
+import { isAfter, type IsAfterParams } from "../helpers/isAfter.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { LimitTargetEnum, watchForGlobalMaxAmount, watchForPersonMaxTripByDay } from "../helpers/limits.ts";
@@ -23,6 +23,7 @@ export const SiouleLimagne: PolicyHandlerStaticInterface = class extends Abstrac
   static readonly id = "SiouleLimagne_2024_09";
   static readonly tz: Timezone = "Europe/Paris";
 
+  public policy_max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2024-09-13T00:00:00+0100"),
@@ -41,8 +42,9 @@ export const SiouleLimagne: PolicyHandlerStaticInterface = class extends Abstrac
   protected first_period: IsAfterParams = { date: new Date("2024-09-15") };
   protected second_period: IsAfterParams = { date: new Date("2024-10-15") };
 
-  constructor(public policy_max_amount: number) {
+  constructor(policy_max_amount: number) {
     super();
+    this.policy_max_amount = policy_max_amount;
     this.limits = [
       [
         "458F51C4-6DBE-4EA9-844F-BC2DCF37588B",
@@ -99,5 +101,4 @@ export const SiouleLimagne: PolicyHandlerStaticInterface = class extends Abstrac
       },
     };
   }
-
 };

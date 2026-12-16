@@ -1,4 +1,4 @@
-import { CallType, HandlerConfigType, kernel } from "@/ilos/common/index.ts";
+import { type CallType, type HandlerConfigType, kernel } from "@/ilos/common/index.ts";
 import { RedisConnection } from "@/ilos/connection-redis/index.ts";
 import { Kernel as BaseKernel } from "@/ilos/framework/index.ts";
 import { SentryProvider } from "@/pdc/providers/sentry/index.ts";

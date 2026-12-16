@@ -2,7 +2,7 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/create.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/create.contract.ts";
 import { alias } from "../contracts/create.schema.ts";
 import { phoneComplianceHelper } from "../helpers/phoneComplianceHelper.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
@@ -17,10 +17,12 @@ export class CreateOperatorAction extends AbstractAction {
   });
   static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
 
+  private operatorRepository: OperatorRepositoryProviderInterfaceResolver;
   constructor(
-    private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
+    operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.operatorRepository = operatorRepository;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {

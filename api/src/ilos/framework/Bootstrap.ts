@@ -1,12 +1,12 @@
 import { CliTransport } from "@/ilos/cli/index.ts";
 import {
-  BootstrapType,
+  type BootstrapType,
   kernel,
-  KernelInterface,
-  NewableType,
+  type KernelInterface,
+  type NewableType,
   readIlos,
-  ServiceContainerInterface,
-  TransportInterface,
+  type ServiceContainerInterface,
+  type TransportInterface,
 } from "@/ilos/common/index.ts";
 import { getTmpDir } from "@/lib/file/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";

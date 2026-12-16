@@ -1,7 +1,7 @@
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { Timezone } from "../../../../providers/validator/index.ts";
+import type { Timezone } from "../../../../providers/validator/index.ts";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
-import {
+import type {
   CarpoolInterface,
   MetadataStoreInterface,
   PolicyHandlerInterface,
@@ -19,7 +19,7 @@ import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetExcep
 import { UnknownHandlerException } from "../exceptions/UnknownHandlerException.ts";
 import { UnknownTerritoryException } from "../exceptions/UnknownTerritoryException.ts";
 import { findVersionAt } from "@/pdc/services/territory/helpers/perimeters.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { isSelected } from "../helpers/index.ts";
 import { policies } from "../policies/index.ts";
 import { StatefulContext, StatelessContext } from "./Context.ts";
@@ -27,22 +27,47 @@ import { StatefulContext, StatelessContext } from "./Context.ts";
 const log = taggedLogger("[campaign]");
 
 export class Policy implements PolicyInterface {
+  public _id: number;
+  public territory_id: number;
+  public territory_selector: TerritorySelectorsInterface;
+  public name: string;
+  public start_date: Date;
+  public end_date: Date;
+  public tz: Timezone;
+  public handler: PolicyHandlerInterface;
+  public status: PolicyStatusEnum;
+  public incentive_sum: number;
+  public descriptive_sheet_url?: string;
+  public perimeters?: TerritoryPerimeterInterface[];
   private perimeterArr = new Map<number, Set<string>>();
 
   constructor(
-    public _id: number,
-    public territory_id: number,
-    public territory_selector: TerritorySelectorsInterface,
-    public name: string,
-    public start_date: Date,
-    public end_date: Date,
-    public tz: Timezone,
-    public handler: PolicyHandlerInterface,
-    public status: PolicyStatusEnum,
-    public incentive_sum: number,
-    public descriptive_sheet_url?: string,
-    public perimeters?: TerritoryPerimeterInterface[],
-  ) {}
+    _id: number,
+    territory_id: number,
+    territory_selector: TerritorySelectorsInterface,
+    name: string,
+    start_date: Date,
+    end_date: Date,
+    tz: Timezone,
+    handler: PolicyHandlerInterface,
+    status: PolicyStatusEnum,
+    incentive_sum: number,
+    descriptive_sheet_url?: string,
+    perimeters?: TerritoryPerimeterInterface[],
+  ) {
+    this._id = _id;
+    this.territory_id = territory_id;
+    this.territory_selector = territory_selector;
+    this.name = name;
+    this.start_date = start_date;
+    this.end_date = end_date;
+    this.tz = tz;
+    this.handler = handler;
+    this.status = status;
+    this.incentive_sum = incentive_sum;
+    this.descriptive_sheet_url = descriptive_sheet_url;
+    this.perimeters = perimeters;
+  }
 
   static async import(data: SerializedPolicyInterface): Promise<Policy> {
     const ctor = policies.get(data.handler);

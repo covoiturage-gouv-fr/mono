@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { beforeEach, describe, it } from "dep:testing-bdd";
-import { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
-import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
+import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { findVersionAt } from "../helpers/perimeters.ts";
 import { PerimeterRepositoryProviderInterfaceResolver } from "../interfaces/PerimeterRepositoryProviderInterface.ts";
 import { PerimeterCommand } from "./PerimeterCommand.ts";

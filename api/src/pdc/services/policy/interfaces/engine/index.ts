@@ -34,7 +34,7 @@ export type {
   StatelessContextInterface,
   StatelessRuleHelper,
 } from "./PolicyInterface.ts";
-export { TerritoryCodeEnum, TerritoryCodeInterface, TerritorySelectorsInterface };
+export { TerritoryCodeEnum, type TerritoryCodeInterface, type TerritorySelectorsInterface };
 export type { BoundedSlices, SliceInterface, UnboundedSlices };
 
 export interface CarpoolMetaInterface {

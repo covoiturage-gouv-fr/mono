@@ -1,12 +1,12 @@
-import { CreateTerritoryGroupInterface, TerritoryGroupInterface } from './common/interfaces/TerritoryInterface.ts';
+import type { CreateTerritoryGroupInterface, TerritoryGroupInterface } from "./common/interfaces/TerritoryInterface.ts";
 
-export type ParamsInterface = CreateTerritoryGroupInterface
+export type ParamsInterface = CreateTerritoryGroupInterface;
 
 export interface ResultInterface extends TerritoryGroupInterface {}
 
 export const handlerConfig = {
-  service: 'territory',
-  method: 'create',
+  service: "territory",
+  method: "create",
 } as const;
 
 export const signature = `${handlerConfig.service}:${handlerConfig.method}` as const;

@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAdultOrThrow } from "../helpers/isAdultOrThrow.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -25,6 +25,7 @@ export const PaysBasque20232024: PolicyHandlerStaticInterface = class extends Ab
   implements PolicyHandlerInterface {
   static readonly id = "pays_basque_2023";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2023-04-01T00:00:00+0200"),
@@ -58,8 +59,9 @@ export const PaysBasque20232024: PolicyHandlerStaticInterface = class extends Ab
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "A34719E4-DCA0-78E6-38E4-701631B106C2",
@@ -119,7 +121,6 @@ export const PaysBasque20232024: PolicyHandlerStaticInterface = class extends Ab
       },
     };
   }
-
 
   private applyRuleChangeFor2024(ctx: StatelessContextInterface) {
     return ctx.carpool.datetime >= this.operators[1].date;

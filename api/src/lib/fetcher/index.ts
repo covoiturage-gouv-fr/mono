@@ -1,8 +1,10 @@
 import { NotFoundException } from "@/ilos/common/index.ts";
 
 export class HttpError extends Error {
-  constructor(public readonly status: number) {
+  public readonly status: number;
+  constructor(status: number) {
     super(`HTTP Error ${status}`);
+    this.status = status;
   }
 }
 

@@ -1,6 +1,6 @@
 import {
   ConfigInterfaceResolver,
-  InitHookInterface,
+  type InitHookInterface,
   provider,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -63,14 +63,23 @@ export class DexOIDCProvider implements InitHookInterface {
     RedisConnection,
   ] as const;
 
+  protected config: ConfigInterfaceResolver;
+  protected revoked: RevokedCredentialsRepository;
+  protected credentials: CredentialsRepository;
+  protected redis: RedisConnection;
   protected JWKS: ReturnType<typeof createRemoteJWKSet> | undefined;
 
   constructor(
-    protected config: ConfigInterfaceResolver,
-    protected revoked: RevokedCredentialsRepository,
-    protected credentials: CredentialsRepository,
-    protected redis: RedisConnection,
-  ) {}
+    config: ConfigInterfaceResolver,
+    revoked: RevokedCredentialsRepository,
+    credentials: CredentialsRepository,
+    redis: RedisConnection,
+  ) {
+    this.config = config;
+    this.revoked = revoked;
+    this.credentials = credentials;
+    this.redis = redis;
+  }
 
   async init(): Promise<void> {
     this.getJWKS();

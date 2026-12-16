@@ -1,4 +1,4 @@
-import { BoundedSlices, UnboundedSlices } from "../../../policy/contracts/common/interfaces/Slices.ts";
+import type { BoundedSlices, UnboundedSlices } from "../../../policy/contracts/common/interfaces/Slices.ts";
 
 export function wrapSlices(
   slices: BoundedSlices | UnboundedSlices | undefined | null,

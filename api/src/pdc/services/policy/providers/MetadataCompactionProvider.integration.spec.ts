@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
 import sql from "../../../../lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataCompactionProvider } from "./MetadataCompactionProvider.ts";
 import { MetadataRepositoryProvider } from "./MetadataRepositoryProvider.ts";
 

@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { HookRegistry } from "@/ilos/core/container/index.ts";
-import { ServiceContainerInterface } from "@/ilos/common/index.ts";
+import type { ServiceContainerInterface } from "@/ilos/common/index.ts";
 import { SessionRepository } from "./SessionRepository.ts";
 
 describe("SessionRepository lifecycle", () => {

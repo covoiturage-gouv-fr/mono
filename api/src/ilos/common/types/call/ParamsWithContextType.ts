@@ -1,5 +1,5 @@
-import { ParamsType } from "./ParamsType.ts";
-import { ContextType } from "./ContextType.ts";
+import type { ParamsType } from "./ParamsType.ts";
+import type { ContextType } from "./ContextType.ts";
 
 export type ParamsWithContextType = {
   params?: ParamsType;

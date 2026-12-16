@@ -1,13 +1,13 @@
 import {
-  ContextType,
+  type ContextType,
   middleware,
-  MiddlewareInterface,
+  type MiddlewareInterface,
   NotFoundException,
-  ParamsType,
-  ResultType,
+  type ParamsType,
+  type ResultType,
 } from "@/ilos/common/index.ts";
 import { env_or_fail } from "@/lib/env/index.ts";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /*
  * Filter call from environment

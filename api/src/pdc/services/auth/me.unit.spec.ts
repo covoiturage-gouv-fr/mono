@@ -5,8 +5,11 @@ import { meRoute } from "./me.ts";
 
 // Stub du repository : ne connaît que les _id déclarés.
 class StubUserRepository {
+  private known: number[];
   public calls: number[] = [];
-  constructor(private known: number[] = []) {}
+  constructor(known: number[] = []) {
+    this.known = known;
+  }
   findById(id: number): Promise<{ _id: number } | null> {
     this.calls.push(id);
     return Promise.resolve(this.known.includes(id) ? { _id: id } : null);

@@ -1,12 +1,12 @@
 import { channelServiceBlacklistMiddleware } from "./ChannelService/ChannelServiceBlacklistMiddleware.ts";
-import { ListOfConfiguredMiddlewares } from "./interfaces.ts";
+import type { ListOfConfiguredMiddlewares } from "./interfaces.ts";
 import {
   channelServiceWhitelistMiddleware,
-  ChannelServiceWhitelistMiddlewareParams,
+  type ChannelServiceWhitelistMiddlewareParams,
   copyFromContextMiddleware,
-  CopyFromContextMiddlewareParams,
+  type CopyFromContextMiddlewareParams,
   hasPermissionByScopeMiddleware,
-  HasPermissionByScopeMiddlewareParams,
+  type HasPermissionByScopeMiddlewareParams,
 } from "./middlewares.ts";
 
 function buildPathWithPrefix(

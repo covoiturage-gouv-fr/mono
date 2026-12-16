@@ -11,10 +11,12 @@ export class StatsAction extends AbstractAction {
   });
   static readonly inject = [IncentiveRepositoryProviderInterfaceResolver] as const;
 
+  private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver;
   constructor(
-    private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,
+    incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.incentiveRepository = incentiveRepository;
   }
 
   public async handle(): Promise<void> {

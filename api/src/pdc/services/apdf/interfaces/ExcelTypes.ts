@@ -1,4 +1,4 @@
-import { Timezone } from "@/pdc/providers/validator/types.ts";
+import type { Timezone } from "@/pdc/providers/validator/types.ts";
 
 export type ExcelCampaignConfig = {
   tz: Timezone;

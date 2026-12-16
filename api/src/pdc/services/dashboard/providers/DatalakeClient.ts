@@ -16,10 +16,13 @@ export class DatalakeClient {
   static readonly ilos = provider();
   static readonly inject = [ConfigInterfaceResolver] as const;
 
+  private config: ConfigInterfaceResolver;
   private url = "";
   private key = "";
 
-  constructor(private config: ConfigInterfaceResolver) {}
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   init(): void {
     this.url = this.config.get("datalake.url", "");

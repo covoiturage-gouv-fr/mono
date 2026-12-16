@@ -1,18 +1,18 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
-  ContextType,
-  FunctionalHandlerInterface,
+  type ContextType,
+  type FunctionalHandlerInterface,
   handler,
-  HandlerInterface,
+  type HandlerInterface,
   middleware,
-  MiddlewareInterface,
-  NewableType,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type NewableType,
+  type ParamsType,
+  type ResultType,
   serviceProvider,
 } from "@/ilos/common/index.ts";
-import { NextFunction } from "dep:express";
+import type { NextFunction } from "dep:express";
 import { Action } from "./Action.ts";
 import { Kernel as AbstractKernel } from "./Kernel.ts";
 

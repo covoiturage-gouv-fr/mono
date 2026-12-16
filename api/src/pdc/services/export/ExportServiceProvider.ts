@@ -1,5 +1,5 @@
 import { CommandExtension } from "@/ilos/cli/index.ts";
-import { ExtensionInterface, NewableType, serviceProvider } from "@/ilos/common/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { DefaultTimezoneMiddleware } from "@/pdc/middlewares/DefaultTimezoneMiddleware.ts";
 import { ownScopeGuardMiddlewareBinding } from "@/pdc/services/export/middlewares/OwnScopeGuardMiddleware.ts";

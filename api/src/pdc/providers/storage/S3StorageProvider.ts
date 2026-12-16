@@ -2,11 +2,11 @@ import { constants as fsConstants } from "dep:fs";
 import { access } from "dep:fs-promises";
 import { S3Client } from "dep:s3-lite-client";
 import { URL } from "dep:url";
-import { ConfigInterfaceResolver, provider, ProviderInterface } from "../../../ilos/common/index.ts";
+import { ConfigInterfaceResolver, provider, type ProviderInterface } from "../../../ilos/common/index.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { filenameFromPath, getBucketCredentials, getBucketName } from "./helpers/buckets.ts";
-import { S3ObjectList } from "./index.ts";
+import type { S3ObjectList } from "./index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
 
 const log = taggedLogger("[s3]");
@@ -15,6 +15,7 @@ export class S3StorageProvider implements ProviderInterface {
   static readonly ilos = provider();
   static readonly inject = [ConfigInterfaceResolver] as const;
 
+  protected config: ConfigInterfaceResolver;
   private s3Instances: Map<BucketName, S3Client> = new Map();
   private endpoint: string | undefined;
   private region: string | undefined;
@@ -22,7 +23,9 @@ export class S3StorageProvider implements ProviderInterface {
   public static readonly SEVEN_DAY: number = 7 * 86400;
   public static readonly TEN_MINUTES: number = 7 * 600;
 
-  constructor(protected config: ConfigInterfaceResolver) {}
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   async init(): Promise<void> {
     this.endpoint = env_or_fail("AWS_ENDPOINT");

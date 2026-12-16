@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
-import { SendWelcomeEmailParams } from "@/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
+import { type ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
+import type { SendWelcomeEmailParams } from "@/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
 import { CreateUserAction } from "./CreateUserAction.ts";
 
 describe("CreateUserAction", () => {

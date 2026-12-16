@@ -1,4 +1,4 @@
-import { PolicyHandlerStaticInterface } from "../../interfaces/index.ts";
+import type { PolicyHandlerStaticInterface } from "../../interfaces/index.ts";
 import { PaysDeLaLoire2021 } from "./20210105_PaysDeLaLoire.ts";
 import { IDFMPeriodeNormale2021 } from "./20210520_IDFM.ts";
 import { NantesMetropoleXPCovoitan2021 } from "./20211202_NantesMetropoleXP.ts";

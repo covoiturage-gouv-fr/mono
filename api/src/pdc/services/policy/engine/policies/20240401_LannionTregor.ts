@@ -1,14 +1,14 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
   TerritoryCodeEnum,
-  TerritorySelectorsInterface,
+  type TerritorySelectorsInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { startsOrEndsAtOrThrow } from "../helpers/index.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -38,6 +38,7 @@ export const LannionTregor2024: PolicyHandlerStaticInterface = class extends Abs
   implements PolicyHandlerInterface {
   static readonly id = "lannion_tregor_2024";
 
+  public max_amount: number;
   protected operator_class = ["B", "C"];
 
   protected readonly operators: TimestampedOperators = [
@@ -51,8 +52,9 @@ export const LannionTregor2024: PolicyHandlerStaticInterface = class extends Abs
     [TerritoryCodeEnum.Mobility]: ["200065928"], // CA Lannion-Trégor Communauté
   };
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "2F2434E3-D2A5-428E-8027-8FD8C62F508B",
@@ -136,5 +138,4 @@ export const LannionTregor2024: PolicyHandlerStaticInterface = class extends Abs
       },
     };
   }
-
 };

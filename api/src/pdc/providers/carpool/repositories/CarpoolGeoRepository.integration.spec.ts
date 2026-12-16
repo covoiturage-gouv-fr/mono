@@ -1,9 +1,9 @@
 import { assertEquals, assertObjectMatch } from "dep:assert";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
-import { PoolClient } from "@/ilos/connection-postgres/index.ts";
+import type { PoolClient } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
-import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { Id } from "../interfaces/index.ts";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { upsertableGeoError, upsertableGeoSuccess } from "../mocks/database/geo.ts";
 import { CarpoolGeoRepository } from "./CarpoolGeoRepository.ts";

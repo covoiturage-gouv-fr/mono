@@ -5,7 +5,7 @@ import sql, { empty, join, raw, Sql } from "@/lib/pg/sql.ts";
 import { likeContains } from "@/lib/pg/likeContains.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
 import { toISOString } from "../helpers/index.ts";
-import { PolicyRepositoryProviderInterfaceResolver, SerializedPolicyInterface } from "../interfaces/index.ts";
+import { PolicyRepositoryProviderInterfaceResolver, type SerializedPolicyInterface } from "../interfaces/index.ts";
 
 const log = taggedLogger("[campaign]");
 
@@ -15,11 +15,14 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
   });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected pgConnection: DenoPostgresConnection;
   public readonly table = "policy.policies";
   public readonly getTerritorySelectorFn = "territory.get_selector_by_territory_id";
   private readonly tableTerritory = "territory.territory_group";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async find(id: number, territoryId?: number): Promise<SerializedPolicyInterface | undefined> {
     const territoryFilter = territoryId !== undefined ? sql`AND pp.territory_id = ${territoryId}` : empty;

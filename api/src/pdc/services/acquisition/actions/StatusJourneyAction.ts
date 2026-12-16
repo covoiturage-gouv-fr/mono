@@ -1,8 +1,8 @@
-import { ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/status.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/status.contract.ts";
 import { alias, v3_5alias } from "../contracts/status.schema.ts";
 
 export class StatusJourneyAction extends AbstractAction {
@@ -28,10 +28,12 @@ export class StatusJourneyAction extends AbstractAction {
   });
   static readonly inject = [CarpoolStatusService] as const;
 
+  private statusService: CarpoolStatusService;
   constructor(
-    private statusService: CarpoolStatusService,
+    statusService: CarpoolStatusService,
   ) {
     super();
+    this.statusService = statusService;
   }
 
   protected override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {

@@ -1,5 +1,5 @@
 import { CliTransport } from "@/ilos/cli/index.ts";
-import { TransportInterface } from "@/ilos/common/index.ts";
+import type { TransportInterface } from "@/ilos/common/index.ts";
 import { Bootstrap as BaseBootstrap } from "@/ilos/framework/index.ts";
 
 import { HttpTransport } from "./HttpTransport.ts";

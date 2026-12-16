@@ -1,17 +1,17 @@
 import { assert, assertEquals, assertStrictEquals } from "dep:assert";
-import { NextFunction } from "dep:express";
+import type { NextFunction } from "dep:express";
 import { describe, it } from "dep:testing-bdd";
 import {
   children,
   ConfigInterfaceResolver,
-  ContextType,
+  type ContextType,
   handler,
   kernel,
   middleware,
-  ParamsType,
+  type ParamsType,
   provider,
-  ProviderInterface,
-  ResultType,
+  type ProviderInterface,
+  type ResultType,
   serviceProvider,
 } from "@/ilos/common/index.ts";
 import { Action } from "./Action.ts";
@@ -91,8 +91,10 @@ describe("Foundation: ServiceProvider", () => {
       });
       static readonly inject = [TestResolver] as const;
 
-      constructor(private test: TestResolver) {
+      private test: TestResolver;
+      constructor(test: TestResolver) {
         super();
+        this.test = test;
       }
       protected async handle(
         params: ParamsType,
@@ -159,8 +161,10 @@ describe("Foundation: ServiceProvider", () => {
       });
       static readonly inject = [TestResolver] as const;
 
-      constructor(private test: TestResolver) {
+      private test: TestResolver;
+      constructor(test: TestResolver) {
         super();
+        this.test = test;
       }
       protected async handle(
         params: ParamsType,
@@ -180,8 +184,10 @@ describe("Foundation: ServiceProvider", () => {
       });
       static readonly inject = [TestResolver] as const;
 
-      constructor(private test: TestResolver) {
+      private test: TestResolver;
+      constructor(test: TestResolver) {
         super();
+        this.test = test;
       }
       protected async handle(
         params: ParamsType,

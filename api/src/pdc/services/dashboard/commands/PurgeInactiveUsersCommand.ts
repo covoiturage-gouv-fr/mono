@@ -1,8 +1,8 @@
-import { command, CommandInterface, ConfigInterfaceResolver } from "@/ilos/common/index.ts";
+import { command, type CommandInterface, ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { errorCode, formatTaggedLine, taggedLogger } from "@/lib/logger/tagged.ts";
 import { auditLog } from "@/pdc/proxy/audit.ts";
 import {
-  MailTemplateNotificationInterface,
+  type MailTemplateNotificationInterface,
   NotificationTransporterInterfaceResolver,
 } from "@/pdc/providers/notification/index.ts";
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
@@ -47,12 +47,21 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
     SessionRepository,
   ] as const;
 
+  private config: ConfigInterfaceResolver;
+  private usersRepository: UsersRepositoryInterfaceResolver;
+  private emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>;
+  private sessionRepository: SessionRepository;
   constructor(
-    private config: ConfigInterfaceResolver,
-    private usersRepository: UsersRepositoryInterfaceResolver,
-    private emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
-    private sessionRepository: SessionRepository,
-  ) {}
+    config: ConfigInterfaceResolver,
+    usersRepository: UsersRepositoryInterfaceResolver,
+    emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
+    sessionRepository: SessionRepository,
+  ) {
+    this.config = config;
+    this.usersRepository = usersRepository;
+    this.emailer = emailer;
+    this.sessionRepository = sessionRepository;
+  }
 
   public async call(options: Options): Promise<string> {
     assertNotificationConfigured(this.config);

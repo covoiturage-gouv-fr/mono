@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import {
@@ -26,6 +26,7 @@ export const GrandPoitiers2026: PolicyHandlerStaticInterface = class extends Abs
   implements PolicyHandlerInterface {
   static readonly id = "grand_poitiers_2026";
 
+  public max_amount: number;
   protected operator_class = ["C"];
   protected readonly operators: TimestampedOperators = [
     {
@@ -37,8 +38,9 @@ export const GrandPoitiers2026: PolicyHandlerStaticInterface = class extends Abs
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "51554928-b185-4ac4-a3b5-c567ada6c0fe",

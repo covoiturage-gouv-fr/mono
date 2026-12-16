@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, ForbiddenException } from "@/ilos/common/index.ts";
+import { type ContextType, ForbiddenException } from "@/ilos/common/index.ts";
 import { roleFamily, roleRank, UserScopeGuardMiddleware } from "./UserScopeGuardMiddleware.ts";
 
 describe("UserScopeGuardMiddleware", () => {

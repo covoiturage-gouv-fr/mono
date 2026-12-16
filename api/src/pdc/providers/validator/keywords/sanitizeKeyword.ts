@@ -1,5 +1,5 @@
-import { KeywordDefinition } from "@/pdc/providers/validator/index.ts";
-import filterXSS, { IFilterXSSOptions } from "dep:xss";
+import type { KeywordDefinition } from "@/pdc/providers/validator/index.ts";
+import filterXSS, { type IFilterXSSOptions } from "dep:xss";
 
 export type SanitizeInterface = boolean | IFilterXSSOptions;
 

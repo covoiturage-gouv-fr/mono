@@ -1,5 +1,12 @@
 import { Buffer } from "dep:buffer";
-import { CacheKey, CachePattern, CacheStore, CacheTTL, CacheValue, GlobalCacheConfig } from "./types.ts";
+import {
+  type CacheKey,
+  type CachePattern,
+  type CacheStore,
+  CacheTTL,
+  type CacheValue,
+  type GlobalCacheConfig,
+} from "./types.ts";
 
 export function cacheStore(config: GlobalCacheConfig): CacheStore {
   const { driver } = config;

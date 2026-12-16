@@ -1,4 +1,4 @@
-import { array, Infer, object, optional } from "@/lib/superstruct/index.ts";
+import { array, type Infer, object, optional } from "@/lib/superstruct/index.ts";
 import { boolean, nullable, pattern, string } from "@/lib/superstruct/index.ts";
 import { Email, Id, NullableId, PlainText, Role, Varchar } from "@/pdc/providers/superstruct/shared/index.ts";
 

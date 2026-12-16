@@ -1,5 +1,5 @@
-import { ParamsType, RPCSingleCallType } from "@/ilos/common/index.ts";
-import { UserInterface } from "../types/UserInterface.ts";
+import type { ParamsType, RPCSingleCallType } from "@/ilos/common/index.ts";
+import type { UserInterface } from "../types/UserInterface.ts";
 import { injectContext } from "./injectContext.ts";
 
 export function createRPCPayload(

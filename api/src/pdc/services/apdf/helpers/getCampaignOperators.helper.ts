@@ -1,13 +1,13 @@
 import { KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import {
-  ParamsInterface as FindByUuidParamsInterface,
-  ResultInterface as FindByUuidResultInterface,
+  type ParamsInterface as FindByUuidParamsInterface,
+  type ResultInterface as FindByUuidResultInterface,
   signature as findByUuidSignature,
 } from "../../operator/contracts/findbyuuid.contract.ts";
 import {
-  ParamsInterface as PolicyParamsInterface,
-  ResultInterface as PolicyResultInterface,
+  type ParamsInterface as PolicyParamsInterface,
+  type ResultInterface as PolicyResultInterface,
   signature as policyFindSignature,
 } from "../../policy/contracts/find.contract.ts";
 

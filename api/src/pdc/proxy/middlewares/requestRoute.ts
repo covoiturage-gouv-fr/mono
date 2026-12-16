@@ -1,5 +1,5 @@
 import { safeValue } from "@/lib/logger/tagged.ts";
-import { Request } from "dep:express";
+import type { Request } from "dep:express";
 
 // operator_journey_id fait jusqu'à 256 caractères : 64 tronquerait /v3.x/journeys/:id/cancel.
 const MAX_PATH_LENGTH = 512;

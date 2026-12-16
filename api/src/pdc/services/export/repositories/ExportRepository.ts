@@ -154,12 +154,17 @@ export class ExportRepository {
   });
   static readonly inject = [DenoPostgresConnection, LogServiceInterfaceResolver] as const;
 
+  protected connection: DenoPostgresConnection;
+  protected logger: LogServiceInterfaceResolver;
   protected readonly exportsTable = "export.exports";
 
   constructor(
-    protected connection: DenoPostgresConnection,
-    protected logger: LogServiceInterfaceResolver,
-  ) {}
+    connection: DenoPostgresConnection,
+    logger: LogServiceInterfaceResolver,
+  ) {
+    this.connection = connection;
+    this.logger = logger;
+  }
 
   public async create(data: ExportCreateData): Promise<Export> {
     const { created_by, target, params } = data;

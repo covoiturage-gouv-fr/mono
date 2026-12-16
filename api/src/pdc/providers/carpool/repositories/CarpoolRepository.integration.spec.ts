@@ -1,7 +1,7 @@
 import { assertEquals, assertObjectMatch } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { Id } from "../interfaces/index.ts";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool, updatableCarpool } from "../mocks/database/carpool.ts";
 import { CarpoolRepository } from "./CarpoolRepository.ts";
 

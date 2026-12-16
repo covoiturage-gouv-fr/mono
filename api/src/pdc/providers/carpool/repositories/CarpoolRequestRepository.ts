@@ -1,16 +1,19 @@
 import { provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
+import { LegacyPostgresConnection, type PoolClient } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
 import { DatabaseException } from "../exceptions/DatabaseException.ts";
-import { InsertableCarpoolRequest, WrittenCarpoolRequest } from "../interfaces/index.ts";
+import type { InsertableCarpoolRequest, WrittenCarpoolRequest } from "../interfaces/index.ts";
 
 export class CarpoolRequestRepository {
   static readonly ilos = provider();
   static readonly inject = [LegacyPostgresConnection] as const;
 
+  protected connection: LegacyPostgresConnection;
   readonly table = "carpool_v2.requests";
 
-  constructor(protected connection: LegacyPostgresConnection) {}
+  constructor(connection: LegacyPostgresConnection) {
+    this.connection = connection;
+  }
 
   public async save(
     data: InsertableCarpoolRequest,

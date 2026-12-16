@@ -1,11 +1,13 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { Redis } from "dep:redis";
+import type { Redis } from "dep:redis";
 import { RedisConnection } from "./RedisConnection.ts";
 
 class FakeClientConnection extends RedisConnection {
-  constructor(private readonly fake: Record<string, unknown>) {
+  private readonly fake: Record<string, unknown>;
+  constructor(fake: Record<string, unknown>) {
     super("redis://unused");
+    this.fake = fake;
     this.client = this.fake as unknown as Redis;
   }
   protected override buildClient(): Redis {

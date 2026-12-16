@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { Request } from "dep:express";
+import type { Request } from "dep:express";
 import { enforceSessionAge } from "./sessionAge.ts";
 
 const DAY = 24 * 3600 * 1000;

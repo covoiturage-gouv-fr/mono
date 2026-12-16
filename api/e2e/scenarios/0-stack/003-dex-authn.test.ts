@@ -4,7 +4,7 @@ import { OPERATOR_EMAIL, OPERATOR_PASSWORD, SUPPORTED_VERSIONS, UNSUPPORTED_VERS
 import { API } from "../../lib/API.ts";
 import { createOperatorJourney, toV3_5 } from "../../lib/journey.ts";
 import { regex_datetime, regex_uuidV4 } from "../../lib/regex.ts";
-import { CreateJourneyResponse, CreateJourneyResult } from "../../lib/types.ts";
+import type { CreateJourneyResponse, CreateJourneyResult } from "../../lib/types.ts";
 
 describe("DEX Authentication", () => {
   const http = new API();

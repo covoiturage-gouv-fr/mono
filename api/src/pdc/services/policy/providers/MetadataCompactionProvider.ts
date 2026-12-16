@@ -11,9 +11,12 @@ export class MetadataCompactionProvider {
   static readonly ilos = provider();
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected connection: DenoPostgresConnection;
   public readonly table = "policy.policy_metas";
 
-  constructor(protected connection: DenoPostgresConnection) {}
+  constructor(connection: DenoPostgresConnection) {
+    this.connection = connection;
+  }
 
   async listPolicyIds(): Promise<number[]> {
     const rows = await this.connection.query<{ policy_id: number }>(sql`

@@ -1,6 +1,6 @@
 import { provider } from "@/ilos/common/meta.ts";
 import { remove } from "@/lib/file/index.ts";
-import { BucketName, S3ObjectList, S3StorageProvider } from "@/pdc/providers/storage/index.ts";
+import { BucketName, type S3ObjectList, S3StorageProvider } from "@/pdc/providers/storage/index.ts";
 
 export abstract class StorageServiceInterfaceResolver {
   public async init(): Promise<void> {
@@ -23,11 +23,13 @@ export class StorageService {
   });
   static readonly inject = [S3StorageProvider] as const;
 
+  protected s3StorageProvider: S3StorageProvider;
   private readonly bucket: BucketName = BucketName.Export;
 
   public constructor(
-    protected s3StorageProvider: S3StorageProvider,
+    s3StorageProvider: S3StorageProvider,
   ) {
+    this.s3StorageProvider = s3StorageProvider;
   }
 
   public async init(): Promise<void> {

@@ -1,7 +1,7 @@
 // ANNEXE 1 - bassins pour lesquels les trajets éligibles sont inférieurs ou égal à 50 km
 
 import { TerritoryCodeEnum } from "../../interfaces/index.ts";
-import { LocalAomEnds } from "../helpers/getLocalAomsAt.ts";
+import type { LocalAomEnds } from "../helpers/getLocalAomsAt.ts";
 
 const bassins20260101 = new Map([
   // Bassin de Mende

@@ -2,7 +2,7 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyFromContextMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
 import { JourneysByDay } from "@/pdc/services/dashboard/dto/Journeys.ts";
-import { CallerScope } from "@/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
+import type { CallerScope } from "@/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
 import { JourneysRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
 export type ResultInterface = {
   start_date: string;
@@ -35,8 +35,10 @@ export class JourneysOperatorsByDayAction extends AbstractAction {
   });
   static readonly inject = [JourneysRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: JourneysRepositoryInterfaceResolver) {
+  private repository: JourneysRepositoryInterfaceResolver;
+  constructor(repository: JourneysRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(params: JourneysByDay & CallerScope): Promise<ResultInterface[]> {

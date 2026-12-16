@@ -1,13 +1,13 @@
 import { assertEquals } from "dep:assert";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
 import {
-  CarpoolInterface,
+  type CarpoolInterface,
   MetadataLifetime,
   MetadataRepositoryProviderInterfaceResolver,
-  PolicyHandlerInterface,
-  SerializedIncentiveInterface,
-  SerializedPolicyInterface,
-  SerializedStoredMetadataInterface,
+  type PolicyHandlerInterface,
+  type SerializedIncentiveInterface,
+  type SerializedPolicyInterface,
+  type SerializedStoredMetadataInterface,
 } from "../../interfaces/index.ts";
 import { MetadataStore } from "../entities/MetadataStore.ts";
 import { Policy } from "../entities/Policy.ts";
@@ -27,7 +27,10 @@ interface ProcessResult {
 }
 
 class MemoryMetadataRepository implements MetadataRepositoryProviderInterfaceResolver {
-  constructor(public data: SerializedStoredMetadataInterface[] = []) {}
+  public data: SerializedStoredMetadataInterface[];
+  constructor(data: SerializedStoredMetadataInterface[] = []) {
+    this.data = data;
+  }
 
   async get(): Promise<SerializedStoredMetadataInterface[]> {
     return this.data;

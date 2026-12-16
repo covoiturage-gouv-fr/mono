@@ -1,8 +1,8 @@
 import { support } from "@/config/contacts.ts";
 import { provider } from "@/ilos/common/meta.ts";
-import { ConfigInterfaceResolver, ContextType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, type ContextType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import {
-  MailTemplateNotificationInterface,
+  type MailTemplateNotificationInterface,
   NotificationTransporterInterfaceResolver,
 } from "@/pdc/providers/notification/index.ts";
 import { Export } from "@/pdc/services/export/models/Export.ts";
@@ -40,17 +40,26 @@ export class NotificationService {
     ConfigInterfaceResolver,
   ] as const;
 
+  protected kernel: KernelInterfaceResolver;
+  protected userRepository: UserRepositoryInterfaceResolver;
+  protected emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>;
+  protected config: ConfigInterfaceResolver;
   protected defaultContext: ContextType = {
     channel: { service: "export" },
     call: { user: {} },
   };
 
   public constructor(
-    protected kernel: KernelInterfaceResolver,
-    protected userRepository: UserRepositoryInterfaceResolver,
-    protected emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
-    protected config: ConfigInterfaceResolver,
-  ) {}
+    kernel: KernelInterfaceResolver,
+    userRepository: UserRepositoryInterfaceResolver,
+    emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
+    config: ConfigInterfaceResolver,
+  ) {
+    this.kernel = kernel;
+    this.userRepository = userRepository;
+    this.emailer = emailer;
+    this.config = config;
+  }
 
   /**
    * Tell the export creator their export is ready (listed on the partner space)

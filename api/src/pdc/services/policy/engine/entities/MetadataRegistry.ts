@@ -1,11 +1,11 @@
 import { defaultTimezone } from "@/config/time.ts";
 import { toZonedTime } from "@/pdc/helpers/dates.helper.ts";
-import { Timezone } from "@/pdc/providers/validator/types.ts";
+import type { Timezone } from "@/pdc/providers/validator/types.ts";
 import {
   MetadataLifetime,
-  MetadataRegistryInterface,
-  MetadataVariableDefinitionInterface,
-  SerializedMetadataVariableDefinitionInterface,
+  type MetadataRegistryInterface,
+  type MetadataVariableDefinitionInterface,
+  type SerializedMetadataVariableDefinitionInterface,
 } from "../../interfaces/index.ts";
 
 function getMetaKey(datetime: Date, tz: Timezone, metaDefinition: MetadataVariableDefinitionInterface): string {
@@ -49,12 +49,21 @@ function getMetaKey(datetime: Date, tz: Timezone, metaDefinition: MetadataVariab
 }
 
 export class MetadataRegistry implements MetadataRegistryInterface {
+  public readonly policy_id: number;
+  public readonly datetime: Date;
+  public readonly data: Map<string, MetadataVariableDefinitionInterface>;
+  public readonly tz: Timezone;
   constructor(
-    public readonly policy_id: number,
-    public readonly datetime: Date,
-    public readonly data: Map<string, MetadataVariableDefinitionInterface> = new Map(),
-    public readonly tz: Timezone = defaultTimezone,
-  ) {}
+    policy_id: number,
+    datetime: Date,
+    data: Map<string, MetadataVariableDefinitionInterface> = new Map(),
+    tz: Timezone = defaultTimezone,
+  ) {
+    this.policy_id = policy_id;
+    this.datetime = datetime;
+    this.data = data;
+    this.tz = tz;
+  }
 
   static create(policy_id: number, datetime: Date, tz: Timezone = defaultTimezone): MetadataRegistry {
     return new MetadataRegistry(policy_id, datetime, new Map(), tz);

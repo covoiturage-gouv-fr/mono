@@ -1,4 +1,4 @@
-import { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
+import type { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
 import { defaultTimezone } from "@/config/time.ts";
 import { toTzString } from "@/pdc/helpers/dates.helper.ts";
 

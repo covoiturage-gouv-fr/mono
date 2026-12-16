@@ -15,7 +15,10 @@ export class SimulationRepositoryProvider {
   static readonly ilos = provider();
   static readonly inject = [DenoPostgresConnection] as const;
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  protected pgConnection: DenoPostgresConnection;
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async findCurrentIncentives(policy_id: number, from: Date, to: Date): Promise<CurrentIncentive[]> {
     return await this.pgConnection.query<CurrentIncentive>(sql`

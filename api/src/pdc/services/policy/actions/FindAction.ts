@@ -5,11 +5,11 @@ import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface
 import { Policy } from "../engine/entities/Policy.ts";
 
 import {
-  ParamsInterface as OperatorParamsInterface,
-  ResultInterface as OperatorResultInterface,
+  type ParamsInterface as OperatorParamsInterface,
+  type ResultInterface as OperatorResultInterface,
   signature as operatorFindSignature,
 } from "../../operator/contracts/find.contract.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/find.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/find.contract.ts";
 import { alias } from "../contracts/find.schema.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
@@ -31,11 +31,15 @@ export class FindAction extends AbstractAction {
   });
   static readonly inject = [KernelInterfaceResolver, PolicyRepositoryProviderInterfaceResolver] as const;
 
+  private kernel: KernelInterfaceResolver;
+  private policyRepository: PolicyRepositoryProviderInterfaceResolver;
   constructor(
-    private kernel: KernelInterfaceResolver,
-    private policyRepository: PolicyRepositoryProviderInterfaceResolver,
+    kernel: KernelInterfaceResolver,
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.kernel = kernel;
+    this.policyRepository = policyRepository;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {
