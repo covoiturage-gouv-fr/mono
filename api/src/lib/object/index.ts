@@ -1,5 +1,3 @@
-import { omit, pick } from "dep:collections";
-
 /**
  * Get the value at the given path of object.
  * If the resolved value is undefined, the defaultValue is returned in its place.
@@ -47,4 +45,16 @@ export function set<T>(obj: T, path: string | string[], value: any): T {
   return obj;
 }
 
-export { omit, pick };
+export function pick<T extends object, K extends keyof T>(obj: Readonly<T>, keys: readonly K[]): Pick<T, K> {
+  const picked = {} as Pick<T, K>;
+  for (const key of keys) {
+    if (key in obj) picked[key] = obj[key];
+  }
+  return picked;
+}
+
+export function omit<T extends object, K extends keyof T>(obj: Readonly<T>, keys: readonly K[]): Omit<T, K> {
+  const copy = { ...obj };
+  for (const key of keys) delete copy[key];
+  return copy;
+}
