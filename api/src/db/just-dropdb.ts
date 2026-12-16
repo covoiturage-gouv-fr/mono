@@ -7,6 +7,9 @@ if (!connectionString) {
   Deno.exit(1);
 }
 
+// absent de @types/pg
+const { escapeIdentifier } = pg as unknown as { escapeIdentifier(s: string): string };
+
 const client = new pg.Client({ connectionString });
 
 try {
@@ -19,7 +22,7 @@ try {
 
   for (const db of res.rows.map((row) => row.datname)) {
     await client.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1", [db]);
-    await client.query(`DROP DATABASE IF EXISTS ${db}`);
+    await client.query(`DROP DATABASE IF EXISTS ${escapeIdentifier(db)}`);
     console.log(`  - Dropped database: ${db}`);
   }
 } catch (err) {

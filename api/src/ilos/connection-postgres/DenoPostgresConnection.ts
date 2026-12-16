@@ -22,6 +22,7 @@ export class DenoPostgresConnection
   #poolSize = 3;
   #poolConfig: PoolConfig = {};
   #connectionAttempts = 0;
+  #upPromise: Promise<void> | null = null;
   #connectionString = "";
 
   /**
@@ -36,6 +37,9 @@ export class DenoPostgresConnection
     if (isPostgresInsecure()) {
       log.warn("insecure connection", { env: "APP_POSTGRES_INSECURE" });
     }
+    if (Intl.DateTimeFormat().resolvedOptions().timeZone !== "UTC" && env_or_default("TZ", "") !== "UTC") {
+      log.warn("process time zone is not UTC", { tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    }
 
     /**
      * Set the pool size
@@ -44,12 +48,14 @@ export class DenoPostgresConnection
      */
     this.#poolSize = Number(env_or_default("APP_POSTGRES_POOL_SIZE", "3"));
 
-    // No statement/idle timeouts and no acquire timeout: queries and cursors may run for long.
+    // No statement/acquire timeouts: queries and cursors may run for long.
+    // idleTimeoutMillis 0: pooled connections are never closed when idle (kept alive by TCP keepAlive).
     this.#poolConfig = this.#validateConfig({
       application_name: "rpc-api",
       ...pgConnectionConfig(connectionString),
       max: this.#poolSize,
       keepAlive: true,
+      idleTimeoutMillis: 0,
       types: pgTypeOverrides(),
       ...config,
     });
@@ -111,7 +117,12 @@ export class DenoPostgresConnection
     return this.down();
   }
 
-  async up(): Promise<void> {
+  // One pool at a time: concurrent callers share the same attempt.
+  up(): Promise<void> {
+    return this.#upPromise ??= this.#up().finally(() => this.#upPromise = null);
+  }
+
+  async #up(): Promise<void> {
     if (++this.#connectionAttempts > 5) {
       throw new Error("Connection attempts exceeded");
     }
@@ -123,9 +134,18 @@ export class DenoPostgresConnection
       return;
     }
 
-    this.#pool = new pg.Pool(this.#poolConfig);
-    this.#pool.on("error", (e) => log.error("pool error", { error: errorCode(e) }));
-    await this.query(sql`SELECT 1`);
+    const pool = new pg.Pool(this.#poolConfig);
+    pool.on("error", (e) => log.error("pool error", { error: errorCode(e) }));
+    // pg-pool removes its own listener while a client is checked out: a dropped connection would be fatal.
+    pool.on("connect", (client) => client.on("error", (e) => log.warn("client error", { error: errorCode(e) })));
+    this.#pool = pool;
+    try {
+      await this.query(sql`SELECT 1`);
+    } catch (e) {
+      this.#pool = null;
+      await pool.end().catch(() => {});
+      throw e;
+    }
 
     this.#connectionAttempts = 0;
     log.debug("connected", { database: this.#poolConfig.database });
@@ -209,6 +229,7 @@ export class DenoPostgresConnection
           try {
             let rows: TResult[] = [];
             do {
+              if (disposed) throw new Error("cursor disposed");
               ({ rows } = await client.query<TResult & pg.QueryResultRow>(
                 `FETCH FORWARD ${rowCount} FROM ${cursorName}`,
               ));
@@ -252,6 +273,9 @@ export class DenoPostgresConnection
         return { connectionString: config, config: {} };
       case "object":
       case "undefined": {
+        if (config && "connectionString" in config) {
+          throw new Error("connectionString is not accepted in the config: its sslmode would override the CA");
+        }
         const connectionString = env_or_default("APP_POSTGRES_URL", "");
         if (!connectionString.length) {
           throw new Error("APP_POSTGRES_URL is not set");
@@ -291,7 +315,7 @@ export class DenoPostgresConnection
 }
 
 // Returns the rollback failure: the client is then in an unknown state and must not go back to the pool.
-async function rollback(client: PoolClient): Promise<Error | undefined> {
+export async function rollback(client: PoolClient): Promise<Error | undefined> {
   try {
     await client.query(`ROLLBACK`);
   } catch (e) {

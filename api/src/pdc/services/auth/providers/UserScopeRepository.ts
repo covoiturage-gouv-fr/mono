@@ -1,5 +1,6 @@
 import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { rollback } from "@/ilos/connection-postgres/DenoPostgresConnection.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 
 // Périmètre autorisé d'un utilisateur (operator_id XOR territory_id).
@@ -113,6 +114,7 @@ export class UserScopeRepository {
     }
 
     const client = await this.denoConnection.getClient().connect();
+    let failure: Error | undefined;
     try {
       await client.query("BEGIN");
       await client.query({
@@ -125,10 +127,10 @@ export class UserScopeRepository {
       });
       await client.query("COMMIT");
     } catch (e) {
-      await client.query("ROLLBACK");
+      failure = await rollback(client);
       throw e;
     } finally {
-      client.release();
+      client.release(failure);
     }
   }
 
@@ -143,6 +145,7 @@ export class UserScopeRepository {
   // Retire un territoire ; promeut MIN(_id) si le défaut partait ; refuse le dernier scope.
   async removeTerritory(userId: number, territoryId: number): Promise<void> {
     const client = await this.denoConnection.getClient().connect();
+    let failure: Error | undefined;
     try {
       await client.query("BEGIN");
 
@@ -178,10 +181,10 @@ export class UserScopeRepository {
 
       await client.query("COMMIT");
     } catch (e) {
-      await client.query("ROLLBACK");
+      failure = await rollback(client);
       throw e;
     } finally {
-      client.release();
+      client.release(failure);
     }
   }
 
