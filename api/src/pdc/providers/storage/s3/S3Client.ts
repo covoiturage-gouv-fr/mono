@@ -23,7 +23,7 @@ export type PutObjectBody = {
 export const MAX_PUT_SIZE = 5 * 1024 ** 3;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const UPLOAD_TIMEOUT_MS = 30 * 60_000;
-const MAX_RESPONSE_BYTES = 16 * 1024 ** 2;
+const MAX_RESPONSE_BYTES = 2 * 1024 ** 2;
 
 export class S3Error extends Error {
   override name = "S3Error";

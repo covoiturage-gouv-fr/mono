@@ -24,12 +24,21 @@ export function tagText(xml: string, tag: string): string | undefined {
   return match ? decodeXml(match[1]) : undefined;
 }
 
+const OPEN = "<Contents>";
+const CLOSE = "</Contents>";
+
 export function parseListObjectsV2(xml: string): ListObjectsPage {
   if (!/<ListBucketResult[\s>]/.test(xml)) {
     throw new Error("Unexpected ListObjectsV2 response");
   }
   const objects: S3Object[] = [];
-  for (const [, block] of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+  let page = "";
+  let cursor = 0;
+  for (let open = xml.indexOf(OPEN); open !== -1; open = xml.indexOf(OPEN, cursor)) {
+    const close = xml.indexOf(CLOSE, open);
+    if (close === -1) throw new Error("Unclosed <Contents> in ListObjectsV2 response");
+    page += xml.slice(cursor, open);
+    const block = xml.slice(open + OPEN.length, close);
     objects.push({
       type: "Object",
       key: tagText(block, "Key") ?? "",
@@ -37,9 +46,10 @@ export function parseListObjectsV2(xml: string): ListObjectsPage {
       etag: (tagText(block, "ETag") ?? "").replace(/^"|"$/g, ""),
       size: parseInt(tagText(block, "Size") ?? "", 10),
     });
+    cursor = close + CLOSE.length;
   }
-  // Contents also hold tags: read the page-level fields outside of them.
-  const page = xml.replace(/<Contents>[\s\S]*?<\/Contents>/g, "");
+  // Contents also hold tags: page-level fields are read outside of them.
+  page += xml.slice(cursor);
   if (tagText(page, "IsTruncated") !== "true") return { objects };
   const nextContinuationToken = tagText(page, "NextContinuationToken");
   if (!nextContinuationToken) {
