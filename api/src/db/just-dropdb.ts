@@ -1,10 +1,11 @@
+import process from "node:process";
 import pg from "dep:pg";
 
 // Get connection string from environment variable
-const connectionString = Deno.args[0] || Deno.env.get("APP_POSTGRES_URL");
+const connectionString = process.argv[2] || process.env.APP_POSTGRES_URL;
 if (!connectionString) {
   console.error("APP_POSTGRES_URL environment variable or 1st CLI argument is not set.");
-  Deno.exit(1);
+  process.exit(1);
 }
 
 // absent de @types/pg

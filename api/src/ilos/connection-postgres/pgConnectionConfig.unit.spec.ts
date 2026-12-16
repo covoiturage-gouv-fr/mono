@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { assertEquals, assertFalse, assertObjectMatch, assertThrows } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
 import { setEnv } from "@/lib/env/index.ts";
@@ -82,17 +85,26 @@ describe("pgConnectionConfig", () => {
   });
 
   it("reads the CA from APP_POSTGRES_CA_PATH", () => {
-    const path = Deno.makeTempFileSync();
-    Deno.writeTextFileSync(path, CA);
+    const dir = mkdtempSync(join(tmpdir(), "pgca-"));
+    const path = join(dir, "ca.pem");
+    writeFileSync(path, `${CA}\n`);
     setEnv("APP_POSTGRES_CA_PATH", path);
-    assertEquals(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
-    Deno.removeSync(path);
+    try {
+      assertEquals(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
   it("fails when APP_POSTGRES_CA_PATH points to an empty file", () => {
-    const path = Deno.makeTempFileSync();
+    const dir = mkdtempSync(join(tmpdir(), "pgca-"));
+    const path = join(dir, "ca.pem");
+    writeFileSync(path, "");
     setEnv("APP_POSTGRES_CA_PATH", path);
-    assertThrows(() => pgConnectionConfig(DSN), Error, "empty file");
-    Deno.removeSync(path);
+    try {
+      assertThrows(() => pgConnectionConfig(DSN), Error, "empty file");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 });

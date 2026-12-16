@@ -1,17 +1,17 @@
 import { assert, assertRejects } from "dep:assert";
 import pg from "dep:pg";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { env } from "../../lib/env/index.ts";
+import { env, setEnv } from "../../lib/env/index.ts";
 import sql from "../../lib/pg/sql.ts";
 import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";
 
 describe("DenoPostgresConnection - connection", () => {
   // Restore the original CA when done
   // as manipulating the env variables impacts the whole process.
-  const originalCA = Deno.env.get("APP_POSTGRES_CA");
+  const originalCA = env("APP_POSTGRES_CA");
   afterAll(() => {
-    if (originalCA) Deno.env.set("APP_POSTGRES_CA", originalCA);
-    else Deno.env.delete("APP_POSTGRES_CA");
+    if (originalCA) setEnv("APP_POSTGRES_CA", originalCA);
+    else setEnv("APP_POSTGRES_CA");
   });
 
   async function testConnection(params?: string | pg.PoolConfig | undefined) {
@@ -32,20 +32,20 @@ describe("DenoPostgresConnection - connection", () => {
 
   it("should connect without parameters", async () => {
     // Force insecure connection to bypass the missing certificate
-    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_INSECURE", "true");
     await testConnection();
   });
 
   it("should connect with a connection string", async () => {
     // Force insecure connection to bypass the missing certificate
-    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_INSECURE", "true");
     await testConnection(env("APP_POSTGRES_URL"));
   });
 
   it("should crash on missing certificate without forcing insecure", async () => {
     // Remove the insecure connection
-    Deno.env.delete("APP_POSTGRES_CA");
-    Deno.env.delete("APP_POSTGRES_INSECURE");
+    setEnv("APP_POSTGRES_CA");
+    setEnv("APP_POSTGRES_INSECURE");
 
     let connection: DenoPostgresConnection | null = null;
     try {
@@ -63,8 +63,8 @@ describe("DenoPostgresConnection - connection", () => {
   it("should crash on rogue certificate", async () => {
     try {
       // Remove the insecure connection
-      Deno.env.set("APP_POSTGRES_CA", "rogue-certificate");
-      Deno.env.delete("APP_POSTGRES_INSECURE");
+      setEnv("APP_POSTGRES_CA", "rogue-certificate");
+      setEnv("APP_POSTGRES_INSECURE");
 
       let connection: DenoPostgresConnection | null = null;
       try {
@@ -84,7 +84,7 @@ describe("DenoPostgresConnection - connection", () => {
 
   it("should dispose the connection when leaving scope", async () => {
     // Force insecure connection to bypass the missing certificate
-    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_INSECURE", "true");
 
     await (async () => {
       await using connection = new DenoPostgresConnection();
@@ -101,22 +101,22 @@ describe("DenoPostgresConnection - connection", () => {
 describe("DenoPostgresConnection - poolSize", () => {
   it("should set the pool size", async () => {
     // Force insecure connection to bypass the missing certificate
-    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_INSECURE", "true");
 
     // Set the pool size to 5
-    Deno.env.set("APP_POSTGRES_POOL_SIZE", "5");
+    setEnv("APP_POSTGRES_POOL_SIZE", "5");
     assert(new DenoPostgresConnection().poolSize === 5);
 
     // Use the default pool size
-    Deno.env.delete("APP_POSTGRES_POOL_SIZE");
+    setEnv("APP_POSTGRES_POOL_SIZE");
     assert(new DenoPostgresConnection().poolSize === 3);
   });
 });
 
 describe("DenoPostgresConnection - query helpers", () => {
   // Force insecure connection to bypass the missing certificate
-  Deno.env.set("APP_POSTGRES_INSECURE", "true");
-  Deno.env.delete("APP_POSTGRES_DEBUG");
+  setEnv("APP_POSTGRES_INSECURE", "true");
+  setEnv("APP_POSTGRES_DEBUG");
 
   const connection = new DenoPostgresConnection();
   const query = sql`SELECT * FROM generate_series(1, 10)`;
@@ -153,8 +153,8 @@ describe("DenoPostgresConnection - query helpers", () => {
 
 describe("DenoPostgresConnection - transaction", () => {
   // Force insecure connection to bypass the missing certificate
-  Deno.env.set("APP_POSTGRES_INSECURE", "true");
-  Deno.env.delete("APP_POSTGRES_DEBUG");
+  setEnv("APP_POSTGRES_INSECURE", "true");
+  setEnv("APP_POSTGRES_DEBUG");
 
   const connection = new DenoPostgresConnection();
 
@@ -209,7 +209,7 @@ describe("DenoPostgresConnection - transaction", () => {
 
 describe("DenoPostgresConnection - cursor", () => {
   // Force insecure connection to bypass the missing certificate
-  Deno.env.set("APP_POSTGRES_INSECURE", "true");
+  setEnv("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection();
 
   beforeAll(async () => {
@@ -254,7 +254,7 @@ describe("DenoPostgresConnection - int8 decoder", () => {
   // JSON-serialisable. Without a custom decoder, the driver returns
   // a string or native BigInt and Express res.json() throws
   // "Do not know how to serialize a BigInt" (see issue #3176).
-  Deno.env.set("APP_POSTGRES_INSECURE", "true");
+  setEnv("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection();
 
   beforeAll(async () => {

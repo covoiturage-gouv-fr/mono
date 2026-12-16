@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertInstanceOf, assertRejects, assertThrows } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { setEnv } from "../../lib/env/index.ts";
 import sql, { raw } from "../../lib/pg/sql.ts";
 import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";
 
@@ -9,10 +10,10 @@ const sqlState = (e: unknown) => (e as PgErr).code ?? (e as PgErr).fields?.code;
 const constraint = (e: unknown) => (e as PgErr).constraint ?? (e as PgErr).fields?.constraint;
 
 function connect(poolSize: number): DenoPostgresConnection {
-  Deno.env.set("APP_POSTGRES_INSECURE", "true");
-  Deno.env.set("APP_POSTGRES_POOL_SIZE", String(poolSize));
+  setEnv("APP_POSTGRES_INSECURE", "true");
+  setEnv("APP_POSTGRES_POOL_SIZE", String(poolSize));
   const connection = new DenoPostgresConnection();
-  Deno.env.delete("APP_POSTGRES_POOL_SIZE");
+  setEnv("APP_POSTGRES_POOL_SIZE");
   return connection;
 }
 
@@ -346,7 +347,7 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
 
   it("exposes the configured pool size (default 3)", () => {
     assertEquals(connect(5).poolSize, 5);
-    Deno.env.delete("APP_POSTGRES_POOL_SIZE");
+    setEnv("APP_POSTGRES_POOL_SIZE");
     assertEquals(new DenoPostgresConnection().poolSize, 3);
   });
 
@@ -560,7 +561,7 @@ describe("DenoPostgresConnection - robustness", () => {
   });
 
   it("up() failure leaves no pool, and concurrent up() share one attempt", async () => {
-    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_INSECURE", "true");
     const bad = new DenoPostgresConnection("postgres://postgres:postgres@127.0.0.1:1/test");
     await assertRejects(() => bad.up());
     assertEquals(await bad.isReady(), false);
@@ -575,7 +576,7 @@ describe("DenoPostgresConnection - robustness", () => {
   });
 
   it("refuses a config object carrying a connectionString", () => {
-    Deno.env.set("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_INSECURE", "true");
     assertThrows(() => new DenoPostgresConnection({ connectionString: "postgres://x/y" }), Error, "connectionString");
   });
 });

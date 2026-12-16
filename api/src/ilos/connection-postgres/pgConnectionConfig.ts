@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { PoolConfig } from "dep:pg";
 import { env_or_default, env_or_false } from "../../lib/env/index.ts";
 import { stripIpv6Brackets } from "../../lib/net/index.ts";
@@ -19,7 +20,7 @@ export function isPostgresInsecure(): boolean {
 export function postgresCa(): string {
   const pem = env_or_default("APP_POSTGRES_CA", "");
   const path = env_or_default("APP_POSTGRES_CA_PATH", "");
-  const ca = (pem || (path && Deno.readTextFileSync(path).trim()) || "").replace(/\\n/g, "\n");
+  const ca = (pem || (path && readFileSync(path, "utf8").trim()) || "").replace(/\\n/g, "\n");
   if (!pem && path && !ca) throw new Error("APP_POSTGRES_CA_PATH points to an empty file");
   return ca;
 }
