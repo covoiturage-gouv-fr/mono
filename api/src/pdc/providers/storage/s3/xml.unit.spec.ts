@@ -1,4 +1,4 @@
-import { assertEquals, assertThrows } from "dep:assert";
+import { assertEquals, assertLess, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { decodeXml, parseErrorCode, parseListObjectsV2 } from "./xml.ts";
 
@@ -45,6 +45,13 @@ describe("s3 xml", () => {
   it("rejects unexpected documents", () => {
     assertThrows(() => parseListObjectsV2("<Error><Code>NoSuchBucket</Code></Error>"));
     assertThrows(() => parseListObjectsV2("<ListBucketResult><IsTruncated>true</IsTruncated></ListBucketResult>"));
+  });
+
+  it("rejects an unclosed <Contents> in linear time", () => {
+    const xml = "<ListBucketResult>" + "<Contents><Key>k</Key>".repeat(2 * 1024 ** 2 / 22) + "</ListBucketResult>";
+    const start = performance.now();
+    assertThrows(() => parseListObjectsV2(xml), Error, "Unclosed <Contents>");
+    assertLess(performance.now() - start, 200);
   });
 
   it("extracts the S3 error code", () => {
