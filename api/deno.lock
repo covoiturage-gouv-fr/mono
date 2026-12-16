@@ -1,7 +1,6 @@
 {
   "version": "5",
   "specifiers": {
-    "jsr:@bradenmacdonald/s3-lite-client@1": "1.0.1",
     "jsr:@db/postgres@0.19.5": "0.19.5",
     "jsr:@std/assert@^1.0.12": "1.0.19",
     "jsr:@std/assert@^1.0.19": "1.0.19",
@@ -66,9 +65,6 @@
     "npm:xss@1": "1.0.17"
   },
   "jsr": {
-    "@bradenmacdonald/s3-lite-client@1.0.1": {
-      "integrity": "c1c1777ca98576ece3440adf5f2e6262d99d5e9efcb5ab41868adff141287315"
-    },
     "@db/postgres@0.19.5": {
       "integrity": "afdbe608bd066cda2ee5dba37c416d332098b9238c51aec223331108e281954c",
       "dependencies": [
@@ -3360,7 +3356,6 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@bradenmacdonald/s3-lite-client@1",
       "jsr:@db/postgres@0.19.5",
       "jsr:@std/assert@^1.0.12",
       "jsr:@std/collections@^1.4.0",

@@ -1,5 +1,7 @@
+import { hostname } from "node:os";
+
 export function getHostName(): string {
-  return Deno.hostname();
+  return hostname();
 }
 
 // `URL.hostname` rend un littéral IPv6 entre crochets ; les clients TCP/TLS attendent l'adresse nue.

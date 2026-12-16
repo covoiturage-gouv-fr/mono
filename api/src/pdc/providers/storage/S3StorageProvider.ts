@@ -1,13 +1,13 @@
-import { constants as fsConstants } from "dep:fs";
-import { access } from "dep:fs-promises";
-import { S3Client } from "dep:s3-lite-client";
-import { URL } from "dep:url";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 import { ConfigInterfaceResolver, provider, ProviderInterface } from "../../../ilos/common/index.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { filenameFromPath, getBucketCredentials, getBucketName } from "./helpers/buckets.ts";
+import { filenameFromPath, getBucketCredentials, getBucketName, isPlainHttpRemote } from "./helpers/buckets.ts";
+import { sha256File } from "./helpers/sha256File.ts";
 import { S3ObjectList } from "./index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
+import { S3Client } from "./s3/S3Client.ts";
 
 const log = taggedLogger("[s3]");
 
@@ -25,6 +25,9 @@ export class S3StorageProvider implements ProviderInterface {
   async init(): Promise<void> {
     this.endpoint = env_or_fail("AWS_ENDPOINT");
     this.region = env_or_fail("AWS_REGION");
+    if (isPlainHttpRemote(this.endpoint)) {
+      log.warn("plain http endpoint", { host: new URL(this.endpoint).hostname });
+    }
 
     // Create s3 instances for all buckets in the BucketName list
     this.s3Instances.set(BucketName.APDF, this.createInstance(BucketName.APDF));
@@ -37,19 +40,7 @@ export class S3StorageProvider implements ProviderInterface {
     }
     const { accessKey, secretKey, source } = getBucketCredentials(bucket);
     log.info("credentials", { bucket, source, access_key: accessKey.slice(0, 8) });
-    const endPointUrl = new URL(this.endpoint);
-    const params = {
-      pathStyle: true,
-      endPoint: endPointUrl.hostname,
-      port: parseInt(endPointUrl.port || "443", 10),
-      useSSL: endPointUrl.protocol === "https:",
-      region: this.region,
-      bucket,
-      accessKey,
-      secretKey,
-      ...this.config.get("storage.bucket.options", {}),
-    };
-    return new S3Client(params);
+    return new S3Client({ endpoint: this.endpoint, region: this.region, accessKey, secretKey });
   }
 
   async list(bucket: BucketName, folder?: string): Promise<S3ObjectList> {
@@ -58,16 +49,11 @@ export class S3StorageProvider implements ProviderInterface {
       throw new Error(`Failed to create a client for the bucket: ${bucket}`);
     }
 
-    const params = {
-      prefix: folder,
-      bucketName: getBucketName(bucket),
-    };
+    const bucketName = getBucketName(bucket);
+    log.debug("list", { bucket: bucketName, key: folder });
 
-    log.debug("list", { bucket: params.bucketName, key: params.prefix });
-
-    const generator = client.listObjects(params);
     const result = [];
-    for await (const r of generator) {
+    for await (const r of client.listObjects(bucketName, folder)) {
       result.push(r);
     }
     return result;
@@ -78,15 +64,13 @@ export class S3StorageProvider implements ProviderInterface {
     filepath: string,
     filename?: string,
     folder?: string,
-    options: Record<string, any> = {},
+    _options: Record<string, unknown> = {},
   ): Promise<string> {
-    // Check if file exists
-    await access(filepath, fsConstants.R_OK);
+    const { size } = await stat(filepath);
     const client = this.s3Instances.get(bucket);
     if (!client) {
       throw new Error("Failed to create a client for the bucket");
     }
-    const rs = await Deno.open(filepath, { read: true });
     let key = filename ?? filenameFromPath(filepath);
 
     if (folder) {
@@ -94,14 +78,12 @@ export class S3StorageProvider implements ProviderInterface {
     }
 
     const bucketName = getBucketName(bucket);
-    const params = { ...options, bucketName };
 
     try {
-      await client.putObject(key, rs.readable, params);
+      const sha256 = await sha256File(filepath, size);
+      await client.putObject(bucketName, key, { stream: createReadStream(filepath), size, sha256 });
       return key;
     } catch (e) {
-      // rs is closed by the putObject as the stream is consumed
-      // do not call rs.close() or you get a Bad Resource ID error.
       log.error("upload failed", { bucket: bucketName, key, error: errorCode(e) });
       throw e;
     }
@@ -117,11 +99,7 @@ export class S3StorageProvider implements ProviderInterface {
       throw new Error();
     }
     try {
-      const url = await client.getPresignedUrl("GET", filekey, {
-        bucketName: getBucketName(bucket),
-        expirySeconds: expiresIn,
-      });
-      return url;
+      return client.presignedGetUrl(getBucketName(bucket), filekey, expiresIn);
     } catch (e) {
       log.error("signed url failed", { bucket: getBucketName(bucket), key: filekey, error: errorCode(e) });
       throw e;
