@@ -70,9 +70,10 @@
             done
           '';
         };
-      in
-      {
-        devShells.default = pkgs.mkShell {
+        # Le runtime de l'API passe de Deno à Node 26 ; les apps Next restent sur Node 24 (CI).
+        # `nix develop .#api-node` remplace nodejs_24 par nodejs_26 (>= 26.15.0 requis par api/package.json :
+        # à jour après `nix flake update nixpkgs`).
+        mkDevShell = node: pkgs.mkShell {
           # expose pg_config for building psycopg2 in per-folder uv venvs
           nativeBuildInputs = [ pkgs.postgresql_17.pg_config ];
 
@@ -85,7 +86,7 @@
             duckdb
 
             # rpc infra
-            nodejs_24
+            node
             postgresql_17
             deno
             typescript-language-server # plugin LSP TypeScript de Claude Code
@@ -126,6 +127,10 @@
             fi
           '';
         };
+      in
+      {
+        devShells.default = mkDevShell pkgs.nodejs_24;
+        devShells.api-node = mkDevShell pkgs.nodejs_26;
       }
     );
 }

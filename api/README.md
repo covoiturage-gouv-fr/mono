@@ -67,6 +67,19 @@ src/
 - Dépendances : nom réel du package (`"pg"`, `"date-fns/locale"`, `"node:fs"`), versions exactes dans `deno.jsonc`. Seuls les alias de test (`dep:assert`, `dep:expect`, `dep:testing-bdd`, `dep:testing-mock`) subsistent.
 - Après un rebase : `deno run -A api/scripts/codemods/portable-imports.ts` (ou `node`), `--check` pour vérifier.
 
+### Exécution sous Node (préparation)
+
+Le runtime reste Deno ; la chaîne Node 26 cohabite (`package.json`, `package-lock.json`, `.npmrc`, `tsconfig.json`). Deno ignore `node_modules` (`"nodeModulesDir": "none"`) mais lit `package.json` : `deno.lock` doit être régénéré (`deno install --frozen=false`) à chaque changement de dépendance npm.
+
+- Outillage : `nix develop .#api-node`, puis `just node-install`, `just node-typecheck`, `just node-audit`. Node 26.15.0 exigé (`engines` + `engine-strict`), TypeScript 7 (`tsc` natif) en `noEmit` : Node exécute le TypeScript par suppression des types (`erasableSyntaxOnly`), sans build.
+- `.npmrc` : `ignore-scripts`, `save-exact`, `allow-git=none`, `min-release-age=3` (jours, npm >= 11.10).
+- Options d'exécution prévues, toutes vérifiées sur Node 26.15.0 :
+  - `NODE_OPTIONS="--disable-proto=throw --max-old-space-size-percentage=70"` : `__proto__` lève `ERR_PROTO_ACCESS` ; tas V8 = 70 % de la mémoire.
+  - `--disallow-code-generation-from-strings` (`eval` et `new Function` lèvent `EvalError`) : à évaluer avec les dépendances (handlebars, ajv).
+  - Permission model à évaluer : `node --permission --allow-fs-read=<src,node_modules,certs> --allow-fs-write=/tmp --allow-net`. `--allow-net` est expérimental (avertissement au démarrage) ; `child_process`, `worker`, `addons` restent refusés sans `--allow-*` dédié. `--permission-audit` journalise sans bloquer, utile pour établir la liste.
+  - `NODE_COMPILE_CACHE=<dir inscriptible>` : cache de compilation, créé au premier lancement.
+  - `TZ=UTC`.
+
 ## Installation & Lancement
 
 ### Prérequis
