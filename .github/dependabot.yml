@@ -7,10 +7,9 @@ updates:
     directories:
       - /app-partners
       - /app-observatory
-      - /app-attestation-forms
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -23,7 +22,7 @@ updates:
   - package-ecosystem: npm
     directory: /app-attestation
     schedule:
-      interval: weekly
+      interval: daily
     ignore:
       - dependency-name: "*"
 
@@ -31,7 +30,7 @@ updates:
   - package-ecosystem: npm
     directory: /cms
     schedule:
-      interval: weekly
+      interval: daily
     ignore:
       - dependency-name: "*"
 
@@ -40,7 +39,7 @@ updates:
       - /docker/cms
       - /docker/cms/prod
     schedule:
-      interval: weekly
+      interval: daily
     ignore:
       - dependency-name: "*"
 
@@ -48,10 +47,10 @@ updates:
     directories:
       - /api-datalake
       - /datalake
-      - /landing
+      - /app-landing
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -68,12 +67,12 @@ updates:
       - /docker/datalake/prod
       - /docker/datalake-api/prod
       - /docker/geo-import/prod
-      - /docker/landing-rpc
+      - /docker/landing
       - /docker/postgres
       - /docker/redis
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -86,7 +85,7 @@ updates:
     directory: /
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
@@ -101,7 +100,7 @@ updates:
       - /.github/actions/*
     target-branch: next
     schedule:
-      interval: weekly
+      interval: daily
     cooldown:
       default-days: 7
     commit-message:
