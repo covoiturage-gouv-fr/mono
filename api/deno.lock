@@ -25,6 +25,7 @@
     "npm:@turf/boolean-point-in-polygon@^7.4.0": "7.4.0",
     "npm:@turf/distance@^7.4.0": "7.4.0",
     "npm:@turf/helpers@^7.4.0": "7.4.0",
+    "npm:@types/semver@7.8.0": "7.8.0",
     "npm:ajv-errors@3": "3.0.0_ajv@8.20.0",
     "npm:ajv-formats@3": "3.0.1_ajv@8.20.0",
     "npm:ajv-keywords@5": "5.1.0_ajv@8.20.0",
@@ -709,6 +710,9 @@
     },
     "@types/relateurl@0.2.33": {
       "integrity": "sha512-bTQCKsVbIdzLqZhLkF5fcJQreE4y1ro4DIyVrlDNSCJRRwHhB8Z+4zXXa8jN6eDvc2HbRsEYgbvrnGvi54EpSw=="
+    },
+    "@types/semver@7.8.0": {
+      "integrity": "sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ=="
     },
     "@types/shimmer@1.2.0": {
       "integrity": "sha512-UE7oxhQLLd9gub6JKIAhDq06T0F6FnztwMNRvYgjeQSBeMc1ZG/tA47EwfduvkuQS8apbkM/lpLpWsaCeYsXVg=="
