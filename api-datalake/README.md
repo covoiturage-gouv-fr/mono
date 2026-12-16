@@ -143,7 +143,7 @@ just test              # pytest
       `occupation`, `best-territories`, `evol-occupation`, `journeys-by-hours`,
       `journeys-by-distances`, `keyfigures`, `aires-covoiturage`
       (code + tests ; validation données au fil de la matérialisation de l'exposé).
-      `flux` porte `car_workers`, actifs INSEE allant travailler en voiture sur la liaison
+      `flux` et `keyfigures` portent `trips` (trajets conducteurs). `flux` porte `car_workers`, actifs INSEE allant travailler en voiture sur la liaison
       (`zone_exposed.observatory_mobpro_od` ; AOM régionales selon la règle aomreg des trajets ;
       null en observe=custom, les territoires personnalisés n'étant jamais comparés entre eux)
 - [x] **Comportements** (vue Territoire V2, grain mois) : `behaviour` (indicateurs du mois,
@@ -197,6 +197,8 @@ just test              # pytest
   sans double compte conducteur + passager).
 - **`occupation`, `best-territories`** : `pop` = population du territoire au dernier millésime
   (colonne de `occupation_*`), pour les ratios par habitant calculés par le front.
+  `occupation` porte aussi `trips` (trajets conducteurs) et `car_workers` (actifs résidents
+  allant travailler en voiture, `zone_exposed.observatory_mobpro_territory`) pour l'équivalent navetteurs.
 - **Comportements** : grain mois seulement (pas de trimestre ni d'année) ; pas de cohortes
   pour les communes ; secret statistique à la commune seulement (dès qu'un rôle compte moins de
   10 usagers actifs, le détail par usager est `null` pour les trois rôles), aucun à partir de l'EPCI (décision du 2026-12-08).
