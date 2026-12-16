@@ -1,6 +1,6 @@
 import { ConfigInterfaceResolver, KernelInterfaceResolver, provider } from "@/ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { parseTerritoryCodes } from "@/pdc/services/territory/helpers/perimeters.ts";
 import { PerimeterRepositoryProviderInterfaceResolver } from "@/pdc/services/territory/interfaces/PerimeterRepositoryProviderInterface.ts";
 import { ApplyAction } from "../actions/ApplyAction.ts";
@@ -10,7 +10,7 @@ import {
   TerritoryRepositoryProviderInterfaceResolver,
   TripRepositoryProviderInterfaceResolver,
 } from "../interfaces/index.ts";
-import { SimulationRow } from "./csv.ts";
+import type { SimulationRow } from "./csv.ts";
 import { InMemoryIncentiveRepository } from "./InMemoryIncentiveRepository.ts";
 import { InMemoryMetadataRepository } from "./InMemoryMetadataRepository.ts";
 import { SimulationRepositoryProvider } from "./SimulationRepositoryProvider.ts";
@@ -42,15 +42,30 @@ export class SimulationService {
     ConfigInterfaceResolver,
   ] as const;
 
+  private policyRepository: PolicyRepositoryProviderInterfaceResolver;
+  private tripRepository: TripRepositoryProviderInterfaceResolver;
+  private territoryRepository: TerritoryRepositoryProviderInterfaceResolver;
+  private perimeterRepository: PerimeterRepositoryProviderInterfaceResolver;
+  private simulationRepository: SimulationRepositoryProvider;
+  private kernel: KernelInterfaceResolver;
+  private config: ConfigInterfaceResolver;
   constructor(
-    private policyRepository: PolicyRepositoryProviderInterfaceResolver,
-    private tripRepository: TripRepositoryProviderInterfaceResolver,
-    private territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
-    private perimeterRepository: PerimeterRepositoryProviderInterfaceResolver,
-    private simulationRepository: SimulationRepositoryProvider,
-    private kernel: KernelInterfaceResolver,
-    private config: ConfigInterfaceResolver,
-  ) {}
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
+    tripRepository: TripRepositoryProviderInterfaceResolver,
+    territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
+    perimeterRepository: PerimeterRepositoryProviderInterfaceResolver,
+    simulationRepository: SimulationRepositoryProvider,
+    kernel: KernelInterfaceResolver,
+    config: ConfigInterfaceResolver,
+  ) {
+    this.policyRepository = policyRepository;
+    this.tripRepository = tripRepository;
+    this.territoryRepository = territoryRepository;
+    this.perimeterRepository = perimeterRepository;
+    this.simulationRepository = simulationRepository;
+    this.kernel = kernel;
+    this.config = config;
+  }
 
   async simulate({ policy_id, from, to, perimeter }: SimulationParams): Promise<SimulationRow[]> {
     const perimeters = perimeter ? await this.resolvePerimeters(perimeter) : undefined;

@@ -1,7 +1,7 @@
-import { ChannelCredentials, Client, credentials, loadPackageDefinition } from "dep:grpc";
+import { type ChannelCredentials, type Client, credentials, loadPackageDefinition } from "dep:grpc";
 import { loadSync } from "dep:grpc-proto-loader";
 import { fileURLToPath } from "dep:url";
-import { Dex } from "./generated/api.ts";
+import type { Dex } from "./generated/api.ts";
 
 const definition = loadPackageDefinition(
   loadSync(fileURLToPath(new URL("./protofiles/api.proto", import.meta.url))),

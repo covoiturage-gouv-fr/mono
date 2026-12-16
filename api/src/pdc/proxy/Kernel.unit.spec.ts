@@ -4,12 +4,12 @@ import process from "node:process";
 import { identifierList } from "@/ilos/cli/constants.ts";
 import {
   injectTokens,
-  NewableType,
+  type NewableType,
   proxy,
   readHandlerMeta,
   readIlos,
   router,
-  ServiceContainerInterface,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 import { handlerListIdentifier } from "@/ilos/core/constants.ts";
 import { Container } from "@/ilos/core/container/Container.ts";

@@ -1,16 +1,16 @@
 import { formatInTimeZone } from "dep:date-fns-tz";
 import { set } from "@/lib/object/index.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type StatelessContextInterface,
   TerritoryCodeEnum,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
 import { dateRange } from "../helpers/dateRange.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { getLocalAomsAt } from "../helpers/getLocalAomsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -90,6 +90,7 @@ function filterInnerAOMOrThrow(ctx: StatelessContextInterface): void {
 export const Occitanie20262027 = class extends AbstractPolicyHandler implements PolicyHandlerInterface {
   static readonly id = "occitanie_2026";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2026-01-01T00:00:00+0100"),
@@ -142,8 +143,9 @@ export const Occitanie20262027 = class extends AbstractPolicyHandler implements 
     { start: 7_000, end: 50_001, fn: (ctx: StatelessContextInterface) => perSeat(ctx, 350) },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "9f66ccb6-6464-4a7f-a5dc-8e90fe7b1a8b",

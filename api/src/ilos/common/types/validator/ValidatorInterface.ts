@@ -1,6 +1,6 @@
-import { ErrorObject } from "dep:ajv";
-import { ProviderInterface } from "../core/index.ts";
-import { NewableType } from "../shared/index.ts";
+import type { ErrorObject } from "dep:ajv";
+import type { ProviderInterface } from "../core/index.ts";
+import type { NewableType } from "../shared/index.ts";
 
 export interface ValidatorInterface extends ProviderInterface {
   errors: ErrorObject[];

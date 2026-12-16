@@ -1,7 +1,7 @@
-import { ContextType, ForbiddenException, handler } from "../../../../ilos/common/index.ts";
+import { type ContextType, ForbiddenException, handler } from "../../../../ilos/common/index.ts";
 import { Action as AbstractAction } from "../../../../ilos/core/index.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/list.contract.ts";
 import { alias } from "../contracts/list.schema.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
 import { TerritoryServiceInterfaceResolver } from "../services/TerritoryService.ts";
@@ -33,11 +33,15 @@ export class listAction extends AbstractAction {
   });
   static readonly inject = [ExportRepositoryInterfaceResolver, TerritoryServiceInterfaceResolver] as const;
 
+  protected exportRepository: ExportRepositoryInterfaceResolver;
+  protected territoryService: TerritoryServiceInterfaceResolver;
   constructor(
-    protected exportRepository: ExportRepositoryInterfaceResolver,
-    protected territoryService: TerritoryServiceInterfaceResolver,
+    exportRepository: ExportRepositoryInterfaceResolver,
+    territoryService: TerritoryServiceInterfaceResolver,
   ) {
     super();
+    this.exportRepository = exportRepository;
+    this.territoryService = territoryService;
   }
 
   protected override async handle(

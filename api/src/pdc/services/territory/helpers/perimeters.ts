@@ -1,8 +1,8 @@
 import {
   TerritoryCodeEnum,
-  TerritorySelectorsInterface,
+  type TerritorySelectorsInterface,
 } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
-import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 
 const CODE_FORMATS: Partial<Record<TerritoryCodeEnum, RegExp>> = {
   [TerritoryCodeEnum.Arr]: /^[0-9][0-9AB][0-9]{3}$/,

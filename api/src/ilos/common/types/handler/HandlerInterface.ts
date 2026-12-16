@@ -1,9 +1,4 @@
-import {
-  CallType,
-  ContextType,
-  ParamsType,
-  ResultType,
-} from "../call/index.ts";
+import type { CallType, ContextType, ParamsType, ResultType } from "../call/index.ts";
 
 export interface HandlerInterface {
   readonly middlewares?: (string | [string, any])[];

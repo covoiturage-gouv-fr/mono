@@ -1,7 +1,7 @@
 import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { fromObject, raw, RawValue } from "@/lib/pg/sql.ts";
-import { UserScope, UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
+import sql, { fromObject, raw, type RawValue } from "@/lib/pg/sql.ts";
+import { type UserScope, UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 
 export type LocalSiretUser = {
   email: string;
@@ -31,12 +31,17 @@ export class UserRepository {
   static readonly ilos = provider();
   static readonly inject = [DenoPostgresConnection, UserScopeRepository] as const;
 
+  protected denoConnection: DenoPostgresConnection;
+  protected userScopeRepository: UserScopeRepository;
   public readonly table = "auth.users";
 
   constructor(
-    protected denoConnection: DenoPostgresConnection,
-    protected userScopeRepository: UserScopeRepository,
-  ) {}
+    denoConnection: DenoPostgresConnection,
+    userScopeRepository: UserScopeRepository,
+  ) {
+    this.denoConnection = denoConnection;
+    this.userScopeRepository = userScopeRepository;
+  }
 
   // Existence du compte : sert à invalider une session dont l'utilisateur a été supprimé.
   async findById(id: number): Promise<UserIdentityRow | null> {

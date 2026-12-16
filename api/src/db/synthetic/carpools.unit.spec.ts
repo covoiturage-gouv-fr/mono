@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertNotEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { Commune, generateCarpools, haversine, makeIdentity, monthsBefore, statusColumns } from "./carpools.ts";
-import { SyntheticProfile } from "./types.ts";
+import { type Commune, generateCarpools, haversine, makeIdentity, monthsBefore, statusColumns } from "./carpools.ts";
+import type { SyntheticProfile } from "./types.ts";
 
 const profile: SyntheticProfile = {
   name: "test",

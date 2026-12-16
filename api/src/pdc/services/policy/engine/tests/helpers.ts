@@ -1,9 +1,9 @@
 import { v4 as uuidV4 } from "../../../../../lib/uuid/index.ts";
 import {
-  CarpoolInterface,
+  type CarpoolInterface,
   IncentiveStateEnum,
   IncentiveStatusEnum,
-  SerializedIncentiveInterface,
+  type SerializedIncentiveInterface,
 } from "../../interfaces/index.ts";
 
 const defaultPosition = {

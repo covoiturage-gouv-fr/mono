@@ -1,15 +1,15 @@
-import { Timezone } from "../../../../providers/validator/types.ts";
+import type { Timezone } from "../../../../providers/validator/types.ts";
 import { toTzString } from "../../helpers/index.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAdultOrThrow } from "../helpers/isAdultOrThrow.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -32,6 +32,7 @@ export const PaysDeLaLoire2024: PolicyHandlerStaticInterface = class extends Abs
   static readonly id = "pdll_2024";
   static readonly tz: Timezone = "Europe/Paris";
 
+  public max_amount: number;
   public static mode<T>(date: Date, regular: T, booster: T): T {
     if (!PaysDeLaLoire2024.boosterDates) return regular;
 
@@ -108,8 +109,9 @@ export const PaysDeLaLoire2024: PolicyHandlerStaticInterface = class extends Abs
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "5499304F-2C64-AB1A-7392-52FF88F5E78D",

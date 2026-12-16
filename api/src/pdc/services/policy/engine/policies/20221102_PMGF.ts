@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { LimitTargetEnum, watchForGlobalMaxAmount, watchForPersonMaxAmountByMonth } from "../helpers/limits.ts";
@@ -21,6 +21,7 @@ export const PMGF2022: PolicyHandlerStaticInterface = class extends AbstractPoli
   implements PolicyHandlerInterface {
   static readonly id = "pmgf_2022";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2022-11-02T00:00:00+0100"),
@@ -42,8 +43,9 @@ export const PMGF2022: PolicyHandlerStaticInterface = class extends AbstractPoli
   ];
   protected operator_class = ["B", "C"];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "AFE1C47D-BF05-4FA9-9133-853D29797D09",
@@ -226,5 +228,4 @@ export const PMGF2022: PolicyHandlerStaticInterface = class extends AbstractPoli
       },
     };
   }
-
 };

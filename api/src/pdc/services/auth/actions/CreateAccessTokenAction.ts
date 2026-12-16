@@ -27,8 +27,12 @@ export class CreateAccessTokenAction extends AbstractAction {
   });
   static readonly inject = [DexClient, DexOIDCProvider] as const;
 
-  constructor(private dexClient: DexClient, private dexOIDCProvider: DexOIDCProvider) {
+  private dexClient: DexClient;
+  private dexOIDCProvider: DexOIDCProvider;
+  constructor(dexClient: DexClient, dexOIDCProvider: DexOIDCProvider) {
     super();
+    this.dexClient = dexClient;
+    this.dexOIDCProvider = dexOIDCProvider;
   }
 
   protected override async handle(params: CreateAccessTokenParams): Promise<CreateAccessTokenResult> {

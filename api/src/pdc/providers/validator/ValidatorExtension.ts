@@ -1,8 +1,8 @@
 import {
   extension,
-  InitHookInterface,
-  RegisterHookInterface,
-  ServiceContainerInterface,
+  type InitHookInterface,
+  type RegisterHookInterface,
+  type ServiceContainerInterface,
   ValidatorInterfaceResolver,
 } from "../../../ilos/common/index.ts";
 import { AjvValidator } from "./AjvValidator.ts";

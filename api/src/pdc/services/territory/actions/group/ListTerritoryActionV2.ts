@@ -1,11 +1,11 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyFromContextMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import { Infer, integer, object, optional } from "@/lib/superstruct/index.ts";
+import { type Infer, integer, object, optional } from "@/lib/superstruct/index.ts";
 import { Boolean, CoerceNumberMinMax, Id, Varchar } from "@/pdc/providers/superstruct/shared/index.ts";
-import { ResultInterface } from "@/pdc/services/territory/contracts/list.contract.ts";
+import type { ResultInterface } from "@/pdc/services/territory/contracts/list.contract.ts";
 import { TerritoryRepositoryProviderInterfaceResolver } from "../../interfaces/TerritoryRepositoryProviderInterface.ts";
 
 export const TerritoryParamsValidator = object({
@@ -39,11 +39,15 @@ export class ListTerritoryActionV2 extends AbstractAction {
   });
   static readonly inject = [TerritoryRepositoryProviderInterfaceResolver, UserScopeRepository] as const;
 
+  private territoryRepository: TerritoryRepositoryProviderInterfaceResolver;
+  private userScopeRepository: UserScopeRepository;
   constructor(
-    private territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
-    private userScopeRepository: UserScopeRepository,
+    territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
+    userScopeRepository: UserScopeRepository,
   ) {
     super();
+    this.territoryRepository = territoryRepository;
+    this.userScopeRepository = userScopeRepository;
   }
 
   public override async handle(params: TerritoryParams, context: ContextType): Promise<ResultInterface> {

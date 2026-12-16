@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertObjectMatch } from "dep:assert";
-import { NextFunction } from "dep:express";
+import type { NextFunction } from "dep:express";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, handler, middleware, ParamsType } from "@/ilos/common/index.ts";
+import { type ContextType, handler, middleware, type ParamsType } from "@/ilos/common/index.ts";
 import { Action } from "../foundation/Action.ts";
 import { Container } from "../index.ts";
 import { HandlerRegistry } from "./HandlerRegistry.ts";

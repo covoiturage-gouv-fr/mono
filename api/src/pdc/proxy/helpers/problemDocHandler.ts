@@ -1,5 +1,5 @@
 import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
-import { NextFunction, Request, Response } from "dep:express";
+import type { NextFunction, Request, Response } from "dep:express";
 import { formatRange, parse, satisfies, tryParseRange } from "dep:semver";
 import { problem, problemDoc, sendProblem } from "./problemDetails.ts";
 

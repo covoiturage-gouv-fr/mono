@@ -1,5 +1,5 @@
-import { NextFunction } from "dep:express";
-import { ContextType, ParamsType, ResultType } from "../call/index.ts";
+import type { NextFunction } from "dep:express";
+import type { ContextType, ParamsType, ResultType } from "../call/index.ts";
 
 export interface MiddlewareInterface<T = unknown> {
   process(

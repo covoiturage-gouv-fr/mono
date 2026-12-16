@@ -1,5 +1,9 @@
-import { DefaultNotification, DefaultTemplateData, type MailRecipient } from "@/pdc/providers/notification/index.ts";
-import { Export, ExportError } from "@/pdc/services/export/models/Export.ts";
+import {
+  DefaultNotification,
+  type DefaultTemplateData,
+  type MailRecipient,
+} from "@/pdc/providers/notification/index.ts";
+import { Export, type ExportError } from "@/pdc/services/export/models/Export.ts";
 
 export interface ExportCSVSupportTemplateData extends Pick<Export, "_id" | "uuid" | "target" | "status"> {
   error: ExportError;

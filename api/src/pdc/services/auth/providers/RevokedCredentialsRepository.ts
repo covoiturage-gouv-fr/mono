@@ -19,7 +19,10 @@ export class RevokedCredentialsRepository {
   static readonly ilos = provider();
   static readonly inject = [RedisConnection] as const;
 
-  constructor(private redis: RedisConnection) {}
+  private redis: RedisConnection;
+  constructor(redis: RedisConnection) {
+    this.redis = redis;
+  }
 
   // No TTL until the key is gone from Dex: a failed delete must not expire the mark
   async revoke(tokenIds: string[]): Promise<void> {

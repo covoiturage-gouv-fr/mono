@@ -1,7 +1,7 @@
-import { OperatorDbInterface } from "../contracts/common/interfaces/OperatorDbInterface.ts";
-import { OperatorInterface } from "../contracts/common/interfaces/OperatorInterface.ts";
-import { OperatorListInterface } from "../contracts/common/interfaces/OperatorListInterface.ts";
-import { ResultInterface as FindBySiretResultInterface } from "../contracts/findbyuuid.contract.ts";
+import type { OperatorDbInterface } from "../contracts/common/interfaces/OperatorDbInterface.ts";
+import type { OperatorInterface } from "../contracts/common/interfaces/OperatorInterface.ts";
+import type { OperatorListInterface } from "../contracts/common/interfaces/OperatorListInterface.ts";
+import type { ResultInterface as FindBySiretResultInterface } from "../contracts/findbyuuid.contract.ts";
 export interface OperatorRepositoryProviderInterface {
   find(id: number): Promise<OperatorDbInterface>;
   quickFind(

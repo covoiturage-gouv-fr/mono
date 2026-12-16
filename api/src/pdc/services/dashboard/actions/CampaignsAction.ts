@@ -1,4 +1,4 @@
-import { ContextType, handler } from "../../../../ilos/common/index.ts";
+import { type ContextType, handler } from "../../../../ilos/common/index.ts";
 import { Action as AbstractAction } from "../../../../ilos/core/index.ts";
 import { copyFromContextMiddleware, hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
 import { Campaigns } from "../dto/Campaigns.ts";
@@ -48,8 +48,10 @@ export class CampaignsAction extends AbstractAction {
   });
   static readonly inject = [CampaignsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: CampaignsRepositoryInterfaceResolver) {
+  private repository: CampaignsRepositoryInterfaceResolver;
+  constructor(repository: CampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(params: Campaigns, context: ContextType): Promise<ResultInterface[]> {

@@ -1,4 +1,4 @@
-import { KeywordDefinition } from "../index.ts";
+import type { KeywordDefinition } from "../index.ts";
 
 import { base64Macro } from "./macros/base64Macro.ts";
 import { bicMacro } from "./macros/bicMacro.ts";

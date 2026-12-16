@@ -1,4 +1,4 @@
-import { ResultWithPagination } from "@/shared/common/interfaces/ResultWithPagination.ts";
+import type { ResultWithPagination } from "@/shared/common/interfaces/ResultWithPagination.ts";
 
 interface SingleResultInterface {
   _id: number;

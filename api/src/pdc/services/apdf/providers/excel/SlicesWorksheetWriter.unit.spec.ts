@@ -1,7 +1,7 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import excel from "dep:excel";
-import { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import { SlicesWorksheetWriter } from "./SlicesWorksheetWriter.ts";
 
 describe("SlicesWorksheetWriter — layout déclaré (GEN-643)", () => {

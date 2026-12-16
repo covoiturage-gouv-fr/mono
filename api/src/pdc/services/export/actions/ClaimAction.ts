@@ -1,7 +1,7 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/claim.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/claim.contract.ts";
 import { alias } from "../contracts/claim.schema.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
 
@@ -16,8 +16,10 @@ export class ClaimAction extends AbstractAction {
   });
   static readonly inject = [ExportRepositoryInterfaceResolver] as const;
 
-  constructor(protected exportRepository: ExportRepositoryInterfaceResolver) {
+  protected exportRepository: ExportRepositoryInterfaceResolver;
+  constructor(exportRepository: ExportRepositoryInterfaceResolver) {
     super();
+    this.exportRepository = exportRepository;
   }
 
   protected override async handle(

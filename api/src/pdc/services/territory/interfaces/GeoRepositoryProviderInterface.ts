@@ -1,4 +1,4 @@
-import {
+import type {
   ParamsInterface as FindBySirenParamsInterface,
   ResultInterface as FindBySirenResultInterface,
 } from "@/pdc/services/territory/contracts/findGeoBySiren.contract.ts";

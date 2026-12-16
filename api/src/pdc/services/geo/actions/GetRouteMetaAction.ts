@@ -2,7 +2,11 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { GeoProviderInterfaceResolver } from "@/pdc/providers/geo/index.ts";
 import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "@/pdc/services/geo/contracts/getRouteMeta.contract.ts";
+import {
+  handlerConfig,
+  type ParamsInterface,
+  type ResultInterface,
+} from "@/pdc/services/geo/contracts/getRouteMeta.contract.ts";
 import { alias } from "@/pdc/services/geo/contracts/getRouteMeta.schema.ts";
 
 export class GetRouteMetaAction extends AbstractAction {
@@ -37,8 +41,10 @@ export class GetRouteMetaAction extends AbstractAction {
   });
   static readonly inject = [GeoProviderInterfaceResolver] as const;
 
-  constructor(private provider: GeoProviderInterfaceResolver) {
+  private provider: GeoProviderInterfaceResolver;
+  constructor(provider: GeoProviderInterfaceResolver) {
     super();
+    this.provider = provider;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {

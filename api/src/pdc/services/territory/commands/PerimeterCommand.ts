@@ -1,13 +1,13 @@
-import { command, CommandInterface, ResultType } from "@/ilos/common/index.ts";
+import { command, type CommandInterface, type ResultType } from "@/ilos/common/index.ts";
 import { castUserStringToUTC, toTzString } from "@/pdc/helpers/dates.helper.ts";
-import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import {
   applyOperation,
   diffArr,
   findVersionAt,
   parseTerritoryCodes,
   successors,
-  TerritoryOperation,
+  type TerritoryOperation,
 } from "../helpers/perimeters.ts";
 import { PerimeterRepositoryProviderInterfaceResolver } from "../interfaces/PerimeterRepositoryProviderInterface.ts";
 
@@ -85,7 +85,10 @@ export class PerimeterCommand implements CommandInterface {
   });
   static readonly inject = [PerimeterRepositoryProviderInterfaceResolver] as const;
 
-  constructor(protected repository: PerimeterRepositoryProviderInterfaceResolver) {}
+  protected repository: PerimeterRepositoryProviderInterfaceResolver;
+  constructor(repository: PerimeterRepositoryProviderInterfaceResolver) {
+    this.repository = repository;
+  }
 
   public async call(action: string, codes: string[], options: Options): Promise<ResultType> {
     switch (action) {

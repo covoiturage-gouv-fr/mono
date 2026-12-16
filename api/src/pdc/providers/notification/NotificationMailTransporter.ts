@@ -1,15 +1,15 @@
 import { ConfigInterfaceResolver, provider } from "@/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { exit } from "@/lib/process/index.ts";
-import { TemplateInterface, TemplateProviderInterfaceResolver } from "@/pdc/providers/template/index.ts";
+import { type TemplateInterface, TemplateProviderInterfaceResolver } from "@/pdc/providers/template/index.ts";
 import Handlebars from "dep:handlebars";
 import mjml2html from "dep:mjml";
-import mailer, { SendMailOptions, Transporter } from "dep:nodemailer";
+import mailer, { type SendMailOptions, type Transporter } from "dep:nodemailer";
 import {
-  MailTemplateNotificationInterface,
-  NotificationTransporterInterface,
+  type MailTemplateNotificationInterface,
+  type NotificationTransporterInterface,
   NotificationTransporterInterfaceResolver,
-  StaticMailTemplateNotificationInterface,
+  type StaticMailTemplateNotificationInterface,
 } from "./interfaces/index.ts";
 
 interface NotificationOptions {
@@ -27,13 +27,18 @@ export class NotificationMailTransporter
   });
   static readonly inject = [ConfigInterfaceResolver, TemplateProviderInterfaceResolver] as const;
 
+  protected config: ConfigInterfaceResolver;
+  protected templateProvider: TemplateProviderInterfaceResolver;
   transporter: Transporter | null = null;
   protected options: NotificationOptions = {} as NotificationOptions;
 
   constructor(
-    protected config: ConfigInterfaceResolver,
-    protected templateProvider: TemplateProviderInterfaceResolver,
-  ) {}
+    config: ConfigInterfaceResolver,
+    templateProvider: TemplateProviderInterfaceResolver,
+  ) {
+    this.config = config;
+    this.templateProvider = templateProvider;
+  }
 
   async init(): Promise<void> {
     this.setOptionsFromConfig();

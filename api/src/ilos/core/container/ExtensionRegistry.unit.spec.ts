@@ -2,12 +2,12 @@ import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
   extension,
-  ExtensionInterface,
-  InitHookInterface,
+  type ExtensionInterface,
+  type InitHookInterface,
   injectable,
-  NewableType,
+  type NewableType,
   readExtensionConfig,
-  ServiceContainerInterface,
+  type ServiceContainerInterface,
   serviceProvider,
 } from "@/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
@@ -44,7 +44,10 @@ describe("ExtensionRegistry", () => {
       class CustomExtension {
         static readonly ilos = extension(config);
 
-        constructor(public data: Data) {}
+        public data: Data;
+        constructor(data: Data) {
+          this.data = data;
+        }
         init(serviceContainer: ServiceContainerInterface) {
           const registry = serviceContainer.get<Registry>("registry");
           registry.db.add({

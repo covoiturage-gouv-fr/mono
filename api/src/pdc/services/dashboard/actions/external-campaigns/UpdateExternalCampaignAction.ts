@@ -1,8 +1,13 @@
-import { ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { UpdateExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
-import { actorOf, assertCanWrite, Caller, callerOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import {
+  actorOf,
+  assertCanWrite,
+  type Caller,
+  callerOf,
+} from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
 import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
 import {
   assertOperatorsExist,
@@ -13,9 +18,9 @@ import {
   withCallerTerritory,
 } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
-  ExternalCampaignRow,
+  type ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,
-  ResolvedTerritory,
+  type ResolvedTerritory,
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
@@ -42,8 +47,10 @@ export class UpdateExternalCampaignAction extends AbstractAction {
   });
   static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+  private repository: ExternalCampaignsRepositoryInterfaceResolver;
+  constructor(repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(data: UpdateExternalCampaign, context: ContextType): Promise<{ success: boolean }> {

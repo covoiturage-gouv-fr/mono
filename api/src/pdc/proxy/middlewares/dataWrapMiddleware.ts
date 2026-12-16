@@ -1,4 +1,4 @@
-import { RPCSingleResponseType } from "@/ilos/common/index.ts";
+import type { RPCSingleResponseType } from "@/ilos/common/index.ts";
 import expressMung from "dep:express-mung";
 
 /**

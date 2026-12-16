@@ -1,5 +1,5 @@
 import { isValidSiret } from "./siret.ts";
-import { SyntheticProfile } from "./types.ts";
+import type { SyntheticProfile } from "./types.ts";
 
 export function parseReferenceDate(value: string): Date {
   const date = new Date(`${value}T00:00:00Z`);

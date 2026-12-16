@@ -1,6 +1,6 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { Struct, validate } from "@/lib/superstruct/index.ts";
+import { type Struct, validate } from "@/lib/superstruct/index.ts";
 import {
   CreateExternalCampaign,
   crossRuleIssues,

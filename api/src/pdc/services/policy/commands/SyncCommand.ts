@@ -1,4 +1,4 @@
-import { command, CommandInterface, ResultType } from "../../../../ilos/common/index.ts";
+import { command, type CommandInterface, type ResultType } from "../../../../ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
@@ -11,9 +11,12 @@ export class SyncCommand implements CommandInterface {
   });
   static readonly inject = [PolicyRepositoryProviderInterfaceResolver] as const;
 
+  protected policyRepository: PolicyRepositoryProviderInterfaceResolver;
   constructor(
-    protected policyRepository: PolicyRepositoryProviderInterfaceResolver,
-  ) {}
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
+  ) {
+    this.policyRepository = policyRepository;
+  }
 
   public async call(): Promise<ResultType> {
     // sync status

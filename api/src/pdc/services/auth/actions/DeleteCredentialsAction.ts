@@ -1,10 +1,10 @@
 import { handler } from "@/ilos/common/meta.ts";
-import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
 import { credentialsActor } from "../helpers/credentialsAudit.ts";
 import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
-import { DeleteCredentialsParams, DeleteCredentialsResult } from "../dto/Credentials.ts";
+import { DeleteCredentialsParams, type DeleteCredentialsResult } from "../dto/Credentials.ts";
 import { OperatorRepository } from "../providers/OperatorRepository.ts";
 
 export class DeleteCredentialsAction extends AbstractAction {
@@ -28,8 +28,12 @@ export class DeleteCredentialsAction extends AbstractAction {
   });
   static readonly inject = [DexClient, OperatorRepository] as const;
 
-  constructor(private dexClient: DexClient, private operatorRepository: OperatorRepository) {
+  private dexClient: DexClient;
+  private operatorRepository: OperatorRepository;
+  constructor(dexClient: DexClient, operatorRepository: OperatorRepository) {
     super();
+    this.dexClient = dexClient;
+    this.operatorRepository = operatorRepository;
   }
 
   protected override async handle(

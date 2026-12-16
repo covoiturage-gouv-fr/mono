@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { it } from "dep:testing-bdd";
 
-import { TerritoryCodeInterface } from "../../interfaces/index.ts";
+import type { TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { isSelected } from "./isSelected.ts";
 
 it("should return true if code is selected", () => {

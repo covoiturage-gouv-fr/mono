@@ -1,4 +1,4 @@
-import { SerializedPolicyInterface } from "../interfaces/engine/PolicyInterface.ts";
+import type { SerializedPolicyInterface } from "../interfaces/engine/PolicyInterface.ts";
 
 export interface ParamsInterface {
   _id: number;

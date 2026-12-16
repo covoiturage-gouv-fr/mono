@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { IncentiveStateEnum, IncentiveStatusEnum, SerializedIncentiveInterface } from "../interfaces/index.ts";
+import { IncentiveStateEnum, IncentiveStatusEnum, type SerializedIncentiveInterface } from "../interfaces/index.ts";
 import { InMemoryIncentiveRepository } from "./InMemoryIncentiveRepository.ts";
 
 function incentive(journey: string, datetime: string, amount: number): SerializedIncentiveInterface<undefined> {

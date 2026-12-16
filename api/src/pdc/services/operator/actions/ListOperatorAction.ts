@@ -2,7 +2,7 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { contentBlacklistMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/list.contract.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
 export class ListOperatorAction extends AbstractAction {
@@ -15,10 +15,12 @@ export class ListOperatorAction extends AbstractAction {
   });
   static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
 
+  private operatorRepository: OperatorRepositoryProviderInterfaceResolver;
   constructor(
-    private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
+    operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.operatorRepository = operatorRepository;
   }
 
   public async handle(_params: ParamsInterface): Promise<ResultInterface> {

@@ -1,7 +1,13 @@
-import { ContextType, middleware, MiddlewareInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
+import {
+  type ContextType,
+  middleware,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
+} from "@/ilos/common/index.ts";
 import { get, set } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
-import { ConfiguredMiddleware } from "../interfaces.ts";
+import type { NextFunction } from "dep:express";
+import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 export class CastToArrayMiddleware implements MiddlewareInterface<HelperArgs> {
   static readonly ilos = middleware();

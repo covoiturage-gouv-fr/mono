@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
-import { Stub, stub } from "dep:testing-mock";
+import { type Stub, stub } from "dep:testing-mock";
 import { NotFoundException, ServiceUnavailableException, UnexpectedException } from "@/ilos/common/index.ts";
 import { Extensions } from "@/ilos/core/index.ts";
 

@@ -1,4 +1,4 @@
-import { UserScope } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
+import type { UserScope } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
 
 export interface UserInterface {
   email: string;

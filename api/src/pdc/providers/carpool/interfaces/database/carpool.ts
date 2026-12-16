@@ -1,16 +1,16 @@
 import {
-  CarpoolIncentive,
-  Distance,
-  Financial,
-  Id,
-  LicencePlate,
-  Name,
+  type CarpoolIncentive,
+  type Distance,
+  type Financial,
+  type Id,
+  type LicencePlate,
+  type Name,
   OperatorClass,
-  Payment,
-  Phone,
-  Position,
-  Seat,
-  Uuid,
+  type Payment,
+  type Phone,
+  type Position,
+  type Seat,
+  type Uuid,
 } from "../common.ts";
 
 export interface InsertableCarpool {

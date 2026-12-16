@@ -4,7 +4,7 @@ import { policies } from "@/pdc/services/policy/engine/policies/index.ts";
 import { parseTerritoryCodes } from "@/pdc/services/territory/helpers/perimeters.ts";
 import { parseReferenceDate, profileErrors } from "./profile.ts";
 import { getProfile, profiles } from "./profiles/index.ts";
-import { SyntheticProfile } from "./types.ts";
+import type { SyntheticProfile } from "./types.ts";
 
 describe("synthetic / profile", () => {
   it("parses the reference date as UTC midnight", () => {

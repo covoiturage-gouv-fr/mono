@@ -1,7 +1,7 @@
 import excel from "dep:excel";
 import { provider } from "../../../../../ilos/common/index.ts";
-import { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
-import { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
+import type { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import { AbstractWorksheetWriter } from "./AbstractWorksheetWriter.ts";
 
 export class SlicesWorksheetWriter extends AbstractWorksheetWriter {

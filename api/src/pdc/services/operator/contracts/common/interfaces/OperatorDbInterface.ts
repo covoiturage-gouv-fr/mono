@@ -1,4 +1,4 @@
-import { OperatorInterface } from './OperatorInterface.ts';
+import type { OperatorInterface } from "./OperatorInterface.ts";
 
 export interface OperatorDbInterface extends OperatorInterface {
   _id: number;

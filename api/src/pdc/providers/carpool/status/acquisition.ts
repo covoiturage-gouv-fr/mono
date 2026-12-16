@@ -1,4 +1,4 @@
-import { CarpoolAcquisitionStatusEnum, Id } from "../interfaces/index.ts";
+import { CarpoolAcquisitionStatusEnum, type Id } from "../interfaces/index.ts";
 import { AbstractStatus } from "./AbstractStatus.ts";
 
 export class CarpoolAcquisitionStatus extends AbstractStatus {

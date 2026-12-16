@@ -24,12 +24,15 @@ export class UserScopeRepository {
   static readonly ilos = provider();
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected denoConnection: DenoPostgresConnection;
   public readonly table = "auth.user_scopes";
   public readonly territoryTable = "territory.territory_group";
   public readonly operatorTable = "operator.operators";
   public readonly companyTable = "company.companies";
 
-  constructor(protected denoConnection: DenoPostgresConnection) {}
+  constructor(denoConnection: DenoPostgresConnection) {
+    this.denoConnection = denoConnection;
+  }
 
   // Liste des périmètres autorisés, défaut en tête, avec libellé/SIRET d'affichage.
   async findByUser(userId: number): Promise<UserScope[]> {

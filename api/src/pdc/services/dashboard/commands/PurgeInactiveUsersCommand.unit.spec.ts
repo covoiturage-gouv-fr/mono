@@ -4,7 +4,7 @@ import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { NotificationTransporterInterfaceResolver } from "@/pdc/providers/notification/index.ts";
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
 import {
-  InactiveUserToWarn,
+  type InactiveUserToWarn,
   UsersRepositoryInterfaceResolver,
 } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 import { assertNotificationConfigured, PurgeInactiveUsersCommand } from "./PurgeInactiveUsersCommand.ts";

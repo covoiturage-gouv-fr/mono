@@ -1,4 +1,4 @@
-import {
+import type {
   ApiVersion,
   CancelCode,
   CancelMessage,
@@ -7,7 +7,7 @@ import {
   TermsViolationErrorLabels,
   Uuid,
 } from "./common.ts";
-import { InsertableCarpool, UpdatableCarpool } from "./database/carpool.ts";
+import type { InsertableCarpool, UpdatableCarpool } from "./database/carpool.ts";
 
 interface ApiVersionObject {
   api_version: ApiVersion;

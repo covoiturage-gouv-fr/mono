@@ -7,14 +7,14 @@ import {
 } from "@/ilos/common/index.ts";
 
 import {
-  CompanyDataSourceProviderInterface,
+  type CompanyDataSourceProviderInterface,
   CompanyDataSourceProviderInterfaceResolver,
 } from "../interfaces/CompanyDataSourceProviderInterface.ts";
 
 import fetcher, { HttpError } from "@/lib/fetcher/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
-import { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
+import type { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
 
 const log = taggedLogger("[company]");
 
@@ -24,7 +24,10 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
   });
   static readonly inject = [ConfigInterfaceResolver] as const;
 
-  constructor(private readonly config: ConfigInterfaceResolver) {}
+  private readonly config: ConfigInterfaceResolver;
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   async find(siret: string): Promise<CompanyInterface> {
     try {

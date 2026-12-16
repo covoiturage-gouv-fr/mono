@@ -1,4 +1,4 @@
-import { ExtensionInterface, NewableType, serviceProvider } from "@/ilos/common/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";

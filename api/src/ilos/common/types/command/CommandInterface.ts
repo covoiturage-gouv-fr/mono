@@ -1,5 +1,5 @@
-import { ResultType } from "../call/index.ts";
-import { CommandOptionType } from "./CommandOptionType.ts";
+import type { ResultType } from "../call/index.ts";
+import type { CommandOptionType } from "./CommandOptionType.ts";
 
 export interface CommandOptions {
   /**

@@ -1,5 +1,5 @@
-import { DestroyHookInterface, InitHookInterface, RegisterHookInterface } from "../hooks/index.ts";
-import { NewableType } from "../shared/index.ts";
+import type { DestroyHookInterface, InitHookInterface, RegisterHookInterface } from "../hooks/index.ts";
+import type { NewableType } from "../shared/index.ts";
 
 export type ExtensionInterface =
   | InitHookInterface

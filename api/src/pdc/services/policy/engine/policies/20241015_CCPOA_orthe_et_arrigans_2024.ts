@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import {
@@ -25,6 +25,7 @@ export const CCPOA202410: PolicyHandlerStaticInterface = class extends AbstractP
   implements PolicyHandlerInterface {
   static readonly id = "ccpoa_202410";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2024-10-15T00:00:00+0200"),
@@ -51,8 +52,9 @@ export const CCPOA202410: PolicyHandlerStaticInterface = class extends AbstractP
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "9ea04dd8-2044-41ba-98fe-668bce5c3b81",
@@ -105,5 +107,4 @@ export const CCPOA202410: PolicyHandlerStaticInterface = class extends AbstractP
       },
     };
   }
-
 };

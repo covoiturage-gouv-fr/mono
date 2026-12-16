@@ -1,11 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import {
-  ContextType,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
-} from "@/ilos/common/index.ts";
+import type { ContextType, MiddlewareInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
 import { compose } from "./compose.ts";
 
 describe("Helpers: compose", () => {

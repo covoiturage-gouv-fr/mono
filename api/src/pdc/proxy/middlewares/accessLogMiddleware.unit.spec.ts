@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
-import express, { NextFunction, Request, Response } from "dep:express";
+import express, { type NextFunction, type Request, type Response } from "dep:express";
 import { describe, it } from "dep:testing-bdd";
-import { AccessLogFields, accessLogMiddleware } from "./accessLogMiddleware.ts";
+import { type AccessLogFields, accessLogMiddleware } from "./accessLogMiddleware.ts";
 
 type Hit = (path: string, init?: RequestInit) => Promise<AccessLogFields>;
 

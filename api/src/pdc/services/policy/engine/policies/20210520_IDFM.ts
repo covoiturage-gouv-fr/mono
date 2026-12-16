@@ -1,14 +1,14 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
 import { atDate } from "../helpers/atDate.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAfter } from "../helpers/isAfter.ts";
 import { isBefore } from "../helpers/isBefore.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
@@ -29,8 +29,10 @@ export const IDFMPeriodeNormale2021: PolicyHandlerStaticInterface = class extend
   implements PolicyHandlerInterface {
   static readonly id = "459";
 
-  constructor(public max_amount: number) {
+  public max_amount: number;
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "56042464-852C-95B8-2009-8DD4808C9370",
@@ -246,5 +248,4 @@ export const IDFMPeriodeNormale2021: PolicyHandlerStaticInterface = class extend
       },
     };
   }
-
 };

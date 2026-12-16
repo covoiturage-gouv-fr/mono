@@ -1,14 +1,14 @@
 import type { GeoJSON } from "../../../geo/contracts/GeoJson.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isBefore } from "../helpers/isBefore.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -40,6 +40,7 @@ export const Rennes2025: PolicyHandlerStaticInterface = class extends AbstractPo
   implements PolicyHandlerInterface {
   static readonly id = "rennes_2025";
 
+  public max_amount: number;
   protected operator_class = ["B", "C"];
 
   // Geojson de la zone de transports en communs de Rennes Métropole
@@ -372,8 +373,9 @@ export const Rennes2025: PolicyHandlerStaticInterface = class extends AbstractPo
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "ddf5f99c-a40c-413c-bbea-927861cbb2f2",
@@ -483,5 +485,4 @@ export const Rennes2025: PolicyHandlerStaticInterface = class extends AbstractPo
       },
     };
   }
-
 };

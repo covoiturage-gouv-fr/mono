@@ -1,11 +1,11 @@
-import { ContextType, ForbiddenException, handler } from "@/ilos/common/index.ts";
+import { type ContextType, ForbiddenException, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { ExternalCampaigns, LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
-import { Caller, callerOf, viewedAs } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { type Caller, callerOf, viewedAs } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
 import { withCallerTerritory } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
-  ExternalCampaignRow,
+  type ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
@@ -31,8 +31,10 @@ export class ExternalCampaignsAction extends AbstractAction {
   });
   static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+  private repository: ExternalCampaignsRepositoryInterfaceResolver;
+  constructor(repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   // Un opérateur voit les campagnes où il est listé ; un territoire, celles qu'il a saisies ou qui le concernent.

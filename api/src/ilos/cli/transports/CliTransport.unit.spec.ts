@@ -2,9 +2,9 @@ import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
   command as commandDecorator,
-  ExtensionInterface,
+  type ExtensionInterface,
   kernel as kernelDecorator,
-  NewableType,
+  type NewableType,
 } from "@/ilos/common/index.ts";
 import { Kernel } from "@/ilos/core/index.ts";
 import sinon from "dep:sinon";

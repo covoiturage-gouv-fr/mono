@@ -1,6 +1,6 @@
-import { ConfigInterfaceResolver, InitHookInterface, provider } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, type InitHookInterface, provider } from "@/ilos/common/index.ts";
 import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
-import { createRemoteJWKSet } from "dep:jose";
+import type { createRemoteJWKSet } from "dep:jose";
 import * as client from "dep:openid-client";
 import { getPermissions } from "../config/permissions.ts";
 import { errorCode, type Masked, maskEmail, maskSiren, proconnectLog } from "./proconnectLog.ts";
@@ -13,9 +13,11 @@ export const MFA_ACR_VALUES = Object.freeze(["eidas0-mfa", "eidas1-mfa", "eidas2
 export const PROCONNECT_SCOPE = "openid email siret given_name usual_name idp_id";
 
 export class MfaRequiredError extends Error {
+  public readonly acr?: string;
   override name = "MfaRequiredError";
-  constructor(message: string, public readonly acr?: string) {
+  constructor(message: string, acr?: string) {
     super(message);
+    this.acr = acr;
   }
 }
 
@@ -79,14 +81,18 @@ export class ProConnectOIDCProvider implements InitHookInterface {
   static readonly ilos = provider();
   static readonly inject = [ConfigInterfaceResolver, UserRepository] as const;
 
+  protected config: ConfigInterfaceResolver;
+  private userRepository: UserRepository;
   #enabled = false;
   protected JWKS: ReturnType<typeof createRemoteJWKSet> | undefined;
   protected clientConfig: client.Configuration | undefined;
 
   constructor(
-    protected config: ConfigInterfaceResolver,
-    private userRepository: UserRepository,
+    config: ConfigInterfaceResolver,
+    userRepository: UserRepository,
   ) {
+    this.config = config;
+    this.userRepository = userRepository;
     this.#enabled = this.config.get("proconnect.enabled");
   }
 

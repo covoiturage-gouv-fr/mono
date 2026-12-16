@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, ForbiddenException } from "@/ilos/common/index.ts";
+import { type ContextType, ForbiddenException } from "@/ilos/common/index.ts";
 import { ExportParams } from "../models/ExportParams.ts";
 import { listAction, requireUserId } from "./ListAction.ts";
 

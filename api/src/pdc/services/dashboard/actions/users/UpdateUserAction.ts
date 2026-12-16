@@ -1,4 +1,4 @@
-import { ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
@@ -37,12 +37,18 @@ export class UpdateUserAction extends AbstractAction {
   });
   static readonly inject = [UsersRepositoryInterfaceResolver, SessionRepository, UserScopeRepository] as const;
 
+  private repository: UsersRepositoryInterfaceResolver;
+  private sessionRepository: SessionRepository;
+  private userScopeRepository: UserScopeRepository;
   constructor(
-    private repository: UsersRepositoryInterfaceResolver,
-    private sessionRepository: SessionRepository,
-    private userScopeRepository: UserScopeRepository,
+    repository: UsersRepositoryInterfaceResolver,
+    sessionRepository: SessionRepository,
+    userScopeRepository: UserScopeRepository,
   ) {
     super();
+    this.repository = repository;
+    this.sessionRepository = sessionRepository;
+    this.userScopeRepository = userScopeRepository;
   }
 
   public override async handle(params: UpdateUser, context: ContextType): Promise<ResultInterface> {

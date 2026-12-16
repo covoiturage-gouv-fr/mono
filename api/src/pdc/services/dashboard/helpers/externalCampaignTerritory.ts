@@ -1,5 +1,5 @@
 import { InvalidRequestException } from "@/ilos/common/index.ts";
-import { Caller, withTerritory } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { type Caller, withTerritory } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
 import type { ResolvedTerritory } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 export type TerritoryGroupShape = {

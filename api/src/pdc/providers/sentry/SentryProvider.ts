@@ -1,4 +1,4 @@
-import { ConfigInterfaceResolver, provider, ProviderInterface } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, provider, type ProviderInterface } from "@/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
 import { Sentry } from "./Sentry.ts";
@@ -9,7 +9,10 @@ export class SentryProvider implements ProviderInterface {
   static readonly ilos = provider();
   static readonly inject = [ConfigInterfaceResolver] as const;
 
-  constructor(protected config: ConfigInterfaceResolver) {}
+  protected config: ConfigInterfaceResolver;
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   boot(): void {
     const dsn = this.config.get("sentry.dsn", "");

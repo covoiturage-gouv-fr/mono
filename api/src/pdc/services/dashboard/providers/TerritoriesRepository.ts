@@ -2,9 +2,9 @@ import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import {
-  TerritoriesRepositoryInterface,
+  type TerritoriesRepositoryInterface,
   TerritoriesRepositoryInterfaceResolver,
-  TerritoryWithSiret,
+  type TerritoryWithSiret,
 } from "../interfaces/TerritoriesRepositoryInterface.ts";
 
 export class TerritoriesRepository implements TerritoriesRepositoryInterface {
@@ -13,10 +13,13 @@ export class TerritoriesRepository implements TerritoriesRepositoryInterface {
   });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  private pgConnection: DenoPostgresConnection;
   private readonly table = "territory.territory_group";
   private readonly companyTable = "company.companies";
 
-  constructor(private pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async getTerritoryById(id: number): Promise<TerritoryWithSiret | null> {
     const query = sql`

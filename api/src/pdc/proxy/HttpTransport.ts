@@ -1,23 +1,23 @@
 import { problem, sendProblem, wantsProblem } from "./helpers/problemDetails.ts";
 import bodyParser from "dep:body-parser";
 import cors from "dep:cors";
-import express, { NextFunction, Request, Response } from "dep:express";
+import express, { type NextFunction, type Request, type Response } from "dep:express";
 import helmet from "dep:helmet";
-import { Server } from "dep:http";
+import type { Server } from "dep:http";
 import { Redis } from "dep:redis";
 import {
   children,
-  ConfigInterface,
+  type ConfigInterface,
   ConfigInterfaceResolver,
-  HandlerConfigType,
+  type HandlerConfigType,
   InvalidRequestException,
-  KernelInterface,
+  type KernelInterface,
   proxy,
-  RegisterHookInterface,
+  type RegisterHookInterface,
   router,
-  RPCResponseType,
-  RPCSingleCallType,
-  TransportInterface,
+  type RPCResponseType,
+  type RPCSingleCallType,
+  type TransportInterface,
   UnauthorizedException,
 } from "@/ilos/common/index.ts";
 import { handlerListIdentifier, ServiceProvider } from "@/ilos/core/index.ts";
@@ -40,7 +40,7 @@ import { startHealthServer } from "./helpers/healthServer.ts";
 import { injectContext } from "./helpers/injectContext.ts";
 import { mapStatusCode } from "./helpers/mapStatusCode.ts";
 import { accessLogMiddleware } from "./middlewares/accessLogMiddleware.ts";
-import { CacheMiddleware, cacheMiddleware } from "./middlewares/cacheMiddleware.ts";
+import { type CacheMiddleware, cacheMiddleware } from "./middlewares/cacheMiddleware.ts";
 import { dataWrapMiddleware, errorHandlerMiddleware } from "./middlewares/index.ts";
 import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.ts";
 import {
@@ -56,6 +56,7 @@ const MAX_RPC_BATCH_SIZE = 20;
 const log = taggedLogger("[http]");
 
 export class HttpTransport implements TransportInterface {
+  private kernel: KernelInterface;
   app: express.Express;
   config: ConfigInterface;
   port: string;
@@ -63,7 +64,9 @@ export class HttpTransport implements TransportInterface {
   healthServer: Server | undefined;
   cache: CacheMiddleware;
 
-  constructor(private kernel: KernelInterface) {}
+  constructor(kernel: KernelInterface) {
+    this.kernel = kernel;
+  }
 
   getKernel(): KernelInterface {
     return this.kernel;

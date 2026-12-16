@@ -2,13 +2,13 @@ import { assertEquals, assertObjectMatch } from "dep:assert";
 import { it } from "dep:testing-bdd";
 
 import {
-  CarpoolInterface,
+  type CarpoolInterface,
   IncentiveStateEnum,
   IncentiveStatusEnum,
   MetadataLifetime,
-  MetadataStoreInterface,
-  SerializedIncentiveInterface,
-  StatelessContextInterface,
+  type MetadataStoreInterface,
+  type SerializedIncentiveInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { StatefulContext, StatelessContext } from "../entities/Context.ts";
 import { MetadataStore } from "../entities/MetadataStore.ts";
@@ -17,7 +17,7 @@ import {
   applyLimitOnStatefulStage,
   applyLimitsOnStatefulStage,
   applyLimitsOnStatelessStage,
-  ConfiguredLimitInterface,
+  type ConfiguredLimitInterface,
   LimitTargetEnum,
   watchForGlobalMaxAmount,
   watchForPassengerMaxByTripByDay,

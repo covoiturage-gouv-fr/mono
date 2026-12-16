@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import {
@@ -24,6 +24,7 @@ export const HauteCorreze2026: PolicyHandlerStaticInterface = class extends Abst
   implements PolicyHandlerInterface {
   static readonly id = "haute_correze_2026";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2025-09-02T00:00:00+0200"),
@@ -50,8 +51,9 @@ export const HauteCorreze2026: PolicyHandlerStaticInterface = class extends Abst
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "17a34876-97dc-409e-a45a-eb1c1a7f9924",
@@ -104,5 +106,4 @@ export const HauteCorreze2026: PolicyHandlerStaticInterface = class extends Abst
       },
     };
   }
-
 };

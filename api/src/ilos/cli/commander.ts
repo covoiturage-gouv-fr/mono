@@ -1,6 +1,6 @@
-import { readIlos, ServiceContainerInterface } from "@/ilos/common/index.ts";
-import { CommandOptions } from "@/ilos/common/types/command/CommandInterface.ts";
-import { CommandInterface } from "@/ilos/common/types/index.ts";
+import { readIlos, type ServiceContainerInterface } from "@/ilos/common/index.ts";
+import type { CommandOptions } from "@/ilos/common/types/command/CommandInterface.ts";
+import type { CommandInterface } from "@/ilos/common/types/index.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { Command as Runner } from "dep:commander";

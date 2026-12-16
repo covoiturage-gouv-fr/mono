@@ -1,7 +1,7 @@
 import { defaultTimezone } from "@/config/time.ts";
-import { ContextType, middleware } from "@/ilos/common/index.ts";
-import { Timezone } from "@/pdc/providers/validator/types.ts";
-import { NextFunction } from "dep:express";
+import { type ContextType, middleware } from "@/ilos/common/index.ts";
+import type { Timezone } from "@/pdc/providers/validator/types.ts";
+import type { NextFunction } from "dep:express";
 
 /**
  * Set the params.tz property to the default time zone

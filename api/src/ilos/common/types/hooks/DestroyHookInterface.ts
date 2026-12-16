@@ -1,4 +1,4 @@
-import { ServiceContainerInterface } from "../core/ServiceContainerInterface.ts";
+import type { ServiceContainerInterface } from "../core/ServiceContainerInterface.ts";
 
 export interface DestroyHookInterface {
   /**

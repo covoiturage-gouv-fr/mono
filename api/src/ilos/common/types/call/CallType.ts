@@ -1,6 +1,6 @@
-import { ResultType } from "./ResultType.ts";
-import { ContextType } from "./ContextType.ts";
-import { ParamsType } from "./ParamsType.ts";
+import type { ResultType } from "./ResultType.ts";
+import type { ContextType } from "./ContextType.ts";
+import type { ParamsType } from "./ParamsType.ts";
 
 export type CallType<P = ParamsType, C = ContextType, R = ResultType> = {
   method: string;

@@ -2,7 +2,7 @@ import { provider } from "@/ilos/common/meta.ts";
 import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { NotFoundException } from "../../../../ilos/common/index.ts";
 import { castToStatusEnum } from "../helpers/castStatus.ts";
-import { CarpoolLabel, CarpoolStatus } from "../interfaces/database/label.ts";
+import type { CarpoolLabel, CarpoolStatus } from "../interfaces/database/label.ts";
 import { CarpoolLabelRepository } from "../repositories/CarpoolLabelRepository.ts";
 import { CarpoolStatusRepository } from "../repositories/CarpoolStatusRepository.ts";
 
@@ -30,11 +30,18 @@ export class CarpoolStatusService {
   static readonly ilos = provider();
   static readonly inject = [LegacyPostgresConnection, CarpoolStatusRepository, CarpoolLabelRepository] as const;
 
+  protected connection: LegacyPostgresConnection;
+  protected statusRepository: CarpoolStatusRepository;
+  protected labelRepository: CarpoolLabelRepository;
   constructor(
-    protected connection: LegacyPostgresConnection,
-    protected statusRepository: CarpoolStatusRepository,
-    protected labelRepository: CarpoolLabelRepository,
-  ) {}
+    connection: LegacyPostgresConnection,
+    statusRepository: CarpoolStatusRepository,
+    labelRepository: CarpoolLabelRepository,
+  ) {
+    this.connection = connection;
+    this.statusRepository = statusRepository;
+    this.labelRepository = labelRepository;
+  }
 
   async findByOperatorJourneyId(
     operator_id: number,

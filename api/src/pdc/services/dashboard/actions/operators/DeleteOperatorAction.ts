@@ -1,4 +1,4 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/helpers.ts";
@@ -40,13 +40,21 @@ export class DeleteOperatorAction extends AbstractAction {
     SessionRepository,
   ] as const;
 
+  private repository: OperatorsRepositoryInterfaceResolver;
+  private dexClient: DexClient;
+  private userScopeRepository: UserScopeRepository;
+  private sessionRepository: SessionRepository;
   constructor(
-    private repository: OperatorsRepositoryInterfaceResolver,
-    private dexClient: DexClient,
-    private userScopeRepository: UserScopeRepository,
-    private sessionRepository: SessionRepository,
+    repository: OperatorsRepositoryInterfaceResolver,
+    dexClient: DexClient,
+    userScopeRepository: UserScopeRepository,
+    sessionRepository: SessionRepository,
   ) {
     super();
+    this.repository = repository;
+    this.dexClient = dexClient;
+    this.userScopeRepository = userScopeRepository;
+    this.sessionRepository = sessionRepository;
   }
 
   public override async handle(params: DeleteOperator, context: ContextType): Promise<ResultInterface> {

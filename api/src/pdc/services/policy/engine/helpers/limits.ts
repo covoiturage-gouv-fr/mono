@@ -1,4 +1,8 @@
-import { MetadataLifetime, StatefulContextInterface, StatelessContextInterface } from "../../interfaces/index.ts";
+import {
+  MetadataLifetime,
+  type StatefulContextInterface,
+  type StatelessContextInterface,
+} from "../../interfaces/index.ts";
 import { MisconfigurationException } from "../exceptions/MisconfigurationException.ts";
 
 export enum LimitTargetEnum {

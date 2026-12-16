@@ -1,9 +1,9 @@
 import { NotFoundException, provider } from "@/ilos/common/index.ts";
-import { ExportGeoSelectorInterface } from "@/pdc/services/export/contracts/create.contract.ts";
+import type { ExportGeoSelectorInterface } from "@/pdc/services/export/contracts/create.contract.ts";
 import { TerritoryRepositoryInterfaceResolver } from "@/pdc/services/export/repositories/TerritoryRepository.ts";
 import {
   TerritoryCodeEnum,
-  TerritorySelectorsInterface,
+  type TerritorySelectorsInterface,
 } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 export type ResolveParams =
   & { start_at: Date; end_at: Date }
@@ -39,11 +39,14 @@ export class TerritoryService {
   });
   static readonly inject = [TerritoryRepositoryInterfaceResolver] as const;
 
+  protected territoryRepository: TerritoryRepositoryInterfaceResolver;
   protected readonly defaultResolveResult = null;
 
   constructor(
-    protected territoryRepository: TerritoryRepositoryInterfaceResolver,
-  ) {}
+    territoryRepository: TerritoryRepositoryInterfaceResolver,
+  ) {
+    this.territoryRepository = territoryRepository;
+  }
 
   /**
    * Convert a geo_selector string to a geo_selector object

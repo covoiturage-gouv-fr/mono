@@ -1,14 +1,14 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
 import { KernelInterfaceResolver } from "@/ilos/common/index.ts";
-import { Cursor } from "@/ilos/connection-postgres/index.ts";
+import type { Cursor } from "@/ilos/connection-postgres/index.ts";
 import { APDFNameProvider } from "@/pdc/providers/storage/index.ts";
 import excel from "dep:excel";
 import sinon from "dep:sinon";
 import { PolicyStatusEnum } from "../../../policy/contracts/common/interfaces/PolicyInterface.ts";
-import { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
-import { PolicyStatsInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
-import { CampaignSearchParamsInterface } from "../../interfaces/APDFRepositoryProviderInterface.ts";
+import type { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
+import type { PolicyStatsInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { CampaignSearchParamsInterface } from "../../interfaces/APDFRepositoryProviderInterface.ts";
 import { DataRepositoryProvider } from "../DataRepositoryProvider.ts";
 import { BuildExcel } from "./BuildExcel.ts";
 import { SlicesWorksheetWriter } from "./SlicesWorksheetWriter.ts";

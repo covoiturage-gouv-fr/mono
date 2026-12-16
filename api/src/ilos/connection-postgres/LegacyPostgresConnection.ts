@@ -1,4 +1,4 @@
-import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "@/ilos/common/index.ts";
+import type { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "@/ilos/common/index.ts";
 import "./noDelay.ts";
 import { env_or_fail, env_or_int } from "@/lib/env/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
@@ -72,12 +72,14 @@ export class PgPool extends pg.Pool {
  * @deprecated replaced by DenoPostgresConnection
  */
 export class LegacyPostgresConnection implements ConnectionInterface<PgPool>, InitHookInterface, DestroyHookInterface {
+  protected config: PoolConfig;
   private readonly pgUrl: string;
   private database: string = "";
   protected pool: PgPool;
   protected _status: PgPoolStatus = PgPoolStatus.DOWN;
 
-  constructor(protected config: PoolConfig) {
+  constructor(config: PoolConfig) {
+    this.config = config;
     const timeout = env_or_int("APP_POSTGRES_TIMEOUT", 60000);
     this.pgUrl = config.connectionString || env_or_fail("APP_POSTGRES_URL");
     this.database = new URL(this.pgUrl)?.pathname || "";

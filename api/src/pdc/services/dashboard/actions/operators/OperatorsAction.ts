@@ -33,8 +33,10 @@ export class OperatorsAction extends AbstractAction {
   });
   static readonly inject = [OperatorsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: OperatorsRepositoryInterfaceResolver) {
+  private repository: OperatorsRepositoryInterfaceResolver;
+  constructor(repository: OperatorsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(params: Operators): Promise<ResultInterface> {

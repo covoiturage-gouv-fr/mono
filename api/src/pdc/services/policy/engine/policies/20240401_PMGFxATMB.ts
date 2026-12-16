@@ -1,14 +1,14 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
   TerritoryCodeEnum,
-  TerritorySelectorsInterface,
+  type TerritorySelectorsInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { LimitTargetEnum, watchForGlobalMaxAmount, watchForPersonMaxAmountByMonth } from "../helpers/limits.ts";
@@ -34,6 +34,7 @@ export const PMGFxATMB2024: PolicyHandlerStaticInterface = class extends Abstrac
   implements PolicyHandlerInterface {
   static readonly id = "pmgf_x_atmb_2024";
 
+  public max_amount: number;
   protected operator_class = ["B", "C"];
 
   protected readonly operators: TimestampedOperators = [
@@ -43,8 +44,9 @@ export const PMGFxATMB2024: PolicyHandlerStaticInterface = class extends Abstrac
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "B87E2FFA-6837-43D6-B81E-D3436AB06CF1",
@@ -161,5 +163,4 @@ export const PMGFxATMB2024: PolicyHandlerStaticInterface = class extends Abstrac
       },
     };
   }
-
 };

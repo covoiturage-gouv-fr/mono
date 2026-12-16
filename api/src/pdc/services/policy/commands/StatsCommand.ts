@@ -1,4 +1,4 @@
-import { command, CommandInterface, KernelInterfaceResolver, ResultType } from "@/ilos/common/index.ts";
+import { command, type CommandInterface, KernelInterfaceResolver, type ResultType } from "@/ilos/common/index.ts";
 import { handlerConfig, signature as handlerSignature } from "../contracts/stats.contract.ts";
 
 export class StatsCommand implements CommandInterface {
@@ -7,7 +7,10 @@ export class StatsCommand implements CommandInterface {
   });
   static readonly inject = [KernelInterfaceResolver] as const;
 
-  constructor(protected kernel: KernelInterfaceResolver) {}
+  protected kernel: KernelInterfaceResolver;
+  constructor(kernel: KernelInterfaceResolver) {
+    this.kernel = kernel;
+  }
 
   public async call(): Promise<ResultType> {
     await this.kernel.call(handlerSignature, {}, {

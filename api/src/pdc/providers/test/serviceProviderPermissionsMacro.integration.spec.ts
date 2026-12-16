@@ -1,18 +1,18 @@
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   handler as handlerDecorator,
   InvalidParamsException,
   middleware,
-  MiddlewareInterface,
+  type MiddlewareInterface,
   serviceProvider as serviceProviderDecorator,
 } from "@/ilos/common/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { get } from "@/lib/object/index.ts";
 import { assertErrorHandler, assertSuccessHandler } from "@/pdc/providers/test/handlerMacro.ts";
 import { makeKernelBeforeAfter } from "@/pdc/providers/test/helpers.ts";
-import { KernelContext } from "@/pdc/providers/test/index.ts";
+import type { KernelContext } from "@/pdc/providers/test/index.ts";
 
 describe("Permission", () => {
   const handlerConfig = {
