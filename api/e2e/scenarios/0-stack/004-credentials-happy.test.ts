@@ -27,10 +27,8 @@ describe("Credentials Authentication", () => {
     const http = new API();
     const operator = await http.callback<{ operator_id: number }>(OPERATOR_EMAIL, OPERATOR_PASSWORD);
     const credentials = await http.createCredentials(operator.operator_id);
-    assertObjectMatch(credentials, {
-      access_key: expect.any(String),
-      secret_key: expect.any(String),
-    });
+    assert.equal(typeof credentials.access_key, "string");
+    assert.equal(typeof credentials.secret_key, "string");
 
     // Verify that the credentials can be used to authenticate
     await http.authenticate(credentials.access_key, credentials.secret_key);
@@ -45,28 +43,26 @@ describe("Credentials Authentication", () => {
     assertObjectMatch(readCredentials[0], {
       operator_id: operator.operator_id,
       role: "operator.application",
-      token_id: expect.any(String),
     });
+    assert.equal(typeof readCredentials[0].token_id, "string");
   });
 
   it("should create, read and delete credentials", async () => {
     const http = new API();
     const operator = await http.callback<{ operator_id: number }>(OPERATOR_EMAIL, OPERATOR_PASSWORD);
     const credentials = await http.createCredentials(operator.operator_id);
-    assertObjectMatch(credentials, {
-      access_key: expect.any(String),
-      secret_key: expect.any(String),
-    });
+    assert.equal(typeof credentials.access_key, "string");
+    assert.equal(typeof credentials.secret_key, "string");
 
     // Read credentials
     const list = await http.readCredentials(operator.operator_id);
     assert.notStrictEqual(list, undefined);
     assert.ok(list.length > 0);
     assertObjectMatch(list[0], {
-      token_id: expect.any(String),
       operator_id: operator.operator_id,
       role: "operator.application",
     });
+    assert.equal(typeof list[0].token_id, "string");
 
     // Delete credentials
     const { operator_id, token_id } = list[0];

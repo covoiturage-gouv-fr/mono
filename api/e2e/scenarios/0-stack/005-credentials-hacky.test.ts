@@ -37,10 +37,8 @@ describe("Credentials Creation", () => {
     const http = new API();
     await http.callback<{ operator_id: number }>(ADMIN_EMAIL, ADMIN_PASSWORD);
     const credentials = await http.createCredentials(operator_id);
-    assertObjectMatch(credentials, {
-      access_key: expect.any(String),
-      secret_key: expect.any(String),
-    });
+    assert.equal(typeof credentials.access_key, "string");
+    assert.equal(typeof credentials.secret_key, "string");
 
     // Verify that the credentials can be used to authenticate
     await http.authenticate(credentials.access_key, credentials.secret_key);
@@ -55,8 +53,8 @@ describe("Credentials Creation", () => {
     assertObjectMatch(readCredentials[0], {
       operator_id: operator_id,
       role: "operator.application",
-      token_id: expect.any(String),
     });
+    assert.equal(typeof readCredentials[0].token_id, "string");
   });
 
   it("should fail on empty body", async () => {
@@ -105,8 +103,8 @@ describe("Credentials Reading", () => {
     assertObjectMatch(credentials[0], {
       operator_id: operator_id,
       role: "operator.application",
-      token_id: expect.any(String),
     });
+    assert.equal(typeof credentials[0].token_id, "string");
   });
 });
 

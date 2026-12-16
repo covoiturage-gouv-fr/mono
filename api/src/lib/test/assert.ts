@@ -13,7 +13,9 @@ function checkError<E extends Error>(
   if (ErrorClass) {
     if (!(error instanceof Error)) assert.fail(`A non-Error object was thrown or rejected${suffix}`);
     if (!(error instanceof ErrorClass)) {
-      assert.fail(`Expected error to be instance of "${ErrorClass.name}", but was "${error.constructor?.name}"${suffix}`);
+      assert.fail(
+        `Expected error to be instance of "${ErrorClass.name}", but was "${error.constructor?.name}"${suffix}`,
+      );
     }
   }
   if (msgIncludes !== undefined) {
@@ -88,8 +90,15 @@ export function assertInstanceOf<T extends abstract new (...args: any[]) => any>
 
 // Keeps only the keys of `actual` named in `expected` (recursively), then compares strictly.
 // Arrays are truncated to the expected length, as @std/assert does.
-export function assertObjectMatch(actual: Record<PropertyKey, any>, expected: Record<PropertyKey, unknown>, msg?: string): void {
-  assert.deepStrictEqual(project(actual, expected), project(expected, expected), msg);
+export function assertObjectMatch(
+  actual: Record<PropertyKey, any>,
+  expected: Record<PropertyKey, unknown>,
+  msg?: string,
+): void {
+  const filtered = project(actual, expected);
+  // Deno's node:assert throws a TypeError when `message` is passed explicitly as undefined
+  if (msg === undefined) assert.deepStrictEqual(filtered, project(expected, expected));
+  else assert.deepStrictEqual(filtered, project(expected, expected), msg);
 }
 
 function isObject(value: unknown): value is Loose {
@@ -118,7 +127,9 @@ function project(actual: Loose, expected: Loose): Loose {
   const keys = keysA.length && keysB.length && !shared.length ? keysA : shared;
   const filtered: Loose = {};
   for (const key of keys) {
-    filtered[key as string] = shared.length ? projectValue(actual[key as string], expected[key as string]) : actual[key as string];
+    filtered[key as string] = shared.length
+      ? projectValue(actual[key as string], expected[key as string])
+      : actual[key as string];
   }
   return filtered;
 }

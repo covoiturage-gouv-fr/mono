@@ -6,10 +6,7 @@ import { EtalabAPIGeoProvider } from "../providers/index.ts";
 import { insee, inseeError, inseeGeo, inseeGeoError } from "./data.ts";
 
 // Appels réels à une API externe, instables depuis la CI : opt-in.
-describe({
-  name: "EtalabAPIGeoProvider (API externe)",
-  ignore: Deno.env.get("APP_TEST_EXTERNAL_API") !== "true",
-}, () => {
+describe("EtalabAPIGeoProvider (API externe)", { skip: Deno.env.get("APP_TEST_EXTERNAL_API") !== "true" }, () => {
   const provider = new EtalabAPIGeoProvider();
 
   it("EtalabAPIGeoProvider: positionToInsee", async () => {

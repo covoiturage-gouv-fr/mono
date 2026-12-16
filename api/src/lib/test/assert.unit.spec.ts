@@ -13,13 +13,21 @@ describe("assertThrows", () => {
   });
 
   it("checks that the message includes the fragment", () => {
-    assertThrows(() => {
-      throw new Error("a long kaboom message");
-    }, Error, "kaboom");
+    assertThrows(
+      () => {
+        throw new Error("a long kaboom message");
+      },
+      Error,
+      "kaboom",
+    );
     assert.throws(() =>
-      assertThrows(() => {
-        throw new Error("other");
-      }, Error, "kaboom")
+      assertThrows(
+        () => {
+          throw new Error("other");
+        },
+        Error,
+        "kaboom",
+      )
     );
   });
 
@@ -51,9 +59,11 @@ describe("assertRejects", () => {
 
   it("fails when the function throws synchronously", async () => {
     await assert.rejects(() =>
-      assertRejects((() => {
-        throw new Error("sync");
-      }) as () => Promise<void>)
+      assertRejects(
+        (() => {
+          throw new Error("sync");
+        }) as () => Promise<void>,
+      )
     );
   });
 
@@ -87,7 +97,7 @@ describe("assertObjectMatch", () => {
   });
 
   it("fails on a differing value", () => {
-    assert.throws(() => assertObjectMatch({ a: 1, b: { c: 2 } }, { b: { c: 3 } }));
+    assert.throws(() => assertObjectMatch({ a: 1, b: { c: 2 } }, { b: { c: 3 } }), assert.AssertionError);
   });
 
   it("fails when an expected key is missing", () => {
