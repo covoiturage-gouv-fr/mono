@@ -58,6 +58,34 @@ class MediaStorageTest(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+class S3AddressingTest(SimpleTestCase):
+    s3 = {"DEBUG": "true", "S3_HOST": "s3.example.test", "S3_BUCKET_NAME": "bkt", "S3_KEY_ID": "k", "S3_KEY_SECRET": "s"}
+
+    def load(self, **env):
+        return run_settings(["STORAGES", "CSP_PUBLIC", "CSP_ADMIN"], **{**self.s3, **env})
+
+    def test_default_is_path_style_on_the_bare_host(self):
+        values, _ = self.load()
+
+        self.assertEqual(values["STORAGES"]["default"]["OPTIONS"]["addressing_style"], "path")
+        for csp in ("CSP_PUBLIC", "CSP_ADMIN"):
+            self.assertIn("https://s3.example.test", values[csp]["img-src"])
+
+    def test_virtual_style_uses_the_bucket_host_origin(self):
+        values, _ = self.load(S3_ADDRESSING_STYLE="virtual", S3_PROTOCOL="http")
+
+        self.assertEqual(values["STORAGES"]["default"]["OPTIONS"]["addressing_style"], "virtual")
+        for csp in ("CSP_PUBLIC", "CSP_ADMIN"):
+            self.assertIn("http://bkt.s3.example.test", values[csp]["img-src"])
+            self.assertNotIn("http://s3.example.test", values[csp]["img-src"])
+
+    def test_invalid_style_refuses_to_start(self):
+        values, stderr = self.load(S3_ADDRESSING_STYLE="auto")
+
+        self.assertIsNone(values)
+        self.assertIn("S3_ADDRESSING_STYLE", stderr)
+
+
 class DatabaseTlsTest(SimpleTestCase):
     def options(self, **env):
         values, _ = run_settings(["DATABASES"], **env)
