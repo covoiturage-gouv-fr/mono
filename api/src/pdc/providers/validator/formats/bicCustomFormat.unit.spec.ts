@@ -1,5 +1,5 @@
-import { assert, assertFalse } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { bicCustomFormat } from "./bicCustomFormat.ts";
 
 it("valid BIC short string", () => {
@@ -14,10 +14,10 @@ it("valid BIC padding X", () => {
 
 it("invalid BIC too short", () => {
   const bic = "012345";
-  assertFalse((bicCustomFormat as any)(bic));
+  assert.ok(!(bicCustomFormat as any)(bic));
 });
 
 it("invalid BIC too long", () => {
   const bic = "00331234567890";
-  assertFalse((bicCustomFormat as any)(bic));
+  assert.ok(!(bicCustomFormat as any)(bic));
 });

@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { env_or_fail } from "@/lib/env/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { DenoMigrator } from "./DenoMigrator.ts";
@@ -40,7 +41,7 @@ describe("geo import", () => {
       SELECT year, count(*)::int AS count FROM ${raw(table)} GROUP BY year ORDER BY year
     `)).map((r) => `${r.year}:${r.count}`);
 
-  beforeAll(async () => {
+  before(async () => {
     await mig.create();
     await mig.up();
     await mig.migrate({ verbose: false });
@@ -52,7 +53,7 @@ describe("geo import", () => {
     `);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await mig.drop();
     await mig.down();
   });
@@ -61,13 +62,13 @@ describe("geo import", () => {
     await stage([2021, 2022]);
     await runImport();
 
-    assertEquals(await years("geo.perimeters"), ["2021:17", "2022:17"]);
-    assertEquals(await years("geo.perimeters_legacy"), ["2021:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters"), ["2021:17", "2022:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters_legacy"), ["2021:17"]);
 
     const [dates] = await mig.testConn.query<{ valid_from: string; valid_until: string }>(sql`
       SELECT valid_from::text, valid_until::text FROM geo.perimeters WHERE year = 2022 LIMIT 1
     `);
-    assertEquals(dates, { valid_from: "2022-01-01", valid_until: "2023-01-01" });
+    assert.deepStrictEqual(dates, { valid_from: "2022-01-01", valid_until: "2023-01-01" });
   });
 
   it("keeps geo functions working on the imported millesimes", async () => {
@@ -77,14 +78,14 @@ describe("geo import", () => {
         (SELECT count(*)::int FROM geo.perimeters p, geo.get_by_code(p.arr, 2021::smallint) g WHERE p.year = 2021)
           AS count
     `);
-    assertEquals(lookup, { latest: 2022, year: 2021, count: 17 });
+    assert.deepStrictEqual(lookup, { latest: 2022, year: 2021, count: 17 });
   });
 
   it("refreshes com_evolution for the exported years and keeps older ones", async () => {
     const rows = await mig.testConn.query<{ year: number; old_com: string }>(sql`
       SELECT year, old_com FROM geo.com_evolution ORDER BY year, old_com
     `);
-    assertEquals(rows, [
+    assert.deepStrictEqual(rows, [
       { year: 2019, old_com: "00001" },
       { year: 2020, old_com: "00005" },
       { year: 2021, old_com: "00007" },
@@ -95,17 +96,17 @@ describe("geo import", () => {
     await stage([2022, 2023]);
     await runImport();
 
-    assertEquals(await years("geo.perimeters"), ["2022:17", "2023:17"]);
-    assertEquals(await years("geo.perimeters_prev"), ["2021:17", "2022:17"]);
-    assertEquals(await years("geo.perimeters_legacy"), ["2021:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters"), ["2022:17", "2023:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters_prev"), ["2021:17", "2022:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters_legacy"), ["2021:17"]);
   });
 
   it("rotates geo.perimeters_prev on the following import", async () => {
     await stage([2023, 2024]);
     await runImport();
 
-    assertEquals(await years("geo.perimeters"), ["2023:17", "2024:17"]);
-    assertEquals(await years("geo.perimeters_prev"), ["2022:17", "2023:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters"), ["2023:17", "2024:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters_prev"), ["2022:17", "2023:17"]);
   });
 
   it("refuses an older or truncated latest millesime and changes nothing", async () => {
@@ -115,7 +116,7 @@ describe("geo import", () => {
     await stage([2024, 2025], 10);
     await assertRejects(() => runImport(), Error);
 
-    assertEquals(await years("geo.perimeters"), ["2023:17", "2024:17"]);
-    assertEquals(await years("geo.perimeters_prev"), ["2022:17", "2023:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters"), ["2023:17", "2024:17"]);
+    assert.deepStrictEqual(await years("geo.perimeters_prev"), ["2022:17", "2023:17"]);
   });
 });

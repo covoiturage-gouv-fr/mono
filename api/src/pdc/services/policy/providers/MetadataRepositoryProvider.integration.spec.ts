@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataRepositoryProvider } from "./MetadataRepositoryProvider.ts";
@@ -10,12 +10,12 @@ describe("MetadataRepositoryProvider", () => {
 
   const { before, after } = makeDenoDbBeforeAfter();
 
-  beforeAll(async () => {
+  before(async () => {
     db = await before();
     repository = new MetadataRepositoryProvider(db.connection);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(db);
   });
 
@@ -67,12 +67,12 @@ describe("MetadataRepositoryProvider", () => {
       WHERE policy_id = 1 ORDER BY datetime
     `);
 
-    assertEquals(rows, data);
+    assert.deepStrictEqual(rows, data);
   });
 
   it("Should read meta", async () => {
     const result = await repository.get(1, ["my_key", "my_key_2", "bigint_key"]);
-    assertEquals(result, [
+    assert.deepStrictEqual(result, [
       {
         policy_id: 1,
         key: "my_key",
@@ -100,7 +100,7 @@ describe("MetadataRepositoryProvider", () => {
       ["my_key", "my_key_2"],
       new Date("2021-03-01"),
     );
-    assertEquals(result, [
+    assert.deepStrictEqual(result, [
       {
         policy_id: 1,
         key: "my_key",
@@ -122,7 +122,7 @@ describe("MetadataRepositoryProvider", () => {
       "my_key_2",
       "unknown_key",
     ], new Date("2021-01-01"));
-    assertEquals(result, [
+    assert.deepStrictEqual(result, [
       {
         policy_id: 1,
         key: "my_key",
@@ -153,6 +153,6 @@ describe("MetadataRepositoryProvider", () => {
       FROM ${raw(repository.table)}
       WHERE policy_id = 1 ORDER BY datetime
     `);
-    assertEquals(rows, data);
+    assert.deepStrictEqual(rows, data);
   });
 });

@@ -1,5 +1,6 @@
-import { assertEquals, assertInstanceOf } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertInstanceOf } from "@/lib/test/assert.ts";
 import { ForbiddenException } from "@/ilos/common/index.ts";
 import { NextFunction, Request, Response } from "dep:express";
 import { cacheMiddleware } from "./cacheMiddleware.ts";
@@ -14,12 +15,12 @@ function run(authToken: string, header?: string): unknown {
 }
 
 describe("cacheMiddleware.auth", () => {
-  it("passes with the right token", () => assertEquals(run("s3cret", "s3cret"), undefined));
+  it("passes with the right token", () => assert.deepStrictEqual(run("s3cret", "s3cret"), undefined));
   it("forbids a wrong token", () => assertInstanceOf(run("s3cret", "nope"), ForbiddenException));
   it("forbids a missing header", () => assertInstanceOf(run("s3cret"), ForbiddenException));
   it("errors when the server token is unset", () => {
     const e = run("", "anything");
     assertInstanceOf(e, Error);
-    assertEquals((e as Error).message, "Please set APP_ROUTECACHE_AUTHTOKEN");
+    assert.deepStrictEqual((e as Error).message, "Please set APP_ROUTECACHE_AUTHTOKEN");
   });
 });

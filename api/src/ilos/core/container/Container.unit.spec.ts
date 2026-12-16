@@ -1,11 +1,6 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
-import {
-  handler,
-  HandlerInterface,
-  lib,
-  provider,
-} from "@/ilos/common/index.ts";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { handler, HandlerInterface, lib, provider } from "@/ilos/common/index.ts";
 import { Container } from "../index.ts";
 
 describe("Container", () => {
@@ -30,7 +25,7 @@ describe("Container", () => {
 
     const container = new Container();
     const h = container.resolve(Test);
-    assertEquals(h.hello.world, "!!");
+    assert.deepStrictEqual(h.hello.world, "!!");
 
     container.setHandler(Test);
 
@@ -42,7 +37,7 @@ describe("Container", () => {
       params: null,
       context: null,
     });
-    assertEquals(hBis, "!!");
+    assert.deepStrictEqual(hBis, "!!");
   });
 
   it("should inject a provider", async () => {
@@ -75,7 +70,7 @@ describe("Container", () => {
 
     const container = new Container();
     const h = container.resolve(Test);
-    assertEquals(h.hello.world, "yeah");
+    assert.deepStrictEqual(h.hello.world, "yeah");
 
     container.setHandler(Test);
     const hbis = await container.getHandler<null, null, string>({
@@ -86,7 +81,7 @@ describe("Container", () => {
       params: null,
       context: null,
     });
-    assertEquals(hbis, "yeah");
+    assert.deepStrictEqual(hbis, "yeah");
   });
 
   it("should work without a boot provider", async () => {
@@ -110,7 +105,7 @@ describe("Container", () => {
 
     const container = new Container();
     const h = container.resolve(Test);
-    assertEquals(h.hello.world, "yeah");
+    assert.deepStrictEqual(h.hello.world, "yeah");
 
     container.setHandler(Test);
 
@@ -122,6 +117,6 @@ describe("Container", () => {
       params: null,
       context: null,
     });
-    assertEquals(hbis, "yeah");
+    assert.deepStrictEqual(hbis, "yeah");
   });
 });

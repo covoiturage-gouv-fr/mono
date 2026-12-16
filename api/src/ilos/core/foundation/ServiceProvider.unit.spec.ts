@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import {
   ContextType,
   handler,
@@ -54,7 +54,7 @@ describe("Foundation: ServiceProvider", () => {
       context: defaultContext,
       method: "",
     });
-    assertEquals(response, 0);
+    assert.deepStrictEqual(response, 0);
   });
 
   it("should register handler with extension", async () => {
@@ -114,7 +114,7 @@ describe("Foundation: ServiceProvider", () => {
       params: { name: "Sam" },
       context: defaultContext,
     });
-    assertEquals(response, " Sam");
+    assert.deepStrictEqual(response, " Sam");
   });
 
   it("should register handler with alias and nested service providers", async () => {
@@ -208,7 +208,7 @@ describe("Foundation: ServiceProvider", () => {
       params: { name: "Sam" },
       context: defaultContext,
     });
-    assertEquals(response, "Hello Sam");
+    assert.deepStrictEqual(response, "Hello Sam");
 
     const handlerTwoInstance = container.getHandler({
       service: "test",
@@ -219,13 +219,13 @@ describe("Foundation: ServiceProvider", () => {
       params: { add: [21, 21] },
       context: defaultContext,
     });
-    assertEquals(responseTwo, "Hello 42");
+    assert.deepStrictEqual(responseTwo, "Hello 42");
 
     const responseTwoBis = await handlerTwoInstance({
       method: "fake",
       params: { add: [21, 21] },
       context: defaultContext,
     });
-    assertEquals(responseTwoBis, "Hi 42");
+    assert.deepStrictEqual(responseTwoBis, "Hi 42");
   });
 });

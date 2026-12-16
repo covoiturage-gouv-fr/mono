@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { injectable } from "@/ilos/common/index.ts";
 import { AbstractTemplate, HandlebarsTemplateProvider } from "./index.ts";
 
@@ -25,7 +26,7 @@ it("should work", () => {
   });
 
   const rendered = processor.render(template);
-  assertEquals(rendered, "Hello world!");
+  assert.deepStrictEqual(rendered, "Hello world!");
 });
 it("should work with cache", () => {
   const processor = new HandlebarsTemplateProvider();
@@ -37,7 +38,7 @@ it("should work with cache", () => {
   processor.render(template);
   const rendered = processor.render(template);
 
-  assertEquals(rendered, "Hello world!");
+  assert.deepStrictEqual(rendered, "Hello world!");
 });
 
 it("should throw if template has error", async () => {

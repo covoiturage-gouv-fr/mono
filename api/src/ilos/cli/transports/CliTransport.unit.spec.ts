@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import {
   command as commandDecorator,
   ExtensionInterface,
@@ -41,6 +41,6 @@ describe("Cli transport", () => {
     await kernel.bootstrap();
     const cliTransport = new CliTransport(kernel);
     await cliTransport.up(["", "", "hello", "john"]);
-    assertEquals(fake.getCalls().pop().args, ["john", {}]);
+    assert.deepStrictEqual(fake.getCalls().pop().args, ["john", {}]);
   });
 });

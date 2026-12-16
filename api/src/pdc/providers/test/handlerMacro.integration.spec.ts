@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { after, before, describe, it } from "node:test";
 import {
   ContextType,
   handler as handlerDecorator,
@@ -43,11 +43,11 @@ describe("handler macro", () => {
   const { before, after } = makeKernelBeforeAfter(ServiceProvider);
   let context: KernelContext;
 
-  beforeAll(async () => {
+  before(async () => {
     context = await before();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(context);
   });
   it("Success", async () => {

@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { luhnKey } from "./siret.ts";
@@ -115,11 +116,11 @@ describe("SyntheticSeeder", () => {
     return { counts, carpools };
   }
 
-  beforeAll(async () => {
+  before(async () => {
     db = await before();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(db);
   });
 
@@ -128,16 +129,16 @@ describe("SyntheticSeeder", () => {
     report = await new SyntheticSeeder(db.connection, profile, referenceDate).run();
     const { counts } = await snapshot();
 
-    assertEquals(report.carpools, { generated: 160, inserted: 160 });
-    assertEquals(counts.companies - initial.companies, 4);
-    assertEquals(counts.operators - initial.operators, 2);
-    assertEquals(counts.territories - initial.territories, 2);
-    assertEquals(counts.perimeters - initial.perimeters, 2);
-    assertEquals(counts.users - initial.users, 3);
-    assertEquals(counts.scopes - initial.scopes, 2);
-    assertEquals(counts.policies - initial.policies, 2);
+    assert.deepStrictEqual(report.carpools, { generated: 160, inserted: 160 });
+    assert.deepStrictEqual(counts.companies - initial.companies, 4);
+    assert.deepStrictEqual(counts.operators - initial.operators, 2);
+    assert.deepStrictEqual(counts.territories - initial.territories, 2);
+    assert.deepStrictEqual(counts.perimeters - initial.perimeters, 2);
+    assert.deepStrictEqual(counts.users - initial.users, 3);
+    assert.deepStrictEqual(counts.scopes - initial.scopes, 2);
+    assert.deepStrictEqual(counts.policies - initial.policies, 2);
     for (const table of ["carpools", "statuses", "geos", "requests"]) {
-      assertEquals(counts[table] - initial[table], 160, table);
+      assert.deepStrictEqual(counts[table] - initial[table], 160, table);
     }
   });
 
@@ -149,7 +150,7 @@ describe("SyntheticSeeder", () => {
       JOIN territory.territory_perimeters tp ON tp.territory_id = tg._id
       WHERE tg._id = ${report.territories.saclay}
     `);
-    assertEquals(rows, [
+    assert.deepStrictEqual(rows, [
       { name: "Synth Saclay", siret: profile.territories[0].siret, version: 1, arr: ["91377", "91471", "91477"] },
     ]);
   });
@@ -162,7 +163,7 @@ describe("SyntheticSeeder", () => {
       WHERE u.email LIKE 'synth.%'
       ORDER BY u.email
     `);
-    assertEquals(rows, [
+    assert.deepStrictEqual(rows, [
       {
         email: "synth.admin@example.com",
         role: "registry.admin",
@@ -191,7 +192,7 @@ describe("SyntheticSeeder", () => {
   });
 
   it("creates finished and active campaigns", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       report.policies.map(({ territory, handler, status }) => ({ territory, handler, status })),
       [
         { territory: "saclay", handler: "grand_chatellerault_2025", status: "finished" },
@@ -216,8 +217,8 @@ describe("SyntheticSeeder", () => {
           THEN ${report.territories.saclay}::int ELSE ${report.territories.lyon}::int END
       WHERE cc.operator_journey_id LIKE 'syn-%'
     `);
-    assertEquals(rows[0].outside, 0);
-    assertEquals(rows[0].mismatched, 0);
+    assert.deepStrictEqual(rows[0].outside, 0);
+    assert.deepStrictEqual(rows[0].mismatched, 0);
     assert(rows[0].statuses >= 3, String(rows[0].statuses));
   });
 
@@ -225,9 +226,9 @@ describe("SyntheticSeeder", () => {
     const first = await snapshot();
     const second = await new SyntheticSeeder(db.connection, profile, referenceDate).run();
 
-    assertEquals(second.carpools, { generated: 160, inserted: 0 });
-    assertEquals({ ...second, carpools: null }, { ...report, carpools: null });
-    assertEquals(await snapshot(), first);
+    assert.deepStrictEqual(second.carpools, { generated: 160, inserted: 0 });
+    assert.deepStrictEqual({ ...second, carpools: null }, { ...report, carpools: null });
+    assert.deepStrictEqual(await snapshot(), first);
   });
 
   it("refuses a base where a profile operator uuid belongs to another operator", async () => {
@@ -241,7 +242,7 @@ describe("SyntheticSeeder", () => {
       Error,
       "déjà porté par un autre opérateur",
     );
-    assertEquals(await snapshot(), first);
+    assert.deepStrictEqual(await snapshot(), first);
   });
 
   it("never moves a sequence backwards", async () => {
@@ -250,7 +251,7 @@ describe("SyntheticSeeder", () => {
     const [{ last_value }] = await db.connection.query<{ last_value: number }>(sql`
       SELECT last_value::int FROM operator.operators__id_seq
     `);
-    assertEquals(last_value, 100000);
+    assert.deepStrictEqual(last_value, 100000);
   });
 
   it("fails on perimeters missing from geo.perimeters", async () => {

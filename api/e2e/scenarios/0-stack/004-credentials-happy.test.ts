@@ -1,5 +1,6 @@
-import { expect } from "dep:expect";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { OPERATOR_EMAIL, OPERATOR_PASSWORD } from "../../config.ts";
 import { API } from "../../lib/API.ts";
 import { regex_jwt } from "../../lib/regex.ts";
@@ -15,7 +16,7 @@ describe("Credentials Authentication", () => {
     const http = new API();
     const operator = await http.callback(OPERATOR_EMAIL, OPERATOR_PASSWORD);
 
-    expect(operator).toMatchObject({
+    assertObjectMatch(operator, {
       operator_id: 1,
       role: "operator.admin",
       email: OPERATOR_EMAIL,
@@ -26,22 +27,22 @@ describe("Credentials Authentication", () => {
     const http = new API();
     const operator = await http.callback<{ operator_id: number }>(OPERATOR_EMAIL, OPERATOR_PASSWORD);
     const credentials = await http.createCredentials(operator.operator_id);
-    expect(credentials).toMatchObject({
+    assertObjectMatch(credentials, {
       access_key: expect.any(String),
       secret_key: expect.any(String),
     });
 
     // Verify that the credentials can be used to authenticate
     await http.authenticate(credentials.access_key, credentials.secret_key);
-    expect(http.token).toBeDefined();
-    expect(http.token).toMatch(regex_jwt);
+    assert.notStrictEqual(http.token, undefined);
+    assert.match(http.token, regex_jwt);
     http.clearAccessToken();
 
     // Read credentials
     const readCredentials = await http.readCredentials(operator.operator_id);
-    expect(readCredentials).toBeDefined();
-    expect(readCredentials.length).toBeGreaterThan(0);
-    expect(readCredentials[0]).toMatchObject({
+    assert.notStrictEqual(readCredentials, undefined);
+    assert.ok(readCredentials.length > 0);
+    assertObjectMatch(readCredentials[0], {
       operator_id: operator.operator_id,
       role: "operator.application",
       token_id: expect.any(String),
@@ -52,16 +53,16 @@ describe("Credentials Authentication", () => {
     const http = new API();
     const operator = await http.callback<{ operator_id: number }>(OPERATOR_EMAIL, OPERATOR_PASSWORD);
     const credentials = await http.createCredentials(operator.operator_id);
-    expect(credentials).toMatchObject({
+    assertObjectMatch(credentials, {
       access_key: expect.any(String),
       secret_key: expect.any(String),
     });
 
     // Read credentials
     const list = await http.readCredentials(operator.operator_id);
-    expect(list).toBeDefined();
-    expect(list.length).toBeGreaterThan(0);
-    expect(list[0]).toMatchObject({
+    assert.notStrictEqual(list, undefined);
+    assert.ok(list.length > 0);
+    assertObjectMatch(list[0], {
       token_id: expect.any(String),
       operator_id: operator.operator_id,
       role: "operator.application",
@@ -73,6 +74,6 @@ describe("Credentials Authentication", () => {
 
     // Verify deletion
     const updatedCredentials = await http.readCredentials(operator.operator_id);
-    expect(updatedCredentials.filter((i) => i.token_id === token_id).length).toBe(0);
+    assert.strictEqual(updatedCredentials.filter((i) => i.token_id === token_id).length, 0);
   });
 });

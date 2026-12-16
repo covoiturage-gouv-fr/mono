@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "./PerimeterRepositoryProvider.ts";
@@ -13,7 +14,7 @@ describe("PerimeterRepositoryProvider", () => {
   let territory_id: number;
   const { before, after } = makeDenoDbBeforeAfter();
 
-  beforeAll(async () => {
+  before(async () => {
     db = await before();
     repository = new PerimeterRepositoryProvider(db.connection);
     territory_id = await repository.createTerritory("SCoT de test", undefined, {
@@ -23,7 +24,7 @@ describe("PerimeterRepositoryProvider", () => {
     });
   });
 
-  afterAll(async () => {
+  after(async () => {
     await after(db);
   });
 
@@ -41,20 +42,30 @@ describe("PerimeterRepositoryProvider", () => {
       aom: ["123456789"],
     });
 
-    assertEquals(result.arr, ["69381", "91377", "91471", "91477"]);
-    assertEquals(result.unknown, ["aom:123456789"]);
+    assert.deepStrictEqual(result.arr, ["69381", "91377", "91471", "91477"]);
+    assert.deepStrictEqual(result.unknown, ["aom:123456789"]);
   });
 
   it("resolves a com selector to its arrondissements", async () => {
     const result = await repository.resolve({ com: ["69123"] });
-    assertEquals(result.arr, ["69381", "69382", "69383", "69384", "69385", "69386", "69387", "69388", "69389"]);
+    assert.deepStrictEqual(result.arr, [
+      "69381",
+      "69382",
+      "69383",
+      "69384",
+      "69385",
+      "69386",
+      "69387",
+      "69388",
+      "69389",
+    ]);
   });
 
   it("keeps territory.get_com_by_territory_id results", async () => {
     const rows = await db.connection.query<{ com: string }>(sql`
       SELECT com FROM territory.get_com_by_territory_id(${SEEDED_TERRITORY}, 2021::smallint) ORDER BY com
     `);
-    assertEquals(rows.map((r) => r.com), ["91377", "91471", "91477"]);
+    assert.deepStrictEqual(rows.map((r) => r.com), ["91377", "91471", "91477"]);
   });
 
   it("lists code changes only", async () => {
@@ -63,22 +74,27 @@ describe("PerimeterRepositoryProvider", () => {
         (2024, 32, '91471', '91999', 'fusion'),
         (2024, 10, '91477', '91477', 'changement de nom')
     `);
-    assertEquals(await repository.findEvolutions(), [{ old_com: "91471", new_com: "91999" }]);
+    assert.deepStrictEqual(await repository.findEvolutions(), [{ old_com: "91471", new_com: "91999" }]);
   });
 
   it("describes arr with their label", async () => {
     const rows = await repository.describe(["91471", "91477"]);
-    assertEquals(rows.map((r) => [r.arr, r.label]), [["91471", "Orsay"], ["91477", "Palaiseau"]]);
+    assert.deepStrictEqual(rows.map((r) => [r.arr, r.label]), [["91471", "Orsay"], ["91477", "Palaiseau"]]);
   });
 
   it("creates a territory without company and its version 1", async () => {
-    assertEquals(await repository.findTerritory(territory_id), { _id: territory_id, name: "SCoT de test" });
-    assertEquals((await repository.findByTerritory(territory_id)).map((v) => [v.version, v.arr]), [[1, ["91471"]]]);
+    assert.deepStrictEqual(await repository.findTerritory(territory_id), { _id: territory_id, name: "SCoT de test" });
+    assert.deepStrictEqual((await repository.findByTerritory(territory_id)).map((v) => [v.version, v.arr]), [[1, [
+      "91471",
+    ]]]);
   });
 
   it("finds a territory by name, ignoring case and spaces", async () => {
-    assertEquals(await repository.findTerritoryByName(" scot DE test "), { _id: territory_id, name: "SCoT de test" });
-    assertEquals(await repository.findTerritoryByName("inconnu"), undefined);
+    assert.deepStrictEqual(await repository.findTerritoryByName(" scot DE test "), {
+      _id: territory_id,
+      name: "SCoT de test",
+    });
+    assert.deepStrictEqual(await repository.findTerritoryByName("inconnu"), undefined);
   });
 
   it("refuses an unknown siret", async () => {
@@ -99,12 +115,16 @@ describe("PerimeterRepositoryProvider", () => {
       repository.createTerritory("orphelin", undefined, { arr: [], valid_from: new Date("2026-01-01"), valid_to: null })
     );
     const rows = await db.connection.query(sql`SELECT 1 FROM territory.territory_group WHERE name = 'orphelin'`);
-    assertEquals(rows.length, 0);
+    assert.deepStrictEqual(rows.length, 0);
   });
 
   it("falls back to the selectors when no version covers the date", async () => {
-    assertEquals(await repository.getArr(SEEDED_TERRITORY, new Date("2026-01-01")), ["91377", "91471", "91477"]);
-    assertEquals(await repository.getArr(territory_id, new Date("2025-06-01")), []);
+    assert.deepStrictEqual(await repository.getArr(SEEDED_TERRITORY, new Date("2026-01-01")), [
+      "91377",
+      "91471",
+      "91477",
+    ]);
+    assert.deepStrictEqual(await repository.getArr(territory_id, new Date("2025-06-01")), []);
   });
 
   it("creates incremental versions", async () => {
@@ -114,19 +134,19 @@ describe("PerimeterRepositoryProvider", () => {
       valid_to: new Date("2026-09-01T00:00:00Z"),
     });
 
-    assertEquals(v2.version, 2);
+    assert.deepStrictEqual(v2.version, 2);
 
     const versions = await repository.findByTerritory(territory_id);
-    assertEquals(versions.map((v) => [v.version, v.arr, v.valid_to]), [
+    assert.deepStrictEqual(versions.map((v) => [v.version, v.arr, v.valid_to]), [
       [1, ["91471"], null],
       [2, ["91471", "91477"], new Date("2026-09-01T00:00:00Z")],
     ]);
   });
 
   it("get_arr picks the highest version covering the date", async () => {
-    assertEquals(await repository.getArr(territory_id, new Date("2026-03-01")), ["91471"]);
-    assertEquals(await repository.getArr(territory_id, new Date("2026-08-01")), ["91471", "91477"]);
-    assertEquals(await repository.getArr(territory_id, new Date("2026-09-01")), ["91471"]);
+    assert.deepStrictEqual(await repository.getArr(territory_id, new Date("2026-03-01")), ["91471"]);
+    assert.deepStrictEqual(await repository.getArr(territory_id, new Date("2026-08-01")), ["91471", "91477"]);
+    assert.deepStrictEqual(await repository.getArr(territory_id, new Date("2026-09-01")), ["91471"]);
   });
 
   it("get_arr falls back to the selectors before the first version", async () => {
@@ -135,18 +155,26 @@ describe("PerimeterRepositoryProvider", () => {
       valid_from: new Date("2026-01-01T00:00:00Z"),
       valid_to: null,
     });
-    assertEquals(await repository.getArr(SEEDED_TERRITORY, new Date("2025-06-01")), ["91377", "91471", "91477"]);
-    assertEquals(await repository.getArr(SEEDED_TERRITORY, new Date("2026-06-01")), ["91471"]);
+    assert.deepStrictEqual(await repository.getArr(SEEDED_TERRITORY, new Date("2025-06-01")), [
+      "91377",
+      "91471",
+      "91477",
+    ]);
+    assert.deepStrictEqual(await repository.getArr(SEEDED_TERRITORY, new Date("2026-06-01")), ["91471"]);
   });
 
   it("get_arr_range unions the versions overlapping the period", async () => {
-    assertEquals(await getArrRange(territory_id, "2026-01-01", "2026-03-01"), ["91471"]);
-    assertEquals(await getArrRange(territory_id, "2026-06-01", "2026-08-01"), ["91471", "91477"]);
+    assert.deepStrictEqual(await getArrRange(territory_id, "2026-01-01", "2026-03-01"), ["91471"]);
+    assert.deepStrictEqual(await getArrRange(territory_id, "2026-06-01", "2026-08-01"), ["91471", "91477"]);
   });
 
   it("get_arr_range adds the selectors when versions leave a gap", async () => {
-    assertEquals(await getArrRange(SEEDED_TERRITORY, "2026-02-01", "2026-03-01"), ["91471"]);
-    assertEquals(await getArrRange(SEEDED_TERRITORY, "2025-12-01", "2026-03-01"), ["91377", "91471", "91477"]);
+    assert.deepStrictEqual(await getArrRange(SEEDED_TERRITORY, "2026-02-01", "2026-03-01"), ["91471"]);
+    assert.deepStrictEqual(await getArrRange(SEEDED_TERRITORY, "2025-12-01", "2026-03-01"), [
+      "91377",
+      "91471",
+      "91477",
+    ]);
   });
 
   it("lists the campaigns owned by the territory", async () => {
@@ -155,7 +183,7 @@ describe("PerimeterRepositoryProvider", () => {
       VALUES (${territory_id}, 'campagne du SCoT', 'draft', 'Idfm', '2026-01-01', '2027-01-01')
     `);
     const policies = await repository.findPolicies(territory_id);
-    assertEquals(policies.map((p) => [p.name, p.status]), [["campagne du SCoT", "draft"]]);
+    assert.deepStrictEqual(policies.map((p) => [p.name, p.status]), [["campagne du SCoT", "draft"]]);
   });
 
   it("rejects an empty perimeter", async () => {
@@ -175,7 +203,16 @@ describe("PerimeterRepositoryProvider", () => {
       WHERE p.arr = '91377' AND p.year = 2021
     `);
 
-    assertEquals(await repository.getArr(SEEDED_TERRITORY, new Date("2025-06-01")), ["91377", "91471", "91477"]);
-    assertEquals(await getArrRange(SEEDED_TERRITORY, "2025-01-01", "2025-06-01"), ["91000", "91377", "91471", "91477"]);
+    assert.deepStrictEqual(await repository.getArr(SEEDED_TERRITORY, new Date("2025-06-01")), [
+      "91377",
+      "91471",
+      "91477",
+    ]);
+    assert.deepStrictEqual(await getArrRange(SEEDED_TERRITORY, "2025-01-01", "2025-06-01"), [
+      "91000",
+      "91377",
+      "91471",
+      "91477",
+    ]);
   });
 });

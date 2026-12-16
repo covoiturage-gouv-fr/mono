@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { ConflictException, ForbiddenException } from "@/ilos/common/index.ts";
 import {
   actorOf,
@@ -56,14 +57,14 @@ describe("externalCampaignAccess", () => {
   };
 
   it("reconnaît l'équipe RPC par sa permission, même avec un operator_id en session", () => {
-    assertEquals(registry, { registry: true, operator_id: 3, territory_id: null, territory: null });
-    assertEquals(operator3, { registry: false, operator_id: 3, territory_id: null, territory: null });
-    assertEquals(territory7.territory_id, 7);
+    assert.deepStrictEqual(registry, { registry: true, operator_id: 3, territory_id: null, territory: null });
+    assert.deepStrictEqual(operator3, { registry: false, operator_id: 3, territory_id: null, territory: null });
+    assert.deepStrictEqual(territory7.territory_id, 7);
   });
 
   it("ignore le territory_id d'un appelant opérateur", () => {
     const both = callerOf({ call: { user: { permissions: [], operator_id: 3, territory_id: 7 } } });
-    assertEquals(both.territory_id, null);
+    assert.deepStrictEqual(both.territory_id, null);
   });
 
   it("laisse l'équipe RPC créer une campagne multi-opérateurs", () => {
@@ -130,39 +131,39 @@ describe("externalCampaignAccess", () => {
     assertCanWrite(published(mono), [3], registry);
     for (const [row, caller] of [[mono, operator3], [byTerritory, territory7]] as const) {
       const error = assertThrows(() => assertCanWrite(published(row), null, caller), ConflictException);
-      assertEquals(error.message, "Conflict");
-      assertEquals(error.rpcError?.data, "Campagne publiée : contactez l'équipe RPC pour la modifier");
+      assert.deepStrictEqual(error.message, "Conflict");
+      assert.deepStrictEqual(error.rpcError?.data, "Campagne publiée : contactez l'équipe RPC pour la modifier");
     }
     assertThrows(() => assertCanWrite(published(multi), null, operator3), ForbiddenException);
   });
 
   it("note l'auteur d'une action : utilisateur de la session, périmètre sauf pour l'équipe RPC", () => {
     const user = (u: object) => ({ call: { user: u } });
-    assertEquals(actorOf(user({ _id: 9 }), operator3), { user_id: 9, operator_id: 3, territory_id: null });
-    assertEquals(actorOf(user({}), operator3), { user_id: null, operator_id: 3, territory_id: null });
-    assertEquals(actorOf(user({ _id: 9 }), territory7), { user_id: 9, operator_id: null, territory_id: 7 });
-    assertEquals(actorOf(user({ _id: 1 }), registry), { user_id: 1, operator_id: null, territory_id: null });
-    assertEquals(registryActorOf(user({ _id: 1 })), { user_id: 1, operator_id: null, territory_id: null });
+    assert.deepStrictEqual(actorOf(user({ _id: 9 }), operator3), { user_id: 9, operator_id: 3, territory_id: null });
+    assert.deepStrictEqual(actorOf(user({}), operator3), { user_id: null, operator_id: 3, territory_id: null });
+    assert.deepStrictEqual(actorOf(user({ _id: 9 }), territory7), { user_id: 9, operator_id: null, territory_id: 7 });
+    assert.deepStrictEqual(actorOf(user({ _id: 1 }), registry), { user_id: 1, operator_id: null, territory_id: null });
+    assert.deepStrictEqual(registryActorOf(user({ _id: 1 })), { user_id: 1, operator_id: null, territory_id: null });
   });
 
   it("liste pour l'équipe RPC en simulation comme l'opérateur ou le territoire simulé", () => {
-    assertEquals(viewedAs(registry, { operator_id: 5 }), {
+    assert.deepStrictEqual(viewedAs(registry, { operator_id: 5 }), {
       registry: false,
       operator_id: 5,
       territory_id: null,
       territory: null,
     });
-    assertEquals(viewedAs(registry, { territory_id: 7 }), {
+    assert.deepStrictEqual(viewedAs(registry, { territory_id: 7 }), {
       registry: false,
       operator_id: null,
       territory_id: 7,
       territory: null,
     });
-    assertEquals(viewedAs(registry, {}), registry);
+    assert.deepStrictEqual(viewedAs(registry, {}), registry);
   });
 
   it("ignore l'opérateur ou le territoire demandé par un appelant hors équipe RPC", () => {
-    assertEquals(viewedAs(operator3, { operator_id: 5, territory_id: 7 }), operator3);
-    assertEquals(viewedAs(territory7, { operator_id: 5, territory_id: 8 }), territory7);
+    assert.deepStrictEqual(viewedAs(operator3, { operator_id: 5, territory_id: 7 }), operator3);
+    assert.deepStrictEqual(viewedAs(territory7, { operator_id: 5, territory_id: 8 }), territory7);
   });
 });

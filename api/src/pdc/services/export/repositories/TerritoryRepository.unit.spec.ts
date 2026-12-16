@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { TerritoryRepository } from "./TerritoryRepository.ts";
 
 describe("TerritoryRepository.getTerritoryNamesBatch", () => {
@@ -10,11 +10,11 @@ describe("TerritoryRepository.getTerritoryNamesBatch", () => {
 
   it("should return empty array for invalid type", async () => {
     const result = await repository.getTerritoryNamesBatch("invalid_type", ["code1"]);
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 
   it("should return empty array for empty codes", async () => {
     const result = await repository.getTerritoryNamesBatch("com", []);
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 });

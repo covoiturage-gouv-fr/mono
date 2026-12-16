@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import express from "dep:express";
 import { problemDocHandler } from "./problemDocHandler.ts";
 
@@ -28,9 +28,9 @@ async function get(path: string, served = ["3.4.0", "3.5.0", "3.6.0"]) {
 describe("problemDocHandler", () => {
   it("200 JSON mis en cache 24 h", async () => {
     const r = await get("/v3.5/problems/validation-error");
-    assertEquals(r.status, 200);
-    assertEquals(r.cache, "public, max-age=86400");
-    assertEquals(Object.keys(JSON.parse(r.body)), [
+    assert.deepStrictEqual(r.status, 200);
+    assert.deepStrictEqual(r.cache, "public, max-age=86400");
+    assert.deepStrictEqual(Object.keys(JSON.parse(r.body)), [
       "type",
       "title",
       "status",
@@ -41,17 +41,17 @@ describe("problemDocHandler", () => {
   });
 
   it("v3.4 et versions non servies : route inconnue", async () => {
-    assertEquals((await get("/v3.4/problems/validation-error")).body, "unknown");
-    assertEquals((await get("/v3.7/problems/validation-error")).body, "unknown");
-    assertEquals((await get("/v3.5/problems/validation-error", ["3.4.0"])).body, "unknown");
+    assert.deepStrictEqual((await get("/v3.4/problems/validation-error")).body, "unknown");
+    assert.deepStrictEqual((await get("/v3.7/problems/validation-error")).body, "unknown");
+    assert.deepStrictEqual((await get("/v3.5/problems/validation-error", ["3.4.0"])).body, "unknown");
   });
 
   it("slug inconnu ou hors version : 404 problem+json", async () => {
     for (const path of ["/v3.5/problems/nope", "/v3.5/problems/quota-reached"]) {
       const r = await get(path);
-      assertEquals(r.status, 404);
-      assertEquals(r.type?.startsWith("application/problem+json"), true);
+      assert.deepStrictEqual(r.status, 404);
+      assert.deepStrictEqual(r.type?.startsWith("application/problem+json"), true);
     }
-    assertEquals((await get("/v3.6/problems/quota-reached")).status, 200);
+    assert.deepStrictEqual((await get("/v3.6/problems/quota-reached")).status, 200);
   });
 });

@@ -1,5 +1,5 @@
-import { expect } from "dep:expect";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
@@ -54,13 +54,13 @@ describe("Multi-périmètre : session et bascule de contexte", () => {
     await http.callback(MULTI_EMAIL, MULTI_PASSWORD);
 
     const user = await me(http);
-    expect(user.role).toBe("territory.admin");
-    expect(user.scopes.map((s) => s.territory_id).sort()).toEqual([TERRITORY_IDFM_ID, TERRITORY_LYON_ID]);
+    assert.strictEqual(user.role, "territory.admin");
+    assert.deepStrictEqual(user.scopes.map((s) => s.territory_id).sort(), [TERRITORY_IDFM_ID, TERRITORY_LYON_ID]);
     // Le contexte actif est un des périmètres accordés (lequel dépend du défaut en base).
-    expect(user.scopes.some((s) => s.territory_id === user.territory_id)).toBe(true);
+    assert.strictEqual(user.scopes.some((s) => s.territory_id === user.territory_id), true);
     // Le libellé et le SIRET viennent des tables territoire/entreprise, pas d'un identifiant brut.
-    expect(user.scopes.every((s) => typeof s.label === "string" && s.label.length > 0)).toBe(true);
-    expect(new Set(user.scopes.map((s) => s.siret)).size).toBe(2);
+    assert.strictEqual(user.scopes.every((s) => typeof s.label === "string" && s.label.length > 0), true);
+    assert.strictEqual(new Set(user.scopes.map((s) => s.siret)).size, 2);
   });
 
   it("bascule vers un périmètre accordé et la session suit", async () => {
@@ -74,13 +74,13 @@ describe("Multi-périmètre : session et bascule de contexte", () => {
     const res = await http.post<{ territory_id: number; label: string }>("/auth/context", {
       territory_id: target,
     });
-    expect(res.status).toBe(200);
-    expect(res.body.territory_id).toBe(target);
-    expect(res.body.label.length > 0).toBe(true);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.territory_id, target);
+    assert.strictEqual(res.body.label.length > 0, true);
 
     const user = await me(http);
-    expect(user.territory_id).toBe(target);
-    expect(user.operator_id).toBe(null);
+    assert.strictEqual(user.territory_id, target);
+    assert.strictEqual(user.operator_id, null);
   });
 
   it("refuse un périmètre non accordé (403)", async () => {
@@ -88,10 +88,10 @@ describe("Multi-périmètre : session et bascule de contexte", () => {
     await http.callback(TERRITORY_EMAIL, TERRITORY_PASSWORD);
 
     const res = await http.post("/auth/context", { territory_id: TERRITORY_LYON_ID });
-    expect(res.status).toBe(403);
+    assert.strictEqual(res.status, 403);
 
     // La session reste sur le périmètre d'origine après un refus.
-    expect((await me(http)).territory_id).toBe(TERRITORY_IDFM_ID);
+    assert.strictEqual((await me(http)).territory_id, TERRITORY_IDFM_ID);
   });
 
   it("refuse la bascule à un compte opérateur (403)", async () => {
@@ -99,22 +99,22 @@ describe("Multi-périmètre : session et bascule de contexte", () => {
     await http.callback(OPERATOR_EMAIL, OPERATOR_PASSWORD);
 
     const res = await http.post("/auth/context", { territory_id: TERRITORY_IDFM_ID });
-    expect(res.status).toBe(403);
+    assert.strictEqual(res.status, 403);
   });
 
   it("refuse un territory_id invalide (400)", async () => {
     const http = new API();
     await http.callback(MULTI_EMAIL, MULTI_PASSWORD);
 
-    expect((await http.post("/auth/context", { territory_id: 0 })).status).toBe(400);
-    expect((await http.post("/auth/context", { territory_id: "1" })).status).toBe(400);
-    expect((await http.post("/auth/context", {})).status).toBe(400);
+    assert.strictEqual((await http.post("/auth/context", { territory_id: 0 })).status, 400);
+    assert.strictEqual((await http.post("/auth/context", { territory_id: "1" })).status, 400);
+    assert.strictEqual((await http.post("/auth/context", {})).status, 400);
   });
 
   it("refuse la bascule sans session (401)", async () => {
     const http = new API();
     const res = await http.post("/auth/context", { territory_id: TERRITORY_IDFM_ID });
-    expect(res.status).toBe(401);
+    assert.strictEqual(res.status, 401);
   });
 });
 
@@ -124,8 +124,8 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
     await http.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
 
     const row = await findUser(http, MULTI_EMAIL);
-    expect(row.scopes_count).toBe(2);
-    expect(row.scopes.filter((s) => s.is_default).length).toBe(1);
+    assert.strictEqual(row.scopes_count, 2);
+    assert.strictEqual(row.scopes.filter((s) => s.is_default).length, 1);
   });
 
   it("registry.admin crée un compte multi-périmètre, puis change son défaut", async () => {
@@ -144,12 +144,12 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
         { territory_id: TERRITORY_LYON_ID },
       ],
     });
-    expect(created.status).toBe(200);
+    assert.strictEqual(created.status, 200);
 
     let row = await findUser(http, email);
-    expect(row.scopes_count).toBe(2);
-    expect(row.territory_id).toBe(TERRITORY_IDFM_ID);
-    expect(row.login_siret).toBe("13002526500013");
+    assert.strictEqual(row.scopes_count, 2);
+    assert.strictEqual(row.territory_id, TERRITORY_IDFM_ID);
+    assert.strictEqual(row.login_siret, "13002526500013");
 
     // La ligne renvoyée par la liste doit pouvoir être réémise telle quelle par le formulaire.
     const updated = await http.put("/v3/dashboard/user", {
@@ -166,14 +166,14 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
         { territory_id: TERRITORY_LYON_ID, is_default: true },
       ],
     });
-    expect(updated.status).toBe(200);
+    assert.strictEqual(updated.status, 200);
 
     row = await findUser(http, email);
-    expect(row.territory_id).toBe(TERRITORY_LYON_ID);
-    expect(row.scopes_count).toBe(2);
+    assert.strictEqual(row.territory_id, TERRITORY_LYON_ID);
+    assert.strictEqual(row.scopes_count, 2);
 
     // Nettoyage : suppression complète du compte.
-    expect((await http.delete(`/v3/dashboard/user/${row.id}`)).status).toBe(200);
+    assert.strictEqual((await http.delete(`/v3/dashboard/user/${row.id}`)).status, 200);
   });
 
   it("la liste masque périmètres et SIRET de connexion sans la permission", async () => {
@@ -182,9 +182,9 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
 
     const row = await findUser(territoryAdmin, MULTI_EMAIL);
     // Le compteur reste (il porte les libellés de suppression), le détail disparaît.
-    expect(row.scopes_count).toBe(2);
-    expect(row.scopes).toEqual([]);
-    expect(row.login_siret).toBe(undefined);
+    assert.strictEqual(row.scopes_count, 2);
+    assert.deepStrictEqual(row.scopes, []);
+    assert.strictEqual(row.login_siret, undefined);
   });
 
   it("un admin de territoire ne peut octroyer aucun périmètre, ni un login_siret", async () => {
@@ -213,21 +213,24 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
     };
 
     // Territoire étranger comme territoire propre : `scopes[]` est réservé, sans exception.
-    expect(
+    assert.strictEqual(
       (await territoryAdmin.put("/v3/dashboard/user", {
         ...body,
         scopes: [{ territory_id: TERRITORY_LYON_ID }],
       })).status,
-    ).toBe(403);
+      403,
+    );
 
-    expect(
+    assert.strictEqual(
       (await territoryAdmin.put("/v3/dashboard/user", {
         ...body,
         scopes: [{ territory_id: TERRITORY_IDFM_ID, is_default: true }],
       })).status,
-    ).toBe(403);
+      403,
+    );
 
-    expect((await territoryAdmin.put("/v3/dashboard/user", { ...body, login_siret: "13002526500013" })).status).toBe(
+    assert.strictEqual(
+      (await territoryAdmin.put("/v3/dashboard/user", { ...body, login_siret: "13002526500013" })).status,
       403,
     );
 
@@ -260,13 +263,13 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       operator_id: 1,
       territory_id: TERRITORY_IDFM_ID,
     });
-    expect(updated.status).toBe(200);
+    assert.strictEqual(updated.status, 200);
 
     // Le SIRET de connexion survit : sinon le compte ne pourrait plus s'authentifier.
     const after = await findUser(admin, email);
-    expect(after.login_siret).toBe("13002526500013");
-    expect(after.scopes_count).toBe(1);
-    expect(after.operator_id).toBe(null);
+    assert.strictEqual(after.login_siret, "13002526500013");
+    assert.strictEqual(after.scopes_count, 1);
+    assert.strictEqual(after.operator_id, null);
 
     await admin.delete(`/v3/dashboard/user/${after.id}`);
   });
@@ -296,8 +299,8 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       email,
       role: "territory.user",
     });
-    expect(updated.status).toBe(200);
-    expect((await findUser(admin, email)).scopes_count).toBe(2);
+    assert.strictEqual(updated.status, 200);
+    assert.strictEqual((await findUser(admin, email)).scopes_count, 2);
 
     await admin.delete(`/v3/dashboard/user/${row.id}`);
   });
@@ -327,8 +330,8 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       email: `renamed-${Date.now()}@example.com`,
       role: "territory.user",
     });
-    expect(attempt.status).toBe(403);
-    expect((await findUser(admin, email)).scopes_count).toBe(2);
+    assert.strictEqual(attempt.status, 403);
+    assert.strictEqual((await findUser(admin, email)).scopes_count, 2);
 
     await admin.delete(`/v3/dashboard/user/${row.id}`);
   });
@@ -355,7 +358,7 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       role: "operator.user",
       operator_id: 1,
     });
-    expect(created.status).toBe(403);
+    assert.strictEqual(created.status, 403);
 
     const updated = await territoryAdmin.put("/v3/dashboard/user", {
       id: row.id,
@@ -364,8 +367,8 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       email,
       role: "operator.user",
     });
-    expect(updated.status).toBe(403);
-    expect((await findUser(admin, email)).role).toBe("territory.user");
+    assert.strictEqual(updated.status, 403);
+    assert.strictEqual((await findUser(admin, email)).role, "territory.user");
 
     await admin.delete(`/v3/dashboard/user/${row.id}`);
   });
@@ -381,14 +384,14 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       role: "territory.user",
       scopes: [{ territory_id: TERRITORY_IDFM_ID, is_default: true }],
     };
-    expect((await admin.post("/v3/dashboard/user", { ...body, email: first })).status).toBe(200);
-    expect((await admin.post("/v3/dashboard/user", { ...body, email: second })).status).toBe(200);
+    assert.strictEqual((await admin.post("/v3/dashboard/user", { ...body, email: first })).status, 200);
+    assert.strictEqual((await admin.post("/v3/dashboard/user", { ...body, email: second })).status, 200);
 
     // Casse différente : l'e-mail est normalisé en minuscules avant comparaison.
-    expect((await admin.post("/v3/dashboard/user", { ...body, email: first.toUpperCase() })).status).toBe(409);
+    assert.strictEqual((await admin.post("/v3/dashboard/user", { ...body, email: first.toUpperCase() })).status, 409);
 
     const target = await findUser(admin, second);
-    expect((await admin.put("/v3/dashboard/user", { ...body, id: target.id, email: first })).status).toBe(409);
+    assert.strictEqual((await admin.put("/v3/dashboard/user", { ...body, id: target.id, email: first })).status, 409);
 
     await admin.delete(`/v3/dashboard/user/${(await findUser(admin, first)).id}`);
     await admin.delete(`/v3/dashboard/user/${target.id}`);
@@ -407,7 +410,7 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       operator_id: null,
       territory_id: TERRITORY_LYON_ID,
     });
-    expect(foreign.status).toBe(403);
+    assert.strictEqual(foreign.status, 403);
 
     // Opérateur annoncé dans le corps : ignoré, le compte reste sur le territoire de l'appelant.
     const email = `e2e-plant-${Date.now()}@example.com`;
@@ -419,13 +422,13 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       operator_id: 1,
       territory_id: TERRITORY_IDFM_ID,
     });
-    expect(created.status).toBe(200);
+    assert.strictEqual(created.status, 200);
 
     const admin = new API();
     await admin.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
     const row = await findUser(admin, email);
-    expect(row.operator_id).toBe(null);
-    expect(row.scopes.map((sc) => sc.territory_id)).toEqual([TERRITORY_IDFM_ID]);
+    assert.strictEqual(row.operator_id, null);
+    assert.deepStrictEqual(row.scopes.map((sc) => sc.territory_id), [TERRITORY_IDFM_ID]);
 
     await admin.delete(`/v3/dashboard/user/${row.id}`);
   });
@@ -457,10 +460,10 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
       // Le périmètre annoncé est celui de l'appelant : il ne doit pas faire autorité.
       territory_id: TERRITORY_IDFM_ID,
     });
-    expect(attempt.status).toBe(404);
+    assert.strictEqual(attempt.status, 404);
 
     // Le compte cible est intact.
-    expect((await findUser(admin, email)).email).toBe(email);
+    assert.strictEqual((await findUser(admin, email)).email, email);
 
     await admin.delete(`/v3/dashboard/user/${row.id}`);
   });
@@ -484,12 +487,12 @@ describe("Multi-périmètre : administration des utilisateurs", () => {
     const territoryAdmin = new API();
     await territoryAdmin.callback(TERRITORY_EMAIL, TERRITORY_PASSWORD);
     const released = await territoryAdmin.delete<{ outcome: string }>(`/v3/dashboard/user/${row.id}`);
-    expect(released.status).toBe(200);
-    expect(released.body.outcome).toBe("scope_released");
+    assert.strictEqual(released.status, 200);
+    assert.strictEqual(released.body.outcome, "scope_released");
 
     const after = await findUser(admin, email);
-    expect(after.scopes_count).toBe(1);
-    expect(after.scopes[0].territory_id).toBe(TERRITORY_LYON_ID);
+    assert.strictEqual(after.scopes_count, 1);
+    assert.strictEqual(after.scopes[0].territory_id, TERRITORY_LYON_ID);
 
     await admin.delete(`/v3/dashboard/user/${after.id}`);
   });
@@ -505,14 +508,14 @@ describe("Suppression d'un compte connecté", () => {
 
     const b = new API();
     await b.callback(MULTI_EMAIL, MULTI_PASSWORD);
-    expect((await b.get("/auth/me")).status).toBe(200);
-    expect((await b.get("/v3/dashboard/users")).status).toBe(200);
+    assert.strictEqual((await b.get("/auth/me")).status, 200);
+    assert.strictEqual((await b.get("/v3/dashboard/users")).status, 200);
 
     try {
       // Le cookie encore présent côté B ne doit plus ouvrir aucune porte.
-      expect((await admin.delete(`/v3/dashboard/user/${row.id}`)).status).toBe(200);
-      expect((await b.get("/auth/me")).status).toBe(401);
-      expect((await b.get("/v3/dashboard/users")).status).toBe(401);
+      assert.strictEqual((await admin.delete(`/v3/dashboard/user/${row.id}`)).status, 200);
+      assert.strictEqual((await b.get("/auth/me")).status, 401);
+      assert.strictEqual((await b.get("/v3/dashboard/users")).status, 401);
     } finally {
       const restored = await admin.post("/v3/dashboard/user", {
         firstname: "User",
@@ -524,7 +527,7 @@ describe("Suppression d'un compte connecté", () => {
           { territory_id: TERRITORY_LYON_ID },
         ],
       });
-      expect(restored.status).toBe(200);
+      assert.strictEqual(restored.status, 200);
     }
   });
 });

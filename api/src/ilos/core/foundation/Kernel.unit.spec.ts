@@ -1,5 +1,6 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import {
   ContextType,
   handler,
@@ -156,8 +157,8 @@ describe("Foundation: Kernel", () => {
      * response should match the expected array
      */
     assertNotEquals(response, undefined);
-    assertEquals(Array.isArray(response), true);
-    response && assertEquals(response, [
+    assert.deepStrictEqual(Array.isArray(response), true);
+    response && assert.deepStrictEqual(response, [
       {
         jsonrpc: "2.0",
         id: 1,
@@ -283,6 +284,6 @@ describe("Foundation: Kernel", () => {
       },
     });
 
-    assertEquals(response, undefined);
+    assert.deepStrictEqual(response, undefined);
   });
 });

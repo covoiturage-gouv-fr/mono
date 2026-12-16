@@ -1,15 +1,15 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { serializePayments } from "./serializePayments.ts";
 
 it("serializePayments: absent or null payments -> SQL NULL", () => {
-  assertEquals(serializePayments(null), null);
-  assertEquals(serializePayments(undefined), null);
+  assert.deepStrictEqual(serializePayments(null), null);
+  assert.deepStrictEqual(serializePayments(undefined), null);
 });
 
 it("serializePayments: payments array -> JSON string", () => {
-  assertEquals(serializePayments([]), "[]");
-  assertEquals(
+  assert.deepStrictEqual(serializePayments([]), "[]");
+  assert.deepStrictEqual(
     serializePayments([{ index: 0, siret: "12345678901234", type: "cash", amount: 1 }]),
     '[{"index":0,"siret":"12345678901234","type":"cash","amount":1}]',
   );
