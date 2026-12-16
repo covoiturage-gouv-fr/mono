@@ -1,4 +1,7 @@
 {
+  "imports": {
+    "#/*": "./src/*"
+  },
   "overrides": {
     "unzipper": "0.12.5"
   }

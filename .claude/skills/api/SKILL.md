@@ -70,7 +70,7 @@ export class CreateJourneyAction extends Action {
 Always use the `sql` template literal for parameterized queries:
 
 ```typescript
-import { sql } from "@/lib/pg/sql.ts";
+import { sql } from "#/lib/pg/sql.ts";
 
 const result = await this.connection.getClient().query(sql`
   SELECT * FROM carpools WHERE id = ${id}
@@ -109,7 +109,7 @@ Located in `api/src/pdc/services/`:
 
 ## Shared Types
 
-Common interfaces and schemas live in `api/src/shared/` — import with `@/shared/...`. Service-specific types go in the service `contracts/`.
+Common interfaces and schemas live in `api/src/shared/` — import with `#/shared/...`. Service-specific types go in the service `contracts/`.
 
 ## Docker Compose Overlays
 
@@ -123,7 +123,10 @@ Run `just add-hosts` to add domain aliases to /etc/hosts.
 ## Deno Configuration
 
 `api/deno.jsonc`:
-- Import aliases: `@/` maps to `./src/` (use Deno's _Organise Imports_ LSP feature)
+- Import map: `#/` maps to `./src/` (Node equivalent: `imports` in `api/package.json`, `#/*` -> `./src/*`)
+- Third-party imports use the real package name (`import pg from "pg"`, `"date-fns/locale"`, `"node:fs"`), never `dep:` aliases. Exception: test libs (`dep:assert`, `dep:expect`, `dep:testing-bdd`, `dep:testing-mock`), pending replacement
+- New dependency: add the bare package name to the import map with an exact version (`"pg": "npm:pg@8.23.1"`)
+- After a rebase, re-run the codemod: `deno run -A api/scripts/codemods/portable-imports.ts` (`--check` to verify)
 - Legacy decorators enabled for Inversify
 - Line width: 120 for formatting
 
