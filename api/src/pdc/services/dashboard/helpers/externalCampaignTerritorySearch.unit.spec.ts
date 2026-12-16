@@ -137,8 +137,8 @@ describe("recherche de territoires : requête", () => {
   });
 
   it("dépassement de délai : SQLSTATE 57014 seulement", () => {
-    assertEquals(isStatementTimeout({ fields: { code: "57014" } }), true);
-    assertEquals(isStatementTimeout({ fields: { code: "23505" } }), false);
+    assertEquals(isStatementTimeout({ code: "57014" }), true);
+    assertEquals(isStatementTimeout({ code: "23505" }), false);
     assertEquals(isStatementTimeout(new Error("57014")), false);
     assertEquals(isStatementTimeout(null), false);
   });

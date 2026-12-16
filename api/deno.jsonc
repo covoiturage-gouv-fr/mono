@@ -19,7 +19,7 @@
     "dep:commander": "npm:commander@^15.1",
     "dep:csv-parse": "npm:csv-parse@^7.0",
     "dep:redis": "npm:ioredis@^5.11",
-    "dep:pg": "npm:pg@^8.23", // migrate to DenoPostgresConnection
+    "dep:pg": "npm:pg@^8.23",
     "dep:express": "npm:express@^4.22.3",
     "dep:excel": "npm:exceljs@^4.4",
     "dep:ajverrors": "npm:ajv-errors@^3",
@@ -49,7 +49,6 @@
     "dep:nodemailer": "npm:nodemailer@^10.6.7",
     "dep:semver": "npm:semver@7.8.6",
     "dep:openid-client": "npm:openid-client@6.9.1",
-    "dep:postgres": "jsr:@db/postgres@0.19.5",
     "dep:jose": "npm:jose@6.3.1",
     "dep:bcrypt": "npm:bcryptjs@3.0.3",
     "dep:grpc": "npm:@grpc/grpc-js@^1.14",

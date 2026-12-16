@@ -1,0 +1,98 @@
+import { assertEquals, assertFalse, assertObjectMatch, assertThrows } from "dep:assert";
+import { afterEach, describe, it } from "dep:testing-bdd";
+import { setEnv } from "@/lib/env/index.ts";
+import { pgConnectionConfig } from "./pgConnectionConfig.ts";
+
+const CA = "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----";
+const DSN = "postgres://user:p%40ss@172.16.0.6:5432/rpc";
+const KEYS = ["APP_POSTGRES_CA", "APP_POSTGRES_INSECURE", "NODE_ENV", "APP_ENV", "APP_POSTGRES_CA_PATH"];
+
+describe("pgConnectionConfig", () => {
+  afterEach(() => KEYS.forEach((k) => setEnv(k)));
+
+  it("verifies the server with the CA", () => {
+    setEnv("APP_POSTGRES_CA", CA);
+    assertEquals(pgConnectionConfig(DSN), {
+      host: "172.16.0.6",
+      port: 5432,
+      user: "user",
+      password: "p@ss",
+      database: "rpc",
+      ssl: { ca: CA, rejectUnauthorized: true },
+    });
+  });
+
+  it("never hands the DSN to pg, so sslmode cannot override ssl", () => {
+    setEnv("APP_POSTGRES_CA", CA);
+    assertFalse("connectionString" in pgConnectionConfig(`${DSN}?sslmode=verify-full`));
+  });
+
+  it("ignores sslmode in the DSN when a CA is set", () => {
+    setEnv("APP_POSTGRES_CA", CA);
+    assertEquals(pgConnectionConfig(`${DSN}?sslmode=verify-full`), pgConnectionConfig(DSN));
+    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, { ca: CA, rejectUnauthorized: true });
+  });
+
+  it("keeps IPv6 hosts without brackets", () => {
+    setEnv("APP_POSTGRES_CA", CA);
+    assertObjectMatch(pgConnectionConfig("postgres://u:p@[::1]:6432/rpc"), { host: "::1", port: 6432 });
+  });
+
+  it("restores escaped newlines in the CA", () => {
+    setEnv("APP_POSTGRES_CA", CA.replaceAll("\n", "\\n"));
+    assertEquals(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
+  });
+
+  it("fails closed without CA, insecure flag nor sslmode, whatever the environment", () => {
+    assertThrows(() => pgConnectionConfig(DSN), Error, "APP_POSTGRES_CA or APP_POSTGRES_INSECURE");
+    assertThrows(() => pgConnectionConfig(`${DSN}?sslmode=disable`), Error, "APP_POSTGRES_CA or APP_POSTGRES_INSECURE");
+  });
+
+  it("sslmode without CA uses system roots, still verified, even in production", () => {
+    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, true);
+    setEnv("APP_ENV", "production");
+    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, true);
+  });
+
+  it("only skips verification when insecure", () => {
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, { rejectUnauthorized: false });
+  });
+
+  it("insecure without sslmode stays plain (local compose, CI)", () => {
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    assertEquals(pgConnectionConfig(DSN).ssl, false);
+  });
+
+  it("insecure takes precedence over the CA (dev only)", () => {
+    setEnv("APP_POSTGRES_CA", CA);
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    assertEquals(pgConnectionConfig(DSN).ssl, false);
+  });
+
+  it("refuses insecure in production or demo", () => {
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    for (const key of ["NODE_ENV", "APP_ENV"]) {
+      for (const env of ["production", "demo"]) {
+        setEnv(key, env);
+        assertThrows(() => pgConnectionConfig(DSN), Error, "forbidden in production");
+        setEnv(key);
+      }
+    }
+  });
+
+  it("reads the CA from APP_POSTGRES_CA_PATH", () => {
+    const path = Deno.makeTempFileSync();
+    Deno.writeTextFileSync(path, CA);
+    setEnv("APP_POSTGRES_CA_PATH", path);
+    assertEquals(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
+    Deno.removeSync(path);
+  });
+
+  it("fails when APP_POSTGRES_CA_PATH points to an empty file", () => {
+    const path = Deno.makeTempFileSync();
+    setEnv("APP_POSTGRES_CA_PATH", path);
+    assertThrows(() => pgConnectionConfig(DSN), Error, "empty file");
+    Deno.removeSync(path);
+  });
+});

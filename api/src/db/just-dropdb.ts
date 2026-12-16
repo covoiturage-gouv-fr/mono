@@ -1,4 +1,4 @@
-import { Client } from "dep:postgres";
+import pg from "dep:pg";
 
 // Get connection string from environment variable
 const connectionString = Deno.args[0] || Deno.env.get("APP_POSTGRES_URL");
@@ -7,17 +7,22 @@ if (!connectionString) {
   Deno.exit(1);
 }
 
-const client = new Client(connectionString);
+// absent de @types/pg
+const { escapeIdentifier } = pg as unknown as { escapeIdentifier(s: string): string };
+
+const client = new pg.Client({ connectionString });
 
 try {
+  await client.connect();
+
   // List all databases starting with 'test_'
-  const res = await client.queryObject<{ datname: string }>(
+  const res = await client.query<{ datname: string }>(
     `SELECT datname FROM pg_database WHERE datname LIKE 'test\\_%' ESCAPE '\\';`,
   );
 
   for (const db of res.rows.map((row) => row.datname)) {
-    await client.queryArray`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ${db}`;
-    await client.queryArray(`DROP DATABASE IF EXISTS ${db}`);
+    await client.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1", [db]);
+    await client.query(`DROP DATABASE IF EXISTS ${escapeIdentifier(db)}`);
     console.log(`  - Dropped database: ${db}`);
   }
 } catch (err) {
