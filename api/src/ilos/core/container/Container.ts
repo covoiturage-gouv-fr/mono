@@ -178,6 +178,11 @@ export class Container implements ContainerInterface {
   }
 
   protected instantiate<T>(ctor: NewableType<T>): T {
+    if (injectTokens(ctor).length < ctor.length) {
+      throw new Error(
+        `${ctor.name}: static inject lists ${injectTokens(ctor).length} token(s), constructor expects ${ctor.length}`,
+      );
+    }
     const instance = new ctor(...injectTokens(ctor).map((token) => this.get(token)));
     const { boot } = instance as { boot?: () => unknown };
     if (hasPostConstruct(ctor) && typeof boot === "function") {

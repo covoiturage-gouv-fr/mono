@@ -292,7 +292,7 @@ describe("Container", () => {
     const factoryKey = Symbol.for("test:factory");
     const ctorKey = Symbol.for("test:ctor");
     class Made {
-      constructor(public cfg: unknown) {}
+      constructor(public cfg: unknown = undefined) {}
     }
     const container = new Container();
     container.bind(factoryKey).toFactory(() => (cfg: unknown) => new Made(cfg));
@@ -300,5 +300,18 @@ describe("Container", () => {
     assertEquals(factory("x").cfg, "x");
     container.bind(ctorKey).to(Made);
     assert(container.get(ctorKey) instanceof Made);
+  });
+  it("rejects a class whose inject list is shorter than its constructor", () => {
+    class Dep {}
+    class Missing {
+      constructor(public dep: Dep) {}
+    }
+    class Partial {
+      static readonly inject = [Dep] as const;
+      constructor(public dep: Dep, public other: Dep) {}
+    }
+    const container = new Container();
+    assertThrows(() => container.get(Missing), Error, "Missing");
+    assertThrows(() => container.get(Partial), Error, "Partial");
   });
 });

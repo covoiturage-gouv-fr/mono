@@ -2,6 +2,7 @@ import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { identifierList } from "@/ilos/cli/constants.ts";
 import {
+  injectTokens,
   NewableType,
   proxy,
   readHandlerMeta,
@@ -10,6 +11,7 @@ import {
   ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 import { handlerListIdentifier } from "@/ilos/core/constants.ts";
+import { Container } from "@/ilos/core/container/Container.ts";
 
 const meta = (ctor: object, key: string) => readIlos(ctor, key);
 const middlewaresOf = (h: object) => readHandlerMeta(h).middlewares ?? [];
@@ -59,6 +61,27 @@ describe("Kernel boot smoke", () => {
 });
 
 async function smoke() {
+  // Records every class the container builds, to check its inject list against its constructor.
+  const built = new Set<NewableType<unknown>>();
+  const proto = Container.prototype as unknown as { instantiate: (ctor: NewableType<unknown>) => unknown };
+  const instantiate = proto.instantiate;
+  proto.instantiate = function (ctor) {
+    built.add(ctor);
+    return instantiate.call(this, ctor);
+  };
+  try {
+    await resolveAll();
+  } finally {
+    proto.instantiate = instantiate;
+  }
+  const mismatches = [...built]
+    .filter((ctor) => injectTokens(ctor).length !== ctor.length)
+    .map((ctor) => `${ctor.name}: inject ${injectTokens(ctor).length}, constructor ${ctor.length}`);
+  assertEquals(mismatches, []);
+  assert(built.size > 100, `only ${built.size} classes built`);
+}
+
+async function resolveAll() {
   const { Kernel } = await import("./Kernel.ts");
   const kernel = new Kernel();
   await kernel.register();
