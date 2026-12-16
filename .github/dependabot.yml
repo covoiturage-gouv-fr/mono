@@ -7,7 +7,6 @@ updates:
     directories:
       - /app-partners
       - /app-observatory
-      - /app-attestation-forms
     target-branch: next
     schedule:
       interval: daily
