@@ -2,7 +2,10 @@
  * Passe les tests de @std/{testing,assert,expect} (alias dep:*) à node:test et node:assert/strict.
  * Rejouable : un fichier déjà converti n'est pas touché.
  *
- *   deno run -A api/scripts/codemods/node-test.ts [--dry] [chemin...]   (défaut : api/src et api/e2e)
+ *   deno run -A --no-lock api/scripts/codemods/node-test.ts [--dry] [chemin...]   (défaut : api/src et api/e2e)
+ *
+ * --no-lock : typescript ne sert qu'au codemod, il ne doit pas entrer dans deno.lock.
+ * Reste à la main : `expect.any(...)`, `describe({ name, ignore })` (-> `describe(name, { skip })`).
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -103,10 +106,12 @@ export function convert(fileName: string, source: string): Result {
   for (const n of mocks) if (!MOCK_NAMES.has(n)) manual.push(`${fileName} unsupported mock import ${n}`);
 
   const importIds = new Set<ts.Node>();
-  for (const imp of imports) ts.forEachChild(imp, function walk(c) {
-    importIds.add(c);
-    ts.forEachChild(c, walk);
-  });
+  for (const imp of imports) {
+    ts.forEachChild(imp, function walk(c) {
+      importIds.add(c);
+      ts.forEachChild(c, walk);
+    });
+  }
 
   const callOf = (id: ts.Identifier) => {
     const p = id.parent;
@@ -121,11 +126,16 @@ export function convert(fileName: string, source: string): Result {
     if (importIds.has(n)) return;
     if (ts.isIdentifier(n)) {
       const name = n.text;
+      if (expects.has(name) && ts.isPropertyAccessExpression(n.parent) && n.parent.expression === n) {
+        manual.push(`${at(n)} expect.${n.parent.name.text} to rewrite by hand`);
+      }
       const call = callOf(n);
       const isMember = ts.isPropertyAccessExpression(n.parent) && n.parent.name === n;
       if (!isMember && bdd.has(name) && name in BDD_RENAMES && !aliased.has(name)) {
         edits.push({ start: n.getStart(), end: n.getEnd(), text: BDD_RENAMES[name] });
-      } else if (!isMember && asserts.has(name) && (name === "assertFalse" || name === "assertExists" || name in ASSERT_METHODS)) {
+      } else if (
+        !isMember && asserts.has(name) && (name === "assertFalse" || name === "assertExists" || name in ASSERT_METHODS)
+      ) {
         if (!call) manual.push(`${at(n)} ${name} used as a value`);
         else if (name === "assertExists") {
           const [first] = call.arguments;
@@ -134,8 +144,7 @@ export function convert(fileName: string, source: string): Result {
             edits.push({ start: first.getStart(), end: first.getStart(), text: "(" });
             edits.push({ start: first.getEnd(), end: first.getEnd(), text: ") != null" });
           } else edits.push({ start: first.getEnd(), end: first.getEnd(), text: " != null" });
-        }
-        else if (name === "assertFalse") {
+        } else if (name === "assertFalse") {
           const [first] = call.arguments;
           if (!first) manual.push(`${at(n)} assertFalse without argument`);
           else {
@@ -168,7 +177,8 @@ export function convert(fileName: string, source: string): Result {
     if (ts.isPropertyAccessExpression(access) && access.name.text === "rejects") {
       const toThrow = access.parent;
       if (
-        ts.isPropertyAccessExpression(toThrow) && toThrow.name.text === "toThrow" && ts.isCallExpression(toThrow.parent) &&
+        ts.isPropertyAccessExpression(toThrow) && toThrow.name.text === "toThrow" &&
+        ts.isCallExpression(toThrow.parent) &&
         expectCall.arguments[0]
       ) {
         const [expected] = toThrow.parent.arguments;
@@ -283,7 +293,9 @@ function main(args: string[]) {
   let changed = 0;
   for (const root of targets) {
     for (const file of walk(root)) {
-      if (!file.endsWith(".ts") || (!isTarget(file) && !readFileSync(file, "utf8").match(/"dep:(testing|assert|expect)/))) {
+      if (
+        !file.endsWith(".ts") || (!isTarget(file) && !readFileSync(file, "utf8").match(/"dep:(testing|assert|expect)/))
+      ) {
         continue;
       }
       const result = convert(file, readFileSync(file, "utf8"));
