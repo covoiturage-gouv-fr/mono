@@ -138,6 +138,19 @@ describe("PurgeInactiveUsersCommand.call", () => {
     assert.deepStrictEqual(hrefs, [appUrl]);
   });
 
+  it("échoue avant tout envoi quand ni --app-url ni app_url ne sont définis", async () => {
+    const toWarn: InactiveUserToWarn[] = [{ _id: 1, email: "u1@example.com", firstname: null, lastname: null }];
+    const { repository, calls: repoCalls } = fakeRepository(toWarn, []);
+    const { emailer, calls: mailCalls } = fakeEmailer();
+    const noUrlConfig = { get: (_k: string, d?: unknown) => d } as unknown as ConfigInterfaceResolver;
+    const command = new PurgeInactiveUsersCommand(noUrlConfig, repository, emailer, fakeSessions().sessions);
+
+    await assertRejects(() => command.call(options), Error, "APP_APP_URL");
+
+    assert.deepStrictEqual(mailCalls, []);
+    assert.deepStrictEqual(repoCalls, []);
+  });
+
   it("--app-url prime sur la config", async () => {
     const toWarn: InactiveUserToWarn[] = [{ _id: 1, email: "u1@example.com", firstname: null, lastname: null }];
     const { repository } = fakeRepository(toWarn, []);
