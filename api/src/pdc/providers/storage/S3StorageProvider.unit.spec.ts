@@ -107,6 +107,13 @@ describe("S3StorageProvider", () => {
   });
 
   describe("getSignedUrl", () => {
+    it("TEN_MINUTES vaut 10 minutes en secondes et fixe X-Amz-Expires", async () => {
+      assert.deepStrictEqual(S3StorageProvider.TEN_MINUTES, 600);
+      const provider = await makeProvider("https://s3.fr-par.scw.cloud");
+      const url = new URL(await provider.getSignedUrl(BucketName.APDF, "a.xlsx", S3StorageProvider.TEN_MINUTES));
+      assert.deepStrictEqual(url.searchParams.get("X-Amz-Expires"), "600");
+    });
+
     it("presigns a GET with query-string SigV4", async () => {
       const provider = await makeProvider("https://s3.fr-par.scw.cloud");
       sinon.useFakeTimers({ now: NOW, toFake: ["Date"] });
