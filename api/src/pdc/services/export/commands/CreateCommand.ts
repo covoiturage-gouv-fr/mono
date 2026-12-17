@@ -103,7 +103,7 @@ export class CreateCommand implements CommandInterface {
       target: optionTarget,
     } = options;
 
-    const geo_selector = this.territoryService.geoStringToObject(geo);
+    const geo_selector = this.territoryService.geoStringToObject(geo) ?? undefined;
 
     const { uuid, target, status, params } = await this.exportRepository.create(
       {
