@@ -18,7 +18,6 @@ import { longcharMacro } from "./macros/longcharMacro.ts";
 import { nafMacro } from "./macros/nafMacro.ts";
 import { nicMacro } from "./macros/nicMacro.ts";
 import { passwordMacro } from "./macros/passwordMacro.ts";
-import { permissionsMacro } from "./macros/permissionsMacro.ts";
 import { phoneMacro } from "./macros/phoneMacro.ts";
 import { phonetruncMacro } from "./macros/phonetruncMacro.ts";
 import { postcodeMacro } from "./macros/postcodeMacro.ts";
@@ -52,7 +51,6 @@ const macroStore = {
   naf: nafMacro,
   nic: nicMacro,
   password: passwordMacro,
-  permissions: permissionsMacro,
   phone: phoneMacro,
   phonetrunc: phonetruncMacro,
   postcode: postcodeMacro,
