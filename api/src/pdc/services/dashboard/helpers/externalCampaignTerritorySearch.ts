@@ -61,7 +61,7 @@ export function exactCodeOf(q: string): string | null {
 
 // Dépassement du délai d'une requête (SQLSTATE 57014).
 export const isStatementTimeout = (e: unknown): boolean =>
-  (e as { fields?: { code?: string } } | null)?.fields?.code === STATEMENT_TIMEOUT_CODE;
+  (e as { code?: string } | null)?.code === STATEMENT_TIMEOUT_CODE;
 
 // Table geo.territory_search (voir la migration) : un libellé par (type, code), pliage et tsvector précalculés.
 // Code exact, libellé égal puis commençant par la saisie, pertinence du libellé, libellé court, ordre stable pour paginer.

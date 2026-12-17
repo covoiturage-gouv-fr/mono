@@ -1,11 +1,12 @@
-import { ClientOptions, Pool } from "dep:postgres";
-import "./noDelay.ts";
-import { array, assert, boolean, number, object, pattern, refine, string, union } from "dep:superstruct";
+import type { PoolClient, PoolConfig } from "dep:pg";
+import pg from "dep:pg";
+import { assert, number, pattern, refine, string, type } from "dep:superstruct";
 import { env_or_default } from "../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "../../lib/logger/tagged.ts";
-import { pgTlsOptions } from "./pgTlsOptions.ts";
 import sql, { Sql } from "../../lib/pg/sql.ts";
 import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "../common/index.ts";
+import { isPostgresInsecure, pgConnectionConfig } from "./pgConnectionConfig.ts";
+import { pgTypeOverrides } from "./pgTypes.ts";
 
 export type Cursor<TResult> = {
   read: (rowCount?: number) => AsyncGenerator<TResult[]>;
@@ -15,13 +16,13 @@ export type Cursor<TResult> = {
 const log = taggedLogger("[pg]");
 
 export class DenoPostgresConnection
-  implements ConnectionInterface<Pool>, InitHookInterface, DestroyHookInterface, AsyncDisposable {
+  implements ConnectionInterface<pg.Pool>, InitHookInterface, DestroyHookInterface, AsyncDisposable {
   #id = DenoPostgresConnection.id("pool");
-  #pool: Pool | null = null;
+  #pool: pg.Pool | null = null;
   #poolSize = 3;
-  #poolLazy = false;
-  #poolConfig: ClientOptions = {};
+  #poolConfig: PoolConfig = {};
   #connectionAttempts = 0;
+  #upPromise: Promise<void> | null = null;
   #connectionString = "";
 
   /**
@@ -31,12 +32,13 @@ export class DenoPostgresConnection
     return `${prefix}_${new Date().getTime()}_${Math.random().toString(36).slice(2)}`.toLowerCase();
   }
 
-  constructor(params?: string | ClientOptions | undefined) {
-    // Get and parse the config and the connection string
+  constructor(params?: string | PoolConfig | undefined) {
     const { connectionString, config } = this.#configure(params);
-    const tlsOptions = pgTlsOptions(connectionString);
-    if (tlsOptions.tls?.enabled && !tlsOptions.tls.enforce) {
+    if (isPostgresInsecure()) {
       log.warn("insecure connection", { env: "APP_POSTGRES_INSECURE" });
+    }
+    if (Intl.DateTimeFormat().resolvedOptions().timeZone !== "UTC" && env_or_default("TZ", "") !== "UTC") {
+      log.warn("process time zone is not UTC", { tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     }
 
     /**
@@ -46,61 +48,15 @@ export class DenoPostgresConnection
      */
     this.#poolSize = Number(env_or_default("APP_POSTGRES_POOL_SIZE", "3"));
 
-    /**
-     * Set the debugging level for the postgres connection
-     *
-     * @url https://deno-postgres.com/#/?id=debugging
-     *
-     * @example
-     * APP_POSTGRES_DEBUG=queries,notices,results,queryInError
-     * APP_POSTGRES_DEBUG=queries
-     * APP_POSTGRES_DEBUG=NOTICES|RESULTS
-     */
-    const debugString: string = env_or_default("APP_POSTGRES_DEBUG", "").toLocaleLowerCase();
-
+    // No statement/acquire timeouts: queries and cursors may run for long.
+    // idleTimeoutMillis 0: pooled connections are never closed when idle (kept alive by TCP keepAlive).
     this.#poolConfig = this.#validateConfig({
-      applicationName: "deno-postgres",
-      connection: {
-        attempts: 1,
-      },
-      ...tlsOptions,
-      controls: {
-        debug: debugString === "all" ? true : {
-          queries: debugString.includes("queries"),
-          notices: debugString.includes("notices"),
-          results: debugString.includes("results"),
-          queryInError: debugString.includes("queryinerror"),
-        },
-        decoders: {
-          // Postgres int8 / bigint (OID 20). Without this decoder, deno-postgres
-          // returns native BigInt for COUNT/SUM results and Express res.json()
-          // throws "Do not know how to serialize a BigInt" (issue #3176).
-          // Carpool counts and incentive sums stay well below
-          // Number.MAX_SAFE_INTEGER (2^53 - 1), so decoding to number is safe
-          // and keeps ResultInterface.<field>: number truthful at runtime.
-          20: (value: string): number => Number(value),
-          // Postgres float4 / float8 (OIDs 700, 701). deno-postgres 0.19.5
-          // returns these as strings by default; node-pg returned them as
-          // numbers. Without these decoders, callers reading ST_X / ST_Y,
-          // AVG(), or any double-precision column get "string" where the
-          // result interface declares "number" (ticket #3179 regression
-          // surfaced by the company.companies geo round-trip).
-          700: (value: string): number => Number(value),
-          701: (value: string): number => Number(value),
-          // Postgres numeric / decimal (OID 1700). Arbitrary-precision in
-          // Postgres; deno-postgres preserves that by returning a string.
-          // RPC uses numeric for cent-denominated amounts and aggregated
-          // counts (policy.incentives sums, dashboard_stats journeys /
-          // incentive_amount, ST_X/ST_Y casts in carpool/policy geo queries).
-          // Every plausible value stays well below Number.MAX_SAFE_INTEGER
-          // (2^53 - 1 ≈ 9e15), so JS Number is lossless in practice and
-          // restores parity with node-pg (which decoded numeric to number).
-          // Note: this trades arbitrary precision for ergonomics. If a future
-          // ledger or balance column needs > 15 significant digits, fetch it
-          // with an explicit ::text cast at the call site.
-          1700: (value: string): number => Number(value),
-        },
-      },
+      application_name: "rpc-api",
+      ...pgConnectionConfig(connectionString),
+      max: this.#poolSize,
+      keepAlive: true,
+      idleTimeoutMillis: 0,
+      types: pgTypeOverrides(),
       ...config,
     });
   }
@@ -109,50 +65,41 @@ export class DenoPostgresConnection
     return this.#id;
   }
 
-  get pool(): Pool {
-    if (!this.#poolIsValid()) {
-      throw new Error("Pool is not initialized");
-    }
-
-    return this.#pool!;
+  get pool(): pg.Pool {
+    return this.getClient();
   }
 
   get poolSize(): number {
     return this.#poolSize;
   }
 
-  get poolConfig(): ClientOptions {
+  get poolConfig(): PoolConfig {
     return this.#poolConfig;
   }
 
   get connectionString(): string {
     return this.#connectionString;
   }
+
   /**
-   * Get the pool instance (and not the client)
+   * Get the pool instance (and not a client)
    *
-   * @returns {Pool} The pool instance
-   * @deprecated Use connect() instead
    * @example
    * ```ts
-   * // deprecated
-   * const pool = await connection.getClient();
-   * const client = await pool.connect();
-   * const result = await client.query("SELECT * FROM users");
-   * await client.release();
-   *
-   * // new way
-   * using client = await pool.connect();
-   * const result = await client.query("SELECT * FROM users");
-   * // client is a Disposable, so it will be released automatically.
+   * const client = await connection.getClient().connect();
+   * try {
+   *   const result = await client.query("SELECT * FROM users");
+   * } finally {
+   *   client.release();
+   * }
    * ```
    */
-  getClient(): Pool {
-    if (!this.#poolIsValid()) {
+  getClient(): pg.Pool {
+    if (!this.#pool) {
       throw new Error("Pool is not initialized");
     }
 
-    return this.#pool!;
+    return this.#pool;
   }
 
   // InitHookInterface mapping
@@ -170,7 +117,12 @@ export class DenoPostgresConnection
     return this.down();
   }
 
-  async up(): Promise<void> {
+  // One pool at a time: concurrent callers share the same attempt.
+  up(): Promise<void> {
+    return this.#upPromise ??= this.#up().finally(() => this.#upPromise = null);
+  }
+
+  async #up(): Promise<void> {
     if (++this.#connectionAttempts > 5) {
       throw new Error("Connection attempts exceeded");
     }
@@ -182,25 +134,32 @@ export class DenoPostgresConnection
       return;
     }
 
-    this.#pool = new Pool(this.#poolConfig, this.#poolSize, this.#poolLazy);
-    await this.query(sql`SELECT 1`);
+    const pool = new pg.Pool(this.#poolConfig);
+    pool.on("error", (e) => log.error("pool error", { error: errorCode(e) }));
+    // pg-pool removes its own listener while a client is checked out: a dropped connection would be fatal.
+    pool.on("connect", (client) => client.on("error", (e) => log.warn("client error", { error: errorCode(e) })));
+    this.#pool = pool;
+    try {
+      await this.query(sql`SELECT 1`);
+    } catch (e) {
+      this.#pool = null;
+      await pool.end().catch(() => {});
+      throw e;
+    }
 
     this.#connectionAttempts = 0;
     log.debug("connected", { database: this.#poolConfig.database });
   }
 
   async down(): Promise<void> {
-    this.#pool && await this.#pool.end();
+    const pool = this.#pool;
     this.#pool = null;
+    pool && await pool.end();
     log.debug("disconnected", { database: this.#poolConfig.database });
   }
 
-  async isReady(): Promise<boolean> {
-    if (!this.#poolIsValid()) {
-      return false;
-    }
-
-    return await this.#pool!.initialized() > 0;
+  isReady(): Promise<boolean> {
+    return Promise.resolve(this.#pool !== null);
   }
 
   async query<TResult>(sql: Sql): Promise<TResult[]> {
@@ -209,16 +168,19 @@ export class DenoPostgresConnection
 
   // Une transaction avec `statement_timeout` local : dépassement = erreur SQLSTATE 57014.
   async queryWithTimeout<TResult>(sql: Sql, timeoutMs: number): Promise<TResult[]> {
-    using client = await this.#pool!.connect();
+    const client = await this.getClient().connect();
+    let failure: Error | undefined;
     try {
-      await client.queryArray(`BEGIN`);
-      await client.queryArray(`SET LOCAL statement_timeout = ${Math.trunc(timeoutMs)}`);
-      const result = await client.queryObject<TResult>({ text: sql.text, args: sql.values });
-      await client.queryArray(`COMMIT`);
-      return result.rows;
+      await client.query(`BEGIN`);
+      await client.query(`SET LOCAL statement_timeout = ${Math.trunc(timeoutMs)}`);
+      const result = await client.query(toQuery(sql, "object"));
+      await client.query(`COMMIT`);
+      return rowsOf<TResult>(result);
     } catch (e) {
-      await client.queryArray(`ROLLBACK`).catch(() => {});
+      failure = await rollback(client);
       throw e;
+    } finally {
+      client.release(failure);
     }
   }
 
@@ -237,30 +199,27 @@ export class DenoPostgresConnection
   async cursor<TResult>(sql: Sql): Promise<Cursor<TResult>> {
     // keep client alive for the lifetime of the cursor object
     let disposed = false;
-    const client = await this.#pool!.connect();
+    const client = await this.getClient().connect();
     const cursorName = DenoPostgresConnection.id("cursor");
 
     try {
-      await client.queryArray(`BEGIN`);
+      await client.query(`BEGIN`);
       log.debug("creating cursor", { cursor: cursorName });
 
-      await client.queryArray(`DECLARE ${cursorName} CURSOR FOR ${sql.text}`, sql.values);
+      await client.query({ text: `DECLARE ${cursorName} CURSOR FOR ${sql.text}`, values: sql.values });
 
       const dispose = async () => {
         if (disposed) return;
         disposed = true;
 
+        let failure: Error | undefined;
         try {
-          await client.queryArray(`CLOSE ${cursorName}`);
-          await client.queryArray(`COMMIT`);
+          await client.query(`CLOSE ${cursorName}`);
+          await client.query(`COMMIT`);
         } catch (_e) {
-          try {
-            await client.queryArray(`ROLLBACK`);
-          } catch (_) {
-            // swallow rollback error
-          }
+          failure = await rollback(client);
         } finally {
-          client.release();
+          client.release(failure);
         }
       };
 
@@ -270,7 +229,10 @@ export class DenoPostgresConnection
           try {
             let rows: TResult[] = [];
             do {
-              ({ rows } = await client.queryObject<TResult>(`FETCH FORWARD ${rowCount} FROM ${cursorName}`));
+              if (disposed) throw new Error("cursor disposed");
+              ({ rows } = await client.query<TResult & pg.QueryResultRow>(
+                `FETCH FORWARD ${rowCount} FROM ${cursorName}`,
+              ));
               if (rows.length) yield rows;
             } while (rows.length);
           } finally {
@@ -279,13 +241,7 @@ export class DenoPostgresConnection
         },
       };
     } catch (e) {
-      try {
-        await client.queryArray(`ROLLBACK`);
-      } catch (_) {
-        // ignore rollback failure
-      } finally {
-        client.release();
-      }
+      client.release(await rollback(client));
 
       log.error("cursor error", { error: errorCode(e) });
       throw e;
@@ -293,36 +249,33 @@ export class DenoPostgresConnection
   }
 
   async #wrap<TResult>(sql: Sql, format: "array" | "object", transaction = true): Promise<TResult[]> {
-    // Explicit Resource Management handles the disposal of the client
-    using client = await this.#pool!.connect();
+    const client = await this.getClient().connect();
+    let failure: Error | undefined;
 
     try {
-      transaction && await client.queryArray(`BEGIN`);
-
-      const result = format === "object"
-        ? await client.queryObject<TResult>({ text: sql.text, args: sql.values })
-        : await client.queryArray({ text: sql.text, args: sql.values }); // FIXME type queryArray !
-
-      transaction && await client.queryArray(`COMMIT`);
-      return result.rows as TResult[];
+      transaction && await client.query(`BEGIN`);
+      const result = await client.query(toQuery(sql, format));
+      transaction && await client.query(`COMMIT`);
+      return rowsOf<TResult>(result);
     } catch (e) {
-      transaction && await client.queryArray(`ROLLBACK`);
+      transaction && (failure = await rollback(client));
       log.error("transaction error", { error: errorCode(e) });
       throw e;
+    } finally {
+      client.release(failure);
     }
   }
 
-  #poolIsValid(): boolean {
-    return this.#pool !== null && this.#pool instanceof Pool;
-  }
-
-  #configure(config: string | ClientOptions | undefined): { connectionString: string; config: ClientOptions } {
+  #configure(config: string | PoolConfig | undefined): { connectionString: string; config: PoolConfig } {
     switch (typeof config) {
       case "string":
         this.#connectionString = config;
         return { connectionString: config, config: {} };
       case "object":
       case "undefined": {
+        if (config && "connectionString" in config) {
+          throw new Error("connectionString is not accepted in the config: its sslmode would override the CA");
+        }
         const connectionString = env_or_default("APP_POSTGRES_URL", "");
         if (!connectionString.length) {
           throw new Error("APP_POSTGRES_URL is not set");
@@ -335,44 +288,51 @@ export class DenoPostgresConnection
     }
   }
 
-  #validateConfig(config: ClientOptions): ClientOptions {
+  #validateConfig(config: PoolConfig): PoolConfig {
     // Define custom structs for string formats and numerical limits
     const AppName = refine(string(), "AppName", (value: string) => value.length <= 50);
     const Hostname = pattern(string(), /^[a-zA-Z0-9.-]+$/);
     const Database = pattern(string(), /^[a-zA-Z0-9_-]+$/);
     const Username = pattern(string(), /^[a-zA-Z0-9_-]+$/);
     const Port = refine(number(), "Port", (val: number) => val > 0 && val <= 65535);
-    const Attempts = refine(number(), "Attempts", (i: number) => i === undefined || (i >= 1 && i <= 10));
+    const PoolMax = refine(number(), "PoolMax", (val: number) => Number.isInteger(val) && val >= 1);
 
-    const ClientOptionsStruct = object({
-      applicationName: AppName,
-      connection: object({ attempts: Attempts }),
-      hostname: Hostname,
-      port: Port,
-      database: Database,
-      user: Username,
-      password: string(),
-      tls: object({
-        enabled: boolean(),
-        enforce: boolean(),
-        caCertificates: array(string()),
+    assert(
+      config,
+      type({
+        application_name: AppName,
+        host: Hostname,
+        port: Port,
+        database: Database,
+        user: Username,
+        password: string(),
+        max: PoolMax,
       }),
-      controls: object({
-        debug: union([
-          boolean(),
-          object({
-            queries: boolean(),
-            notices: boolean(),
-            results: boolean(),
-            queryInError: boolean(),
-          }),
-        ]),
-        decoders: object(),
-      }),
-    });
-
-    assert(config, ClientOptionsStruct);
+    );
 
     return config;
   }
+}
+
+// Returns the rollback failure: the client is then in an unknown state and must not go back to the pool.
+export async function rollback(client: PoolClient): Promise<Error | undefined> {
+  try {
+    await client.query(`ROLLBACK`);
+  } catch (e) {
+    return e instanceof Error ? e : new Error(String(e));
+  }
+}
+
+// No parameters = simple protocol, which accepts several statements in one text.
+function toQuery(sql: Sql, rowMode: "array" | "object") {
+  return {
+    text: sql.text,
+    values: sql.values.length ? sql.values : undefined,
+    rowMode: rowMode === "array" ? "array" : undefined,
+  };
+}
+
+// A multi-statement text returns one result per statement.
+function rowsOf<TResult>(result: pg.QueryResult | pg.QueryResult[]): TResult[] {
+  return (Array.isArray(result) ? result : [result]).flatMap((r) => r.rows) as TResult[];
 }

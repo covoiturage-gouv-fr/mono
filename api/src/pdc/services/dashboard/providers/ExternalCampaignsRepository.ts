@@ -1,4 +1,4 @@
-import { PostgresError } from "dep:postgres";
+import pg from "dep:pg";
 import { ConflictException, NotFoundException, provider, ServiceUnavailableException } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw, type Sql } from "@/lib/pg/sql.ts";
@@ -340,8 +340,8 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
     try {
       return await run();
     } catch (e) {
-      if (e instanceof PostgresError && e.fields.code === UNIQUE_VIOLATION) {
-        throw new ConflictException(e.fields.constraint === VALIDATED_KEY ? DUPLICATE_VALIDATED : DUPLICATE_AUTHOR);
+      if (e instanceof pg.DatabaseError && e.code === UNIQUE_VIOLATION) {
+        throw new ConflictException(e.constraint === VALIDATED_KEY ? DUPLICATE_VALIDATED : DUPLICATE_AUTHOR);
       }
       throw e;
     }

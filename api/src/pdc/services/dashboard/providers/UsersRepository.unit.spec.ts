@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { PostgresError } from "dep:postgres";
+import pg from "dep:pg";
 import { ConflictException } from "@/ilos/common/index.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
@@ -84,7 +84,7 @@ describe("UsersRepository (e-mail)", () => {
 
   it("convertit la violation d'unicité Postgres en 409", async () => {
     reset();
-    insertError = new PostgresError({ code: "23505", message: "duplicate key" } as never);
+    insertError = Object.assign(new pg.DatabaseError("duplicate key", 0, "error"), { code: "23505" });
     await assertRejects(() => repository.createUser({ ...base, email: "a@example.com" }), ConflictException);
   });
 
