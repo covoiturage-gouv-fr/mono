@@ -19,7 +19,7 @@ describe("auth: début de connexion", () => {
     const res = { redirect: (url: string) => (redirected = url) };
 
     // deno-lint-ignore no-explicit-any
-    await loginRoute(provider, false)(req as any, res as any, () => {});
+    await loginRoute(provider, false, "https://app.test")(req as any, res as any, () => {});
 
     assert.deepStrictEqual((req.session.cookie as { maxAge: number }).maxAge, LOGIN_SESSION_MAX_AGE);
     const auth = req.session.auth as { state: string; nonce: string; codeVerifier: string };
@@ -32,7 +32,7 @@ describe("auth: début de connexion", () => {
     const res = { redirect: () => {} };
 
     // deno-lint-ignore no-explicit-any
-    await loginRoute(provider, false)(req as any, res as any, () => {});
+    await loginRoute(provider, false, "https://app.test")(req as any, res as any, () => {});
 
     assert.deepStrictEqual(req.session.user, undefined);
     assert.deepStrictEqual((req.session.auth as { state: string }).state, "s");
@@ -42,10 +42,28 @@ describe("auth: début de connexion", () => {
     const req = {} as Record<string, unknown>;
     let error: unknown;
 
-    // deno-lint-ignore no-explicit-any
-    await loginRoute(provider, false)(req as any, { redirect: () => {} } as any, (e: unknown) => (error = e));
+    await loginRoute(provider, false, "https://app.test")(
+      req as never,
+      { redirect: () => {} } as never,
+      (e: unknown) => (error = e),
+    );
 
     assert.deepStrictEqual(req.session, undefined);
     assert.deepStrictEqual(error instanceof Error, true);
+  });
+
+  it("session déjà connectée : redirige vers le front sans toucher à la session", async () => {
+    const auth = { id_token: "tok" };
+    const req = { session: { cookie: { maxAge: 1234 }, user: { _id: 1 }, auth } as Record<string, unknown> };
+    let redirected: string | undefined;
+    const res = { redirect: (url: string) => (redirected = url) };
+
+    // deno-lint-ignore no-explicit-any
+    await loginRoute(provider, false, "https://app.test")(req as any, res as any, () => {});
+
+    assert.deepStrictEqual(redirected, "https://app.test");
+    assert.equal(req.session.auth, auth);
+    assert.deepStrictEqual(req.session.auth, { id_token: "tok" });
+    assert.deepStrictEqual((req.session.cookie as { maxAge: number }).maxAge, 1234);
   });
 });

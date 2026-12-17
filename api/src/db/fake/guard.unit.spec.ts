@@ -30,6 +30,16 @@ describe("fake / guard", () => {
     }
   });
 
+  it("refuses an environment outside the allow list and the production image", () => {
+    assertThrows(() => assertFakeAllowed({ appEnv: "staging", pgUrl: local, allowHosts: [] }), Error, "interdite");
+    assertThrows(
+      () => assertFakeAllowed({ appEnv: "local", nodeEnv: "production", pgUrl: local, allowHosts: [] }),
+      Error,
+      "NODE_ENV",
+    );
+    assertFakeAllowed({ appEnv: "pentest", nodeEnv: "local", pgUrl: local, allowHosts: [] });
+  });
+
   it("refuses a missing environment", () => {
     assertThrows(() => assertFakeAllowed({ appEnv: undefined, pgUrl: local, allowHosts: [] }), Error, "APP_ENV");
     assertThrows(() => assertFakeAllowed({ appEnv: " ", pgUrl: local, allowHosts: [] }), Error, "APP_ENV");

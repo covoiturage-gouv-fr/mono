@@ -2,7 +2,7 @@ import { handler } from "#/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { Action as AbstractAction } from "#/ilos/core/index.ts";
 import { object } from "#/lib/superstruct/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/helpers.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 import { Id } from "#/pdc/providers/superstruct/shared/index.ts";
 import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
 import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
@@ -24,10 +24,7 @@ export class DeleteTerritoryActionV2 extends AbstractAction {
     method: "deleteTerritory",
     middlewares: [
       ["validate-superstruct", DeleteTerritory],
-      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-        registry: "registry.territory.delete",
-        territory: "territory.territory.delete", // TODO: FIXME: remove this and copyGroupIdAndApplyGroupPermissionMiddlewares will throw 'no permissions defined'
-      }),
+      hasPermissionMiddleware("registry.territory.delete"),
     ],
     apiRoute: {
       path: "/dashboard/territory/:id",

@@ -1,7 +1,7 @@
 import { type ContextType, handler } from "#/ilos/common/index.ts";
 import { Action as AbstractAction } from "#/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/helpers.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 import { credentialsActor } from "#/pdc/services/auth/helpers/credentialsAudit.ts";
 import { DexClient } from "#/pdc/services/auth/providers/DexClient.ts";
 import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
@@ -22,10 +22,7 @@ export class DeleteOperatorAction extends AbstractAction {
     method: "deleteOperator",
     middlewares: [
       ["validate", DeleteOperator],
-      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-        registry: "registry.operator.delete",
-        operator: "operator.operator.delete",
-      }),
+      hasPermissionMiddleware("registry.operator.delete"),
     ],
     apiRoute: {
       path: "/dashboard/operator/:id",

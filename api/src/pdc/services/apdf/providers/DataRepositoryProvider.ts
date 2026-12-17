@@ -18,6 +18,30 @@ type PolicyStatsRow = {
   [slice_key: string]: number | string;
 };
 
+// Bornes inlinées dans le SQL : nombres finis uniquement.
+function sliceBound(value: unknown): number {
+  const n = typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? Number(value) : NaN;
+  if (!Number.isFinite(n)) throw new Error(`invalid slice bound: ${String(value)}`);
+  return n;
+}
+
+export function sliceFilters(slices: UnboundedSlices | []): string {
+  return slices
+    .map(({ start, end }, i: number) => {
+      const from = sliceBound(start);
+      const to = end === undefined || end === null ? undefined : sliceBound(end);
+      const f = `filter (where distance >= ${from}${to ? ` and distance < ${to}` : ""})`;
+      return `
+          (count(uuid) ${f})::int as slice_${i}_count,
+          (count(uuid) ${f.replace("where", "where amount > 0 and")})::int as slice_${i}_subsidized,
+          (sum(amount) ${f})::int as slice_${i}_sum,
+          ${from} as slice_${i}_start,
+          ${to ? to : "'Infinity'"} as slice_${i}_end
+        `;
+    })
+    .join(",");
+}
+
 export class DataRepositoryProvider implements DataRepositoryInterface {
   static readonly ilos = provider({ identifier: DataRepositoryProviderInterfaceResolver });
   static readonly inject = [PostgresConnection] as const;
@@ -74,21 +98,7 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
   ): Promise<PolicyStatsInterface> {
     const { start_date, end_date, operator_id, campaign_id } = params;
 
-    // Build slice filter expressions. start/end come from the campaign
-    // configuration and are validated as numbers before reaching here, so
-    // inlining them is safe.
-    const sliceFilters: string = slices
-      .map(({ start, end }, i: number) => {
-        const f = `filter (where distance >= ${start}${end ? ` and distance < ${end}` : ""})`;
-        return `
-          (count(uuid) ${f})::int as slice_${i}_count,
-          (count(uuid) ${f.replace("where", "where amount > 0 and")})::int as slice_${i}_subsidized,
-          (sum(amount) ${f})::int as slice_${i}_sum,
-          ${start} as slice_${i}_start,
-          ${end ? end : "'Infinity'"} as slice_${i}_end
-        `;
-      })
-      .join(",");
+    const filters = sliceFilters(slices);
 
     // select all trips with a positive incentive calculated by us for a given campaign
     // calculate a global count and incentive sum as well as details for each slice
@@ -117,7 +127,7 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
         count(uuid)::int as total_count,
         sum(amount)::int as total_sum,
         (count(uuid) filter (where amount > 0))::int as subsidized_count
-        ${raw(sliceFilters.length ? `, ${sliceFilters}` : "")}
+        ${raw(filters.length ? `, ${filters}` : "")}
       from trips
     `);
 

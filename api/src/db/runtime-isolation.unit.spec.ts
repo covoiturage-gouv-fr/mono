@@ -17,4 +17,14 @@ describe("runtime isolation", () => {
       .filter((p) => importsDb.test(readFileSync(p, "utf8")));
     assert.deepEqual(offenders, []);
   });
+
+  // L'image de prod n'embarque ni seeds, ni fausses données : `just migrate` ne doit pas en dépendre au chargement.
+  it("migration code does not statically import seeds, fake or synthetic data", () => {
+    const dir = join(src, "db");
+    const valueImport = /^import\s+(?!type\b)[^;]*?from\s+["'][^"']*\/(?:seeds|fake|synthetic)\//m;
+    const offenders = ["cmd-migrate.ts", ...readdirSync(join(dir, "migrator")).map((f) => `migrator/${f}`)]
+      .filter((p) => p.endsWith(".ts") && !isTestFile(p))
+      .filter((p) => valueImport.test(readFileSync(join(dir, p), "utf8")));
+    assert.deepEqual(offenders, []);
+  });
 });

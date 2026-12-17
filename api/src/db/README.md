@@ -19,10 +19,13 @@
 
 Le code de migration vit uniquement dans `src/db` (`migrator/`, `seeds/`) : le runtime de l'API ne l'importe pas
 (vérifié par `runtime-isolation.unit.spec.ts`). Les migrations sont jouées par le hook predeploy via
-`src/db/cmd-migrate.ts` ; l'image embarque tout `src/`.
+`src/db/cmd-migrate.ts`. L'image Node n'embarque ni `seeds/`, ni `fake/`, ni `synthetic/`, ni `cmd-seed*.ts`, ni leurs
+recettes (`api/data.just`) : `Migrator.seed()` charge les seeds à la demande. `just seed` n'accepte que `APP_ENV`
+`local`, `test` ou `dev`, jamais `NODE_ENV=production`.
 
 Les migrations sont jouées dans l'ordre de leur nom, dans le dossier `src/db/migrations`. La table `public.migrations`
-(créée par le migrator) garde leur nom : `/<horodatage>-<nom>`, sans `.sql`.
+(créée par le migrator) garde leur nom : `/<horodatage>-<nom>`, sans `.sql`, unique. Un verrou consultatif
+(`pg_advisory_lock`) empêche deux migrateurs de tourner en même temps sur une base.
 
 ### Baseline
 

@@ -174,4 +174,11 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
     assert.deepStrictEqual(p.get("post_logout_redirect_uri"), LOGOUT_REDIRECT);
     assert.deepStrictEqual(p.get("state"), state);
   });
+
+  it("n'envoie pas id_token_hint sans jeton d'identité en session", async () => {
+    const { redirectUrl } = await makeProvider(true).getLogoutUrl(undefined);
+    const p = redirectUrl.searchParams;
+    assert.deepStrictEqual(p.has("id_token_hint"), false);
+    assert.deepStrictEqual(p.get("post_logout_redirect_uri"), LOGOUT_REDIRECT);
+  });
 });

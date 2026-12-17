@@ -1,10 +1,12 @@
-# API (runtime Deno, deno.jsonc) non gérée par Dependabot ; api/package.json est vérifié contre deno.jsonc en CI (check-pins).
+# API : api/package.json suivi comme les autres npm ; tant que Deno lit deno.jsonc, reporter la version (check-pins en CI).
+# cooldown 7 jours = min-release-age de api/.npmrc.
 # Mises à jour de version vers next ; les correctifs de sécurité ciblent toujours main.
 version: 2
 
 updates:
   - package-ecosystem: npm
     directories:
+      - /api
       - /app-partners
       - /app-observatory
     target-branch: next

@@ -11,7 +11,7 @@ import { buildFakeProfile } from "./scales.ts";
 // main.ts [--seed <s>] [--scale small|medium|large] [--date YYYY-MM-DD] [--reset] [--dex] [--allow-host <h>]
 const options = parseFakeArgs(args());
 const pgUrl = env_or_fail("APP_POSTGRES_URL");
-assertFakeAllowed({ appEnv: env("APP_ENV"), pgUrl, allowHosts: options.allowHosts });
+assertFakeAllowed({ appEnv: env("APP_ENV"), nodeEnv: env("NODE_ENV"), pgUrl, allowHosts: options.allowHosts });
 
 let dex: DexGrpcClient | null = null;
 if (options.dex) {

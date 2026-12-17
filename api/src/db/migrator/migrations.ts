@@ -10,6 +10,11 @@ const log = taggedLogger("[migrator]", { maxLength: 512 });
 
 export const BASELINE = "/20261209100001-baseline";
 export const LEGACY_LAST = "/20261209100000-create-territory-search";
+// Clé du verrou consultatif : un seul migrateur à la fois sur une base.
+export const MIGRATION_LOCK_KEY = 4_627_163_201;
+
+type MigrationClient = Pick<pg.Client, "connect" | "end" | "query">;
+const newClient = (config: pg.ClientConfig): MigrationClient => new pg.Client(config);
 
 // Base antérieure à la baseline : elle est marquée jouée, pas rejouée.
 export function planMigrations(possible: Iterable<string>, done: Set<string>) {
@@ -21,17 +26,23 @@ export function planMigrations(possible: Iterable<string>, done: Set<string>) {
   return { markBaseline, todo: [...new Set(possible).difference(applied)].sort() };
 }
 
-export async function migrateSQL(connectionString: string, path: string, verbose = true) {
+export async function migrateSQL(
+  connectionString: string,
+  path: string,
+  verbose = true,
+  createClient: (config: pg.ClientConfig) => MigrationClient = newClient,
+) {
   if (env_or_false("SKIP_SQL_MIGRATIONS")) {
     log.warn("skipping sql migrations");
     return;
   }
 
   const config = pgConnectionConfig(connectionString);
-  const client = new pg.Client(config);
+  const client = createClient(config);
   await client.connect();
 
   try {
+    await client.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
     await createMigrationTable(client);
 
     const possible = await getPossibleMigrationsFilePath(path);
@@ -50,7 +61,7 @@ export async function migrateSQL(connectionString: string, path: string, verbose
       const statements: string = await readTextFile(filepath);
 
       // Connexion dédiée : une migration peut modifier la session (search_path…) et polluer les suivantes.
-      const migClient = new pg.Client(config);
+      const migClient = createClient(config);
       await migClient.connect();
 
       try {
@@ -70,6 +81,7 @@ export async function migrateSQL(connectionString: string, path: string, verbose
     log.error("migrate sql failed", { error: errorCode(e), message: errorMessage(e) });
     throw e;
   } finally {
+    await client.query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]).catch(() => {});
     await client.end();
   }
 }
@@ -89,14 +101,14 @@ async function getPossibleMigrationsFilePath(path: string): Promise<Map<string, 
   );
 }
 
-async function createMigrationTable(client: pg.Client) {
+async function createMigrationTable(client: MigrationClient) {
   await client.query(`
     CREATE TABLE IF NOT EXISTS migrations
     (id serial PRIMARY KEY, name varchar NOT NULL, run_on TIMESTAMP NOT NULL)
   `);
 }
 
-async function getDoneMigrations(client: pg.Client): Promise<Set<string>> {
+async function getDoneMigrations(client: MigrationClient): Promise<Set<string>> {
   const result = await client.query<{ name: string }>("SELECT name FROM migrations");
   return new Set(result.rows.map((r) => r.name));
 }

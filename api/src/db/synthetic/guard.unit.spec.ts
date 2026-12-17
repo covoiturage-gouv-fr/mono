@@ -23,6 +23,11 @@ describe("synthetic / guard", () => {
     assertThrows(() => assertEnvAllowed("prod", ["prod"]), Error, "interdite");
   });
 
+  it("refuses the production image (NODE_ENV)", () => {
+    assertThrows(() => assertEnvAllowed("local", ["local"], "production"), Error, "NODE_ENV");
+    assertEnvAllowed("local", ["local"], "local");
+  });
+
   it("opens every profile to its own environment and local only", () => {
     for (const profile of Object.values(profiles)) {
       assertEnvAllowed("local", profile.allowedEnvs);

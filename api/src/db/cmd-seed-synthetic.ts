@@ -14,7 +14,7 @@ import { SyntheticSeeder } from "./synthetic/SyntheticSeeder.ts";
  */
 const [profileName, dateArg] = args();
 const profile = getProfile(profileName);
-assertEnvAllowed(env("APP_ENV"), profile.allowedEnvs);
+assertEnvAllowed(env("APP_ENV"), profile.allowedEnvs, env("NODE_ENV"));
 const referenceDate = parseReferenceDate(dateArg ?? profile.referenceDate);
 
 const connection = new PostgresConnection(env_or_fail("APP_POSTGRES_URL"));

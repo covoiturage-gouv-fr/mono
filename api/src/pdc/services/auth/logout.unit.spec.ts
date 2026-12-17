@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
 import type { Server } from "node:http";
 import express from "express";
-import { logoutRoute } from "./logout.ts";
+import { logoutCallbackRoute, logoutRoute } from "./logout.ts";
 
 let server: Server;
 let base: string;
@@ -32,6 +32,7 @@ describe("logoutRoute", () => {
       next();
     });
     app.post("/auth/logout", logoutRoute(provider as never, "pdc-session"));
+    app.get("/auth/logout/callback", logoutCallbackRoute("https://app.test/"));
     await new Promise<void>((resolve) => (server = app.listen(0, "127.0.0.1", resolve)));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -51,5 +52,14 @@ describe("logoutRoute", () => {
     const res = await fetch(`${base}/auth/logout`);
     assert.equal(res.status, 404);
     assert.equal(destroyed, 1);
+  });
+
+  it("GET /auth/logout/callback redirige sans toucher à la session", async () => {
+    const before = destroyed;
+    const res = await fetch(`${base}/auth/logout/callback`, { redirect: "manual" });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), "https://app.test/");
+    assert.equal(res.headers.get("set-cookie"), null);
+    assert.equal(destroyed, before);
   });
 });

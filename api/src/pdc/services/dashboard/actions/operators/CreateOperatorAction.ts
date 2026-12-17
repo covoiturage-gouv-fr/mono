@@ -1,6 +1,6 @@
 import { handler } from "#/ilos/common/index.ts";
 import { Action as AbstractAction } from "#/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 import { CreateOperator } from "#/pdc/services/dashboard/dto/Operators.ts";
 import { OperatorsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
 export type ResultInterface = {
@@ -15,10 +15,7 @@ export class CreateOperatorAction extends AbstractAction {
     method: "createOperator",
     middlewares: [
       ["validate", CreateOperator],
-      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-        registry: "registry.operator.create",
-        operator: "operator.operator.create",
-      }),
+      hasPermissionMiddleware("registry.operator.create"),
     ],
     apiRoute: {
       path: "/dashboard/operator",

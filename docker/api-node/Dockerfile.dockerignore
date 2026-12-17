@@ -8,3 +8,10 @@
 api/e2e
 api/specs
 api/scripts
+# Seeds et fausses données : hors image
+api/data.just
+api/src/db/fake
+api/src/db/synthetic
+api/src/db/seeds
+api/src/db/cmd-seed.ts
+api/src/db/cmd-seed-synthetic.ts

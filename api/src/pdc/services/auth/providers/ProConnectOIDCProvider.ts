@@ -239,14 +239,14 @@ export class ProConnectOIDCProvider implements InitHookInterface {
     }
   }
 
-  async getLogoutUrl(idToken: string) {
+  async getLogoutUrl(idToken: string | undefined) {
     await this.#configure();
 
     const state = client.randomState();
     const redirect = this.config.get("proconnect.logout_redirect_url");
     const redirectUrl = client.buildEndSessionUrl(this.clientConfig!, {
       post_logout_redirect_uri: redirect,
-      id_token_hint: idToken,
+      ...(idToken ? { id_token_hint: idToken } : {}),
       state,
     });
     return { state, redirectUrl };

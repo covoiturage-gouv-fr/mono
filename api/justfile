@@ -1,5 +1,9 @@
 set dotenv-load
 set shell := ["bash", "-uc"]
+
+# Seeds et fausses données : absents de l'image de prod
+import? 'data.just'
+
 cert_dir:=join(parent_directory(justfile_directory()),"docker","traefik","certs")
 key_dir:=join(parent_directory(justfile_directory()),"docker","api","certs")
 docker_compose_dev_file:=join(parent_directory(justfile_directory()),"docker-compose.dev.yml")
@@ -108,23 +112,6 @@ migrate:
     exec deno run {{ deno_flags }} src/db/cmd-migrate.ts
   fi
   exec node {{ node_flags }} src/db/cmd-migrate.ts
-
-# Migrate the schemas and seed test data
-[group('database')]
-seed:
-  deno run {{ deno_flags }} src/db/cmd-seed.ts
-
-# Generate a synthetic dataset from a profile (src/db/synthetic/README.md), on a migrated base with geo.perimeters loaded
-# ex: just seed-synthetic pentest [YYYY-MM-DD]
-[group('database')]
-seed-synthetic profile date="":
-  deno run {{ deno_flags }} src/db/cmd-seed-synthetic.ts {{ quote(profile) }} {{ if date != "" { quote(date) } else { "" } }}
-
-# Generate a fake dataset (src/db/fake): refused in production/demo, and on a non-local database without --allow-host
-# ex: just fake-generate --seed 42 --scale small [--date YYYY-MM-DD] [--reset] [--dex]
-[group('database')]
-fake-generate *args:
-  node {{ node_flags }} src/db/fake/main.ts {{ args }}
 
 # Replace geo.perimeters with the millesimes dumped by the datalake (`just export-perimeters`) and
 # refresh geo.com_evolution (src/db/geo/import.sh, step by step in src/db/geo/RUNBOOK.md).

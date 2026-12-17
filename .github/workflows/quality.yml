@@ -144,6 +144,8 @@ jobs:
           run "$IMAGE" node -e "require('node:fs');console.log(process.version)"
           run "$IMAGE" just --version
           run "$IMAGE" sh -c 'for b in npm npx yarn corepack; do if command -v "$b"; then echo "unexpected $b" >&2; exit 1; fi; done'
+          run "$IMAGE" sh -c 'for p in data.just src/db/fake src/db/synthetic src/db/seeds src/db/cmd-seed.ts src/db/cmd-seed-synthetic.ts; do if [ -e "$p" ]; then echo "unexpected $p" >&2; exit 1; fi; done'
+          run "$IMAGE" sh -c 'just --summary | tr " " "\n" | grep -qx migrate && ! just --summary | tr " " "\n" | grep -Eqx "seed|seed-synthetic|fake-generate"'
 
   api-unit:
     needs: [changes, api-lint]
