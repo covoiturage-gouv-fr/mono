@@ -248,17 +248,31 @@ export class DenoPostgresConnection
     }
   }
 
-  async #wrap<TResult>(sql: Sql, format: "array" | "object", transaction = true): Promise<TResult[]> {
-    const client = await this.getClient().connect();
-    let failure: Error | undefined;
+  async #wrap<TResult>(sql: Sql, format: "array" | "object", atomic = isMultiStatement(sql)): Promise<TResult[]> {
+    const pool = this.getClient();
+    const client = await pool.connect();
+    if (!atomic) {
+      // pg-pool détruit la connexion si release() reçoit une erreur : on ne le fait que hors erreur SQL.
+      let failure: Error | undefined;
+      try {
+        return rowsOf<TResult>(await client.query(toQuery(sql, format)));
+      } catch (e) {
+        failure = e instanceof pg.DatabaseError ? undefined : e as Error;
+        log.error("query error", { error: errorCode(e) });
+        throw e;
+      } finally {
+        client.release(failure);
+      }
+    }
 
+    let failure: Error | undefined;
     try {
-      transaction && await client.query(`BEGIN`);
+      await client.query(`BEGIN`);
       const result = await client.query(toQuery(sql, format));
-      transaction && await client.query(`COMMIT`);
+      await client.query(`COMMIT`);
       return rowsOf<TResult>(result);
     } catch (e) {
-      transaction && (failure = await rollback(client));
+      failure = await rollback(client);
       log.error("transaction error", { error: errorCode(e) });
       throw e;
     } finally {
@@ -321,6 +335,11 @@ export async function rollback(client: PoolClient): Promise<Error | undefined> {
   } catch (e) {
     return e instanceof Error ? e : new Error(String(e));
   }
+}
+
+// Only a parameterless text can hold several statements (simple protocol); a semicolon followed by more text is the marker.
+function isMultiStatement(sql: Sql): boolean {
+  return sql.values.length === 0 && /;\s*\S/.test(sql.text);
 }
 
 // No parameters = simple protocol, which accepts several statements in one text.
