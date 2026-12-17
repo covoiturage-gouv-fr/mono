@@ -1,7 +1,7 @@
 import type { PoolConfig } from "pg";
 import pg from "pg";
 import { assert, number, pattern, refine, string, type } from "superstruct";
-import { env_or_default } from "../../lib/env/index.ts";
+import { env_or_default, env_or_int } from "../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "../../lib/logger/tagged.ts";
 import type { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "../common/index.ts";
 import { isPostgresInsecure, pgConnectionConfig } from "./pgConnectionConfig.ts";
@@ -33,7 +33,8 @@ export class PostgresConnection
      */
     this.#poolSize = Number(env_or_default("APP_POSTGRES_POOL_SIZE", "3"));
 
-    // No statement/acquire timeouts: queries and cursors may run for long.
+    // No timeouts unless APP_POSTGRES_TIMEOUT (ms) is set: queries and cursors may run for long.
+    const timeout = env_or_int("APP_POSTGRES_TIMEOUT", 0);
     // idleTimeoutMillis 0: pooled connections are never closed when idle (kept alive by TCP keepAlive).
     this.#poolConfig = this.#validateConfig({
       application_name: "rpc-api",
@@ -42,6 +43,9 @@ export class PostgresConnection
       keepAlive: true,
       idleTimeoutMillis: 0,
       types: pgTypeOverrides(),
+      ...(timeout > 0
+        ? { statement_timeout: timeout, query_timeout: timeout, idle_in_transaction_session_timeout: timeout }
+        : {}),
       ...config,
     });
   }

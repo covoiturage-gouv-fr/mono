@@ -104,7 +104,7 @@ fast failure.)
 - **`just tu` / `just ti` take no pattern** — they run the whole suite. For one file,
   use `just test '<glob>'` (e.g. `just test '**/Foo.unit.spec.ts'`). Unit tests
   (`*.unit.spec.ts`) need no stack; integration (`*.integration.spec.ts`) do.
-- The harness `makeDenoDbBeforeAfter` (`src/pdc/providers/test/`) creates throwaway
+- The harness `makeDbBeforeAfter` (`src/pdc/providers/test/`) creates throwaway
   `test_*` databases from migrations per run, so integration specs need a reachable
   Postgres but not a pre-seeded schema.
 

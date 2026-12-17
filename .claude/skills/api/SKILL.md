@@ -91,9 +91,9 @@ const result = await this.connection.getClient().query(sql`
 `);
 ```
 
-No ORM is used. The driver is node-postgres (`pg`). `DenoPostgresConnection.ts` is the current provider (the name is historical; it replaces `LegacyPostgresConnection.ts`).
+No ORM is used. The driver is node-postgres (`pg`) and `PostgresConnection` (`#/ilos/connection-postgres/index.ts`) is the single provider: inject it, then use the native API (`getClient()` returns the `pg.Pool`; `await pool.connect()` gives a `PoolClient` for transactions: BEGIN/COMMIT, on failure `rollback(client)` then `client.release(failure)`). Rows are in `result.rows`. int8 and numeric are decoded as numbers, `date` as UTC midnight (see `pgTypes.ts`). A SQL error destroys the pooled connection (pg-pool behaviour). `APP_POSTGRES_TIMEOUT` (ms, optional) sets statement/query/idle-in-transaction timeouts.
 
-Large result sets: `connection.cursor<T>(query)` wraps `DECLARE ... CURSOR` / `FETCH FORWARD` on a dedicated client. Always dispose it (`await using cursor = ...`), then iterate `cursor.read(rowCount)` (async generator of row batches). Example: `api/src/pdc/services/policy/providers/TripRepositoryProvider.ts`.
+Large result sets: `cursor<T>(connection.getClient(), query)` (from `#/ilos/connection-postgres/index.ts`) wraps `DECLARE ... CURSOR` / `FETCH FORWARD` on a dedicated client. Always dispose it (`await using cursor = ...`), then iterate `cursor.read(rowCount)` (async generator of row batches). Example: `api/src/pdc/services/policy/providers/TripRepositoryProvider.ts`.
 
 ## API Routing
 

@@ -334,3 +334,20 @@ describe("PostgresConnection - erreur SQL", () => {
     assert(connection.getClient().totalCount === 1);
   });
 });
+
+describe("PostgresConnection - APP_POSTGRES_TIMEOUT", () => {
+  it("applies statement_timeout to every query when set", async () => {
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_TIMEOUT", "300");
+    const connection = new PostgresConnection();
+    setEnv("APP_POSTGRES_TIMEOUT");
+    await connection.up();
+    try {
+      const err = await assertRejects(() => connection.getClient().query("SELECT pg_sleep(2)"));
+      assert(err instanceof Error);
+      assert(/timeout/i.test(err.message));
+    } finally {
+      await connection.down();
+    }
+  });
+});
