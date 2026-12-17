@@ -24,7 +24,7 @@ export const castKeyword: KeywordDefinition = {
          * that modify the validated data.
          * (modifying option MUST be used in keyword definition in this case).
          */
-        dataCtx.parentData[dataCtx.parentDataProperty] = castStore[castKeyword](
+        dataCtx.parentData[dataCtx.parentDataProperty] = castStore[castKeyword as keyof typeof castStore](
           data,
         );
       } catch {

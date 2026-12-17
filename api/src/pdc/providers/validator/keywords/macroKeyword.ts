@@ -75,7 +75,7 @@ export const macroKeyword: KeywordDefinition = {
   keyword: "macro",
   macro(schema: string): { [k: string]: any } {
     if (schema in macroStore) {
-      return macroStore[schema]();
+      return macroStore[schema as keyof typeof macroStore]();
     }
     return {};
   },

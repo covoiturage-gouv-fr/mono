@@ -101,7 +101,11 @@ export class AjvValidator implements ValidatorInterface {
       }
       return this;
     } catch (e) {
-      log.error("schema registration failed", { schema: schema.$id, target, error: e.message });
+      log.error("schema registration failed", {
+        schema: schema.$id,
+        target: typeof target === "function" ? target.name : target,
+        error: (e as Error).message,
+      });
       throw e;
     }
   }
@@ -121,8 +125,8 @@ export class AjvValidator implements ValidatorInterface {
     return errors.map((error) => `${error.instancePath}: ${error.message}`);
   }
 
-  async validate(data: object, schema?: string): Promise<boolean> {
-    const resolver = schema ? schema : data.constructor;
+  async validate(data: unknown, schema?: string): Promise<boolean> {
+    const resolver = schema ? schema : (data as object).constructor;
 
     if (!this.bindings.has(resolver)) {
       log.error("no schema", { resolver: String(resolver) });
