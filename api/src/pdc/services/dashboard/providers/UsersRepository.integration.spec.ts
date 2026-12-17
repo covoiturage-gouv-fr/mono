@@ -144,8 +144,7 @@ describe("UsersRepository", () => {
 
     await assertRejects(
       async () => await repository.updateUser(updateData),
-      Error,
-      "Unable to update user",
+      NotFoundException,
     );
   });
 

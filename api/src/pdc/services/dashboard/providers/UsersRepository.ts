@@ -262,7 +262,7 @@ export class UsersRepository implements UsersRepositoryInterface {
     `;
     const { rows } = await this.unique(() => this.pgConnection.getClient().query<{ _id: number }>(query));
     if (rows.length !== 1) {
-      throw new Error(`Unable to update user with id ${data.id}`);
+      throw new NotFoundException(`User ${data.id} not found`);
     }
     // Pivot touché seulement si le formulaire porte des périmètres (ou bascule vers un opérateur) :
     // un admin de territoire n'en envoie pas, et ne doit pas amputer un compte multi-territoires.

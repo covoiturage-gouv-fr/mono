@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import pg from "pg";
-import { ConflictException } from "#/ilos/common/index.ts";
+import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
 type Query = { text: string; values: unknown[] };
@@ -11,6 +11,7 @@ describe("UsersRepository (e-mail)", () => {
   const queries: Query[] = [];
   let taken = false;
   let insertError: Error | null = null;
+  let updatedRows: unknown[] = [{ _id: 7 }];
   const scopes: Array<[number, number, boolean]> = [];
 
   const connection = {
@@ -20,7 +21,7 @@ describe("UsersRepository (e-mail)", () => {
         if (q.text.includes("lower(email)")) return Promise.resolve({ rows: taken ? [{ _id: 99 }] : [] });
         if (q.text.includes("INSERT INTO") || q.text.includes("UPDATE")) {
           if (insertError) return Promise.reject(insertError);
-          return Promise.resolve({ rows: [{ _id: 7 }] });
+          return Promise.resolve({ rows: q.text.includes("UPDATE") ? updatedRows : [{ _id: 7 }] });
         }
         return Promise.resolve({ rows: [] });
       },
@@ -40,7 +41,14 @@ describe("UsersRepository (e-mail)", () => {
     scopes.length = 0;
     taken = false;
     insertError = null;
+    updatedRows = [{ _id: 7 }];
   };
+
+  it("404 sur la modification d'un compte inexistant", async () => {
+    reset();
+    updatedRows = [];
+    await assertRejects(() => repository.updateUser({ ...base, id: 404, email: "a@example.com" }), NotFoundException);
+  });
 
   it("crée le compte avec l'e-mail en minuscules et renvoie l'id seul", async () => {
     reset();
