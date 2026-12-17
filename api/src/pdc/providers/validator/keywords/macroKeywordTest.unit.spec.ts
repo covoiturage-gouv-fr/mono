@@ -1,7 +1,7 @@
 import { assert, assertRejects } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
-import { Extensions } from "@/ilos/core/index.ts";
-import { AjvValidator } from "@/pdc/providers/validator/index.ts";
+import { Extensions } from "#/ilos/core/index.ts";
+import { AjvValidator } from "#/pdc/providers/validator/index.ts";
 
 import { macroKeyword } from "./macroKeyword.ts";
 

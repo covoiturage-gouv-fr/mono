@@ -1,4 +1,4 @@
-import { ContextType } from "@/ilos/common/index.ts";
+import { ContextType } from "#/ilos/common/index.ts";
 import { assertEquals, assertRejects } from "dep:assert";
 import { KernelContext } from "./helpers.ts";
 

@@ -5,8 +5,8 @@ import {
   NotFoundException,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
-import { env_or_fail } from "@/lib/env/index.ts";
+} from "#/ilos/common/index.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
 /*

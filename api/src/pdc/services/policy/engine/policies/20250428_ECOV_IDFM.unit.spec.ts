@@ -1,5 +1,5 @@
 import { describe, it } from "dep:testing-bdd";
-import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
+import { v4 as uuidV4 } from "#/lib/uuid/index.ts";
 import { OperatorsEnum } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
 import { EcovIDFM2026 as Handler } from "./20250428_ECOV_IDFM.ts";

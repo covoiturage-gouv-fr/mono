@@ -1,9 +1,9 @@
-import { args } from "@/lib/cli/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { args } from "#/lib/cli/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 const log = taggedLogger("[boot]", { maxLength: 512 });
 
-import { exit } from "@/lib/process/index.ts";
-import "dep:reflect-metadata";
+import { exit } from "#/lib/process/index.ts";
+import "reflect-metadata";
 import { bootstrap as app } from "./pdc/proxy/bootstrap.ts";
 
 async function run() {

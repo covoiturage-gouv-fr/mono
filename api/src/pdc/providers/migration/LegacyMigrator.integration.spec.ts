@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { env_or_fail } from "@/lib/env/index.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
 import { LegacyMigrator } from "./LegacyMigrator.ts";
 import { adminIleDeFrance, adminMaxiCovoit } from "./seeds/users.ts";
 

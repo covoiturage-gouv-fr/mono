@@ -1,6 +1,6 @@
-import { apiUrl } from "@/config/proxy.ts";
-import { callbackUrl } from "@/config/urls.ts";
-import { env, env_or_fail, env_or_false, env_or_true } from "@/lib/env/index.ts";
+import { apiUrl } from "#/config/proxy.ts";
+import { callbackUrl } from "#/config/urls.ts";
+import { env, env_or_fail, env_or_false, env_or_true } from "#/lib/env/index.ts";
 
 export const enabled = env_or_true("PROCONNECT_ENABLED");
 export const require_mfa = env_or_false("PROCONNECT_REQUIRE_MFA");

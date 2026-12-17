@@ -1,4 +1,4 @@
-import { Client } from "dep:postgres";
+import { Client } from "@db/postgres";
 
 // Get connection string from environment variable
 const connectionString = Deno.args[0] || Deno.env.get("APP_POSTGRES_URL");

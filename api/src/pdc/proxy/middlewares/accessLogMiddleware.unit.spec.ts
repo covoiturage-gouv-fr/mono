@@ -1,5 +1,5 @@
 import { assertEquals } from "dep:assert";
-import express, { NextFunction, Request, Response } from "dep:express";
+import express, { NextFunction, Request, Response } from "express";
 import { describe, it } from "dep:testing-bdd";
 import { AccessLogFields, accessLogMiddleware } from "./accessLogMiddleware.ts";
 

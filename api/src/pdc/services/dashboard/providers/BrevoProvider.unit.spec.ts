@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
 import { WelcomeUserNotification } from "../notifications/WelcomeUserNotification.ts";
 import { BrevoProvider } from "./BrevoProvider.ts";
 

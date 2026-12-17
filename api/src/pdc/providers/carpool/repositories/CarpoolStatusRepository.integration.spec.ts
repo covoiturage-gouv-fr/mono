@@ -1,12 +1,12 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 import {
   CarpoolAcquisitionStatusEnum,
   CarpoolAnomalyStatusEnum,
   CarpoolFraudStatusEnum,
-} from "@/pdc/providers/carpool/interfaces/common.ts";
-import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+} from "#/pdc/providers/carpool/interfaces/common.ts";
+import { LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { insertableAcquisitionStatus } from "../mocks/database/status.ts";

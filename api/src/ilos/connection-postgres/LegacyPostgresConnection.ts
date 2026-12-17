@@ -1,12 +1,12 @@
-import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "@/ilos/common/index.ts";
+import { ConnectionInterface, DestroyHookInterface, InitHookInterface } from "#/ilos/common/index.ts";
 import "./noDelay.ts";
-import { env_or_fail, env_or_int } from "@/lib/env/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { stripIpv6Brackets } from "@/lib/net/index.ts";
-import { v4 } from "@/lib/uuid/index.ts";
-import type { PoolConfig } from "dep:pg";
-import pg from "dep:pg";
-import { Client } from "dep:postgres";
+import { env_or_fail, env_or_int } from "#/lib/env/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { stripIpv6Brackets } from "#/lib/net/index.ts";
+import { v4 } from "#/lib/uuid/index.ts";
+import type { PoolConfig } from "pg";
+import pg from "pg";
+import { Client } from "@db/postgres";
 import { isPostgresInsecure, pgTlsOptions, postgresCa } from "./pgTlsOptions.ts";
 
 export type NativeCursor<T> = {

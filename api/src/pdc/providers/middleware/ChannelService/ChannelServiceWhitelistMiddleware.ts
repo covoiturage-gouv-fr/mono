@@ -5,9 +5,9 @@ import {
   MiddlewareInterface,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { get } from "@/lib/object/index.ts";
+} from "#/ilos/common/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { get } from "#/lib/object/index.ts";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
 const log = taggedLogger("[kernel]");

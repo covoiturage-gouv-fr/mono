@@ -1,12 +1,12 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { stub } from "dep:testing-mock";
-import { ConflictException, ForbiddenException, InvalidParamsException } from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
+import { ConflictException, ForbiddenException, InvalidParamsException } from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
 import type {
   ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { CreateExternalCampaignAction } from "./CreateExternalCampaignAction.ts";
 import { DeleteExternalCampaignAction } from "./DeleteExternalCampaignAction.ts";
 import { PublishExternalCampaignAction } from "./PublishExternalCampaignAction.ts";

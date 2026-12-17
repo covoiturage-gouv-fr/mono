@@ -1,8 +1,8 @@
-import { ConfigInterfaceResolver, provider } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, provider } from "#/ilos/common/index.ts";
 import {
   MailTemplateNotificationInterface,
   NotificationTransporterInterfaceResolver,
-} from "@/pdc/providers/notification/index.ts";
+} from "#/pdc/providers/notification/index.ts";
 import { WelcomeUserNotification } from "../notifications/WelcomeUserNotification.ts";
 import {
   BrevoProviderInterface,

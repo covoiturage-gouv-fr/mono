@@ -11,8 +11,8 @@ import {
   ParamsType,
   ResultType,
   serviceProvider,
-} from "@/ilos/common/index.ts";
-import { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { NextFunction } from "express";
 import { Action } from "./Action.ts";
 import { Kernel as AbstractKernel } from "./Kernel.ts";
 

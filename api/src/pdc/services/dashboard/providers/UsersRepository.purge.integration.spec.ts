@@ -1,8 +1,8 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
+import sql from "#/lib/pg/sql.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
 describe("auth.users deletion_warned_at", () => {

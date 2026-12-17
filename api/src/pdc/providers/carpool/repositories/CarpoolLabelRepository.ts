@@ -1,6 +1,6 @@
-import { provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { LegacyPostgresConnection, PoolClient } from "#/ilos/connection-postgres/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 import { CarpoolLabel } from "../interfaces/database/label.ts";
 
 @provider()

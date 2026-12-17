@@ -1,4 +1,4 @@
-import { DefaultNotification, DefaultTemplateData, type MailRecipient } from "@/pdc/providers/notification/index.ts";
+import { DefaultNotification, DefaultTemplateData, type MailRecipient } from "#/pdc/providers/notification/index.ts";
 import { Export, ExportError } from "../models/Export.ts";
 
 export interface ExportCSVErrorTemplateData extends Pick<Export, "_id" | "uuid" | "target" | "status"> {

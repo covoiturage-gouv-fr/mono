@@ -1,4 +1,4 @@
-import { Cursor } from "@/ilos/connection-postgres/index.ts";
+import { Cursor } from "#/ilos/connection-postgres/index.ts";
 import { UnboundedSlices } from "../../policy/contracts/common/interfaces/Slices.ts";
 import { PolicyStatsInterface } from "../contracts/interfaces/PolicySliceStatInterface.ts";
 import { APDFTripInterface } from "./APDFTripInterface.ts";

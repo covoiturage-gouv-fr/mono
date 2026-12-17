@@ -1,6 +1,6 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { Sql } from "@/lib/pg/sql.ts";
+import { Sql } from "#/lib/pg/sql.ts";
 import { CampaignsRepository } from "./CampaignsRepository.ts";
 
 function setup() {

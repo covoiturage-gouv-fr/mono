@@ -1,11 +1,11 @@
-import { exists, read } from "@/lib/file/index.ts";
-import { compare, genSalt, hash } from "dep:bcrypt";
-import * as stdCrypto from "dep:crypto";
-import { decodeBase64, encodeBase64, encodeHex } from "dep:encoding";
+import { exists, read } from "#/lib/file/index.ts";
+import { compare, genSalt, hash } from "bcrypt";
+import * as stdCrypto from "@std/crypto";
+import { decodeBase64, encodeBase64, encodeHex } from "@std/encoding";
 
 // // This is a workaround to keep the bcrypt worker in the bundle
 // // otherwise it will not be cached by Deno.
-import * as _bcrypt_worker from "dep:bcrypt-worker";
+import * as _bcrypt_worker from "bcrypt/src/worker.ts";
 function _force_keep_bcrypt_worker() {
   return _bcrypt_worker;
 }

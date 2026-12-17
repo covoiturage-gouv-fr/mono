@@ -1,4 +1,4 @@
-import { Format } from "@/pdc/providers/validator/index.ts";
+import { Format } from "#/pdc/providers/validator/index.ts";
 
 export const departmentCustomFormat: Format = (data: string): boolean => {
   try {

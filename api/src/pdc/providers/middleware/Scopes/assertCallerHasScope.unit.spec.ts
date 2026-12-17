@@ -1,6 +1,6 @@
 import { assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ForbiddenException } from "@/ilos/common/index.ts";
+import { ForbiddenException } from "#/ilos/common/index.ts";
 import { assertCallerHasScope } from "./assertCallerHasScope.ts";
 
 describe("assertCallerHasScope", () => {

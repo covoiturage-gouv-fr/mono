@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "./PerimeterRepositoryProvider.ts";
 
 // seeded territory 1 (aom:217500016) only covers 91377, 91471 and 91477 in the geo seed

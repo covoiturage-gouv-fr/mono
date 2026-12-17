@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { it } from "dep:testing-bdd";
-import { setEnv } from "@/lib/env/index.ts";
+import { setEnv } from "#/lib/env/index.ts";
 import { BucketName } from "../interfaces/BucketName.ts";
 import { getBucketCredentials, getBucketEndpoint, getBucketEnvKey, getBucketName, getBucketPrefix } from "./buckets.ts";
 

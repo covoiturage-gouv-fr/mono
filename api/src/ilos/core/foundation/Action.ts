@@ -4,7 +4,7 @@ import {
   HandlerInterface,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 
 /**
  * Action parent class, must be decorated

@@ -1,4 +1,4 @@
-import { define, Failure, object, Struct } from "@/lib/superstruct/index.ts";
+import { define, Failure, object, Struct } from "#/lib/superstruct/index.ts";
 
 // Types de base de superstruct avec des messages français, pour les DTO lus par des intégrateurs.
 const required = (v: unknown) => v === undefined || v === null;

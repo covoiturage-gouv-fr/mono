@@ -1,5 +1,5 @@
-import { provider } from "@/ilos/common/index.ts";
-import { RedisConnection } from "@/ilos/connection-redis/index.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { RedisConnection } from "#/ilos/connection-redis/index.ts";
 
 // Must outlive Dex `expiry.idTokens` (5 min, infra cluster/extensions/dex/*/config.yaml).
 // DexOIDCProvider refuses older tokens, so the mark always outlives them.

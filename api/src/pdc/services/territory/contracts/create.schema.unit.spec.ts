@@ -1,5 +1,5 @@
-import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
-import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
+import { AjvValidator } from "#/pdc/providers/validator/AjvValidator.ts";
+import { ValidatorExtension } from "#/pdc/providers/validator/ValidatorExtension.ts";
 import { assertEquals, assertRejects } from "dep:assert";
 import { beforeAll, describe, it } from "dep:testing-bdd";
 import { alias, create } from "./create.schema.ts";

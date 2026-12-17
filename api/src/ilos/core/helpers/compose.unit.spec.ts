@@ -5,7 +5,7 @@ import {
   MiddlewareInterface,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { compose } from "./compose.ts";
 
 describe("Helpers: compose", () => {

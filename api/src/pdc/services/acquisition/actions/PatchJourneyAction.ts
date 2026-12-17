@@ -1,9 +1,9 @@
-import { ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { get, omit } from "@/lib/object/index.ts";
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { OperatorClass, PatchRequest, Position } from "@/pdc/providers/carpool/interfaces/index.ts";
-import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
+import { ContextType, handler, InvalidParamsException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { get, omit } from "#/lib/object/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
+import { OperatorClass, PatchRequest, Position } from "#/pdc/providers/carpool/interfaces/index.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/patch.contract.ts";
 import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
 import { alias, v3_5alias } from "../contracts/patch.schema.ts";

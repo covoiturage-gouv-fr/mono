@@ -1,4 +1,4 @@
-import { CliTransport } from "@/ilos/cli/index.ts";
+import { CliTransport } from "#/ilos/cli/index.ts";
 import {
   BootstrapType,
   kernel,
@@ -6,10 +6,10 @@ import {
   NewableType,
   ServiceContainerInterface,
   TransportInterface,
-} from "@/ilos/common/index.ts";
-import { getTmpDir } from "@/lib/file/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { catchErrors, registerGracefulShutdown, runAndExit } from "@/lib/process/index.ts";
+} from "#/ilos/common/index.ts";
+import { getTmpDir } from "#/lib/file/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { catchErrors, registerGracefulShutdown, runAndExit } from "#/lib/process/index.ts";
 import { Kernel } from "./Kernel.ts";
 
 const log = taggedLogger("[boot]", { maxLength: 512 });

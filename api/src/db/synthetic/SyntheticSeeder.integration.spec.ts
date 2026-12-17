@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { luhnKey } from "./siret.ts";
 import { SeedReport, SyntheticSeeder } from "./SyntheticSeeder.ts";
 import { SyntheticProfile } from "./types.ts";

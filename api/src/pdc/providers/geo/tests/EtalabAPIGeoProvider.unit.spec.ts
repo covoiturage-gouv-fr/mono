@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
 import { Stub, stub } from "dep:testing-mock";
-import { NotFoundException } from "@/ilos/common/index.ts";
+import { NotFoundException } from "#/ilos/common/index.ts";
 
 import { EtalabAPIGeoProvider } from "../providers/index.ts";
 import { insee, inseeError, inseeGeo, inseeGeoError } from "./data.ts";

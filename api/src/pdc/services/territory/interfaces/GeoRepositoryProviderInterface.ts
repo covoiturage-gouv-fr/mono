@@ -1,7 +1,7 @@
 import {
   ParamsInterface as FindBySirenParamsInterface,
   ResultInterface as FindBySirenResultInterface,
-} from "@/pdc/services/territory/contracts/findGeoBySiren.contract.ts";
+} from "#/pdc/services/territory/contracts/findGeoBySiren.contract.ts";
 
 export interface GeoRepositoryProviderInterface {
   findBySiren(

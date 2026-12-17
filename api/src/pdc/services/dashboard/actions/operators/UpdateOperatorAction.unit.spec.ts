@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
+import { ForbiddenException, NotFoundException } from "#/ilos/common/index.ts";
 import { UpdateOperatorAction } from "./UpdateOperatorAction.ts";
 
 type Row = { id: number; name: string; siret: string };

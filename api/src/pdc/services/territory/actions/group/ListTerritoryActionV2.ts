@@ -1,11 +1,11 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyFromContextMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
+import { ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyFromContextMiddleware, hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import { Infer, integer, object, optional } from "@/lib/superstruct/index.ts";
-import { Boolean, CoerceNumberMinMax, Id, Varchar } from "@/pdc/providers/superstruct/shared/index.ts";
-import { ResultInterface } from "@/pdc/services/territory/contracts/list.contract.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
+import { Infer, integer, object, optional } from "#/lib/superstruct/index.ts";
+import { Boolean, CoerceNumberMinMax, Id, Varchar } from "#/pdc/providers/superstruct/shared/index.ts";
+import { ResultInterface } from "#/pdc/services/territory/contracts/list.contract.ts";
 import { TerritoryRepositoryProviderInterfaceResolver } from "../../interfaces/TerritoryRepositoryProviderInterface.ts";
 
 export const TerritoryParamsValidator = object({

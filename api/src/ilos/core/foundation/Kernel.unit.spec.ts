@@ -8,7 +8,7 @@ import {
   ProviderInterface,
   ResultType,
   serviceProvider,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { assertNotEquals } from "https://deno.land/std@0.224.0/assert/assert_not_equals.ts";
 import { Action } from "./Action.ts";
 import { Kernel } from "./Kernel.ts";

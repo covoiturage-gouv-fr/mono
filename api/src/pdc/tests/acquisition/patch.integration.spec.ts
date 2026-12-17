@@ -1,29 +1,29 @@
 import { assert, assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import {
   CarpoolAcquisitionService,
   CarpoolGeoRepository,
   CarpoolRepository,
   CarpoolRequestRepository,
   CarpoolStatusRepository,
-} from "@/pdc/providers/carpool/index.ts";
+} from "#/pdc/providers/carpool/index.ts";
 import {
   CarpoolAcquisitionStatusEnum,
   CarpoolAnomalyStatusEnum,
   CarpoolFraudStatusEnum,
-} from "@/pdc/providers/carpool/interfaces/common.ts";
-import { SelectableCarpool } from "@/pdc/providers/carpool/interfaces/index.ts";
-import { insertableCarpool } from "@/pdc/providers/carpool/mocks/database/carpool.ts";
-import { CarpoolLookupRepository } from "@/pdc/providers/carpool/repositories/CarpoolLookupRepository.ts";
-import { GeoProvider } from "@/pdc/providers/geo/GeoProvider.ts";
-import { EtalabAPIGeoProvider } from "@/pdc/providers/geo/providers/EtalabAPIGeoProvider.ts";
-import { EtalabBaseAdresseNationaleProvider } from "@/pdc/providers/geo/providers/EtalabBaseAdresseNationaleProvider.ts";
-import { LocalGeoProvider } from "@/pdc/providers/geo/providers/LocalGeoProvider.ts";
-import { OSRMProvider } from "@/pdc/providers/geo/providers/OSRMProvider.ts";
-import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
-import { KernelContext, makeKernelBeforeAfter } from "@/pdc/providers/test/helpers.ts";
-import { AcquisitionServiceProvider } from "@/pdc/services/acquisition/AcquisitionServiceProvider.ts";
+} from "#/pdc/providers/carpool/interfaces/common.ts";
+import { SelectableCarpool } from "#/pdc/providers/carpool/interfaces/index.ts";
+import { insertableCarpool } from "#/pdc/providers/carpool/mocks/database/carpool.ts";
+import { CarpoolLookupRepository } from "#/pdc/providers/carpool/repositories/CarpoolLookupRepository.ts";
+import { GeoProvider } from "#/pdc/providers/geo/GeoProvider.ts";
+import { EtalabAPIGeoProvider } from "#/pdc/providers/geo/providers/EtalabAPIGeoProvider.ts";
+import { EtalabBaseAdresseNationaleProvider } from "#/pdc/providers/geo/providers/EtalabBaseAdresseNationaleProvider.ts";
+import { LocalGeoProvider } from "#/pdc/providers/geo/providers/LocalGeoProvider.ts";
+import { OSRMProvider } from "#/pdc/providers/geo/providers/OSRMProvider.ts";
+import { LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { KernelContext, makeKernelBeforeAfter } from "#/pdc/providers/test/helpers.ts";
+import { AcquisitionServiceProvider } from "#/pdc/services/acquisition/AcquisitionServiceProvider.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(AcquisitionServiceProvider);
 const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();

@@ -1,7 +1,7 @@
-import { ConfigInterfaceResolver, InitHookInterface, provider } from "@/ilos/common/index.ts";
-import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
-import { createRemoteJWKSet } from "dep:jose";
-import * as client from "dep:openid-client";
+import { ConfigInterfaceResolver, InitHookInterface, provider } from "#/ilos/common/index.ts";
+import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
+import { createRemoteJWKSet } from "jose";
+import * as client from "@panva/openid-client";
 import { getPermissions } from "../config/permissions.ts";
 import { errorCode, type Masked, maskEmail, maskSiren, proconnectLog } from "./proconnectLog.ts";
 

@@ -1,7 +1,7 @@
-import { createHash } from "@/lib/crypto/index.ts";
-import { Buffer } from "dep:buffer";
-import { Request, Response } from "dep:express";
-import { gunzipSync, gzipSync } from "dep:zlib";
+import { createHash } from "#/lib/crypto/index.ts";
+import { Buffer } from "node:buffer";
+import { Request, Response } from "express";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { CacheKey, GlobalCacheConfig, RouteCacheConfig } from "./types.ts";
 
 export async function getKey(

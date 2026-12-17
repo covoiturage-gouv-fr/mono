@@ -5,7 +5,7 @@ import {
   ForbiddenException,
   InvalidParamsException,
   TooManyRequestsException,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { maxActivePerUser } from "../config/export.ts";
 import { ExportParams } from "../models/ExportParams.ts";
 import { CreateAction, exportEndLimit } from "./CreateAction.ts";

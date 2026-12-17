@@ -1,4 +1,4 @@
-import { env_or_default } from "@/lib/env/index.ts";
+import { env_or_default } from "#/lib/env/index.ts";
 
 /**
  * Create a new temporary directory if it doesn't exist yet.

@@ -9,7 +9,7 @@ import {
   ServiceContainerInterface,
   ServiceContainerInterfaceResolver,
   children as childrenSymbol,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { ExtensionRegistry } from "../container/ExtensionRegistry.ts";
 import { Container, HookRegistry } from "../container/index.ts";
 

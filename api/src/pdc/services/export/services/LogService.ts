@@ -1,5 +1,5 @@
-import { provider } from "@/ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { ExportLogEvent } from "../models/ExportLog.ts";
 import { LogRepositoryInterfaceResolver } from "../repositories/LogRepository.ts";
 

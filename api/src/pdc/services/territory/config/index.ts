@@ -1,4 +1,4 @@
-import * as connections from "@/config/connections.ts";
+import * as connections from "#/config/connections.ts";
 import * as ajv from "./ajv.ts";
 import * as filterOutput from "./filterOutput.ts";
 

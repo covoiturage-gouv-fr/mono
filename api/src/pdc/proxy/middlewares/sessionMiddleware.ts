@@ -1,9 +1,9 @@
-import { ConfigInterfaceResolver, KernelInterface } from "@/ilos/common/index.ts";
-import { env_or_fail } from "@/lib/env/index.ts";
-import RedisStore from "dep:connect-redis";
-import { NextFunction, Request, Response } from "dep:express";
-import expressSession from "dep:express-session";
-import { Redis } from "dep:redis";
+import { ConfigInterfaceResolver, KernelInterface } from "#/ilos/common/index.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
+import RedisStore from "connect-redis";
+import { NextFunction, Request, Response } from "express";
+import expressSession from "express-session";
+import { Redis } from "ioredis";
 import { enforceSessionAge } from "./sessionAge.ts";
 
 // Préfixe des clés de session dans Redis (connect-redis). Source unique partagée avec SessionRepository.

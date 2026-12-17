@@ -5,7 +5,7 @@ import {
   KernelInterfaceResolver,
   ResultType,
 } from "../../../../ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { Timezone } from "../../../providers/validator/index.ts";
 import { ParamsInterface, signature as finalize } from "../contracts/finalize.contract.ts";
 import { castUserStringToUTC, toISOString } from "../helpers/index.ts";

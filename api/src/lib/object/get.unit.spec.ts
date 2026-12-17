@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { get } from "@/lib/object/index.ts";
+import { get } from "#/lib/object/index.ts";
 
 describe("get object helper", () => {
   it("should get value from object", () => {

@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
+import { ContextType, ForbiddenException, NotFoundException } from "#/ilos/common/index.ts";
 import { UpdateUserAction } from "./UpdateUserAction.ts";
 
 describe("UpdateUserAction", () => {

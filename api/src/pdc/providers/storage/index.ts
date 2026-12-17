@@ -1,4 +1,4 @@
-import type { S3Object } from "dep:s3-lite-client";
+import type { S3Object } from "@bradenmacdonald/s3-lite-client";
 
 export { APDFNameProvider } from "./APDFNameProvider.ts";
 export type { APDFNameParamsInterface, APDFNameResultsInterface } from "./APDFNameProvider.ts";

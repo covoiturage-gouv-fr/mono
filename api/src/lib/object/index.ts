@@ -1,4 +1,4 @@
-import { omit, pick } from "dep:collections";
+import { omit, pick } from "@std/collections";
 
 /**
  * Get the value at the given path of object.

@@ -1,8 +1,8 @@
-import { assertRedisCa } from "@/ilos/connection-redis/assertRedisCa.ts";
-import { env, env_or_fail } from "@/lib/env/index.ts";
-import { stripIpv6Brackets } from "@/lib/net/index.ts";
-import { readFileSync } from "dep:fs";
-import { URL } from "dep:url";
+import { assertRedisCa } from "#/ilos/connection-redis/assertRedisCa.ts";
+import { env, env_or_fail } from "#/lib/env/index.ts";
+import { stripIpv6Brackets } from "#/lib/net/index.ts";
+import { readFileSync } from "node:fs";
+import { URL } from "node:url";
 
 function unnestRedisConnectionString(connectionString: string): {
   host?: string;

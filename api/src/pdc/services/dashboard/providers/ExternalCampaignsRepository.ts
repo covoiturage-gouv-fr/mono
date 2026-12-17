@@ -1,19 +1,19 @@
-import { PostgresError } from "dep:postgres";
-import { ConflictException, NotFoundException, provider, ServiceUnavailableException } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw, type Sql } from "@/lib/pg/sql.ts";
-import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { PostgresError } from "@db/postgres";
+import { ConflictException, NotFoundException, provider, ServiceUnavailableException } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { join, raw, type Sql } from "#/lib/pg/sql.ts";
+import { LIMITS } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   TerritoryGroupShape,
   toCampaignTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
   isStatementTimeout,
   PERIMETER_COLUMN,
   SEARCH_TIMEOUT_MS,
   TerritorySearch,
   territorySearchQuery,
-} from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
 import {
   ExternalCampaignActor,
   ExternalCampaignInput,
@@ -24,7 +24,7 @@ import {
   ExternalCampaignStatus,
   ResolvedTerritory,
   TerritorySearchResult,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 const COLUMNS = [
   "territory_type",

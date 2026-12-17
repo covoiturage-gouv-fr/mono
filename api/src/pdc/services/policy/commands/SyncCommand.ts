@@ -1,5 +1,5 @@
 import { command, CommandInterface, ResultType } from "../../../../ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
 const log = taggedLogger("[campaign]", { maxLength: 512 });

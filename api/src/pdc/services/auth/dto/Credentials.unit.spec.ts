@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { validate } from "@/lib/superstruct/index.ts";
+import { validate } from "#/lib/superstruct/index.ts";
 import { CreateCredentialsParams } from "./Credentials.ts";
 
 const label = (v: unknown) => validate({ operator_id: 1, label: v }, CreateCredentialsParams, { coerce: true });

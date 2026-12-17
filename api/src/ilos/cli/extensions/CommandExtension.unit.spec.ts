@@ -1,8 +1,8 @@
-import sinon from "dep:sinon";
+import sinon from "sinon";
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { serviceProvider as serviceProviderDecorator } from "@/ilos/common/Decorators.ts";
-import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
+import { serviceProvider as serviceProviderDecorator } from "#/ilos/common/Decorators.ts";
+import { ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
 import { command } from "../command.ts";
 import { runCommand } from "../commander.ts";
 import { CommandExtension } from "./CommandExtension.ts";

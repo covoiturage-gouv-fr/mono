@@ -1,9 +1,9 @@
-import { injectable, METADATA_KEY } from "dep:inversify";
+import { injectable, METADATA_KEY } from "inversify";
 import type { ExtensionConfigurationType } from "./types/core/ExtensionInterface.ts";
 import { extensionConfigurationMetadataKey } from "./types/core/ExtensionInterface.ts";
 import type { HandlerConfigType, MiddlewareConfigType } from "./types/handler/index.ts";
 import { HandlerMeta } from "./types/handler/index.ts";
-export { command } from "@/ilos/cli/index.ts";
+export { command } from "#/ilos/cli/index.ts";
 
 type AnyConfig = { [k: string]: any };
 
@@ -131,7 +131,7 @@ export function extension(config: ExtensionConfigurationType) {
   };
 }
 
-export { inject, injectable } from "dep:inversify";
+export { inject, injectable } from "inversify";
 
 export const proxy = Symbol.for("PROXY");
 export const router = Symbol.for("ROUTER");

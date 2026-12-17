@@ -1,6 +1,6 @@
-import { NotFoundException, provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
-import sql, { bulk, join, raw } from "@/lib/pg/sql.ts";
+import { NotFoundException, provider } from "#/ilos/common/index.ts";
+import { LegacyPostgresConnection, PoolClient } from "#/ilos/connection-postgres/index.ts";
+import sql, { bulk, join, raw } from "#/lib/pg/sql.ts";
 import { serializePayments } from "../helpers/serializePayments.ts";
 import { DatabaseException } from "../exceptions/DatabaseException.ts";
 import {

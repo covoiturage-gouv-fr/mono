@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { it } from "dep:testing-bdd";
-import { IFilterXSSOptions } from "dep:xss";
+import { IFilterXSSOptions } from "xss";
 
 import { sanitizeKeyword } from "./sanitizeKeyword.ts";
 

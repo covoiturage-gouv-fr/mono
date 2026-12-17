@@ -8,9 +8,9 @@ import {
   NewableType,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
-import type { interfaces } from "dep:inversify";
-import { Container as InversifyContainer } from "dep:inversify";
+} from "#/ilos/common/index.ts";
+import type { interfaces } from "inversify";
+import { Container as InversifyContainer } from "inversify";
 import { HandlerRegistry } from "./HandlerRegistry.ts";
 
 export class Container extends InversifyContainer implements ContainerInterface {

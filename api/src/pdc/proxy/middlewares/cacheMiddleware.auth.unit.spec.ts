@@ -1,7 +1,7 @@
 import { assertEquals, assertInstanceOf } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ForbiddenException } from "@/ilos/common/index.ts";
-import { NextFunction, Request, Response } from "dep:express";
+import { ForbiddenException } from "#/ilos/common/index.ts";
+import { NextFunction, Request, Response } from "express";
 import { cacheMiddleware } from "./cacheMiddleware.ts";
 
 function run(authToken: string, header?: string): unknown {

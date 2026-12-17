@@ -1,5 +1,5 @@
-import { ChannelCredentials, credentials } from "dep:grpc";
-import { Buffer } from "dep:buffer";
+import { ChannelCredentials, credentials } from "@grpc/grpc-js";
+import { Buffer } from "node:buffer";
 
 export type DexTlsConfig = {
   tls?: boolean;

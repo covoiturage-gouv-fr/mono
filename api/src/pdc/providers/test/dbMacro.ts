@@ -30,7 +30,7 @@ export interface LegacyDbBeforeAfter {
  * APP_POSTGRES_URL environment variable.
  *
  * @example
- * import { DenoDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+ * import { DenoDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
  *
  * const { before, after } = makeLegacyDbBeforeAfter();
  * let db: DenoDbContext;

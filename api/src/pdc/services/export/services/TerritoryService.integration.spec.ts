@@ -1,8 +1,8 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { TerritoryRepository } from "@/pdc/services/export/repositories/TerritoryRepository.ts";
-import { TerritoryCodeEnum } from "@/pdc/services/policy/interfaces/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { TerritoryRepository } from "#/pdc/services/export/repositories/TerritoryRepository.ts";
+import { TerritoryCodeEnum } from "#/pdc/services/policy/interfaces/index.ts";
 import { TerritoryService } from "./TerritoryService.ts";
 
 describe("TerritoryService: geoStringToObject", () => {

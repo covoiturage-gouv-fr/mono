@@ -2,7 +2,7 @@ import {
   TerritoryCodeInterface,
   TerritorySelectorsInterface,
 } from "../index.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import { TerritoryPerimeterInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 export interface TerritoryRepositoryProviderInterface {
   findByPoint(
     { lon, lat }: { lon: number; lat: number },

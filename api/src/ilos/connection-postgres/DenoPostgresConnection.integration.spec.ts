@@ -1,4 +1,4 @@
-import { ClientOptions, PostgresError, TransactionError } from "dep:postgres";
+import { ClientOptions, PostgresError, TransactionError } from "@db/postgres";
 import { assert, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { env } from "../../lib/env/index.ts";

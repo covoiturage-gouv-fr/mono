@@ -1,8 +1,8 @@
 import { assert, assertEquals, assertFalse, assertRejects, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { stub } from "dep:testing-mock";
-import { ForbiddenException } from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
+import { ForbiddenException } from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
 import { audited, formatAuditLine, isAudited } from "./audit.ts";
 
 const httpContext = {

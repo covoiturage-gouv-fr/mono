@@ -1,6 +1,6 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { CODE_BY_TYPE, TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { CODE_BY_TYPE, TERRITORY_TYPES } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   exactCodeOf,
   FOLD_MULTI,

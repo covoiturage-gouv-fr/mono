@@ -3,7 +3,7 @@ import {
   DeleteUser as DeleteUserParamsInterface,
   UpdateUser as UpdateUserDataInterface,
   Users as UsersParamsInterface,
-} from "@/pdc/services/dashboard/dto/Users.ts";
+} from "#/pdc/services/dashboard/dto/Users.ts";
 import type { ResultInterface as CreateUserResultInterface } from "../actions/users/CreateUserAction.ts";
 import type { ResultInterface as DeleteUserResultInterface } from "../actions/users/DeleteUserAction.ts";
 import type { ResultInterface as UpdateUserResultInterface } from "../actions/users/UpdateUserAction.ts";
