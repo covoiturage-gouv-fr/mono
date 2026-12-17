@@ -3,17 +3,35 @@ import { after, before, describe, it } from "node:test";
 import { assertInstanceOf, assertRejects, assertThrows } from "#/lib/test/assert.ts";
 import { setEnv } from "../../lib/env/index.ts";
 import sql, { raw } from "../../lib/pg/sql.ts";
-import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";
+import pg from "pg";
+import type { Sql } from "../../lib/pg/sql.ts";
+import { cursor as openCursor, queryWithTimeout } from "./pgHelpers.ts";
+import { PostgresConnection } from "./PostgresConnection.ts";
+
+// Rows of every statement: the native pg API returns one result per statement of a multi-statement text.
+async function query<T extends pg.QueryResultRow = pg.QueryResultRow>(
+  c: PostgresConnection,
+  s: Sql,
+  rowMode?: "array",
+): Promise<T[]> {
+  const r = await c.getClient().query<T>(
+    { text: s.text, values: s.values.length ? s.values : undefined, rowMode } as pg.QueryConfig,
+  );
+  return (Array.isArray(r) ? r : [r]).flatMap((x) => x.rows);
+}
+const timed = async <T extends pg.QueryResultRow = pg.QueryResultRow>(c: PostgresConnection, s: Sql, ms: number) =>
+  (await queryWithTimeout<T>(c.getClient(), s, ms)).rows;
+const queryArray = <T>(c: PostgresConnection, s: Sql) => query<pg.QueryResultRow>(c, s, "array") as Promise<T[]>;
 
 // Driver-agnostic helpers: @db/postgres exposed `fields.code`, node-postgres exposes `code`.
 type PgErr = { code?: string; constraint?: string; fields?: { code?: string; constraint?: string } };
 const sqlState = (e: unknown) => (e as PgErr).code ?? (e as PgErr).fields?.code;
 const constraint = (e: unknown) => (e as PgErr).constraint ?? (e as PgErr).fields?.constraint;
 
-function connect(poolSize: number): DenoPostgresConnection {
+function connect(poolSize: number): PostgresConnection {
   setEnv("APP_POSTGRES_INSECURE", "true");
   setEnv("APP_POSTGRES_POOL_SIZE", String(poolSize));
-  const connection = new DenoPostgresConnection();
+  const connection = new PostgresConnection();
   setEnv("APP_POSTGRES_POOL_SIZE");
   return connection;
 }
@@ -31,13 +49,13 @@ async function within<T>(promise: Promise<T>, ms = 3000): Promise<T> {
   }
 }
 
-describe("DenoPostgresConnection - characterization: type decoding", () => {
+describe("PostgresConnection - characterization: type decoding", () => {
   const connection = connect(1);
   before(() => connection.up());
   after(() => connection.down());
 
-  const one = async <T = Record<string, unknown>>(query: ReturnType<typeof sql>): Promise<T> =>
-    (await connection.query<T>(query))[0];
+  const one = async <T extends pg.QueryResultRow = pg.QueryResultRow>(statement: ReturnType<typeof sql>): Promise<T> =>
+    (await query<T>(connection, statement))[0];
 
   it("integers: int2/int4/int8 are numbers", async () => {
     const r = await one(
@@ -98,7 +116,7 @@ describe("DenoPostgresConnection - characterization: type decoding", () => {
 
   // The former driver (@db/postgres) decoded this wrongly (year 2025): regression guard.
   it("timestamptz is correct whatever the session time zone", async () => {
-    await connection.query(sql`SET TIME ZONE 'Pacific/Kiritimati'`);
+    await query(connection, sql`SET TIME ZONE 'Pacific/Kiritimati'`);
     try {
       const r = await one<{ a: Date; tz: string }>(
         sql`SELECT '2024-12-31 23:30:00+00'::timestamptz a, current_setting('TimeZone') tz`,
@@ -106,7 +124,7 @@ describe("DenoPostgresConnection - characterization: type decoding", () => {
       assert.deepStrictEqual(r.tz, "Pacific/Kiritimati");
       assert.deepStrictEqual(r.a.toISOString(), "2024-12-31T23:30:00.000Z");
     } finally {
-      await connection.query(sql`RESET TIME ZONE`);
+      await query(connection, sql`RESET TIME ZONE`);
     }
   });
 
@@ -144,131 +162,136 @@ describe("DenoPostgresConnection - characterization: type decoding", () => {
   });
 
   it("empty result is an empty array", async () => {
-    assert.deepStrictEqual(await connection.query(sql`SELECT 1 WHERE false`), []);
+    assert.deepStrictEqual(await query(connection, sql`SELECT 1 WHERE false`), []);
   });
 
   it("queryArray returns rows as arrays", async () => {
-    assert.deepStrictEqual(await connection.queryArray(sql`SELECT 1::int a, 'x'::text b, 2::int8 c`), [[1, "x", 2]]);
+    assert.deepStrictEqual(await queryArray(connection, sql`SELECT 1::int a, 'x'::text b, 2::int8 c`), [[1, "x", 2]]);
   });
 
   it("multi-statement text without parameters returns the rows of every statement", async () => {
-    const rows = await connection.query<{ n: number }>(sql`SELECT 1 AS n; SELECT 2 AS n`);
+    const rows = await query<{ n: number }>(connection, sql`SELECT 1 AS n; SELECT 2 AS n`);
     assert.deepStrictEqual(rows.map((r) => r.n), [1, 2]);
   });
 });
 
-describe("DenoPostgresConnection - characterization: parameters", () => {
+describe("PostgresConnection - characterization: parameters", () => {
   const connection = connect(1);
   before(() => connection.up());
   after(() => connection.down());
 
   it("binds text, number, boolean", async () => {
-    const [r] = await connection.query(sql`SELECT ${"a"}::text a, ${5}::int b, ${true}::bool c, ${1.5}::float8 d`);
+    const [r] = await query(connection, sql`SELECT ${"a"}::text a, ${5}::int b, ${true}::bool c, ${1.5}::float8 d`);
     assert.deepStrictEqual(r, { a: "a", b: 5, c: true, d: 1.5 });
   });
 
   it("binds a Date as the same instant", async () => {
-    const [r] = await connection.query<{ a: Date }>(sql`SELECT ${new Date("2024-12-31T23:30:00Z")}::timestamptz a`);
+    const [r] = await query<{ a: Date }>(connection, sql`SELECT ${new Date("2024-12-31T23:30:00Z")}::timestamptz a`);
     assert.deepStrictEqual(r.a.toISOString(), "2024-12-31T23:30:00.000Z");
   });
 
   it("binds arrays for = ANY(...)", async () => {
-    const ints = await connection.query<{ x: number }>(
+    const ints = await query<{ x: number }>(
+      connection,
       sql`SELECT x FROM generate_series(1,5) x WHERE x = ANY(${[1, 3]})`,
     );
     assert.deepStrictEqual(ints.map((r) => r.x), [1, 3]);
-    const texts = await connection.query<{ x: string }>(
+    const texts = await query<{ x: string }>(
+      connection,
       sql`SELECT x FROM unnest(ARRAY['a','b','c']) x WHERE x = ANY(${["a", "c"]})`,
     );
     assert.deepStrictEqual(texts.map((r) => r.x), ["a", "c"]);
-    const [empty] = await connection.query(sql`SELECT ${[]}::int[] a`);
+    const [empty] = await query(connection, sql`SELECT ${[]}::int[] a`);
     assert.deepStrictEqual(empty, { a: [] });
   });
 
   it("binds JSON as text and as object", async () => {
-    const [a] = await connection.query(sql`SELECT ${JSON.stringify([{ a: 1 }])}::jsonb a`);
+    const [a] = await query(connection, sql`SELECT ${JSON.stringify([{ a: 1 }])}::jsonb a`);
     assert.deepStrictEqual(a, { a: [{ a: 1 }] });
-    const [b] = await connection.query(sql`SELECT ${{ a: 1 }}::jsonb a`);
+    const [b] = await query(connection, sql`SELECT ${{ a: 1 }}::jsonb a`);
     assert.deepStrictEqual(b, { a: { a: 1 } });
   });
 
   it("binds null and undefined as NULL", async () => {
-    const [r] = await connection.query(sql`SELECT ${null}::text a, ${undefined}::text b`);
+    const [r] = await query(connection, sql`SELECT ${null}::text a, ${undefined}::text b`);
     assert.deepStrictEqual(r, { a: null, b: null });
   });
 
   it("binds bigint", async () => {
-    const [r] = await connection.query(sql`SELECT ${5n}::int8 a`);
+    const [r] = await query(connection, sql`SELECT ${5n}::int8 a`);
     assert.deepStrictEqual(r, { a: 5 });
   });
 
   it("binds nested sql fragments and raw identifiers", async () => {
-    const [r] = await connection.query(sql`SELECT ${sql`1 + ${2}::int`} a, ${3}::int AS ${raw("b")}`);
+    const [r] = await query(connection, sql`SELECT ${sql`1 + ${2}::int`} a, ${3}::int AS ${raw("b")}`);
     assert.deepStrictEqual(r, { a: 3, b: 3 });
   });
 
   it("binds bytea", async () => {
-    const [r] = await connection.query<{ b: Uint8Array }>(sql`SELECT ${new Uint8Array([1, 2])}::bytea b`);
+    const [r] = await query<{ b: Uint8Array }>(connection, sql`SELECT ${new Uint8Array([1, 2])}::bytea b`);
     assert.deepStrictEqual([...r.b], [1, 2]);
   });
 
   it("does not interpolate values (injection stays data)", async () => {
-    const [r] = await connection.query<{ a: string }>(sql`SELECT ${"'; DROP TABLE x; --"}::text a`);
+    const [r] = await query<{ a: string }>(connection, sql`SELECT ${"'; DROP TABLE x; --"}::text a`);
     assert.deepStrictEqual(r.a, "'; DROP TABLE x; --");
   });
 });
 
-describe("DenoPostgresConnection - characterization: errors and transactions", () => {
+describe("PostgresConnection - characterization: errors and transactions", () => {
   const connection = connect(1);
   const table = `test_charac_${Date.now()}`;
 
   before(async () => {
     await connection.up();
-    await connection.raw(sql`CREATE TABLE ${raw(table)} (id int PRIMARY KEY, v text)`);
+    await query(connection, sql`CREATE TABLE ${raw(table)} (id int PRIMARY KEY, v text)`);
   });
   after(async () => {
-    await connection.raw(sql`DROP TABLE IF EXISTS ${raw(table)}`);
+    await query(connection, sql`DROP TABLE IF EXISTS ${raw(table)}`);
     await connection.down();
   });
 
   it("raises the SQLSTATE and the message", async () => {
-    const e = await assertRejects(() => connection.query(sql`SELECT blop`));
+    const e = await assertRejects(() => query(connection, sql`SELECT blop`));
     assert.deepStrictEqual(sqlState(e), "42703");
     assert((e as Error).message.includes('"blop" does not exist'));
   });
 
   it("exposes the SQLSTATE and constraint name of a unique violation", async () => {
-    await connection.query(sql`INSERT INTO ${raw(table)} (id) VALUES (1)`);
-    const e = await assertRejects(() => connection.query(sql`INSERT INTO ${raw(table)} (id) VALUES (1)`));
+    await query(connection, sql`INSERT INTO ${raw(table)} (id) VALUES (1)`);
+    const e = await assertRejects(() => query(connection, sql`INSERT INTO ${raw(table)} (id) VALUES (1)`));
     assert.deepStrictEqual(sqlState(e), "23505");
     assert.deepStrictEqual(constraint(e), `${table}_pkey`);
   });
 
   it("rolls back a failed query and the single pooled connection stays usable", async () => {
-    await assertRejects(() => connection.query(sql`INSERT INTO ${raw(table)} (id) VALUES (2); SELECT 1/0`));
-    const rows = await within(connection.query<{ id: number }>(sql`SELECT id FROM ${raw(table)} WHERE id = 2`));
+    await assertRejects(() => query(connection, sql`INSERT INTO ${raw(table)} (id) VALUES (2); SELECT 1/0`));
+    const rows = await within(query<{ id: number }>(connection, sql`SELECT id FROM ${raw(table)} WHERE id = 2`));
     assert.deepStrictEqual(rows, []);
   });
 
   it("a single statement failing on its last row persists nothing and the pooled connection stays usable", async () => {
-    const e = await assertRejects(() => connection.query(sql`INSERT INTO ${raw(table)} (id) VALUES (20), (21), (20)`));
+    const e = await assertRejects(() => query(connection, sql`INSERT INTO ${raw(table)} (id) VALUES (20), (21), (20)`));
     assert.deepStrictEqual(sqlState(e), "23505");
-    assert.deepStrictEqual(await within(connection.query(sql`SELECT id FROM ${raw(table)} WHERE id IN (20, 21)`)), []);
+    assert.deepStrictEqual(await within(query(connection, sql`SELECT id FROM ${raw(table)} WHERE id IN (20, 21)`)), []);
   });
 
   it("a parameterized statement failing leaves nothing behind and the pooled connection stays usable", async () => {
-    await assertRejects(() => connection.query(sql`INSERT INTO ${raw(table)} (id) SELECT ${30} / ${0}`));
-    assert.deepStrictEqual(await within(connection.query(sql`SELECT id FROM ${raw(table)} WHERE id = ${30}`)), []);
+    await assertRejects(() => query(connection, sql`INSERT INTO ${raw(table)} (id) SELECT ${30} / ${0}`));
+    assert.deepStrictEqual(await within(query(connection, sql`SELECT id FROM ${raw(table)} WHERE id = ${30}`)), []);
   });
 
   it("a successful multi-statement text persists every statement, with or without a trailing semicolon", async () => {
-    await connection.query(
+    await query(
+      connection,
       sql`INSERT INTO ${raw(table)} (id) VALUES (40); INSERT INTO ${raw(table)} (id) VALUES (41);`,
     );
-    await connection.query(
+    await query(
+      connection,
       sql`INSERT INTO ${raw(table)} (id) VALUES (42); UPDATE ${raw(table)} SET v = 'm' WHERE id = 40`,
     );
-    const rows = await connection.query<{ id: number; v: string | null }>(
+    const rows = await query<{ id: number; v: string | null }>(
+      connection,
       sql`SELECT id, v FROM ${raw(table)} WHERE id BETWEEN 40 AND 42 ORDER BY id`,
     );
     assert.deepStrictEqual(rows, [{ id: 40, v: "m" }, { id: 41, v: null }, { id: 42, v: null }]);
@@ -276,90 +299,92 @@ describe("DenoPostgresConnection - characterization: errors and transactions", (
 
   it("a multi-statement text failing on the second statement persists nothing (atomic)", async () => {
     await assertRejects(() =>
-      connection.query(sql`INSERT INTO ${raw(table)} (id) VALUES (50); INSERT INTO ${raw(table)} (id) VALUES (50)`)
+      query(connection, sql`INSERT INTO ${raw(table)} (id) VALUES (50); INSERT INTO ${raw(table)} (id) VALUES (50)`)
     );
-    assert.deepStrictEqual(await within(connection.query(sql`SELECT id FROM ${raw(table)} WHERE id = 50`)), []);
+    assert.deepStrictEqual(await within(query(connection, sql`SELECT id FROM ${raw(table)} WHERE id = 50`)), []);
   });
 
   it("SET LOCAL in a multi-statement text applies to the following statement only, then does not leak", async () => {
-    const rows = await connection.query<{ t: string }>(
+    const rows = await query<{ t: string }>(
+      connection,
       sql`SET LOCAL statement_timeout = 4321; SELECT current_setting('statement_timeout') AS t`,
     );
     assert.deepStrictEqual(rows, [{ t: "4321ms" }]);
-    assert.deepStrictEqual(await connection.query(sql`SELECT current_setting('statement_timeout') AS t`), [{ t: "0" }]);
+    assert.deepStrictEqual(await query(connection, sql`SELECT current_setting('statement_timeout') AS t`), [{
+      t: "0",
+    }]);
   });
 
   it("a lone SET LOCAL has no lasting effect", async () => {
-    await connection.query(sql`SET LOCAL statement_timeout = 4321`);
-    assert.deepStrictEqual(await connection.query(sql`SELECT current_setting('statement_timeout') AS t`), [{ t: "0" }]);
+    await query(connection, sql`SET LOCAL statement_timeout = 4321`);
+    assert.deepStrictEqual(await query(connection, sql`SELECT current_setting('statement_timeout') AS t`), [{
+      t: "0",
+    }]);
   });
 
   it("queryArray and queryObject return the same rows, parameterized or not", async () => {
-    assert.deepStrictEqual(await connection.queryArray(sql`SELECT ${7}::int AS a, 'x'::text AS b`), [[7, "x"]]);
-    assert.deepStrictEqual(await connection.queryObject(sql`SELECT ${7}::int AS a, 'x'::text AS b`), [{
+    assert.deepStrictEqual(await queryArray(connection, sql`SELECT ${7}::int AS a, 'x'::text AS b`), [[7, "x"]]);
+    assert.deepStrictEqual(await query(connection, sql`SELECT ${7}::int AS a, 'x'::text AS b`), [{
       a: 7,
       b: "x",
     }]);
-    assert.deepStrictEqual(await connection.queryArray(sql`SELECT 1::int, 2::int`), [[1, 2]]);
-    assert.deepStrictEqual(await connection.queryObject(sql`SELECT 1::int AS a`), [{ a: 1 }]);
+    assert.deepStrictEqual(await queryArray(connection, sql`SELECT 1::int, 2::int`), [[1, 2]]);
+    assert.deepStrictEqual(await query(connection, sql`SELECT 1::int AS a`), [{ a: 1 }]);
   });
 
   it("query commits: the write is visible from another connection", async () => {
-    await connection.query(sql`INSERT INTO ${raw(table)} (id, v) VALUES (10, 'x')`);
+    await query(connection, sql`INSERT INTO ${raw(table)} (id, v) VALUES (10, 'x')`);
     const other = connect(1);
     await other.up();
     try {
-      assert.deepStrictEqual(await other.query(sql`SELECT v FROM ${raw(table)} WHERE id = 10`), [{ v: "x" }]);
+      assert.deepStrictEqual(await query(other, sql`SELECT v FROM ${raw(table)} WHERE id = 10`), [{ v: "x" }]);
     } finally {
       await other.down();
     }
   });
 
-  it("a single statement autocommits (like raw), a multi-statement text runs in one transaction block", async () => {
+  it("a single statement autocommits", async () => {
     const probe = sql`SELECT now() = statement_timestamp() AS autocommit`;
-    assert.deepStrictEqual(await connection.raw(probe), [{ autocommit: true }]);
-    assert.deepStrictEqual(await connection.query(probe), [{ autocommit: true }]);
-    assert.deepStrictEqual(await connection.query(sql`SELECT 1; SELECT now() = statement_timestamp() AS autocommit`), [
-      { "?column?": 1 },
-      { autocommit: false },
-    ]);
+    assert.deepStrictEqual(await query(connection, probe), [{ autocommit: true }]);
   });
 
   it("raw can run statements forbidden in a transaction block (CREATE DATABASE)", async () => {
     const db = `test_charac_db_${Date.now()}`;
-    await connection.raw(sql`CREATE DATABASE ${raw(db)}`);
+    await query(connection, sql`CREATE DATABASE ${raw(db)}`);
     try {
-      const e = await assertRejects(() => connection.query(sql`CREATE DATABASE ${raw(`${db}_b`)}; SELECT 1`));
+      const e = await assertRejects(() => query(connection, sql`CREATE DATABASE ${raw(`${db}_b`)}; SELECT 1`));
       assert.deepStrictEqual(sqlState(e), "25001");
     } finally {
-      await connection.raw(sql`DROP DATABASE ${raw(db)}`);
+      await query(connection, sql`DROP DATABASE ${raw(db)}`);
     }
   });
 
   it("raw does not roll back a failed statement into a poisoned connection", async () => {
-    await assertRejects(() => connection.raw(sql`SELECT blop`));
-    assert.deepStrictEqual(await within(connection.raw(sql`SELECT 1::int AS n`)), [{ n: 1 }]);
+    await assertRejects(() => query(connection, sql`SELECT blop`));
+    assert.deepStrictEqual(await within(query(connection, sql`SELECT 1::int AS n`)), [{ n: 1 }]);
   });
 
   it("queryWithTimeout: SET LOCAL does not leak to the next query", async () => {
-    await connection.queryWithTimeout(sql`SELECT 1`, 1500);
-    assert.deepStrictEqual(await connection.query(sql`SELECT current_setting('statement_timeout') AS t`), [{ t: "0" }]);
+    await timed(connection, sql`SELECT 1`, 1500);
+    assert.deepStrictEqual(await query(connection, sql`SELECT current_setting('statement_timeout') AS t`), [{
+      t: "0",
+    }]);
   });
 
   it("queryWithTimeout: timeout raises 57014 and the single pooled connection stays usable", async () => {
-    const e = await assertRejects(() => connection.queryWithTimeout(sql`SELECT pg_sleep(2)`, 100));
+    const e = await assertRejects(() => timed(connection, sql`SELECT pg_sleep(2)`, 100));
     assert.deepStrictEqual(sqlState(e), "57014");
-    assert.deepStrictEqual(await within(connection.queryWithTimeout(sql`SELECT 1::int AS n`, 1000)), [{ n: 1 }]);
+    assert.deepStrictEqual(await within(timed(connection, sql`SELECT 1::int AS n`, 1000)), [{ n: 1 }]);
   });
 
   it("queryWithTimeout: other errors keep their SQLSTATE", async () => {
-    const e = await assertRejects(() => connection.queryWithTimeout(sql`SELECT blop`, 1000));
+    const e = await assertRejects(() => timed(connection, sql`SELECT blop`, 1000));
     assert.deepStrictEqual(sqlState(e), "42703");
-    assert.deepStrictEqual(await within(connection.query(sql`SELECT 1::int AS n`)), [{ n: 1 }]);
+    assert.deepStrictEqual(await within(query(connection, sql`SELECT 1::int AS n`)), [{ n: 1 }]);
   });
 });
 
-describe("DenoPostgresConnection - characterization: lifecycle and pool", () => {
+describe("PostgresConnection - characterization: lifecycle and pool", () => {
   it("is not ready before up(), ready after, not ready after down()", async () => {
     const connection = connect(1);
     assert.deepStrictEqual(await connection.isReady(), false);
@@ -373,7 +398,7 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
     const connection = connect(1);
     await connection.up();
     await connection.up();
-    assert.deepStrictEqual(await connection.query(sql`SELECT 1::int AS n`), [{ n: 1 }]);
+    assert.deepStrictEqual(await query(connection, sql`SELECT 1::int AS n`), [{ n: 1 }]);
     await connection.down();
   });
 
@@ -382,7 +407,7 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
     await connection.up();
     await connection.down();
     await connection.up();
-    assert.deepStrictEqual(await connection.query(sql`SELECT 1::int AS n`), [{ n: 1 }]);
+    assert.deepStrictEqual(await query(connection, sql`SELECT 1::int AS n`), [{ n: 1 }]);
     await connection.down();
   });
 
@@ -394,7 +419,7 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
     const connection = connect(1);
     await connection.up();
     await connection.down();
-    await assertRejects(() => connection.query(sql`SELECT 1`));
+    await assertRejects(() => query(connection, sql`SELECT 1`));
   });
 
   it("async dispose closes the pool", async () => {
@@ -407,7 +432,7 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
   it("exposes the configured pool size (default 3)", () => {
     assert.deepStrictEqual(connect(5).poolSize, 5);
     setEnv("APP_POSTGRES_POOL_SIZE");
-    assert.deepStrictEqual(new DenoPostgresConnection().poolSize, 3);
+    assert.deepStrictEqual(new PostgresConnection().poolSize, 3);
   });
 
   it("serialises concurrent queries on a one-connection pool", async () => {
@@ -417,7 +442,7 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
       const results = await within(
         Promise.all(
           [1, 2, 3, 4, 5].map((n) =>
-            connection.query<{ n: number; pid: number }>(sql`SELECT ${n}::int n, pg_backend_pid() pid`)
+            query<{ n: number; pid: number }>(connection, sql`SELECT ${n}::int n, pg_backend_pid() pid`)
           ),
         ),
       );
@@ -436,7 +461,7 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
         Promise.all(
           Array.from(
             { length: 6 },
-            () => connection.query<{ pid: number }>(sql`SELECT pg_backend_pid() pid, pg_sleep(0.05)`),
+            () => query<{ pid: number }>(connection, sql`SELECT pg_backend_pid() pid, pg_sleep(0.05)`),
           ),
         ),
       );
@@ -447,26 +472,26 @@ describe("DenoPostgresConnection - characterization: lifecycle and pool", () => 
   });
 });
 
-describe("DenoPostgresConnection - characterization: cursor", () => {
+describe("PostgresConnection - characterization: cursor", () => {
   const connection = connect(1);
   const table = `test_charac_cursor_${Date.now()}`;
 
   before(async () => {
     await connection.up();
-    await connection.raw(sql`CREATE TABLE ${raw(table)} (id int PRIMARY KEY)`);
-    await connection.query(sql`INSERT INTO ${raw(table)} SELECT generate_series(1, 25)`);
+    await query(connection, sql`CREATE TABLE ${raw(table)} (id int PRIMARY KEY)`);
+    await query(connection, sql`INSERT INTO ${raw(table)} SELECT generate_series(1, 25)`);
   });
   after(async () => {
-    await connection.raw(sql`DROP TABLE IF EXISTS ${raw(table)}`);
+    await query(connection, sql`DROP TABLE IF EXISTS ${raw(table)}`);
     await connection.down();
   });
 
   const all = sql`SELECT id FROM ${raw(table)} ORDER BY id`;
   const stillUsable = async () =>
-    assert.deepStrictEqual(await within(connection.query(sql`SELECT 1::int AS n`)), [{ n: 1 }]);
+    assert.deepStrictEqual(await within(query(connection, sql`SELECT 1::int AS n`)), [{ n: 1 }]);
 
   it("yields batches of the requested size, last one partial", async () => {
-    await using cursor = await connection.cursor<{ id: number }>(all);
+    await using cursor = await openCursor<{ id: number }>(connection.getClient(), all);
     const sizes: number[] = [];
     const ids: number[] = [];
     for await (const rows of cursor.read(10)) {
@@ -479,14 +504,18 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
   });
 
   it("defaults to batches of 100", async () => {
-    await using cursor = await connection.cursor<{ n: number }>(sql`SELECT n::int FROM generate_series(1, 250) n`);
+    await using cursor = await openCursor<{ n: number }>(
+      connection.getClient(),
+      sql`SELECT n::int FROM generate_series(1, 250) n`,
+    );
     const sizes: number[] = [];
     for await (const rows of cursor.read()) sizes.push(rows.length);
     assert.deepStrictEqual(sizes, [100, 100, 50]);
   });
 
   it("decodes values like query()", async () => {
-    await using cursor = await connection.cursor<{ c: number; n: number; d: Date }>(
+    await using cursor = await openCursor<{ c: number; n: number; d: Date }>(
+      connection.getClient(),
       sql`SELECT 5::int8 c, 1.5::numeric n, '2024-12-31 23:30:00+00'::timestamptz d`,
     );
     for await (const rows of cursor.read(10)) {
@@ -497,7 +526,8 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
   });
 
   it("binds parameters", async () => {
-    await using cursor = await connection.cursor<{ id: number }>(
+    await using cursor = await openCursor<{ id: number }>(
+      connection.getClient(),
       sql`SELECT id FROM ${raw(table)} WHERE id > ${20} ORDER BY id`,
     );
     const ids: number[] = [];
@@ -506,7 +536,7 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
   });
 
   it("yields nothing for an empty result", async () => {
-    await using cursor = await connection.cursor(sql`SELECT id FROM ${raw(table)} WHERE false`);
+    await using cursor = await openCursor(connection.getClient(), sql`SELECT id FROM ${raw(table)} WHERE false`);
     let batches = 0;
     for await (const _ of cursor.read(10)) batches++;
     assert.deepStrictEqual(batches, 0);
@@ -514,7 +544,7 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
   });
 
   it("raises the SQL error when opening and releases the client", async () => {
-    const e = await assertRejects(() => connection.cursor(sql`SELECT blop`));
+    const e = await assertRejects(() => openCursor(connection.getClient(), sql`SELECT blop`));
     assert.deepStrictEqual(sqlState(e), "42703");
     await stillUsable();
   });
@@ -522,7 +552,7 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
   it("a consumer throwing mid-iteration releases the client", async () => {
     const boom = new Error("boom");
     const err = await assertRejects(async () => {
-      await using cursor = await connection.cursor<{ id: number }>(all);
+      await using cursor = await openCursor<{ id: number }>(connection.getClient(), all);
       for await (const _ of cursor.read(5)) throw boom;
     });
     assert.deepStrictEqual(err, boom);
@@ -531,14 +561,14 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
 
   it("an early break releases the client", async () => {
     {
-      await using cursor = await connection.cursor<{ id: number }>(all);
+      await using cursor = await openCursor<{ id: number }>(connection.getClient(), all);
       for await (const _ of cursor.read(5)) break;
     }
     await stillUsable();
   });
 
   it("disposing without reading releases the client, and twice is harmless", async () => {
-    const cursor = await connection.cursor(all);
+    const cursor = await openCursor(connection.getClient(), all);
     await cursor[Symbol.asyncDispose]();
     await cursor[Symbol.asyncDispose]();
     await stillUsable();
@@ -546,7 +576,10 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
 
   it("an error inside the transaction while fetching releases the client", async () => {
     const e = await assertRejects(async () => {
-      await using cursor = await connection.cursor(sql`SELECT 1 / (n - 3) FROM generate_series(1, 5) n`);
+      await using cursor = await openCursor(
+        connection.getClient(),
+        sql`SELECT 1 / (n - 3) FROM generate_series(1, 5) n`,
+      );
       for await (const _ of cursor.read(10)) { /* consumed */ }
     });
     assert.deepStrictEqual(sqlState(e), "22012");
@@ -554,9 +587,9 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
   });
 
   it("holds its client: on a one-connection pool another query waits for the cursor", async () => {
-    const cursor = await connection.cursor<{ id: number }>(all);
+    const cursor = await openCursor<{ id: number }>(connection.getClient(), all);
     let done = false;
-    const pending = connection.query(sql`SELECT 1::int AS n`).then((r) => {
+    const pending = query(connection, sql`SELECT 1::int AS n`).then((r) => {
       done = true;
       return r;
     });
@@ -570,13 +603,13 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
     const wide = connect(3);
     await wide.up();
     try {
-      await using a = await wide.cursor<{ id: number }>(all);
-      await using b = await wide.cursor<{ id: number }>(all);
+      await using a = await openCursor<{ id: number }>(wide.getClient(), all);
+      await using b = await openCursor<{ id: number }>(wide.getClient(), all);
       const ia = a.read(10)[Symbol.asyncIterator]();
       const ib = b.read(5)[Symbol.asyncIterator]();
       assert.deepStrictEqual((await ia.next()).value?.length, 10);
       assert.deepStrictEqual((await ib.next()).value?.length, 5);
-      assert.deepStrictEqual((await within(wide.query(sql`SELECT 1::int AS n`)))[0], { n: 1 });
+      assert.deepStrictEqual((await within(query(wide, sql`SELECT 1::int AS n`)))[0], { n: 1 });
       await ia.return?.(undefined);
       await ib.return?.(undefined);
     } finally {
@@ -585,22 +618,28 @@ describe("DenoPostgresConnection - characterization: cursor", () => {
   });
 });
 
-describe("DenoPostgresConnection - robustness", () => {
+describe("PostgresConnection - robustness", () => {
   it("survives a backend killed during a cursor and stays usable", async () => {
     const connection = connect(2);
     const killer = connect(1);
     await connection.up();
     await killer.up();
     try {
-      const cursor = await connection.cursor<{ n: number }>(sql`SELECT n FROM generate_series(1, 100) n`);
+      const cursor = await openCursor<{ n: number }>(
+        connection.getClient(),
+        sql`SELECT n FROM generate_series(1, 100) n`,
+      );
       const it = cursor.read(10)[Symbol.asyncIterator]();
       assert.deepStrictEqual((await it.next()).value?.length, 10);
-      await killer.raw(sql`
+      await query(
+        killer,
+        sql`
         SELECT pg_terminate_backend(pid) FROM pg_stat_activity
         WHERE state = 'idle in transaction' AND datname = current_database() AND pid <> pg_backend_pid()
-      `);
+      `,
+      );
       await assertRejects(() => it.next());
-      assert.deepStrictEqual(await within(connection.query(sql`SELECT 1::int AS n`)), [{ n: 1 }]);
+      assert.deepStrictEqual(await within(query(connection, sql`SELECT 1::int AS n`)), [{ n: 1 }]);
     } finally {
       await killer.down();
       await connection.down();
@@ -611,10 +650,10 @@ describe("DenoPostgresConnection - robustness", () => {
     const connection = connect(1);
     await connection.up();
     try {
-      const cursor = await connection.cursor(sql`SELECT 1`);
+      const cursor = await openCursor(connection.getClient(), sql`SELECT 1`);
       await cursor[Symbol.asyncDispose]();
       await assertRejects(() => cursor.read().next(), Error, "cursor disposed");
-      assert.deepStrictEqual(await within(connection.query(sql`SELECT 1::int AS n`)), [{ n: 1 }]);
+      assert.deepStrictEqual(await within(query(connection, sql`SELECT 1::int AS n`)), [{ n: 1 }]);
     } finally {
       await connection.down();
     }
@@ -622,7 +661,7 @@ describe("DenoPostgresConnection - robustness", () => {
 
   it("up() failure leaves no pool, and concurrent up() share one attempt", async () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
-    const bad = new DenoPostgresConnection("postgres://postgres:postgres@127.0.0.1:1/test");
+    const bad = new PostgresConnection("postgres://postgres:postgres@127.0.0.1:1/test");
     await assertRejects(() => bad.up());
     assert.deepStrictEqual(await bad.isReady(), false);
 
@@ -637,6 +676,6 @@ describe("DenoPostgresConnection - robustness", () => {
 
   it("refuses a config object carrying a connectionString", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertThrows(() => new DenoPostgresConnection({ connectionString: "postgres://x/y" }), Error, "connectionString");
+    assertThrows(() => new PostgresConnection({ connectionString: "postgres://x/y" }), Error, "connectionString");
   });
 });
