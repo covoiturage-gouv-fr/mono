@@ -31,6 +31,16 @@ async function readBounded(response: Response, max: number): Promise<string> {
   return new TextDecoder().decode(bytes.subarray(0, max));
 }
 
+// Le message d'erreur Brevo peut citer le destinataire : seul le code est gardé.
+function brevoErrorCode(body: string): string | undefined {
+  try {
+    const code = (JSON.parse(body) as { code?: unknown })?.code;
+    return typeof code === "string" && /^[a-z_]{1,64}$/.test(code) ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export class BrevoMailer extends MailerInterfaceResolver implements InitHookInterface {
   static readonly ilos = provider({ identifier: MailerInterfaceResolver });
   static readonly inject = [ConfigInterfaceResolver] as const;
@@ -94,9 +104,8 @@ export class BrevoMailer extends MailerInterfaceResolver implements InitHookInte
 
     if (!response.ok) {
       const body = await readBounded(response, MAX_BODY_BYTES).catch(() => "");
-      throw new Error(
-        `Brevo API error (${message.template}): ${response.status} ${body.replaceAll(this.apiKey, "***")}`,
-      );
+      const code = brevoErrorCode(body);
+      throw new Error(`Brevo API error (${message.template}): ${response.status}${code ? ` ${code}` : ""}`);
     }
     await response.body?.cancel().catch(() => {});
   }

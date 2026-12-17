@@ -1,12 +1,20 @@
 const SENSITIVE_HEADERS = ["authorization", "cookie"];
 
-type SentryRequest = { headers?: Record<string, string>; cookies?: unknown; data?: unknown };
+type SentryRequest = {
+  url?: string;
+  query_string?: unknown;
+  headers?: Record<string, string>;
+  cookies?: unknown;
+  data?: unknown;
+};
 
 export function scrubRequest<T extends { request?: SentryRequest }>(event: T): T {
   const request = event.request;
   if (!request) return event;
   delete request.cookies;
   delete request.data;
+  delete request.query_string;
+  if (typeof request.url === "string") request.url = request.url.split(/[?#]/, 1)[0];
   if (request.headers) {
     for (const name of Object.keys(request.headers)) {
       if (SENSITIVE_HEADERS.includes(name.toLowerCase())) delete request.headers[name];

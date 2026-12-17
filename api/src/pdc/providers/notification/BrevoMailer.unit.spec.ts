@@ -85,6 +85,21 @@ describe("BrevoMailer", () => {
     });
   });
 
+  it("erreur HTTP : garde le code Brevo, jamais le message (données du destinataire)", async () => {
+    stubFetch(() =>
+      new Response(JSON.stringify({ code: "invalid_parameter", message: "email alice@example.com is not valid" }), {
+        status: 400,
+      })
+    );
+    const m = await mailer(configured);
+
+    await assert.rejects(m.send(message), (e: Error) => {
+      assert.match(e.message, /400 invalid_parameter$/);
+      assert.ok(!e.message.includes("alice@example.com"));
+      return true;
+    });
+  });
+
   it("erreur réseau : n'expose pas la clé API", async () => {
     globalThis.fetch = (() => Promise.reject(new TypeError("connect secret-key"))) as unknown as typeof fetch;
     const m = await mailer(configured);

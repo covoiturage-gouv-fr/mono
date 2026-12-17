@@ -28,6 +28,18 @@ describe("scrubRequest", () => {
     assert.deepStrictEqual(out.request?.headers, { "X-Api-Key": "k" });
   });
 
+  it("retire la query string de l'URL et le champ query_string", () => {
+    const out = scrubRequest({
+      request: { url: "https://api.example/v3/x?token=abc&email=a@b.c#frag", query_string: "token=abc" },
+    });
+    assert.deepStrictEqual(out.request, { url: "https://api.example/v3/x" });
+  });
+
+  it("laisse une URL non analysable telle quelle, sans sa query", () => {
+    const out = scrubRequest({ request: { url: "/v3/x?token=abc" } });
+    assert.deepStrictEqual(out.request, { url: "/v3/x" });
+  });
+
   it("accepte un évènement sans requête", () => {
     assert.deepStrictEqual(scrubRequest({}), {});
   });
