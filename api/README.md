@@ -151,7 +151,6 @@ Commandes principales :
 | `just api campaign:finalize` | Finaliser les règles stateful |
 | `just api campaign:sync` | Synchroniser les sommes d'incitation |
 | `just api campaign:compact-metas [--horizon-days 31 \| --before YYYY-MM-DD] [--policy ID] [--dry-run]` | Compacter `policy.policy_metas` (versions intermédiaires, jours clos) |
-| `just api campaign:stats` | Générer les stats de campagne |
 | `just api apdf:export` | Exporter les APDF |
 | `just api territory:perimeter <action> -t <territory_id> [type:code...]` | Périmètre versionné d'un territoire (voir ci-dessous) |
 | `just api acquisition:geo` | Traiter le géocodage des acquisitions |
