@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 
 import type {
@@ -33,18 +33,18 @@ export class HonorRepositoryProvider implements HonorRepositoryInterface {
   static readonly ilos = provider({
     identifier: HonorRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected pgConnection: DenoPostgresConnection;
+  protected pgConnection: PostgresConnection;
   private readonly table = "honor.tracking";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
   async stats(_params: StatsParamsInterface): Promise<StatsResultInterface> {
     // TODO switch from days to months when we have enough data (starts 10/2020)
-    const rows = await this.pgConnection.query<StatsResponseRow>(sql`
+    const { rows } = await this.pgConnection.getClient().query<StatsResponseRow>(sql`
       SELECT
         to_char(created_at::date, 'yyyy-mm-dd') as day,
         type,
@@ -58,7 +58,7 @@ export class HonorRepositoryProvider implements HonorRepositoryInterface {
   }
 
   async save(type: string, employer: string): Promise<void> {
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       INSERT INTO ${raw(this.table)} (type, employer) VALUES (${type}, ${employer})
     `);
   }

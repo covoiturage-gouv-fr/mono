@@ -48,7 +48,3 @@ export const redis = {
   ...(Object.keys(redisTls).length ? { tls: redisTls } : {}),
   ...unnestRedisConnectionString(env_or_fail("APP_REDIS_URL")),
 };
-
-export const postgres = {
-  connectionString: env_or_fail("APP_POSTGRES_URL"),
-};

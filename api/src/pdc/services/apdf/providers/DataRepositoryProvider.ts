@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { type Cursor, DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { type Cursor, cursor, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { set } from "#/lib/object/index.ts";
 import sql, { empty, raw } from "#/lib/pg/sql.ts";
 import type { UnboundedSlices } from "../../policy/contracts/common/interfaces/Slices.ts";
@@ -20,9 +20,9 @@ type PolicyStatsRow = {
 
 export class DataRepositoryProvider implements DataRepositoryInterface {
   static readonly ilos = provider({ identifier: DataRepositoryProviderInterfaceResolver });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  public pgConnection: DenoPostgresConnection;
+  public pgConnection: PostgresConnection;
   protected readonly carpoolV2Table = "carpool_v2.carpools";
   protected readonly carpoolV2StatusTable = "carpool_v2.status";
   protected readonly carpoolV2GeoTable = "carpool_v2.geo";
@@ -30,7 +30,7 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
   protected readonly geoPerimetersTable = "geo.perimeters";
   protected readonly operatorsTable = "operator.operators";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
@@ -43,7 +43,7 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
     start_date: Date,
     end_date: Date,
   ): Promise<number[]> {
-    const rows = await this.pgConnection.query<{ operator_id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ operator_id: number }>(sql`
       SELECT cc.operator_id
       FROM ${raw(this.policyIncentivesTable)} pi
       JOIN ${raw(this.carpoolV2Table)} cc
@@ -92,7 +92,7 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
 
     // select all trips with a positive incentive calculated by us for a given campaign
     // calculate a global count and incentive sum as well as details for each slice
-    const rows = await this.pgConnection.query<PolicyStatsRow>(sql`
+    const { rows } = await this.pgConnection.getClient().query<PolicyStatsRow>(sql`
       with trips as (
         select
             cc.uuid,
@@ -181,7 +181,9 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
         ) decl on true`
       : empty;
 
-    return this.pgConnection.cursor<APDFTripInterface>(sql`
+    return cursor<APDFTripInterface>(
+      this.pgConnection.getClient(),
+      sql`
       -- list in api/services/trip/src/providers/excel/TripsWorksheetWriter.ts
       select
         cc.uuid as rpc_journey_id,
@@ -213,16 +215,16 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
 
       from ${raw(this.policyIncentivesTable)} pi
       join ${
-      raw(this.carpoolV2Table)
-    } cc on cc.operator_id = pi.operator_id and cc.operator_journey_id = pi.operator_journey_id
+        raw(this.carpoolV2Table)
+      } cc on cc.operator_id = pi.operator_id and cc.operator_journey_id = pi.operator_journey_id
       join ${raw(this.carpoolV2StatusTable)} cs on cc._id = cs.carpool_id
       join ${raw(this.carpoolV2GeoTable)} cg on cc._id = cg.carpool_id
       left join ${
-      raw(this.geoPerimetersTable)
-    } gps on cg.start_geo_code = gps.arr and gps.year = geo.get_latest_millesime_or(extract(year from cc.start_datetime)::smallint)
+        raw(this.geoPerimetersTable)
+      } gps on cg.start_geo_code = gps.arr and gps.year = geo.get_latest_millesime_or(extract(year from cc.start_datetime)::smallint)
       left join ${
-      raw(this.geoPerimetersTable)
-    } gpe on cg.end_geo_code = gpe.arr and gpe.year = geo.get_latest_millesime_or(extract(year from cc.end_datetime)::smallint)
+        raw(this.geoPerimetersTable)
+      } gpe on cg.end_geo_code = gpe.arr and gpe.year = geo.get_latest_millesime_or(extract(year from cc.end_datetime)::smallint)
       left join ${raw(this.operatorsTable)} oo on oo._id = cc.operator_id
       ${declaredJoin}
 
@@ -237,6 +239,7 @@ export class DataRepositoryProvider implements DataRepositoryInterface {
         and pi.amount >= 0
 
       order by cc.start_datetime
-    `);
+    `,
+    );
   }
 }

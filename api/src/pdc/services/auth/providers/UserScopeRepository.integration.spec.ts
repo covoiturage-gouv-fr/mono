@@ -3,20 +3,20 @@ import { after as afterAll, before as beforeAll, describe, it } from "node:test"
 import { assertRejects } from "#/lib/test/assert.ts";
 
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 
 import { UserScopeRepository } from "./UserScopeRepository.ts";
 
 describe("UserScopeRepository", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: UserScopeRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
   let seq = 0;
   const seededOperatorId = 1; // maxiCovoit (seeds)
 
   // Crée un territory_group rattaché à la company seed (dinum, _id=1).
   async function ensureTerritory(id: number): Promise<void> {
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO territory.territory_group (_id, company_id, name)
       VALUES (${id}::int, 1::int, ${`Test territoire ${id}`}::varchar)
       ON CONFLICT DO NOTHING
@@ -26,7 +26,7 @@ describe("UserScopeRepository", () => {
   // Crée un utilisateur nu (sans scope) et renvoie son _id.
   async function createUser(role = "territory.admin"): Promise<number> {
     const email = `user-scope-${++seq}@example.com`;
-    const rows = await db.connection.query<{ _id: number }>(sql`
+    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO auth.users (email, firstname, lastname, role)
       VALUES (${email}::varchar, 'U'::varchar, 'Scope'::varchar, ${role}::varchar)
       RETURNING _id
@@ -96,7 +96,9 @@ describe("UserScopeRepository", () => {
 
   describe("organismes supprimés", () => {
     const softDeleteTerritory = (id: number) =>
-      db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = NOW() WHERE _id = ${id}::int`);
+      db.connection.getClient().query(
+        sql`UPDATE territory.territory_group SET deleted_at = NOW() WHERE _id = ${id}::int`,
+      );
 
     it("ignore un territoire supprimé en lecture", async () => {
       const uid = await createUser();
@@ -121,7 +123,7 @@ describe("UserScopeRepository", () => {
     });
 
     it("ignore un opérateur supprimé et conserve la ligne de rattachement", async () => {
-      const [{ _id: operatorId }] = await db.connection.query<{ _id: number }>(sql`
+      const { rows: [{ _id: operatorId }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO operator.operators (name, siret, deleted_at)
         VALUES ('Opérateur supprimé'::varchar, '12345678901234'::varchar, NOW())
         RETURNING _id

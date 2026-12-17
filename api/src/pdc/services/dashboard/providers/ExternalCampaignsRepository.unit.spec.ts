@@ -2,12 +2,18 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import { ServiceUnavailableException } from "#/ilos/common/index.ts";
-import type { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import type { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { ExternalCampaignsRepository } from "./ExternalCampaignsRepository.ts";
 
 const search = { q: "saint", types: ["com"] as const, limit: 20, offset: 0 };
-const repositoryWith = (queryWithTimeout: () => Promise<unknown[]>) =>
-  new ExternalCampaignsRepository({ queryWithTimeout } as unknown as DenoPostgresConnection);
+const repositoryWith = (run: () => Promise<unknown[]>) => {
+  const client = {
+    query: async (q: unknown) => ({ rows: typeof q === "string" ? [] : await run() }),
+    release: () => {},
+  };
+  const pool = { connect: () => Promise.resolve(client) };
+  return new ExternalCampaignsRepository({ getClient: () => pool } as unknown as PostgresConnection);
+};
 
 describe("ExternalCampaignsRepository.searchTerritories", () => {
   it("renvoie les lignes", async () => {

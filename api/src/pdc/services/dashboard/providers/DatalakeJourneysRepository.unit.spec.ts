@@ -33,11 +33,13 @@ describe("DatalakeJourneysRepository", () => {
   let policyFound: boolean;
 
   const pg = {
-    query: (q: { text: string; values: unknown[] }) => {
-      queries.push(q.text);
-      if (q.text.includes("policy.policies")) return Promise.resolve(policyFound ? [{ one: 1 }] : []);
-      return Promise.resolve([{ _id: 1, name: "Op A" }, { _id: 2, name: "Op B" }]);
-    },
+    getClient: () => ({
+      query: (q: { text: string; values: unknown[] }) => {
+        queries.push(q.text);
+        if (q.text.includes("policy.policies")) return Promise.resolve({ rows: policyFound ? [{ one: 1 }] : [] });
+        return Promise.resolve({ rows: [{ _id: 1, name: "Op A" }, { _id: 2, name: "Op B" }] });
+      },
+    }),
   };
 
   function stub(body: unknown, status = 200) {

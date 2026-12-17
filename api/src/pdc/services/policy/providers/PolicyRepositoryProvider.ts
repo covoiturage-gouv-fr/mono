@@ -1,5 +1,5 @@
 import { NotFoundException, provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
 import sql, { empty, join, raw, Sql } from "#/lib/pg/sql.ts";
 import { likeContains } from "#/lib/pg/likeContains.ts";
@@ -13,21 +13,21 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
   static readonly ilos = provider({
     identifier: PolicyRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected pgConnection: DenoPostgresConnection;
+  protected pgConnection: PostgresConnection;
   public readonly table = "policy.policies";
   public readonly getTerritorySelectorFn = "territory.get_selector_by_territory_id";
   private readonly tableTerritory = "territory.territory_group";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
   async find(id: number, territoryId?: number): Promise<SerializedPolicyInterface | undefined> {
     const territoryFilter = territoryId !== undefined ? sql`AND pp.territory_id = ${territoryId}` : empty;
 
-    const rows = await this.pgConnection.query<SerializedPolicyInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<SerializedPolicyInterface>(sql`
       SELECT
         pp._id,
         sel.selector as territory_selector,
@@ -55,7 +55,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
   }
 
   async create(data: Omit<SerializedPolicyInterface, "_id">): Promise<SerializedPolicyInterface> {
-    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       INSERT INTO ${raw(this.table)} (
         territory_id,
         start_date,
@@ -81,7 +81,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
   }
 
   async patch(data: SerializedPolicyInterface): Promise<SerializedPolicyInterface> {
-    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       UPDATE ${raw(this.table)}
         SET
            name = ${data.name},
@@ -101,7 +101,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
   }
 
   async delete(id: number): Promise<void> {
-    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       UPDATE ${raw(this.table)}
         SET deleted_at = NOW()
         WHERE _id = ${id} AND deleted_at IS NULL
@@ -114,7 +114,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
   }
 
   async updateDescriptiveSheetUrl(id: number, descriptiveSheetUrl: string | null): Promise<void> {
-    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       UPDATE ${raw(this.table)}
         SET descriptive_sheet_url = ${descriptiveSheetUrl}
         WHERE _id = ${id}
@@ -128,7 +128,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
   }
 
   async listApplicablePoliciesId(): Promise<number[]> {
-    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       SELECT _id FROM policy.policies WHERE status = ${PolicyStatusEnum.ACTIVE}
     `);
 
@@ -181,7 +181,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
       }
     }
 
-    return await this.pgConnection.query<SerializedPolicyInterface>(sql`
+    return (await this.pgConnection.getClient().query<SerializedPolicyInterface>(sql`
       SELECT
         pp._id,
         sel.selector as territory_selector,
@@ -200,7 +200,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
         SELECT * FROM ${raw(this.getTerritorySelectorFn)}(ARRAY[pp.territory_id])
       ) as sel ON true
       WHERE ${join(filters, " AND ")}
-    `);
+    `)).rows;
   }
 
   /**
@@ -214,7 +214,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
    * TODO de-duplicate with api/services/trip/src/providers/TripRepositoryProvider.ts:529
    */
   async activeOperators(policy_id: number): Promise<number[]> {
-    const rows = await this.pgConnection.query<{ operator_id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ operator_id: number }>(sql`
       SELECT pi.operator_id
       FROM policy.incentives pi
       JOIN carpool_v2.carpools cc ON cc.operator_id = pi.operator_id AND cc.operator_journey_id = pi.operator_journey_id
@@ -244,7 +244,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
 
     // update the campaign with the sum of validated incentives
     // get the key
-    const metaRows = await this.pgConnection.query<{ _id: number; datetime: Date }>(sql`
+    const { rows: metaRows } = await this.pgConnection.getClient().query<{ _id: number; datetime: Date }>(sql`
       SELECT _id, datetime FROM policy.policy_metas
       WHERE policy_id = ${campaign_id} AND key = ${key_name}
       ORDER BY datetime DESC
@@ -259,7 +259,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
     const { _id: key_id, datetime } = metaRows[0];
 
     // compute incentive_sum
-    const sumRows = await this.pgConnection.query<{ incentive_sum: number }>(sql`
+    const { rows: sumRows } = await this.pgConnection.getClient().query<{ incentive_sum: number }>(sql`
       WITH latest_incentive AS (
         SELECT MAX(datetime)
         FROM policy.incentives
@@ -283,13 +283,13 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
     // update max_amount_restriction.global.campaign.global
     log.debug("sync incentive_sum set meta", { campaign_id, key_id, incentive_sum, at: toISOString(datetime) });
 
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       UPDATE policy.policy_metas SET value = ${incentive_sum} WHERE _id = ${key_id}
     `);
 
     // update incentive_sum in the policy
     log.info("sync incentive_sum", { campaign_id, incentive_sum });
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       UPDATE policy.policies SET incentive_sum = LEAST(max_amount, ${incentive_sum}) WHERE _id = ${campaign_id}
     `);
   }
@@ -300,7 +300,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
    * For each campaign, check if it is still active and update its status
    */
   async updateAllCampaignStatuses(): Promise<void> {
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       UPDATE ${raw(this.table)} SET status = ${PolicyStatusEnum.FINISHED}
       WHERE end_date < CURRENT_TIMESTAMP AND status = ${PolicyStatusEnum.ACTIVE}
     `);

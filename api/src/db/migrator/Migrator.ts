@@ -1,4 +1,4 @@
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { basePath, join } from "#/lib/path/index.ts";
 import sql, { join as sqlJoin, raw } from "#/lib/pg/sql.ts";
@@ -19,19 +19,19 @@ import { type User, users } from "../seeds/users.ts";
 
 const log = taggedLogger("[migrator]", { maxLength: 512 });
 
-export type DenoMigratorMigrateParams = {
+export type MigratorMigrateParams = {
   path: string;
   skip: boolean;
   verbose: boolean;
 };
 
-export class DenoMigrator {
+export class Migrator {
   // base connection to handle the creation of a specific database
-  public baseConn: DenoPostgresConnection;
+  public baseConn: PostgresConnection;
   public rootConnectionString: string;
 
   // specific connection to a test database
-  public testConn: DenoPostgresConnection;
+  public testConn: PostgresConnection;
   public currentConnectionString: string;
 
   public readonly dbName: string;
@@ -52,8 +52,8 @@ export class DenoMigrator {
     }
 
     this.currentConnectionString = currentConnection.toString();
-    this.testConn = new DenoPostgresConnection(this.currentConnectionString);
-    this.baseConn = createTmpDb ? new DenoPostgresConnection(this.rootConnectionString) : this.testConn;
+    this.testConn = new PostgresConnection(this.currentConnectionString);
+    this.baseConn = createTmpDb ? new PostgresConnection(this.rootConnectionString) : this.testConn;
   }
 
   async up() {
@@ -72,7 +72,7 @@ export class DenoMigrator {
       await this.testConn.down();
 
       // drop the test database using the base connection
-      await this.baseConn.raw(sql`DROP DATABASE ${raw(this.dbName)}`);
+      await this.baseConn.getClient().query(sql`DROP DATABASE ${raw(this.dbName)}`);
     }
   }
 
@@ -80,11 +80,11 @@ export class DenoMigrator {
     if (this.hasTmpDb) {
       log.debug("creating database", { db: this.dbName });
       await this.baseConn.up();
-      await this.baseConn.raw(sql`CREATE DATABASE ${raw(this.dbName)}`);
+      await this.baseConn.getClient().query(sql`CREATE DATABASE ${raw(this.dbName)}`);
     }
   }
 
-  async migrate(params: Partial<DenoMigratorMigrateParams> = {}) {
+  async migrate(params: Partial<MigratorMigrateParams> = {}) {
     const { path, skip, verbose } = {
       path: join(basePath(), "db", "migrations"),
       skip: false,
@@ -105,7 +105,7 @@ export class DenoMigrator {
     log.debug("seeding start");
 
     await this.up();
-    await this.testConn.query(sql`SET session_replication_role = 'replica'`);
+    await this.testConn.getClient().query(sql`SET session_replication_role = 'replica'`);
 
     for (const company of companies) {
       this.verbose && log.debug("seed company", { name: company.legal_name });
@@ -131,13 +131,13 @@ export class DenoMigrator {
       await this.seedTerritoryGroup(territory_group);
     }
     // seeds use explicit ids: move the sequences past them for later inserts
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       SELECT setval('territory.territory_group__id_seq', (SELECT MAX(_id) FROM territory.territory_group))
     `);
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       SELECT setval('operator.operators__id_seq', COALESCE((SELECT MAX(_id) FROM operator.operators), 1))
     `);
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       SELECT setval('company.companies__id_seq', COALESCE((SELECT MAX(_id) FROM company.companies), 1))
     `);
 
@@ -146,8 +146,8 @@ export class DenoMigrator {
       await this.seedCarpoolV2(carpool);
     }
 
-    await this.testConn.query(sql`SET session_replication_role = 'origin'`);
-    await this.testConn.query(sql`SELECT geo.refresh_territory_search()`);
+    await this.testConn.getClient().query(sql`SET session_replication_role = 'origin'`);
+    await this.testConn.getClient().query(sql`SELECT geo.refresh_territory_search()`);
     log.debug("seeding done");
   }
 
@@ -163,7 +163,7 @@ export class DenoMigrator {
     })(filename);
 
     for await (const data of cursor) {
-      await this.testConn.query(sql`
+      await this.testConn.getClient().query(sql`
         INSERT INTO ${raw(tablename)}
         VALUES (${sqlJoin(data, ", ")})
         ON CONFLICT DO NOTHING
@@ -172,7 +172,7 @@ export class DenoMigrator {
   }
 
   async seedCarpoolV2([driverCarpool, passengerCarpool]: [Carpool, Carpool]) {
-    const carpoolResults = await this.testConn.query<Carpool & { _id: number }>(sql`
+    const { rows: carpoolResults } = await this.testConn.getClient().query<Carpool & { _id: number }>(sql`
       INSERT INTO carpool_v2.carpools (
         operator_id,
         operator_journey_id,
@@ -236,7 +236,7 @@ export class DenoMigrator {
       RETURNING _id, uuid, created_at, updated_at
     `);
 
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       INSERT INTO carpool_v2.requests (
         carpool_id, operator_id, operator_journey_id, payload, api_version, cancel_code, cancel_message
       ) VALUES (
@@ -251,7 +251,7 @@ export class DenoMigrator {
       RETURNING _id, created_at
     `);
 
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       INSERT INTO carpool_v2.geo (
         carpool_id, start_geo_code, end_geo_code, errors
       ) VALUES (
@@ -268,7 +268,7 @@ export class DenoMigrator {
         errors = excluded.errors::jsonb
     `);
 
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       INSERT INTO carpool_v2.status (
         carpool_id,
         acquisition_status
@@ -280,7 +280,7 @@ export class DenoMigrator {
   }
 
   async seedCompany(company: Company) {
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       INSERT INTO company.companies
         (_id, siret, siren, nic, legal_name, company_naf_code, establishment_naf_code, headquarter)
       VALUES (
@@ -298,7 +298,7 @@ export class DenoMigrator {
   }
 
   async seedOperator(operator: Operator) {
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       INSERT INTO operator.operators
         (_id, name, legal_name, siret, company, address, bank, contacts, uuid)
       VALUES (
@@ -318,7 +318,7 @@ export class DenoMigrator {
 
   async seedUser(user: User) {
     // DO UPDATE no-op : RETURNING doit renvoyer l'id même quand l'utilisateur existe déjà (re-seed).
-    const rows = await this.testConn.query<{ _id: number }>(sql`
+    const { rows } = await this.testConn.getClient().query<{ _id: number }>(sql`
       INSERT INTO auth.users
         (email, firstname, lastname, role)
       VALUES (
@@ -340,14 +340,14 @@ export class DenoMigrator {
       throw new Error(`[migrator] identifiant introuvable pour ${user.email} : périmètre non seedé`);
     }
 
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       INSERT INTO auth.user_scopes (user_id, operator_id, territory_id, is_default)
       VALUES (${userId}::int, ${operatorId}::int, ${territoryId}::int, true)
       ON CONFLICT DO NOTHING
     `);
 
     for (const extra of user.extraTerritories ?? []) {
-      await this.testConn.query(sql`
+      await this.testConn.getClient().query(sql`
         INSERT INTO auth.user_scopes (user_id, territory_id, is_default)
         VALUES (${userId}::int, ${extra._id}::int, false)
         ON CONFLICT DO NOTHING
@@ -356,7 +356,7 @@ export class DenoMigrator {
   }
 
   async seedTerritoryGroup(territory_group: CreateTerritoryGroupInterface) {
-    const results = await this.testConn.query<{
+    const { rows: results } = await this.testConn.getClient().query<{
       _id: number;
       name: string;
       shortname: string;
@@ -396,12 +396,12 @@ export class DenoMigrator {
       }
     }
 
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       DELETE FROM territory.territory_group_selector
       WHERE territory_group_id = ${groupId}
     `);
 
-    await this.testConn.query(sql`
+    await this.testConn.getClient().query(sql`
       INSERT INTO territory.territory_group_selector (
         territory_group_id,
         selector_type,

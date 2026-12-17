@@ -1,4 +1,4 @@
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import { parseTerritoryCodes } from "#/pdc/services/territory/helpers/perimeters.ts";
 import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
@@ -23,13 +23,13 @@ const BATCH_SIZE = 500;
  * naturelle (SIRET, nom du territoire, e-mail, handler, operator_journey_id) avant d'être créé.
  */
 export class SyntheticSeeder {
-  protected connection: DenoPostgresConnection;
+  protected connection: PostgresConnection;
   protected profile: SyntheticProfile;
   protected referenceDate: Date;
   protected perimeters: PerimeterRepositoryProvider;
 
   constructor(
-    connection: DenoPostgresConnection,
+    connection: PostgresConnection,
     profile: SyntheticProfile,
     referenceDate: Date,
   ) {
@@ -94,7 +94,7 @@ export class SyntheticSeeder {
   }
 
   protected async assertGeo(): Promise<void> {
-    const rows = await this.connection.query<{ count: number }>(sql`
+    const { rows } = await this.connection.getClient().query<{ count: number }>(sql`
       SELECT count(*)::int AS count FROM geo.perimeters
     `);
     if (!rows[0].count) {
@@ -107,7 +107,7 @@ export class SyntheticSeeder {
   // Un UUID du profil déjà porté par un autre SIRET = base qui contient de vrais opérateurs : on n'y écrit rien.
   protected async assertOwnOperators(): Promise<void> {
     for (const operator of this.profile.operators) {
-      const rows = await this.connection.query<{ _id: number }>(sql`
+      const { rows } = await this.connection.getClient().query<{ _id: number }>(sql`
         SELECT _id FROM operator.operators
         WHERE uuid = ${operator.uuid}::uuid AND siret IS DISTINCT FROM ${operator.siret} AND deleted_at IS NULL
         LIMIT 1
@@ -125,7 +125,7 @@ export class SyntheticSeeder {
   // `just seed` insère des _id explicites sans avancer les séquences : le prochain INSERT entrerait en collision.
   // GREATEST : une séquence ne recule jamais, un _id supprimé n'est pas réattribué.
   protected async syncSequences(): Promise<void> {
-    await this.connection.query(sql`
+    await this.connection.getClient().query(sql`
       SELECT
         setval('company.companies__id_seq', GREATEST(
           (SELECT max(_id) FROM company.companies), (SELECT last_value FROM company.companies__id_seq)
@@ -140,7 +140,7 @@ export class SyntheticSeeder {
   }
 
   protected async seedCompany(siret: string, legal_name: string, naf: string): Promise<void> {
-    await this.connection.query(sql`
+    await this.connection.getClient().query(sql`
       INSERT INTO company.companies
         (siret, siren, nic, legal_name, company_naf_code, establishment_naf_code, headquarter)
       VALUES (${siret}, ${siret.slice(0, 9)}, ${siret.slice(9)}, ${legal_name}, ${naf}, ${naf}, true)
@@ -150,7 +150,7 @@ export class SyntheticSeeder {
 
   protected async seedOperator(operator: SyntheticProfile["operators"][number]): Promise<number> {
     // pas de contrainte d'unicité sur le SIRET : recherche puis création dans la même requête
-    const rows = await this.connection.query<{ _id: number }>(sql`
+    const { rows } = await this.connection.getClient().query<{ _id: number }>(sql`
       WITH existing AS (
         SELECT _id FROM operator.operators WHERE siret = ${operator.siret} AND deleted_at IS NULL ORDER BY _id LIMIT 1
       ), created AS (
@@ -183,7 +183,7 @@ export class SyntheticSeeder {
   }
 
   protected async findCommunes(territory: SyntheticTerritory, territory_id: number): Promise<Commune[]> {
-    const communes = await this.connection.query<Commune>(sql`
+    const { rows: communes } = await this.connection.getClient().query<Commune>(sql`
       SELECT gp.arr, ST_X(gp.centroid)::float8 AS lon, ST_Y(gp.centroid)::float8 AS lat, gp.pop
       FROM geo.perimeters gp
       WHERE gp.year = geo.get_latest_millesime()
@@ -201,7 +201,7 @@ export class SyntheticSeeder {
     operators: Record<string, number>,
     territories: Record<string, number>,
   ): Promise<void> {
-    const rows = await this.connection.query<{ _id: number }>(sql`
+    const { rows } = await this.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO auth.users (email, firstname, lastname, role, login_siret)
       VALUES (
         ${user.email}, ${user.firstname}, ${user.lastname}, ${user.role}, ${user.login_siret ?? null}
@@ -218,7 +218,7 @@ export class SyntheticSeeder {
     const territory_id = user.territory ? territories[user.territory] : null;
     if (operator_id === null && territory_id === null) return;
 
-    await this.connection.query(sql`
+    await this.connection.getClient().query(sql`
       INSERT INTO auth.user_scopes (user_id, operator_id, territory_id, is_default)
       SELECT ${rows[0]._id}::int, ${operator_id}::int, ${territory_id}::int, true
       WHERE NOT EXISTS (SELECT 1 FROM auth.user_scopes WHERE user_id = ${rows[0]._id}::int)
@@ -231,7 +231,7 @@ export class SyntheticSeeder {
   ): Promise<{ _id: number; status: string }> {
     // `campaign:apply` ne clôt que les campagnes actives dont la fin est passée à l'horloge réelle
     const status = new Date(campaign.end_date) <= this.referenceDate ? "finished" : "active";
-    const rows = await this.connection.query<{ _id: number; status: string }>(sql`
+    const { rows } = await this.connection.getClient().query<{ _id: number; status: string }>(sql`
       WITH existing AS (
         SELECT _id, status::varchar FROM policy.policies
         WHERE territory_id = ${territory_id}::int AND handler = ${campaign.handler} AND deleted_at IS NULL
@@ -257,7 +257,7 @@ export class SyntheticSeeder {
 
   // Une seule requête par lot : un trajet n'existe jamais sans son statut, sa géographie et sa requête.
   protected async insertCarpools(batch: unknown[]): Promise<number> {
-    const rows = await this.connection.query<{ inserted: number }>(sql`
+    const { rows } = await this.connection.getClient().query<{ inserted: number }>(sql`
       WITH data AS (
         SELECT * FROM jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) AS t(
           operator_id int, operator_journey_id varchar, operator_trip_id varchar, operator_class char(1),

@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { cursor as openCursor, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { empty, raw } from "#/lib/pg/sql.ts";
 import {
   type CarpoolInterface,
@@ -11,9 +11,9 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
   static readonly ilos = provider({
     identifier: TripRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected pgConnection: DenoPostgresConnection;
+  protected pgConnection: PostgresConnection;
   public readonly table = "carpool_v2.carpools";
   public readonly geoTable = "carpool_v2.geo";
   public readonly statusTable = "carpool_v2.status";
@@ -22,7 +22,7 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
   public readonly operatorIncentiveTable = "carpool_v2.operator_incentives";
   public readonly getArrRangeFunction = "territory.get_arr_range";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
@@ -102,7 +102,7 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
     `;
     // TODO status
 
-    await using cursor = await this.pgConnection.cursor<CarpoolInterface>(query);
+    await using cursor = await openCursor<CarpoolInterface>(this.pgConnection.getClient(), query);
     for await (const rows of cursor.read(batchSize)) {
       yield rows;
     }
@@ -122,7 +122,7 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
       return;
     }
 
-    const rows = await this.pgConnection.query<{ arr: string }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ arr: string }>(sql`
       SELECT arr FROM ${raw(this.getArrRangeFunction)}(
         ${policy.territory_id}::int, ${from}::timestamptz, ${to}::timestamptz
       )

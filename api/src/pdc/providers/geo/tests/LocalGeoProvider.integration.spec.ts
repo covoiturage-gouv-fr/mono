@@ -3,14 +3,14 @@ import { after as afterAll, before as beforeAll, describe, it } from "node:test"
 import { assertRejects } from "#/lib/test/assert.ts";
 
 import { NotFoundException } from "#/ilos/common/index.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 
 import { LocalGeoProvider } from "../providers/LocalGeoProvider.ts";
 
 describe("LocalGeoProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let provider: LocalGeoProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();

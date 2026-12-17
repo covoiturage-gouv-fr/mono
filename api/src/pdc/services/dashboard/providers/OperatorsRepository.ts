@@ -1,5 +1,5 @@
 import { NotFoundException, provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import { likeContains } from "#/lib/pg/likeContains.ts";
 import type { OperatorResult } from "#/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
@@ -20,12 +20,12 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
   static readonly ilos = provider({
     identifier: OperatorsRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  private pgConnection: DenoPostgresConnection;
+  private pgConnection: PostgresConnection;
   private readonly table = "operator.operators";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
@@ -53,15 +53,15 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       ORDER BY _id
       LIMIT ${limit} OFFSET ${offset}
     `;
-    const rows = await this.pgConnection.query<OperatorResult>(query);
+    const { rows } = await this.pgConnection.getClient().query<OperatorResult>(query);
     // Calcul du nombre total d'éléments
     const countQuery = sql`
       SELECT COUNT(*) as total
       FROM ${raw(this.table)}
       WHERE ${join(filters, " AND ")}
     `;
-    const countResponse = await this.pgConnection.query<{ total: number }>(countQuery);
-    const total = countResponse[0].total;
+    const countResponse = await this.pgConnection.getClient().query<{ total: number }>(countQuery);
+    const total = countResponse.rows[0].total;
     return {
       meta: {
         total,
@@ -81,7 +81,7 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       FROM ${raw(this.table)}
       WHERE _id = ${id} AND deleted_at IS NULL
     `;
-    const rows = await this.pgConnection.query<OperatorResult>(query);
+    const { rows } = await this.pgConnection.getClient().query<OperatorResult>(query);
     return rows.length > 0 ? rows[0] : null;
   }
 
@@ -96,7 +96,7 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       )
       RETURNING _id as id, created_at, name, siret
     `;
-    const rows = await this.pgConnection.query<{ id: number }>(query);
+    const { rows } = await this.pgConnection.getClient().query<{ id: number }>(query);
     if (rows.length !== 1) {
       throw new Error(`Unable to create operator ${data}`);
     }
@@ -116,7 +116,7 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       WHERE _id = ${params.id}
       RETURNING _id
     `;
-    const rows = await this.pgConnection.query(query);
+    const { rows } = await this.pgConnection.getClient().query(query);
     if (rows.length !== 1) {
       throw new NotFoundException(`operator not found: (${params.id})`);
     }
@@ -136,7 +136,7 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       WHERE _id = ${data.id} AND deleted_at IS NULL
       RETURNING _id, updated_at, name, siret
     `;
-    const rows = await this.pgConnection.query(query);
+    const { rows } = await this.pgConnection.getClient().query(query);
     if (rows.length !== 1) {
       throw new NotFoundException(`operator not found: (${data.id})`);
     }

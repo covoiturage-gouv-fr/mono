@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { ApplyAction } from "../actions/ApplyAction.ts";
 import { FinalizeAction } from "../actions/FinalizeAction.ts";
@@ -20,7 +20,7 @@ const OTHER_AOM = "243300316";
 const [IN_1, IN_2, OUT] = ["17300", "17400", "33063"];
 
 describe("SimulationService", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let simulation: SimulationService;
   let policyId: number;
   let operatorId: number;
@@ -28,13 +28,13 @@ describe("SimulationService", () => {
   let policyRepository: PolicyRepositoryProvider;
   let tripRepository: TripRepositoryProvider;
   let territoryRepository: TerritoryRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   const from = new Date("2026-03-01T00:00:00Z");
   const to = new Date("2026-03-04T00:00:00Z");
 
   async function insertGeo(arr: string, aom: string) {
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO geo.perimeters (id, year, centroid, geom, geom_simple, arr, com, epci, dep, reg, country, aom)
       VALUES (
         ${Number(arr)}, 2026,
@@ -53,7 +53,7 @@ describe("SimulationService", () => {
     end: string,
     opts: { driver?: string; distance?: number; operator_class?: string; canceled?: boolean } = {},
   ) {
-    const rows = await db.connection.query<{ _id: number }>(sql`
+    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO carpool_v2.carpools (
         operator_id, operator_journey_id, operator_class, start_datetime, start_position, end_datetime, end_position,
         distance, driver_identity_key, driver_revenue, passenger_identity_key, passenger_seats, passenger_contribution
@@ -66,23 +66,24 @@ describe("SimulationService", () => {
       ) RETURNING _id
     `);
     const carpool_id = rows[0]._id;
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO carpool_v2.geo (carpool_id, start_geo_code, end_geo_code) VALUES (${carpool_id}, ${start}, ${end})
     `);
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO carpool_v2.status (carpool_id, acquisition_status)
       VALUES (${carpool_id}, ${opts.canceled ? "canceled" : "processed"}::carpool_v2.carpool_acquisition_status_enum)
     `);
   }
 
-  function snapshot() {
-    return db.connection.query<{ t: string; h: string }>(sql`
+  async function snapshot() {
+    const { rows } = await db.connection.getClient().query<{ t: string; h: string }>(sql`
       SELECT 'incentives' AS t, md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) AS h FROM policy.incentives x
       UNION ALL SELECT 'metas', md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM policy.policy_metas x
       UNION ALL SELECT 'policies', md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM policy.policies x
       UNION ALL SELECT 'perimeters', md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM territory.territory_perimeters x
       ORDER BY 1
     `);
+    return rows;
   }
 
   beforeAll(async () => {
@@ -92,13 +93,13 @@ describe("SimulationService", () => {
       await insertGeo(arr, aom);
     }
 
-    const operators = await db.connection.query<{ _id: number }>(sql`
+    const { rows: operators } = await db.connection.getClient().query<{ _id: number }>(sql`
       SELECT _id FROM operator.operators WHERE uuid = ${BLABLACAR_DAILY_UUID}::uuid
     `);
     if (operators.length) {
       operatorId = operators[0]._id;
     } else {
-      const created = await db.connection.query<{ _id: number }>(sql`
+      const { rows: created } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO operator.operators (_id, name, legal_name, siret, company, address, bank, contacts, uuid)
         VALUES (9001, 'BBC Daily', 'BBC Daily', '12345678900011', '{}', '{}', '{}', '{}', ${BLABLACAR_DAILY_UUID}::uuid)
         RETURNING _id
@@ -106,14 +107,14 @@ describe("SimulationService", () => {
       operatorId = created[0]._id;
     }
 
-    const territory = await db.connection.query<{ _id: number }>(sql`
+    const { rows: territory } = await db.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO territory.territory_group (_id, company_id, name) VALUES (9001, 1, 'Simulation test') RETURNING _id
     `);
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO territory.territory_perimeters (territory_id, version, arr, valid_from)
       VALUES (${territory[0]._id}, 1, ${[IN_1, IN_2]}::varchar[], '2026-01-01T00:00:00Z')
     `);
-    const policy = await db.connection.query<{ _id: number }>(sql`
+    const { rows: policy } = await db.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO policy.policies (_id, territory_id, start_date, end_date, name, status, handler, max_amount)
       VALUES (9001, ${territory[0]._id}, '2026-01-01T00:00:00Z', '2027-01-01T00:00:00Z', 'Simulation test', 'active',
         'la_rochelle_2026', 21000000)
@@ -187,7 +188,7 @@ describe("SimulationService", () => {
     );
     await finalize.finalizeRange(from, to);
 
-    const stored = await db.connection.query<
+    const { rows: stored } = await db.connection.getClient().query<
       { operator_journey_id: string; result: number; amount: number; status: string }
     >(
       sql`SELECT operator_journey_id, result, amount, status FROM policy.incentives WHERE policy_id = ${policyId}`,

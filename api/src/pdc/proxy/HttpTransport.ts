@@ -19,7 +19,7 @@ import {
   type TransportInterface,
 } from "#/ilos/common/index.ts";
 import { handlerListIdentifier, ServiceProvider } from "#/ilos/core/index.ts";
-import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { registerOnSignal } from "#/lib/process/index.ts";
 
 import { env_or_fail, env_or_false } from "#/lib/env/index.ts";
@@ -95,7 +95,7 @@ export class HttpTransport implements TransportInterface {
     registerOnSignal("SIGTERM", () => {
       shuttingDown = true;
     });
-    const pg = this.kernel.getContainer().get(LegacyPostgresConnection);
+    const pg = this.kernel.getContainer().get(PostgresConnection);
     this.healthServer = await startHealthServer(port, {
       // query_timeout est lu par pg à l'exécution mais absent de QueryConfig
       checkReady: () => pg.getClient().query({ text: "SELECT 1", query_timeout: 500 } as QueryConfig),

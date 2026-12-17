@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import type { ContextType } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import {
   assertHandler,
-  type DenoDbContext,
+  type DbContext,
   type KernelContext,
-  makeDenoDbBeforeAfter,
+  makeDbBeforeAfter,
   makeKernelBeforeAfter,
 } from "#/pdc/providers/test/index.ts";
 import { ExportServiceProvider as ExportSP } from "#/pdc/services/export/ExportServiceProvider.ts";
@@ -16,10 +16,10 @@ import { NotificationService } from "#/pdc/services/export/services/Notification
 import { handlerConfig, type ResultInterface } from "../contracts/complete.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);
-const { before: denoDbBefore, after: denoDbAfter } = makeDenoDbBeforeAfter();
+const { before: denoDbBefore, after: denoDbAfter } = makeDbBeforeAfter();
 
 describe("CompleteAction", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let kc: KernelContext;
 
   const successCalls: Array<{ exp: Export }> = [];
@@ -37,7 +37,7 @@ describe("CompleteAction", () => {
   };
 
   async function seedRunning(): Promise<string> {
-    const rows = await db.connection.query<{ uuid: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ uuid: string }>(sql`
       INSERT INTO export.exports (created_by, target, status, params)
       VALUES (1, 'operator', 'running', ${JSON.stringify(params)}::json)
       RETURNING uuid
@@ -46,7 +46,7 @@ describe("CompleteAction", () => {
   }
 
   async function fetchByUuid(uuid: string) {
-    const rows = await db.connection.query<{ status: string; filename: string; file_size: number }>(sql`
+    const { rows } = await db.connection.getClient().query<{ status: string; filename: string; file_size: number }>(sql`
       SELECT status, filename, file_size FROM export.exports WHERE uuid = ${uuid}
     `);
     return rows[0];
@@ -63,15 +63,8 @@ describe("CompleteAction", () => {
   before(async () => {
     db = await denoDbBefore();
     kc = await kernelBefore();
-    await kc.kernel.getContainer().get(DenoPostgresConnection).down();
-    kc.kernel.getContainer().rebind(DenoPostgresConnection).toConstantValue(db.connection);
-
-    const { connectionString } = db.connection;
-    await kc.kernel.getContainer().get(LegacyPostgresConnection).down();
-    kc.kernel
-      .getContainer()
-      .rebind(LegacyPostgresConnection)
-      .toConstantValue(new LegacyPostgresConnection({ connectionString }));
+    await kc.kernel.getContainer().get(PostgresConnection).down();
+    kc.kernel.getContainer().rebind(PostgresConnection).toConstantValue(db.connection);
 
     // spy the notification so we exercise the transition, not real email
     forceBind(NotificationService, {
@@ -123,7 +116,7 @@ describe("CompleteAction", () => {
   });
 
   it("does not resurrect a reaped (failure) export and does not email", async () => {
-    const rows = await db.connection.query<{ uuid: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ uuid: string }>(sql`
       INSERT INTO export.exports (created_by, target, status, params)
       VALUES (1, 'operator', 'failure', ${JSON.stringify(params)}::json)
       RETURNING uuid

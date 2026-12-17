@@ -1,5 +1,5 @@
 import { NotFoundException, provider } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { likeContains, likeEscape } from "#/lib/pg/likeContains.ts";
 import type { TerritoryListParams } from "#/pdc/services/territory/actions/group/ListTerritoryActionV2.ts";
 import type { TerritorySelectorsInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
@@ -15,14 +15,14 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
   static readonly ilos = provider({
     identifier: TerritoryRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [LegacyPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   public readonly table = "territory.territory_group";
   public readonly relationTable = "territory.territory_group_selector";
   public readonly GROUP_DEFAULT_SHORT_NAME = "";
 
-  constructor(connection: LegacyPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
@@ -102,7 +102,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
       LEFT JOIN company.companies cc ON cc._id = tg.company_id
       WHERE ${where}`;
 
-    const total = parseFloat(
+    const total = Number(
       (
         await client.query({
           text: countQuery,

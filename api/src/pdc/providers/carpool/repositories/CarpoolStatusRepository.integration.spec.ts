@@ -6,7 +6,7 @@ import {
   CarpoolAnomalyStatusEnum,
   CarpoolFraudStatusEnum,
 } from "#/pdc/providers/carpool/interfaces/common.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { insertableAcquisitionStatus } from "../mocks/database/status.ts";
@@ -16,10 +16,10 @@ import { CarpoolStatusRepository } from "./CarpoolStatusRepository.ts";
 describe("CarpoolStatusRepository", () => {
   let repository: CarpoolStatusRepository;
   let carpoolRepository: CarpoolRepository;
-  let db: LegacyDbContext;
+  let db: DbContext;
   let carpool_id: Id;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();
@@ -78,6 +78,19 @@ describe("CarpoolStatusRepository", () => {
       created_at: result?.created_at,
       legacy_id: result?.legacy_id,
     });
+  });
+
+  it("Should return legacy_id as a string (journey_id of the API is a string)", async () => {
+    const { rows: [row] } = await db.connection.getClient().query<{ legacy_id: string }>(sql`
+      UPDATE ${raw(repository.carpoolTable)} SET legacy_id = 9007199254740993
+      WHERE _id = ${carpool_id} RETURNING legacy_id::text
+    `);
+    const result = await repository.getStatusByOperatorJourneyId(
+      insertableCarpool.operator_id,
+      insertableCarpool.operator_journey_id,
+    );
+    assert.deepStrictEqual(row.legacy_id, "9007199254740993");
+    assert.deepStrictEqual(result?.legacy_id, "9007199254740993");
   });
 
   it("Should list operator journey_id", async () => {

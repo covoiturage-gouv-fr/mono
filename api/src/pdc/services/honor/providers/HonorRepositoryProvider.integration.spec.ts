@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 
 import { HonorRepositoryProvider } from "./HonorRepositoryProvider.ts";
 
 type Row = { _id: number; type: string; employer: string };
 
 describe("HonorRepositoryProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: HonorRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();
@@ -25,7 +25,7 @@ describe("HonorRepositoryProvider", () => {
   it("save inserts a row that round-trips type and employer", async () => {
     await repository.save("public", "ACME");
 
-    const rows = await db.connection.query<Row>(sql`
+    const { rows } = await db.connection.getClient().query<Row>(sql`
       SELECT _id, type, employer
       FROM honor.tracking
       WHERE employer = 'ACME'
@@ -42,7 +42,7 @@ describe("HonorRepositoryProvider", () => {
   it("save accepts the limited type and an empty employer", async () => {
     await repository.save("limited", "");
 
-    const rows = await db.connection.query<Row>(sql`
+    const { rows } = await db.connection.getClient().query<Row>(sql`
       SELECT _id, type, employer
       FROM honor.tracking
       WHERE type = 'limited' AND employer = ''
@@ -59,7 +59,7 @@ describe("HonorRepositoryProvider", () => {
     await repository.save("public", "ID-A");
     await repository.save("public", "ID-B");
 
-    const rows = await db.connection.query<Row>(sql`
+    const { rows } = await db.connection.getClient().query<Row>(sql`
       SELECT _id, employer
       FROM honor.tracking
       WHERE employer IN ('ID-A', 'ID-B')
@@ -71,7 +71,7 @@ describe("HonorRepositoryProvider", () => {
   });
 
   it("stats returns empty datasets when no rows match", async () => {
-    await db.connection.query(sql`TRUNCATE honor.tracking RESTART IDENTITY`);
+    await db.connection.getClient().query(sql`TRUNCATE honor.tracking RESTART IDENTITY`);
 
     const result = await repository.stats({});
 
@@ -85,8 +85,8 @@ describe("HonorRepositoryProvider", () => {
   });
 
   it("stats buckets rows per created_at day and per type", async () => {
-    await db.connection.query(sql`TRUNCATE honor.tracking RESTART IDENTITY`);
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`TRUNCATE honor.tracking RESTART IDENTITY`);
+    await db.connection.getClient().query(sql`
       INSERT INTO honor.tracking (created_at, type, employer) VALUES
         ('2024-01-01T08:00:00Z', 'public',  'A'),
         ('2024-01-01T09:00:00Z', 'public',  'B'),

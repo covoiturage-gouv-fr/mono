@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 import type {
   ParamsInterface as FindBySirenParamsInterface,
@@ -15,19 +15,19 @@ export class GeoRepositoryProvider implements GeoRepositoryProviderInterface {
   static readonly ilos = provider({
     identifier: GeoRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected pgConnection: DenoPostgresConnection;
+  protected pgConnection: PostgresConnection;
   public readonly getMillesimeFunction = "geo.get_latest_millesime";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
   async findBySiren(
     params: FindBySirenParamsInterface,
   ): Promise<FindBySirenResultInterface> {
-    const yearRows = await this.pgConnection.query<{ year: number }>(sql`
+    const { rows: yearRows } = await this.pgConnection.getClient().query<{ year: number }>(sql`
       SELECT * from ${raw(this.getMillesimeFunction)}() as year
     `);
     const year = yearRows[0]?.year;
@@ -36,7 +36,7 @@ export class GeoRepositoryProvider implements GeoRepositoryProviderInterface {
       ? sql`(reg = ${params.siren}::varchar OR dep = ${params.siren}::varchar)`
       : sql`(aom = ${params.siren}::varchar OR epci = ${params.siren}::varchar)`;
 
-    const rows = await this.pgConnection.query<FindBySiretRawResultInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<FindBySiretRawResultInterface>(sql`
       SELECT l_aom, aom, epci, l_epci, com, l_com, l_reg, reg, l_dep, dep
       FROM geo.perimeters
       WHERE ${sirenFilter}

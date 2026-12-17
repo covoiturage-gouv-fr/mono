@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import type { ContextType } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import {
   assertHandler,
-  type DenoDbContext,
+  type DbContext,
   type KernelContext,
-  makeDenoDbBeforeAfter,
+  makeDbBeforeAfter,
   makeKernelBeforeAfter,
 } from "#/pdc/providers/test/index.ts";
 import { ExportServiceProvider as ExportSP } from "#/pdc/services/export/ExportServiceProvider.ts";
@@ -15,10 +15,10 @@ import { NotificationService } from "#/pdc/services/export/services/Notification
 import { handlerConfig, type ResultInterface } from "../contracts/fail.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);
-const { before: denoDbBefore, after: denoDbAfter } = makeDenoDbBeforeAfter();
+const { before: denoDbBefore, after: denoDbAfter } = makeDbBeforeAfter();
 
 describe("FailAction", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let kc: KernelContext;
 
   const errorCalls: unknown[] = [];
@@ -37,7 +37,7 @@ describe("FailAction", () => {
   };
 
   async function seedRunning(): Promise<string> {
-    const rows = await db.connection.query<{ uuid: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ uuid: string }>(sql`
       INSERT INTO export.exports (created_by, target, status, params)
       VALUES (1, 'operator', 'running', ${JSON.stringify(params)}::json)
       RETURNING uuid
@@ -46,7 +46,7 @@ describe("FailAction", () => {
   }
 
   async function fetchByUuid(uuid: string) {
-    const rows = await db.connection.query<{ status: string; error: { message: string } | null }>(sql`
+    const { rows } = await db.connection.getClient().query<{ status: string; error: { message: string } | null }>(sql`
       SELECT status, error FROM export.exports WHERE uuid = ${uuid}
     `);
     return rows[0];
@@ -62,15 +62,8 @@ describe("FailAction", () => {
   before(async () => {
     db = await denoDbBefore();
     kc = await kernelBefore();
-    await kc.kernel.getContainer().get(DenoPostgresConnection).down();
-    kc.kernel.getContainer().rebind(DenoPostgresConnection).toConstantValue(db.connection);
-
-    const { connectionString } = db.connection;
-    await kc.kernel.getContainer().get(LegacyPostgresConnection).down();
-    kc.kernel
-      .getContainer()
-      .rebind(LegacyPostgresConnection)
-      .toConstantValue(new LegacyPostgresConnection({ connectionString }));
+    await kc.kernel.getContainer().get(PostgresConnection).down();
+    kc.kernel.getContainer().rebind(PostgresConnection).toConstantValue(db.connection);
 
     forceBind(NotificationService, {
       success: async () => {},

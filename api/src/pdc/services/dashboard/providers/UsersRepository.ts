@@ -1,6 +1,6 @@
 import pg from "pg";
 import { ConflictException, NotFoundException, provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import { likeContains } from "#/lib/pg/likeContains.ts";
 import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
@@ -35,9 +35,9 @@ export class UsersRepository implements UsersRepositoryInterface {
   static readonly ilos = provider({
     identifier: UsersRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection, UserScopeRepository] as const;
+  static readonly inject = [PostgresConnection, UserScopeRepository] as const;
 
-  private pgConnection: DenoPostgresConnection;
+  private pgConnection: PostgresConnection;
   private userScopeRepository: UserScopeRepository;
   private readonly table = "auth.users";
   private readonly tableScopes = "auth.user_scopes";
@@ -46,7 +46,7 @@ export class UsersRepository implements UsersRepositoryInterface {
   private readonly tableCompany = "company.companies";
 
   constructor(
-    pgConnection: DenoPostgresConnection,
+    pgConnection: PostgresConnection,
     userScopeRepository: UserScopeRepository,
   ) {
     this.pgConnection = pgConnection;
@@ -121,7 +121,7 @@ export class UsersRepository implements UsersRepositoryInterface {
       LIMIT ${limit} OFFSET ${offset}
     `;
 
-    const rows = await this.pgConnection.query<UserResult>(query);
+    const { rows } = await this.pgConnection.getClient().query<UserResult>(query);
     // Total = nombre de users distincts (le JOIN pivot démultiplie les lignes).
     const countQuery = sql`
       SELECT COUNT(DISTINCT users._id) as total
@@ -130,8 +130,8 @@ export class UsersRepository implements UsersRepositoryInterface {
       ${searchJoin}
       WHERE ${join(filters, " AND ")}
     `;
-    const countResponse = await this.pgConnection.query<{ total: number }>(countQuery);
-    const total = countResponse[0].total;
+    const countResponse = await this.pgConnection.getClient().query<{ total: number }>(countQuery);
+    const total = countResponse.rows[0].total;
     return {
       meta: {
         total,
@@ -153,7 +153,7 @@ export class UsersRepository implements UsersRepositoryInterface {
       )
       RETURNING _id
     `;
-    const rows = await this.unique(() => this.pgConnection.query<{ _id: number }>(query));
+    const { rows } = await this.unique(() => this.pgConnection.getClient().query<{ _id: number }>(query));
     if (rows.length !== 1) {
       throw new Error("Unable to create user");
     }
@@ -176,7 +176,7 @@ export class UsersRepository implements UsersRepositoryInterface {
   // Reconcilie user_scopes avec le formulaire, via UserScopeRepository.
   private async seedScopes(userId: number, data: ScopeSeedData): Promise<void> {
     // Reset idempotent (no-op à la création, resynchronise à l'update).
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       DELETE FROM ${raw(this.tableScopes)} WHERE user_id = ${userId}
     `);
 
@@ -203,7 +203,7 @@ export class UsersRepository implements UsersRepositoryInterface {
     }
 
     if (checks.length) {
-      const counts = await this.pgConnection.query<{ total: number; granted: number }>(sql`
+      const { rows: counts } = await this.pgConnection.getClient().query<{ total: number; granted: number }>(sql`
         SELECT
           count(*)::int AS total,
           count(*) FILTER (WHERE ${join(checks, " OR ")})::int AS granted
@@ -233,7 +233,7 @@ export class UsersRepository implements UsersRepositoryInterface {
       WHERE users._id = ${params.id}
       RETURNING users._id
     `;
-    const rows = await this.pgConnection.query(query);
+    const { rows } = await this.pgConnection.getClient().query(query);
     if (rows.length !== 1) {
       throw new NotFoundException();
     }
@@ -260,7 +260,7 @@ export class UsersRepository implements UsersRepositoryInterface {
       WHERE _id = ${data.id}
       RETURNING _id
     `;
-    const rows = await this.unique(() => this.pgConnection.query<{ _id: number }>(query));
+    const { rows } = await this.unique(() => this.pgConnection.getClient().query<{ _id: number }>(query));
     if (rows.length !== 1) {
       throw new Error(`Unable to update user with id ${data.id}`);
     }
@@ -278,7 +278,7 @@ export class UsersRepository implements UsersRepositoryInterface {
 
   async findUserAccess(id: number, caller: CallerScope): Promise<UserAccess | null> {
     // Étranger = absent des rattachements de l'appelant (lignes brutes) ; sans appelant, tout l'est (fail-closed).
-    const rows = await this.pgConnection.query<UserAccess>(sql`
+    const { rows } = await this.pgConnection.getClient().query<UserAccess>(sql`
       SELECT
         u.role,
         (
@@ -298,7 +298,7 @@ export class UsersRepository implements UsersRepositoryInterface {
   }
 
   private async assertEmailFree(email: string, exceptId?: number): Promise<void> {
-    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       SELECT _id FROM ${raw(this.table)}
       WHERE lower(email) = ${email} AND _id IS DISTINCT FROM ${exceptId ?? null}
       LIMIT 1
@@ -319,41 +319,44 @@ export class UsersRepository implements UsersRepositoryInterface {
   }
 
   async findUsersToWarn(inactivity: string): Promise<InactiveUserToWarn[]> {
-    return await this.pgConnection.query<InactiveUserToWarn>(sql`
+    const { rows } = await this.pgConnection.getClient().query<InactiveUserToWarn>(sql`
       SELECT _id, email, firstname, lastname
       FROM ${raw(this.table)}
       WHERE last_login_at < now() - ${inactivity}::interval
         AND deletion_warned_at IS NULL
         AND role NOT LIKE 'registry.%'
     `);
+    return rows;
   }
 
   async markUserWarned(id: number): Promise<void> {
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       UPDATE ${raw(this.table)} SET deletion_warned_at = now() WHERE _id = ${id}
     `);
   }
 
   async findUsersToDelete(grace: string): Promise<Array<{ _id: number }>> {
-    return await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       SELECT _id
       FROM ${raw(this.table)}
       WHERE deletion_warned_at < now() - ${grace}::interval
         AND last_login_at < deletion_warned_at
         AND role NOT LIKE 'registry.%'
     `);
+    return rows;
   }
 
   // Suppression atomique : le DELETE ré-applique les mêmes filtres que la sélection,
   // pour ne pas supprimer un compte reconnecté (deletion_warned_at remis à NULL) entre
   // un SELECT et un DELETE séparés.
   async deleteInactiveUsers(grace: string): Promise<Array<{ _id: number }>> {
-    return await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       DELETE FROM ${raw(this.table)}
       WHERE deletion_warned_at < now() - ${grace}::interval
         AND last_login_at < deletion_warned_at
         AND role NOT LIKE 'registry.%'
       RETURNING _id
     `);
+    return rows;
   }
 }

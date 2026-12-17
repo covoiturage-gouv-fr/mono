@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 import type { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
 import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
@@ -14,9 +14,9 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   static readonly ilos = provider({
     identifier: PerimeterRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected pgConnection: DenoPostgresConnection;
+  protected pgConnection: PostgresConnection;
   public readonly table = "territory.territory_perimeters";
   protected readonly territoryTable = "territory.territory_group";
   protected readonly companyTable = "company.companies";
@@ -26,12 +26,12 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   protected readonly getArrBySelectorsFunction = "geo.get_arr_by_selectors";
   protected readonly getArrFunction = "territory.get_arr";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
   async findTerritory(territory_id: number): Promise<{ _id: number; name: string } | undefined> {
-    const rows = await this.pgConnection.query<{ _id: number; name: string }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number; name: string }>(sql`
       SELECT _id, name
       FROM ${raw(this.territoryTable)}
       WHERE _id = ${territory_id} AND deleted_at IS NULL
@@ -40,7 +40,7 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   }
 
   async findTerritoryByName(name: string): Promise<{ _id: number; name: string } | undefined> {
-    const rows = await this.pgConnection.query<{ _id: number; name: string }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number; name: string }>(sql`
       SELECT _id, name
       FROM ${raw(this.territoryTable)}
       WHERE lower(name) = lower(trim(${name})) AND deleted_at IS NULL
@@ -57,7 +57,7 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   ): Promise<number> {
     let company_id: number | null = null;
     if (siret) {
-      const companies = await this.pgConnection.query<{ _id: number }>(sql`
+      const { rows: companies } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
         SELECT _id FROM ${raw(this.companyTable)} WHERE siret = ${siret}
       `);
       if (!companies.length) {
@@ -67,7 +67,7 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
     }
 
     // single statement: a rejected version does not leave a territory without perimeter
-    const rows = await this.pgConnection.query<{ territory_id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ territory_id: number }>(sql`
       WITH territory AS (
         INSERT INTO ${raw(this.territoryTable)} (name, company_id)
         VALUES (${name}, ${company_id})
@@ -87,7 +87,7 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   }
 
   async findTerritoriesWithVersions(): Promise<number[]> {
-    const rows = await this.pgConnection.query<{ territory_id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ territory_id: number }>(sql`
       SELECT DISTINCT tp.territory_id
       FROM ${raw(this.table)} tp
       JOIN ${raw(this.territoryTable)} tg ON tg._id = tp.territory_id AND tg.deleted_at IS NULL
@@ -97,12 +97,13 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   }
 
   async findByTerritory(territory_id: number): Promise<TerritoryPerimeterInterface[]> {
-    return await this.pgConnection.query<TerritoryPerimeterInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<TerritoryPerimeterInterface>(sql`
       SELECT version, arr, valid_from, valid_to
       FROM ${raw(this.table)}
       WHERE territory_id = ${territory_id}
       ORDER BY version
     `);
+    return rows;
   }
 
   async create(
@@ -110,7 +111,7 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
     data: Omit<TerritoryPerimeterInterface, "version">,
   ): Promise<TerritoryPerimeterInterface> {
     // concurrent writers compute the same version: the UNIQUE constraint rejects the second one
-    const rows = await this.pgConnection.query<TerritoryPerimeterInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<TerritoryPerimeterInterface>(sql`
       INSERT INTO ${raw(this.table)} (territory_id, version, arr, valid_from, valid_to)
       SELECT
         ${territory_id}::int,
@@ -126,7 +127,7 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   }
 
   async getArr(territory_id: number, at: Date): Promise<string[]> {
-    const rows = await this.pgConnection.query<{ arr: string }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ arr: string }>(sql`
       SELECT arr FROM ${raw(this.getArrFunction)}(${territory_id}::int, ${at}::timestamptz) ORDER BY arr
     `);
     return rows.map((r) => r.arr);
@@ -139,7 +140,9 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   async resolve(selectors: TerritorySelectorsInterface): Promise<{ arr: string[]; unknown: string[] }> {
     const pairs = (Object.entries(selectors) as [string, string[] | undefined][])
       .flatMap(([type, codes]) => (codes ?? []).map((code) => [type, code]));
-    const rows = await this.pgConnection.query<{ selector_type: string; selector_value: string; arr: string }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<
+      { selector_type: string; selector_value: string; arr: string }
+    >(sql`
       SELECT DISTINCT r.selector_type, r.selector_value, r.arr
       FROM (SELECT DISTINCT year FROM ${raw(this.perimetersTable)}) y
       CROSS JOIN LATERAL ${raw(this.getArrBySelectorsFunction)}(
@@ -157,28 +160,31 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   }
 
   async describe(arr: string[]): Promise<ArrDescriptionInterface[]> {
-    return await this.pgConnection.query<ArrDescriptionInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<ArrDescriptionInterface>(sql`
       SELECT DISTINCT ON (arr) arr, l_arr AS label, pop
       FROM ${raw(this.perimetersTable)}
       WHERE arr = ANY(${arr}::varchar[])
       ORDER BY arr, year DESC
     `);
+    return rows;
   }
 
   async findEvolutions(): Promise<ComEvolutionInterface[]> {
-    return await this.pgConnection.query<ComEvolutionInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<ComEvolutionInterface>(sql`
       SELECT DISTINCT old_com, new_com
       FROM ${raw(this.evolutionTable)}
       WHERE old_com IS NOT NULL AND new_com IS NOT NULL AND old_com <> new_com
     `);
+    return rows;
   }
 
   async findPolicies(territory_id: number): Promise<OwnedPolicyInterface[]> {
-    return await this.pgConnection.query<OwnedPolicyInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<OwnedPolicyInterface>(sql`
       SELECT _id, name, status
       FROM ${raw(this.policyTable)}
       WHERE territory_id = ${territory_id} AND deleted_at IS NULL
       ORDER BY _id
     `);
+    return rows;
   }
 }

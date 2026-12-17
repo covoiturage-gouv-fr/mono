@@ -1,6 +1,6 @@
 import pg from "pg";
 import { ConflictException, NotFoundException, provider, ServiceUnavailableException } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection, queryWithTimeout } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw, type Sql } from "#/lib/pg/sql.ts";
 import { LIMITS } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
@@ -90,12 +90,12 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
   static readonly ilos = provider({
     identifier: ExternalCampaignsRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  private pgConnection: DenoPostgresConnection;
+  private pgConnection: PostgresConnection;
   private readonly table = raw("policy.external");
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
@@ -111,7 +111,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
           : sql`created_by_territory_id = ${id}`,
       );
     }
-    return this.pgConnection.query<ExternalCampaignRow>(sql`
+    const { rows } = await this.pgConnection.getClient().query<ExternalCampaignRow>(sql`
       SELECT
         uuid,
         ${raw(COLUMNS.filter((c) => !c.startsWith("date_")).join(", "))},
@@ -138,6 +138,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
       ORDER BY date_debut DESC, uuid
       ${params.limit === undefined ? sql`` : sql`LIMIT ${params.limit} OFFSET ${params.offset ?? 0}`}
     `);
+    return rows;
   }
 
   async find(uuid: string): Promise<ExternalCampaignRow | null> {
@@ -156,8 +157,8 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
             AND created_by_territory_id IS NOT DISTINCT FROM ${author.territory_id}::int
         ) < ${LIMITS.campagnesParAuteur}::int`
       : sql`true`;
-    const rows = await this.unique(() =>
-      this.pgConnection.query<{ uuid: string }>(sql`
+    const { rows } = await this.unique(() =>
+      this.pgConnection.getClient().query<{ uuid: string }>(sql`
         INSERT INTO ${this.table} (
           ${raw(COLUMNS.join(", "))}, created_by_operator_id, created_by_territory_id, created_by_user_id
         )
@@ -183,8 +184,8 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
     const changed = sql`(${raw(COLUMNS.join(", "))}) IS DISTINCT FROM (${join(COLUMNS.map((c) => sql`${data[c]}`))})`;
     const touched = sql`(${changed} OR status = 'rejected')`;
     const resetsValidation = sql`(status = 'validated' AND ${changed})`;
-    const rows = await this.unique(() =>
-      this.pgConnection.query<{ status: ExternalCampaignStatus }>(sql`
+    const { rows } = await this.unique(() =>
+      this.pgConnection.getClient().query<{ status: ExternalCampaignStatus }>(sql`
         UPDATE ${this.table}
         SET ${join(assignments)},
           status = CASE
@@ -210,7 +211,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
 
   // Suppression logique : la ligne reste, avec qui l'a supprimée.
   async delete(uuid: string, actor: ExternalCampaignActor, allowPublished: boolean): Promise<void> {
-    const rows = await this.pgConnection.query(sql`
+    const { rows } = await this.pgConnection.getClient().query(sql`
       UPDATE ${this.table}
       SET deleted_at = now(),
         deleted_by_user_id = ${actor.user_id}::int,
@@ -266,8 +267,8 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
     from: ExternalCampaignStatus,
     assignments: Sql,
   ): Promise<void> {
-    const rows = await this.unique(() =>
-      this.pgConnection.query(sql`
+    const { rows } = await this.unique(() =>
+      this.pgConnection.getClient().query(sql`
         UPDATE ${this.table}
         SET ${assignments}, updated_at = now()
         WHERE uuid = ${uuid} AND deleted_at IS NULL AND status = ${from}
@@ -289,14 +290,14 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
 
   async territoryLabel(type: ExternalCampaignInput["territory_type"], code: string): Promise<string | null> {
     if (type === "custom") {
-      const [row] = await this.pgConnection.query<{ label: string }>(sql`
+      const { rows: [row] } = await this.pgConnection.getClient().query<{ label: string }>(sql`
         SELECT name AS label FROM territory.territory_group WHERE _id = ${Number(code)}::int AND deleted_at IS NULL
       `);
       return row?.label ?? null;
     }
     const column = raw(PERIMETER_COLUMN[type]);
     const label = raw(`l_${PERIMETER_COLUMN[type]}`);
-    const [row] = await this.pgConnection.query<{ label: string }>(sql`
+    const { rows: [row] } = await this.pgConnection.getClient().query<{ label: string }>(sql`
       SELECT ${label} AS label FROM geo.perimeters
       WHERE year = (SELECT geo.get_latest_millesime()) AND ${column} = ${code} AND ${label} IS NOT NULL
       LIMIT 1
@@ -306,17 +307,19 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
 
   async searchTerritories(search: TerritorySearch): Promise<TerritorySearchResult[]> {
     try {
-      return await this.pgConnection.queryWithTimeout<TerritorySearchResult>(
+      const { rows } = await queryWithTimeout<TerritorySearchResult>(
+        this.pgConnection.getClient(),
         territorySearchQuery(search),
         SEARCH_TIMEOUT_MS,
       );
+      return rows;
     } catch (e) {
       throw isStatementTimeout(e) ? new ServiceUnavailableException() : e;
     }
   }
 
   async unknownOperatorIds(ids: number[]): Promise<number[]> {
-    const rows = await this.pgConnection.query<{ id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ id: number }>(sql`
       SELECT id FROM unnest(${ids}::int[]) AS id
       WHERE NOT EXISTS (SELECT 1 FROM operator.operators o WHERE o._id = id AND o.deleted_at IS NULL)
       ORDER BY id
@@ -325,7 +328,7 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
   }
 
   async resolveTerritory(territoryId: number): Promise<ResolvedTerritory | null> {
-    const [row] = await this.pgConnection.query<TerritoryGroupShape & { found: boolean }>(sql`
+    const { rows: [row] } = await this.pgConnection.getClient().query<TerritoryGroupShape & { found: boolean }>(sql`
       SELECT
         true AS found,
         tg.name,

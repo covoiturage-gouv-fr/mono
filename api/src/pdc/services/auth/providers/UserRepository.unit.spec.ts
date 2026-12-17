@@ -7,13 +7,17 @@ type Query = { text: string; values: unknown[] };
 describe("UserRepository.authenticateByEmail", () => {
   const queries: Query[] = [];
   const connection = {
-    query: (q: Query) => {
-      queries.push(q);
-      if (q.text.includes("SELECT")) {
-        return Promise.resolve([{ _id: 42, email: "jean@example.com", role: "territory.user", analytics_id: "x" }]);
-      }
-      return Promise.resolve([]);
-    },
+    getClient: () => ({
+      query: (q: Query) => {
+        queries.push(q);
+        if (q.text.includes("SELECT")) {
+          return Promise.resolve({
+            rows: [{ _id: 42, email: "jean@example.com", role: "territory.user", analytics_id: "x" }],
+          });
+        }
+        return Promise.resolve({ rows: [] });
+      },
+    }),
   };
   const scopeRepository = { findByUser: async () => [], findDefault: async () => null };
   // deno-lint-ignore no-explicit-any

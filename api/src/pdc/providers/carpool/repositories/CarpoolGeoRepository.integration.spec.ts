@@ -3,7 +3,7 @@ import { after as afterAll, afterEach, before as beforeAll, beforeEach, describe
 import { assertObjectMatch } from "#/lib/test/assert.ts";
 import type { PoolClient } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { upsertableGeoError, upsertableGeoSuccess } from "../mocks/database/geo.ts";
@@ -13,11 +13,11 @@ import { CarpoolRepository } from "./CarpoolRepository.ts";
 describe("CarpoolGeoRepository", () => {
   let repository: CarpoolGeoRepository;
   let carpoolRepository: CarpoolRepository;
-  let db: LegacyDbContext;
+  let db: DbContext;
   let carpool_id: Id;
   let conn: PoolClient;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
   beforeAll(async () => {
     db = await before();
     repository = new CarpoolGeoRepository(db.connection);

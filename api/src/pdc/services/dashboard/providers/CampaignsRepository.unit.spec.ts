@@ -7,10 +7,12 @@ import { CampaignsRepository } from "./CampaignsRepository.ts";
 function setup() {
   const queries: string[] = [];
   const connection = {
-    query: (q: Sql) => {
-      queries.push(q.strings.join("?").replace(/\s+/g, " "));
-      return Promise.resolve([{ total: 0 }]);
-    },
+    getClient: () => ({
+      query: (q: Sql) => {
+        queries.push(q.strings.join("?").replace(/\s+/g, " "));
+        return Promise.resolve({ rows: [{ total: 0 }] });
+      },
+    }),
   };
   // deno-lint-ignore no-explicit-any
   return { queries, repository: new CampaignsRepository(connection as any, {} as any, {} as any) };

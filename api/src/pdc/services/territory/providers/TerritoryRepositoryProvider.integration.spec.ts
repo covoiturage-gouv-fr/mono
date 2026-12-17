@@ -1,30 +1,25 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
-import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { TerritoryRepositoryProvider } from "./TerritoryRepositoryProvider.ts";
 
 describe("TerritoryRepositoryProvider", () => {
-  let db: DenoDbContext;
-  let legacy: LegacyPostgresConnection;
+  let db: DbContext;
   let repository: TerritoryRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();
-    legacy = new LegacyPostgresConnection({ connectionString: db.db.currentConnectionString });
-    await legacy.up();
-    repository = new TerritoryRepositoryProvider(legacy);
+    repository = new TerritoryRepositoryProvider(db.connection);
   });
 
   afterAll(async () => {
-    await legacy.down();
     await after(db);
   });
 
   it("list includes territories without company", async () => {
-    const rows = await db.connection.query<{ _id: number }>(sql`
+    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO territory.territory_group (name, company_id)
       VALUES ('SCoT sans entreprise', NULL)
       RETURNING _id
@@ -37,7 +32,7 @@ describe("TerritoryRepositoryProvider", () => {
   });
 
   it("list search ignores case and ranks prefix matches first", async () => {
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO territory.territory_group (name, company_id)
       VALUES ('Zone Métropole Test', NULL), ('Métropole Test Accent', NULL)
     `);
@@ -62,11 +57,11 @@ describe("TerritoryRepositoryProvider", () => {
   // La modale utilisateur ne charge plus de liste bornée à 200 : la recherche doit atteindre tout le catalogue.
   describe("list search over a large catalogue", () => {
     beforeAll(async () => {
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         INSERT INTO territory.territory_group (name, company_id)
         SELECT 'Catalogue ' || lpad(n::text, 4, '0'), NULL FROM generate_series(1, 250) AS n
       `);
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         INSERT INTO territory.territory_group (name, company_id) VALUES ('Zzz périmètre sur mesure', NULL)
       `);
     });
@@ -95,7 +90,7 @@ describe("TerritoryRepositoryProvider", () => {
     let ids: number[];
 
     beforeAll(async () => {
-      const rows = await db.connection.query<{ _id: number }>(sql`
+      const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name, company_id)
         VALUES ('Périmètre restreint A', NULL), ('Périmètre restreint B', NULL), ('Périmètre restreint C', NULL)
         RETURNING _id

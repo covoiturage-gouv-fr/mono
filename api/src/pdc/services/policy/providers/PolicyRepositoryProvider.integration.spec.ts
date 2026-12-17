@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "../../../providers/test/index.ts";
 
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
 import type { SerializedPolicyInterface } from "../interfaces/index.ts";
@@ -11,7 +11,7 @@ describe("PolicyRepositoryProvider", () => {
   let repository: PolicyRepositoryProvider;
   let territory_id: number;
   let policy: SerializedPolicyInterface;
-  let db: DenoDbContext;
+  let db: DbContext;
 
   function makePolicy(
     data: Partial<SerializedPolicyInterface> = {},
@@ -35,7 +35,7 @@ describe("PolicyRepositoryProvider", () => {
       ...data,
     };
   }
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     territory_id = 1;
@@ -55,7 +55,7 @@ describe("PolicyRepositoryProvider", () => {
     const { _id, ...policyData } = policy;
     const policyL = await repository.create(policyData);
 
-    const rows = await db.connection.query<{ name: string; status: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ name: string; status: string }>(sql`
       SELECT * FROM ${raw(repository.table)} WHERE _id = ${policyL._id}
     `);
 
@@ -103,7 +103,7 @@ describe("PolicyRepositoryProvider", () => {
       name,
     });
 
-    const rows = await db.connection.query<{ name: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ name: string }>(sql`
       SELECT * FROM ${raw(repository.table)} WHERE _id = ${policyL._id}
     `);
 
@@ -117,7 +117,7 @@ describe("PolicyRepositoryProvider", () => {
   it("Should delete policy", async () => {
     await repository.delete(policy._id);
 
-    const rows = await db.connection.query<{ deleted_at: Date | null }>(sql`
+    const { rows } = await db.connection.getClient().query<{ deleted_at: Date | null }>(sql`
       SELECT deleted_at FROM ${raw(repository.table)} WHERE _id = ${policy._id}
     `);
 

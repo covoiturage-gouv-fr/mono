@@ -4,7 +4,7 @@ import { assertObjectMatch, assertRejects } from "#/lib/test/assert.ts";
 import { ConflictException } from "#/ilos/common/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 import { GeoProvider } from "#/pdc/providers/geo/index.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import sinon, { type SinonSandbox, type SinonSpiedInstance } from "sinon";
 import { insertableCarpool, updatableCarpool } from "../mocks/database/carpool.ts";
 import { CarpoolGeoRepository } from "../repositories/CarpoolGeoRepository.ts";
@@ -21,10 +21,10 @@ describe("CarpoolAcquisitionService", () => {
   let lookupRepository: CarpoolLookupRepository;
   let geoRepository: CarpoolGeoRepository;
   let geoService: GeoProvider;
-  let db: LegacyDbContext;
+  let db: DbContext;
   let sinonSB: SinonSandbox;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
   beforeAll(async () => {
     db = await before();
     geoService = sinon.createStubInstance(GeoProvider);

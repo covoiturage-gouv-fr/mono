@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/meta.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
 
 export type CredentialsMeta = {
@@ -13,17 +13,17 @@ export type CredentialsMeta = {
 
 export class CredentialsRepository {
   static readonly ilos = provider();
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: DenoPostgresConnection;
-  constructor(connection: DenoPostgresConnection) {
+  protected connection: PostgresConnection;
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
   async create(
     c: { token_id: string; operator_id: number; label: string | null; created_by: number | null },
   ): Promise<void> {
-    await this.connection.query(sql`
+    await this.connection.getClient().query(sql`
       INSERT INTO auth.credentials (token_id, operator_id, label, created_by, created_at)
       VALUES (${c.token_id}::varchar, ${c.operator_id}::int, ${c.label}::varchar, ${c.created_by}::int, now())
     `);
@@ -31,7 +31,7 @@ export class CredentialsRepository {
 
   async findByTokenIds(ids: string[]): Promise<Map<string, CredentialsMeta>> {
     if (!ids.length) return new Map();
-    const rows = await this.connection.query<CredentialsMeta & { token_id: string }>(sql`
+    const { rows } = await this.connection.getClient().query<CredentialsMeta & { token_id: string }>(sql`
       SELECT c.token_id, c.label, c.created_at, c.last_used_at,
         u.firstname AS created_by_firstname, u.lastname AS created_by_lastname,
         u.role AS created_by_role
@@ -44,12 +44,14 @@ export class CredentialsRepository {
 
   async delete(tokenIds: string[]): Promise<void> {
     if (!tokenIds.length) return;
-    await this.connection.query(sql`DELETE FROM auth.credentials WHERE token_id = ANY(${tokenIds}::varchar[])`);
+    await this.connection.getClient().query(
+      sql`DELETE FROM auth.credentials WHERE token_id = ANY(${tokenIds}::varchar[])`,
+    );
   }
 
   // A key predating the table gets a row with no created_at
   async touch(token_id: string, operator_id: number): Promise<void> {
-    await this.connection.query(sql`
+    await this.connection.getClient().query(sql`
       INSERT INTO auth.credentials (token_id, operator_id, last_used_at)
       VALUES (${token_id}::varchar, ${operator_id}::int, now())
       ON CONFLICT (token_id) DO UPDATE SET last_used_at = now()

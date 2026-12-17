@@ -1,5 +1,5 @@
 import { provider } from "../../../../ilos/common/meta.ts";
-import { DenoPostgresConnection } from "../../../../ilos/connection-postgres/DenoPostgresConnection.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
 
 interface CompactOptions {
@@ -9,17 +9,17 @@ interface CompactOptions {
 
 export class MetadataCompactionProvider {
   static readonly ilos = provider();
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: DenoPostgresConnection;
+  protected connection: PostgresConnection;
   public readonly table = "policy.policy_metas";
 
-  constructor(connection: DenoPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
   async listPolicyIds(): Promise<number[]> {
-    const rows = await this.connection.query<{ policy_id: number }>(sql`
+    const { rows } = await this.connection.getClient().query<{ policy_id: number }>(sql`
       SELECT DISTINCT policy_id FROM ${raw(this.table)} ORDER BY policy_id
     `);
     return rows.map((r) => r.policy_id);
@@ -32,9 +32,9 @@ export class MetadataCompactionProvider {
    */
   async compact(policyId: number, before: string, options: CompactOptions = {}): Promise<number> {
     const { dryRun = false, batchSize = 2000 } = options;
-    const keys = (await this.connection.query<{ key: string }>(sql`
+    const keys = (await this.connection.getClient().query<{ key: string }>(sql`
       SELECT DISTINCT key FROM ${raw(this.table)} WHERE policy_id = ${policyId} ORDER BY key
-    `)).map((r) => r.key);
+    `)).rows.map((r) => r.key);
 
     let total = 0;
     for (let i = 0; i < keys.length; i += batchSize) {
@@ -70,11 +70,13 @@ export class MetadataCompactionProvider {
     `;
 
     if (dryRun) {
-      const rows = await this.connection.query<{ n: string }>(sql`SELECT count(*) AS n FROM (${obsolete}) o`);
-      return Number(rows[0].n);
+      const { rows } = await this.connection.getClient().query<{ n: number }>(
+        sql`SELECT count(*) AS n FROM (${obsolete}) o`,
+      );
+      return rows[0].n;
     }
 
-    const deleted = await this.connection.query<{ _id: number }>(sql`
+    const { rows: deleted } = await this.connection.getClient().query<{ _id: number }>(sql`
       DELETE FROM ${raw(this.table)}
       WHERE policy_id = ${policyId} AND _id IN (${obsolete})
       RETURNING _id

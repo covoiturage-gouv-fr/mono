@@ -1,6 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
-import { rollback } from "#/ilos/connection-postgres/DenoPostgresConnection.ts";
+import { PostgresConnection, rollback } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 
 // Périmètre autorisé d'un utilisateur (operator_id XOR territory_id).
@@ -23,21 +22,21 @@ type ScopeRow = {
 
 export class UserScopeRepository {
   static readonly ilos = provider();
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected denoConnection: DenoPostgresConnection;
+  protected denoConnection: PostgresConnection;
   public readonly table = "auth.user_scopes";
   public readonly territoryTable = "territory.territory_group";
   public readonly operatorTable = "operator.operators";
   public readonly companyTable = "company.companies";
 
-  constructor(denoConnection: DenoPostgresConnection) {
+  constructor(denoConnection: PostgresConnection) {
     this.denoConnection = denoConnection;
   }
 
   // Liste des périmètres autorisés, défaut en tête, avec libellé/SIRET d'affichage.
   async findByUser(userId: number): Promise<UserScope[]> {
-    const rows = await this.denoConnection.query<ScopeRow>(sql`
+    const { rows } = await this.denoConnection.getClient().query<ScopeRow>(sql`
       SELECT
         us.operator_id,
         us.territory_id,
@@ -56,7 +55,9 @@ export class UserScopeRepository {
 
   // Scope par défaut (is_default), fallback MIN(_id) ; ignore les organismes supprimés.
   async findDefault(userId: number): Promise<DefaultScope | null> {
-    const rows = await this.denoConnection.query<{ operator_id: number | null; territory_id: number | null }>(sql`
+    const { rows } = await this.denoConnection.getClient().query<
+      { operator_id: number | null; territory_id: number | null }
+    >(sql`
       SELECT us.operator_id, us.territory_id
       FROM ${raw(this.table)} us
       LEFT JOIN ${raw(this.operatorTable)} o ON o._id = us.operator_id AND o.deleted_at IS NULL
@@ -71,7 +72,7 @@ export class UserScopeRepository {
 
   // Revalidation de la bascule : match strict sur territory_id (jamais operator_id → anti-IDOR).
   async userHasTerritory(userId: number, territoryId: number): Promise<boolean> {
-    const rows = await this.denoConnection.query<{ one: number }>(sql`
+    const { rows } = await this.denoConnection.getClient().query<{ one: number }>(sql`
       SELECT 1 AS one
       FROM ${raw(this.table)} us
       JOIN ${raw(this.territoryTable)} t ON t._id = us.territory_id AND t.deleted_at IS NULL
@@ -83,7 +84,7 @@ export class UserScopeRepository {
 
   // Même contrôle côté opérateur (scope 1:1) : le compte cible relève-t-il de cet opérateur ?
   async userHasOperator(userId: number, operatorId: number): Promise<boolean> {
-    const rows = await this.denoConnection.query<{ one: number }>(sql`
+    const { rows } = await this.denoConnection.getClient().query<{ one: number }>(sql`
       SELECT 1 AS one
       FROM ${raw(this.table)} us
       JOIN ${raw(this.operatorTable)} o ON o._id = us.operator_id AND o.deleted_at IS NULL
@@ -95,14 +96,14 @@ export class UserScopeRepository {
 
   // Comptes rattachés à un organisme (supprimé ou non) : sert à fermer leurs sessions.
   async userIdsByOperator(operatorId: number): Promise<number[]> {
-    const rows = await this.denoConnection.query<{ user_id: number }>(sql`
+    const { rows } = await this.denoConnection.getClient().query<{ user_id: number }>(sql`
       SELECT user_id FROM ${raw(this.table)} WHERE operator_id = ${operatorId}
     `);
     return rows.map((r) => r.user_id);
   }
 
   async userIdsByTerritory(territoryId: number): Promise<number[]> {
-    const rows = await this.denoConnection.query<{ user_id: number }>(sql`
+    const { rows } = await this.denoConnection.getClient().query<{ user_id: number }>(sql`
       SELECT user_id FROM ${raw(this.table)} WHERE territory_id = ${territoryId}
     `);
     return rows.map((r) => r.user_id);
@@ -111,7 +112,7 @@ export class UserScopeRepository {
   // Ajoute un territoire ; si défaut, dégrade l'ancien défaut dans la même transaction.
   async addTerritory(userId: number, territoryId: number, isDefault = false): Promise<void> {
     if (!isDefault) {
-      await this.denoConnection.query(sql`
+      await this.denoConnection.getClient().query(sql`
         INSERT INTO ${raw(this.table)} (user_id, territory_id, is_default)
         VALUES (${userId}, ${territoryId}, false)
       `);
@@ -141,7 +142,7 @@ export class UserScopeRepository {
 
   // Attribue l'unique opérateur (1:1) comme scope par défaut.
   async setOperator(userId: number, operatorId: number): Promise<void> {
-    await this.denoConnection.query(sql`
+    await this.denoConnection.getClient().query(sql`
       INSERT INTO ${raw(this.table)} (user_id, operator_id, is_default)
       VALUES (${userId}, ${operatorId}, true)
     `);

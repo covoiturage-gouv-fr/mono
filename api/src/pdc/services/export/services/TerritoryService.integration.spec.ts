@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { TerritoryRepository } from "#/pdc/services/export/repositories/TerritoryRepository.ts";
 import { TerritoryCodeEnum } from "#/pdc/services/policy/interfaces/index.ts";
 import { TerritoryService } from "./TerritoryService.ts";
 
 describe("TerritoryService: geoStringToObject", () => {
-  const connection = new DenoPostgresConnection();
+  const connection = new PostgresConnection();
   const repository = new TerritoryRepository(connection);
   const service = new TerritoryService(repository);
 
@@ -45,7 +45,7 @@ describe("TerritoryService: geoStringToObject", () => {
 });
 
 describe("TerritoryService: mergeSelectors", () => {
-  const connection = new DenoPostgresConnection();
+  const connection = new PostgresConnection();
   const repository = new TerritoryRepository(connection);
   const service = new TerritoryService(repository);
 

@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertObjectMatch } from "#/lib/test/assert.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool, updatableCarpool } from "../mocks/database/carpool.ts";
 import { CarpoolRepository } from "./CarpoolRepository.ts";
 
 describe("Carpool Repository", () => {
   let repository: CarpoolRepository;
-  let db: LegacyDbContext;
+  let db: DbContext;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();

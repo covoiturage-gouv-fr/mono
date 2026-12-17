@@ -1,18 +1,18 @@
 import { NotFoundException } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import { assertCallerHasScope } from "#/pdc/providers/middleware/Scopes/assertCallerHasScope.ts";
 import type { CallerScope } from "../interfaces/JourneysRepositoryInterface.ts";
 
 // Cloisonnement : un territoire ne voit que ses campagnes, un opérateur que ses lignes (voir `callerOperatorId`), un compte RPC n'est pas restreint.
 export async function assertCampaignInScope(
-  pgConnection: DenoPostgresConnection,
+  pgConnection: PostgresConnection,
   params: { campaign_id: number } & CallerScope,
 ): Promise<void> {
   assertCallerHasScope(params);
   if (!params.territory_id) return;
 
-  const rows = await pgConnection.query<{ one: number }>(sql`
+  const { rows } = await pgConnection.getClient().query<{ one: number }>(sql`
     SELECT 1 AS one
     FROM policy.policies
     WHERE _id = ${params.campaign_id} AND territory_id = ${params.territory_id}

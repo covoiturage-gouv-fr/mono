@@ -1,15 +1,15 @@
 import { provider } from "#/ilos/common/meta.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 
 export class OperatorRepository {
   static readonly ilos = provider();
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected denoConnection: DenoPostgresConnection;
+  protected denoConnection: PostgresConnection;
   public readonly table = "operator.operators";
 
-  constructor(denoConnection: DenoPostgresConnection) {
+  constructor(denoConnection: PostgresConnection) {
     this.denoConnection = denoConnection;
   }
 
@@ -17,7 +17,7 @@ export class OperatorRepository {
   async exists(operator_id: number, { active = false } = {}): Promise<boolean> {
     if (!operator_id) return false;
 
-    const rows = await this.denoConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.denoConnection.getClient().query<{ _id: number }>(sql`
       SELECT _id FROM ${raw(this.table)}
       WHERE _id = ${operator_id} ${active ? sql`AND deleted_at IS NULL` : sql``}
       LIMIT 1

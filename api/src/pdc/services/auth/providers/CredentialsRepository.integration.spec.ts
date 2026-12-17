@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 
 import { CredentialsRepository } from "./CredentialsRepository.ts";
 
 describe("CredentialsRepository", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: CredentialsRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   async function createUser(role = "operator.admin"): Promise<number> {
-    const rows = await db.connection.query<{ _id: number }>(sql`
+    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO auth.users (email, firstname, lastname, role)
       VALUES (${`cred-${crypto.randomUUID()}@example.com`}::varchar, 'Ada'::varchar, 'Lovelace'::varchar, ${role}::varchar)
       RETURNING _id
@@ -61,7 +61,7 @@ describe("CredentialsRepository", () => {
   it("keeps the row with a null creator when the user is deleted", async () => {
     const userId = await createUser();
     await repository.create({ token_id: "t-orphan", operator_id: 1, label: null, created_by: userId });
-    await db.connection.query(sql`DELETE FROM auth.users WHERE _id = ${userId}::int`);
+    await db.connection.getClient().query(sql`DELETE FROM auth.users WHERE _id = ${userId}::int`);
 
     const meta = (await repository.findByTokenIds(["t-orphan"])).get("t-orphan");
 
