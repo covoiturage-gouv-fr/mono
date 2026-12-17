@@ -3,7 +3,7 @@ import { type ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
 import { credentialsActor } from "../helpers/credentialsAudit.ts";
-import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
+import { DexClient } from "#/pdc/services/auth/providers/DexClient.ts";
 import { CreateCredentialsParams, CreateCredentialsResult } from "../dto/Credentials.ts";
 import { OperatorRepository } from "../providers/OperatorRepository.ts";
 

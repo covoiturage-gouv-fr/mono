@@ -1,4 +1,4 @@
-import { CliTransport } from "@/ilos/cli/index.ts";
+import { CliTransport } from "#/ilos/cli/index.ts";
 import {
   type BootstrapType,
   kernel,

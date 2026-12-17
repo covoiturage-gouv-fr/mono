@@ -1,11 +1,11 @@
-import { handler, KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
+import { handler, KernelInterfaceResolver, NotFoundException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 
 import { CompanyRepositoryProviderInterfaceResolver } from "../interfaces/CompanyRepositoryProviderInterface.ts";
 
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { maskSiren } from "@/pdc/services/auth/providers/proconnectLog.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { maskSiren } from "#/pdc/services/auth/providers/proconnectLog.ts";
 const log = taggedLogger("[company]");
 
 import { signature as fetchSignature } from "../contracts/fetch.contract.ts";

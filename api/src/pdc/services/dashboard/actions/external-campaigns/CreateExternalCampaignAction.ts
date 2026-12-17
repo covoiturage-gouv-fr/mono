@@ -7,13 +7,13 @@ import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/exter
 import {
   assertOperatorsExist,
   resolveDeclaredTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignReferences.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignReferences.ts";
 import {
   resolveOwnTerritory,
   resolveSimulatedTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
-import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
-import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
+import { ExternalCampaignsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "#/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
 export class CreateExternalCampaignAction extends AbstractAction {
   static readonly ilos = handler({

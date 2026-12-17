@@ -4,10 +4,10 @@ import {
   provider,
   ServiceUnavailableException,
   UnauthorizedException,
-} from "@/ilos/common/index.ts";
-import { RedisConnection } from "@/ilos/connection-redis/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { CredentialsRepository } from "@/pdc/services/auth/providers/CredentialsRepository.ts";
+} from "#/ilos/common/index.ts";
+import { RedisConnection } from "#/ilos/connection-redis/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { CredentialsRepository } from "#/pdc/services/auth/providers/CredentialsRepository.ts";
 import {
   keyRef,
   REVOCATION_TTL_SECONDS,

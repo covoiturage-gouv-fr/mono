@@ -1,4 +1,4 @@
-import * as connections from "@/config/connections.ts";
+import * as connections from "#/config/connections.ts";
 import {
   kernel as kernelDecorator,
   type KernelInterface,

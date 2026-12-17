@@ -9,7 +9,7 @@ import {
   canManageRole,
   MANAGE_SCOPES_PERMISSION,
   userScopeGuardMiddleware,
-} from "@/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
+} from "#/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
 export type ResultInterface = {
   success: boolean;
   message: string;

@@ -3,7 +3,7 @@ import { taggedLogger } from "@/lib/logger/tagged.ts";
 import type {
   ExternalCampaignActor,
   ExternalCampaignStatus,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 const log = taggedLogger("[external_campaign]");
 

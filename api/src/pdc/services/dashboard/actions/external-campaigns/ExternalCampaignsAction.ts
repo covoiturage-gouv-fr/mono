@@ -7,8 +7,8 @@ import { withCallerTerritory } from "@/pdc/services/dashboard/helpers/externalCa
 import {
   type ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
-import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "#/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
 export class ExternalCampaignsAction extends AbstractAction {
   static readonly ilos = handler({

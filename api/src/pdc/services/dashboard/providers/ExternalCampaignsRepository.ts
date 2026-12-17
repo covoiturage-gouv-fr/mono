@@ -6,14 +6,14 @@ import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   type TerritoryGroupShape,
   toCampaignTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
   isStatementTimeout,
   PERIMETER_COLUMN,
   SEARCH_TIMEOUT_MS,
   type TerritorySearch,
   territorySearchQuery,
-} from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
 import {
   type ExternalCampaignActor,
   type ExternalCampaignInput,

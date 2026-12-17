@@ -3,7 +3,7 @@ import type {
   ExternalCampaignActor,
   ExternalCampaignStatus,
   ResolvedTerritory,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 export const PUBLISHED_MESSAGE = "Campagne publiée : contactez l'équipe RPC pour la modifier";
 

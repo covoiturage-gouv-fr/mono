@@ -19,19 +19,19 @@ import {
   type RPCSingleCallType,
   type TransportInterface,
   UnauthorizedException,
-} from "@/ilos/common/index.ts";
-import { handlerListIdentifier, ServiceProvider } from "@/ilos/core/index.ts";
-import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { registerOnSignal } from "@/lib/process/index.ts";
+} from "#/ilos/common/index.ts";
+import { handlerListIdentifier, ServiceProvider } from "#/ilos/core/index.ts";
+import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { registerOnSignal } from "#/lib/process/index.ts";
 
-import { env_or_fail, env_or_false } from "@/lib/env/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { auditLog } from "@/pdc/proxy/audit.ts";
-import { get } from "@/lib/object/index.ts";
-import { join } from "@/lib/path/index.ts";
+import { env_or_fail, env_or_false } from "#/lib/env/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { auditLog } from "#/pdc/proxy/audit.ts";
+import { get } from "#/lib/object/index.ts";
+import { join } from "#/lib/path/index.ts";
 import { isRpcEndpointEnabled } from "./helpers/rpcEndpointEnabled.ts";
-import { Sentry, SentryProvider } from "@/pdc/providers/sentry/index.ts";
-import { registerExpressRoute } from "@/pdc/proxy/helpers/registerExpressRoute.ts";
+import { Sentry, SentryProvider } from "#/pdc/providers/sentry/index.ts";
+import { registerExpressRoute } from "#/pdc/proxy/helpers/registerExpressRoute.ts";
 import { asyncHandler } from "./helpers/asyncHandler.ts";
 import { createRPCPayload } from "./helpers/createRPCPayload.ts";
 import { problemDocHandler } from "./helpers/problemDocHandler.ts";

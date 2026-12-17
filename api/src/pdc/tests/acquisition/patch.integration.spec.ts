@@ -7,7 +7,7 @@ import {
   CarpoolRepository,
   CarpoolRequestRepository,
   CarpoolStatusRepository,
-} from "@/pdc/providers/carpool/index.ts";
+} from "#/pdc/providers/carpool/index.ts";
 import {
   CarpoolAcquisitionStatusEnum,
   CarpoolAnomalyStatusEnum,

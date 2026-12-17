@@ -12,11 +12,11 @@ import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/exter
 import {
   assertOperatorsExist,
   resolveDeclaredTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignReferences.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignReferences.ts";
 import {
   resolveOwnTerritory,
   withCallerTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
   type ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,

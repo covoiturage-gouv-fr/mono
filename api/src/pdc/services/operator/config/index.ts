@@ -1,4 +1,4 @@
-import * as dex from "@/pdc/services/auth/config/dex.ts";
+import * as dex from "#/pdc/services/auth/config/dex.ts";
 import * as ajv from "./ajv.ts";
 
 export const config = {

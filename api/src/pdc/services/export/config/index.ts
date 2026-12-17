@@ -1,5 +1,5 @@
-import { pickAppUrl } from "@/config/urls.ts";
-import { env } from "@/lib/env/index.ts";
+import { pickAppUrl } from "#/config/urls.ts";
+import { env } from "#/lib/env/index.ts";
 import * as ajv from "./ajv.ts";
 import * as app from "./app.ts";
 import * as export_ from "./export.ts";

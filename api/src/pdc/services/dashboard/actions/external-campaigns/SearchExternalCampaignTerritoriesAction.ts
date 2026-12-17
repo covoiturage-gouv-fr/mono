@@ -1,11 +1,11 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import {
   SEARCH_LIMITS,
   SearchExternalCampaignTerritories,
   TERRITORY_TYPES,
-} from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+} from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   ExternalCampaignsRepositoryInterfaceResolver,
   type TerritorySearchResult,

@@ -1,4 +1,4 @@
-import { CarpoolStatusEnum } from "@/pdc/providers/carpool/interfaces/common.ts";
+import { CarpoolStatusEnum } from "#/pdc/providers/carpool/interfaces/common.ts";
 
 export interface ParamsInterface {
   operator_journey_id: string;

@@ -7,7 +7,7 @@ import { SessionRepository } from "@/pdc/services/auth/providers/SessionReposito
 import {
   type InactiveUserToWarn,
   UsersRepositoryInterfaceResolver,
-} from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 import { assertNotificationConfigured, PurgeInactiveUsersCommand } from "./PurgeInactiveUsersCommand.ts";
 
 const appUrl = "https://partenaire.example.com";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { assertThrows } from "@/lib/test/assert.ts";
 
-import type { GeoJSON } from "@/pdc/services/geo/contracts/GeoJson.ts";
+import type { GeoJSON } from "#/pdc/services/geo/contracts/GeoJson.ts";
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
 import { isStartAndEndInside, isStartAndEndInsideOrThrow } from "./isStartAndEndInside.ts";

@@ -8,7 +8,7 @@ import rateLimit, {
 import RateLimitRedisStore from "dep:rate-limit-redis";
 import { Redis as RedisClient } from "dep:redis";
 import { problem, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
-import { redis as redisConfig } from "@/config/connections.ts";
+import { redis as redisConfig } from "#/config/connections.ts";
 
 const minute = 60000;
 

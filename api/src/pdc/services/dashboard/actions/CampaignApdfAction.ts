@@ -1,7 +1,7 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { CampaignApdf } from "@/pdc/services/dashboard/dto/CampaignApdf.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { CampaignApdf } from "#/pdc/services/dashboard/dto/CampaignApdf.ts";
 import {
   CampaignsRepositoryInterfaceResolver,
   type ScopedCampaignApdfParams,

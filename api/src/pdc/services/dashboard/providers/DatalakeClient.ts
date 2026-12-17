@@ -1,4 +1,4 @@
-import { ConfigInterfaceResolver, provider, ServiceUnavailableException } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, provider, ServiceUnavailableException } from "#/ilos/common/index.ts";
 
 export type DatalakeByDayRow = {
   start_date: string;

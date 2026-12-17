@@ -10,8 +10,8 @@ import {
   pattern,
   size,
   string,
-} from "@/lib/superstruct/index.ts";
-import { Id } from "@/pdc/providers/superstruct/shared/index.ts";
+} from "#/lib/superstruct/index.ts";
+import { Id } from "#/pdc/providers/superstruct/shared/index.ts";
 /**
  * Definitions:
  *

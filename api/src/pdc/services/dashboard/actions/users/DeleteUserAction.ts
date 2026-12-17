@@ -9,7 +9,7 @@ import { UsersRepositoryInterfaceResolver } from "@/pdc/services/dashboard/inter
 import {
   canManageRole,
   MANAGE_SCOPES_PERMISSION,
-} from "@/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
+} from "#/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
 const log = taggedLogger("[session]");
 
 export type ResultInterface = {

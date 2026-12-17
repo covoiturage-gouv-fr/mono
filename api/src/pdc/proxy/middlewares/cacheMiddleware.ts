@@ -2,8 +2,8 @@
 import { ForbiddenException } from "@/ilos/common/index.ts";
 import type { NextFunction, Request, Response } from "dep:express";
 
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { safeCompare } from "@/lib/crypto/safeCompare.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { safeCompare } from "#/lib/crypto/safeCompare.ts";
 import { cacheStore } from "./cache/redis.ts";
 import { deflate, getKey, inflate } from "./cache/transformers.ts";
 import type {

@@ -13,7 +13,7 @@ import {
   type ProviderInterface,
   type ResultType,
   serviceProvider,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { Action } from "./Action.ts";
 import { Kernel } from "./Kernel.ts";
 import { ServiceProvider as ParentServiceProvider } from "./ServiceProvider.ts";

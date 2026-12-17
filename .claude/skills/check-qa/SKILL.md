@@ -27,7 +27,7 @@ cd api && deno fmt --check
 
 ### 1. Code Style & Formatting
 - [ ] **Line width**: Max 120 characters (per deno.jsonc)
-- [ ] **Import organization**: Use Deno's organize imports (no `../../../` paths, use `@/`)
+- [ ] **Import organization**: Use Deno's organize imports (no `../../../` paths, use `#/`)
 - [ ] **Consistent naming**: PascalCase for classes/interfaces, camelCase for functions/variables
 - [ ] **No unused imports**: Remove dead imports
 - [ ] **No commented code**: Remove or document why it's kept
@@ -71,7 +71,7 @@ cd api && deno fmt --check
 - [ ] **No over-engineering**: Simple solutions preferred (per CLAUDE.md)
 
 ### 8. Deno 2.x Best Practices
-- [ ] **Import maps**: Use aliases from deno.jsonc
+- [ ] **Import maps**: Use `#/` and bare package names from deno.jsonc (no `dep:` except test libs)
 - [ ] **Standard library**: Prefer `jsr:@std/*` packages
 - [ ] **Node compatibility**: Use `node:` prefix for Node.js APIs
 - [ ] **Permission-aware**: Consider minimal permission requirements

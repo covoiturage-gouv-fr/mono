@@ -1,4 +1,4 @@
-import { ForbiddenException } from "@/ilos/common/index.ts";
+import { ForbiddenException } from "#/ilos/common/index.ts";
 
 type CallerScope = { territory_id?: number | null; operator_id?: number | null; role?: string };
 

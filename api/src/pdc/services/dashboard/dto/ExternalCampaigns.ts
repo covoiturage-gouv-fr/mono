@@ -6,7 +6,7 @@ import {
   frInteger,
   frObject,
   frString,
-} from "@/pdc/services/dashboard/dto/frenchStructs.ts";
+} from "#/pdc/services/dashboard/dto/frenchStructs.ts";
 
 export const EXTERNAL_CAMPAIGN_STATUSES = ["draft", "validated", "published", "rejected"] as const;
 export const TERRITORY_TYPES = ["com", "epci", "aom", "dep", "reg", "country", "custom"] as const;

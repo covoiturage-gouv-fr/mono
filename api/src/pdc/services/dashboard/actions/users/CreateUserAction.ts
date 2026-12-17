@@ -6,12 +6,12 @@ import {
   MANAGE_SCOPES_PERMISSION,
   roleFamily,
   userScopeGuardMiddleware,
-} from "@/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
-import { CreateUser } from "@/pdc/services/dashboard/dto/Users.ts";
-import { BrevoProviderInterfaceResolver } from "@/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
-import { OperatorsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
-import { TerritoriesRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/TerritoriesRepositoryInterface.ts";
-import { UsersRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
+import { CreateUser } from "#/pdc/services/dashboard/dto/Users.ts";
+import { BrevoProviderInterfaceResolver } from "#/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
+import { OperatorsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
+import { TerritoriesRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/TerritoriesRepositoryInterface.ts";
+import { UsersRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 
 const log = taggedLogger("[users]");
 

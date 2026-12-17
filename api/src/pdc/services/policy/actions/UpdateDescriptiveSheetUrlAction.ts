@@ -1,5 +1,5 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/index.ts";
 import {
   handlerConfig,

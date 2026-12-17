@@ -1,4 +1,4 @@
-import { env_or_fail, env_or_false } from "@/lib/env/index.ts";
+import { env_or_fail, env_or_false } from "#/lib/env/index.ts";
 
 // Config du transporter mail (NotificationMailTransporter) requise à l'init du service :
 // sans elle, l'init du provider throw et fait planter le boot de l'API.

@@ -1,6 +1,6 @@
 import type { KernelInterface, TransportInterface } from "@/ilos/common/index.ts";
 
-import { runCommand } from "@/ilos/cli/commander.ts";
+import { runCommand } from "#/ilos/cli/commander.ts";
 
 /**
  * Cli Transport

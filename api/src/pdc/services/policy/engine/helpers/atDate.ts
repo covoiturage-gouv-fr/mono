@@ -1,7 +1,7 @@
 import type { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
 import { MisconfigurationException } from "../exceptions/MisconfigurationException.ts";
-import { defaultTimezone } from "@/config/time.ts";
-import { toZonedTime } from "@/pdc/helpers/dates.helper.ts";
+import { defaultTimezone } from "#/config/time.ts";
+import { toZonedTime } from "#/pdc/helpers/dates.helper.ts";
 
 interface AtDateParams {
   dates: string[];
