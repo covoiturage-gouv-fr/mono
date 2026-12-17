@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { fromObject, raw, type RawValue } from "#/lib/pg/sql.ts";
 import { type UserScope, UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 
@@ -29,14 +29,14 @@ type UserIdentityRow = {
 
 export class UserRepository {
   static readonly ilos = provider();
-  static readonly inject = [DenoPostgresConnection, UserScopeRepository] as const;
+  static readonly inject = [PostgresConnection, UserScopeRepository] as const;
 
-  protected denoConnection: DenoPostgresConnection;
+  protected denoConnection: PostgresConnection;
   protected userScopeRepository: UserScopeRepository;
   public readonly table = "auth.users";
 
   constructor(
-    denoConnection: DenoPostgresConnection,
+    denoConnection: PostgresConnection,
     userScopeRepository: UserScopeRepository,
   ) {
     this.denoConnection = denoConnection;
@@ -45,7 +45,7 @@ export class UserRepository {
 
   // Existence du compte : sert à invalider une session dont l'utilisateur a été supprimé.
   async findById(id: number): Promise<UserIdentityRow | null> {
-    const rows = await this.denoConnection.query<UserIdentityRow>(sql`
+    const { rows } = await this.denoConnection.getClient().query<UserIdentityRow>(sql`
       SELECT u.email, u.role, u.login_siren, u.login_siret, u._id, u.analytics_id
       FROM ${raw(this.table)} u
       WHERE u._id = ${id}
@@ -56,7 +56,7 @@ export class UserRepository {
 
   async authenticateByEmail(email: string, data: Record<string, RawValue> = {}): Promise<LocalSiretUser | null> {
     if (!email) return null;
-    const rows = await this.denoConnection.query<UserIdentityRow>(sql`
+    const { rows } = await this.denoConnection.getClient().query<UserIdentityRow>(sql`
       SELECT
         u.email,
         u.role,
@@ -75,7 +75,7 @@ export class UserRepository {
 
     // Update last_login_at and other data if provided
     const fields = fromObject({ ...data, last_login_at: "NOW()", deletion_warned_at: raw("NULL") });
-    await this.denoConnection.query<{ role: string }>(sql`
+    await this.denoConnection.getClient().query<{ role: string }>(sql`
       UPDATE ${raw(this.table)}
       SET ${fields}
       WHERE _id = ${identity._id}
