@@ -1,16 +1,16 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatefulContextInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatefulContextInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
 import { atDate } from "../helpers/atDate.ts";
 import { applyCooldown, registerCooldown } from "../helpers/cooldown.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { isPublicHoliday } from "../helpers/isPublicHoliday.ts";
@@ -49,6 +49,7 @@ export const EcovIDFM2026: PolicyHandlerStaticInterface = class extends Abstract
   implements PolicyHandlerInterface {
   static readonly id = "ecov_idfm_2026";
 
+  public max_amount: number;
   // Code INSEE de l'AOM Île-de-France Mobilités
   protected readonly idfmAom = "287500078";
 
@@ -64,8 +65,9 @@ export const EcovIDFM2026: PolicyHandlerStaticInterface = class extends Abstract
   // (absente de la fiche descriptive, en attente retour équipe).
   protected readonly excludeParisParis = false;
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       // 200 € max / mois / conducteur
       [

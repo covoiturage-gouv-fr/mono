@@ -1,5 +1,5 @@
 import { OperatorClass } from "@/pdc/providers/carpool/interfaces/common.ts";
-import { Incentive, TimeGeoPoint } from "./common/interfaces/CreateJourneyDTO.ts";
+import type { Incentive, TimeGeoPoint } from "./common/interfaces/CreateJourneyDTO.ts";
 
 export interface ParamsInterface {
   operator_journey_id: string;

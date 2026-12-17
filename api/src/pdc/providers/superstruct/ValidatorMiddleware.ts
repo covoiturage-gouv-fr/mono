@@ -1,15 +1,15 @@
 import {
-  ContextType,
+  type ContextType,
   InvalidParamsException,
   middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
+  type MiddlewareInterface,
+  type ParamsType,
+  type ResultType,
   UnexpectedException,
 } from "@/ilos/common/index.ts";
 import { validate } from "@/lib/superstruct/index.ts";
-import { NextFunction } from "dep:express";
-import { Struct, StructError } from "dep:superstruct";
+import type { NextFunction } from "dep:express";
+import { type Struct, StructError } from "dep:superstruct";
 
 export class ValidatorMiddleware implements MiddlewareInterface {
   static readonly ilos = middleware();

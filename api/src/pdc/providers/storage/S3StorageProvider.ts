@@ -15,6 +15,7 @@ export class S3StorageProvider implements ProviderInterface {
   static readonly ilos = provider();
   static readonly inject = [ConfigInterfaceResolver] as const;
 
+  protected config: ConfigInterfaceResolver;
   private s3Instances: Map<BucketName, S3Client> = new Map();
   private endpoint: string | undefined;
   private region: string | undefined;
@@ -22,7 +23,9 @@ export class S3StorageProvider implements ProviderInterface {
   public static readonly SEVEN_DAY: number = 7 * 86400;
   public static readonly TEN_MINUTES: number = 7 * 600;
 
-  constructor(protected config: ConfigInterfaceResolver) {}
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   async init(): Promise<void> {
     this.endpoint = env_or_fail("AWS_ENDPOINT");

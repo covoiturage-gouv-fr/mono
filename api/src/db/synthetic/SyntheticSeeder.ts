@@ -2,9 +2,9 @@ import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 import { parseTerritoryCodes } from "@/pdc/services/territory/helpers/perimeters.ts";
 import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
-import { Commune, generateCarpools } from "./carpools.ts";
+import { type Commune, generateCarpools } from "./carpools.ts";
 import { profileErrors } from "./profile.ts";
-import { SyntheticCampaign, SyntheticProfile, SyntheticTerritory, SyntheticUser } from "./types.ts";
+import type { SyntheticCampaign, SyntheticProfile, SyntheticTerritory, SyntheticUser } from "./types.ts";
 
 export interface SeedReport {
   operators: Record<string, number>;
@@ -23,13 +23,19 @@ const BATCH_SIZE = 500;
  * naturelle (SIRET, nom du territoire, e-mail, handler, operator_journey_id) avant d'être créé.
  */
 export class SyntheticSeeder {
+  protected connection: DenoPostgresConnection;
+  protected profile: SyntheticProfile;
+  protected referenceDate: Date;
   protected perimeters: PerimeterRepositoryProvider;
 
   constructor(
-    protected connection: DenoPostgresConnection,
-    protected profile: SyntheticProfile,
-    protected referenceDate: Date,
+    connection: DenoPostgresConnection,
+    profile: SyntheticProfile,
+    referenceDate: Date,
   ) {
+    this.connection = connection;
+    this.profile = profile;
+    this.referenceDate = referenceDate;
     this.perimeters = new PerimeterRepositoryProvider(connection);
   }
 

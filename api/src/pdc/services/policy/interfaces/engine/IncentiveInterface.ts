@@ -1,4 +1,4 @@
-import { MetadataRegistryInterface, SerializedMetadataVariableDefinitionInterface } from "../index.ts";
+import type { MetadataRegistryInterface, SerializedMetadataVariableDefinitionInterface } from "../index.ts";
 
 export const IncentiveStateEnum = {
   Regular: "regular",

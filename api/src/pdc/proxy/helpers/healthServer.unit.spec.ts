@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { HealthServerOptions, startHealthServer } from "./healthServer.ts";
+import { type HealthServerOptions, startHealthServer } from "./healthServer.ts";
 
 type Reply = { status: number; body: string };
 

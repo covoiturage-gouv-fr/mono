@@ -1,5 +1,5 @@
-import { AddressInterface } from "../../../../../../shared/common/interfaces/AddressInterface.ts";
-import { CompanyInterface } from "../../../../../../shared/common/interfaces/CompanyInterface.ts";
+import type { AddressInterface } from "../../../../../../shared/common/interfaces/AddressInterface.ts";
+import type { CompanyInterface } from "../../../../../../shared/common/interfaces/CompanyInterface.ts";
 
 export interface OperatorListInterface {
   _id: number;

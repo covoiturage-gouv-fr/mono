@@ -4,13 +4,13 @@ import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import {
   APDFNameProvider,
   BucketName,
-  S3Object,
-  S3ObjectList,
+  type S3Object,
+  type S3ObjectList,
   S3StorageProvider,
 } from "../../../providers/storage/index.ts";
-import { EnrichedApdfType } from "../contracts/list.contract.ts";
+import type { EnrichedApdfType } from "../contracts/list.contract.ts";
 import {
-  SerializedPolicyInterface,
+  type SerializedPolicyInterface,
   StorageRepositoryProviderInterfaceResolver,
 } from "../interfaces/StorageRepositoryProviderInterface.ts";
 
@@ -22,12 +22,17 @@ export class StorageRepositoryProvider implements StorageRepositoryProviderInter
   });
   static readonly inject = [S3StorageProvider, APDFNameProvider] as const;
 
+  private s3StorageProvider: S3StorageProvider;
+  private APDFNameProvider: APDFNameProvider;
   private bucket: BucketName = BucketName.APDF;
 
   constructor(
-    private s3StorageProvider: S3StorageProvider,
-    private APDFNameProvider: APDFNameProvider,
-  ) {}
+    s3StorageProvider: S3StorageProvider,
+    APDFNameProvider: APDFNameProvider,
+  ) {
+    this.s3StorageProvider = s3StorageProvider;
+    this.APDFNameProvider = APDFNameProvider;
+  }
 
   async findByCampaign(campaign: SerializedPolicyInterface): Promise<S3ObjectList> {
     try {

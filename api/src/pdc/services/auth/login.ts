@@ -1,7 +1,7 @@
 import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { ProConnectOIDCProvider } from "@/pdc/services/auth/providers/ProConnectOIDCProvider.ts";
 import { newAttemptId, proconnectLog } from "@/pdc/services/auth/providers/proconnectLog.ts";
-import { Request, Response } from "dep:express";
+import type { Request, Response } from "dep:express";
 
 // Durée de la session anonyme le temps de l'aller-retour ProConnect ; le callback rend la durée normale.
 export const LOGIN_SESSION_MAX_AGE = 10 * 60 * 1000;

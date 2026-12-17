@@ -1,13 +1,13 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { LimitTargetEnum, watchForGlobalMaxAmount, watchForPersonMaxTripByDay } from "../helpers/limits.ts";
@@ -21,6 +21,7 @@ export const PaysDeLaLoire2021: PolicyHandlerStaticInterface = class extends Abs
   implements PolicyHandlerInterface {
   static readonly id = "249";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2021-01-05T00:00:00+0100"),
@@ -46,8 +47,9 @@ export const PaysDeLaLoire2021: PolicyHandlerStaticInterface = class extends Abs
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "8C5251E8-AB82-EB29-C87A-2BF59D4F6328",
@@ -112,5 +114,4 @@ export const PaysDeLaLoire2021: PolicyHandlerStaticInterface = class extends Abs
       },
     };
   }
-
 };

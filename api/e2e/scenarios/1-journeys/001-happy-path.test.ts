@@ -4,7 +4,7 @@ import { OPERATOR_EMAIL, OPERATOR_PASSWORD } from "../../config.ts";
 import { API } from "../../lib/API.ts";
 import { createOperatorJourney } from "../../lib/journey.ts";
 import { regex_datetime } from "../../lib/regex.ts";
-import { CreateJourneyResponse } from "../../lib/types.ts";
+import type { CreateJourneyResponse } from "../../lib/types.ts";
 
 describe("Journey creation", () => {
   const http = new API();

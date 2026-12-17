@@ -1,22 +1,24 @@
 import {
-  ContainerInterface,
-  ExtensionConfigurationType,
-  ExtensionInterface,
-  FactoryType,
+  type ContainerInterface,
+  type ExtensionConfigurationType,
+  type ExtensionInterface,
+  type FactoryType,
   hasIlos,
-  NewableType,
+  type NewableType,
   readExtensionConfig,
   readIlos,
-  ServiceContainerInterface,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 import { DependencyTree } from "../helpers/DependencyTree.ts";
 
 export class ExtensionRegistry {
   static readonly key: symbol = Symbol.for("extensions");
+  protected serviceContainer: ServiceContainerInterface;
   protected registry: Map<symbol, ExtensionConfigurationType> = new Map();
   protected container: ContainerInterface;
 
-  constructor(protected serviceContainer: ServiceContainerInterface) {
+  constructor(serviceContainer: ServiceContainerInterface) {
+    this.serviceContainer = serviceContainer;
     this.container = serviceContainer.getContainer();
   }
 

@@ -41,12 +41,18 @@ export class DeleteTerritoryActionV2 extends AbstractAction {
     SessionRepository,
   ] as const;
 
+  private territoryRepository: TerritoryRepositoryProviderInterfaceResolver;
+  private userScopeRepository: UserScopeRepository;
+  private sessionRepository: SessionRepository;
   constructor(
-    private territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
-    private userScopeRepository: UserScopeRepository,
-    private sessionRepository: SessionRepository,
+    territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
+    userScopeRepository: UserScopeRepository,
+    sessionRepository: SessionRepository,
   ) {
     super();
+    this.territoryRepository = territoryRepository;
+    this.userScopeRepository = userScopeRepository;
+    this.sessionRepository = sessionRepository;
   }
 
   public override async handle(params: ParamsInterface): Promise<void> {

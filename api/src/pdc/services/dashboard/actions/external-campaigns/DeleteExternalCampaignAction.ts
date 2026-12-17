@@ -1,4 +1,4 @@
-import { ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { ExternalCampaignId } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
@@ -29,8 +29,10 @@ export class DeleteExternalCampaignAction extends AbstractAction {
   });
   static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+  private repository: ExternalCampaignsRepositoryInterfaceResolver;
+  constructor(repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(params: ExternalCampaignId, context: ContextType): Promise<{ success: boolean }> {

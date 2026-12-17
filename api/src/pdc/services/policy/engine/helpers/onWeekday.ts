@@ -1,7 +1,4 @@
-import {
-  StatelessContextInterface,
-  StatelessRuleHelper,
-} from "../../interfaces/index.ts";
+import type { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
 import { defaultTimezone } from "@/config/time.ts";
 import { toZonedTime } from "@/pdc/helpers/dates.helper.ts";
 
@@ -16,9 +13,7 @@ export const onWeekday: StatelessRuleHelper<OnWeekdayParams> = (
 ): boolean => {
   // date-fns-tz v3 toZonedTime has no default tz; fall back to Europe/Paris.
   const date = toZonedTime(ctx.carpool.datetime, params.tz ?? defaultTimezone);
-  const day = typeof date.getDay === "function"
-    ? date.getDay()
-    : new Date(date).getDay();
+  const day = typeof date.getDay === "function" ? date.getDay() : new Date(date).getDay();
   if (params.days.indexOf(day) < 0) {
     return false;
   }

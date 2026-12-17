@@ -4,7 +4,7 @@ import sinon from "dep:sinon";
 import { Policy } from "../engine/entities/Policy.ts";
 import { generateCarpool } from "../engine/tests/helpers.ts";
 import {
-  CarpoolInterface,
+  type CarpoolInterface,
   IncentiveRepositoryProviderInterfaceResolver,
   PolicyRepositoryProviderInterfaceResolver,
   TerritoryRepositoryProviderInterfaceResolver,

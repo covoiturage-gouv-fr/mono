@@ -3,7 +3,7 @@ import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/fail.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/fail.contract.ts";
 import { alias } from "../contracts/fail.schema.ts";
 import { ExportStatus } from "../models/Export.ts";
 import { ExportRepositoryInterfaceResolver } from "../repositories/ExportRepository.ts";
@@ -22,11 +22,15 @@ export class FailAction extends AbstractAction {
   });
   static readonly inject = [ExportRepositoryInterfaceResolver, NotificationService] as const;
 
+  protected exportRepository: ExportRepositoryInterfaceResolver;
+  protected notification: NotificationService;
   constructor(
-    protected exportRepository: ExportRepositoryInterfaceResolver,
-    protected notification: NotificationService,
+    exportRepository: ExportRepositoryInterfaceResolver,
+    notification: NotificationService,
   ) {
     super();
+    this.exportRepository = exportRepository;
+    this.notification = notification;
   }
 
   protected override async handle(params: ParamsInterface): Promise<ResultInterface> {

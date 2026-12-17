@@ -1,4 +1,4 @@
-import { ChannelCredentials, credentials } from "dep:grpc";
+import { type ChannelCredentials, credentials } from "dep:grpc";
 import { Buffer } from "dep:buffer";
 import { readFileSync } from "node:fs";
 

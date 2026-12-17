@@ -1,4 +1,4 @@
-import { SerializedStoredMetadataInterface } from "../index.ts";
+import type { SerializedStoredMetadataInterface } from "../index.ts";
 
 export abstract class MetadataRepositoryProviderInterfaceResolver {
   abstract get(

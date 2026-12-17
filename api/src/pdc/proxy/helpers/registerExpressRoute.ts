@@ -1,10 +1,10 @@
-import { ContextType, KernelInterface, RouteParams } from "@/ilos/common/index.ts";
+import type { ContextType, KernelInterface, RouteParams } from "@/ilos/common/index.ts";
 import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { formatRouteError } from "@/pdc/proxy/helpers/formatRouteError.ts";
 import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
 import { setSentryUser } from "@/pdc/proxy/helpers/setSentryUser.ts";
 import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
-import { Problem, sendProblem } from "@/pdc/proxy/helpers/problemDetails.ts";
+import { type Problem, sendProblem } from "@/pdc/proxy/helpers/problemDetails.ts";
 import { preAuthRateLimiter, rateLimiter } from "@/pdc/proxy/middlewares/rateLimiter.ts";
 import { express, NextFunction, Request, Response } from "dep:express";
 import { formatRange, parse, satisfies, tryParseRange } from "@/lib/semver/index.ts";

@@ -1,12 +1,12 @@
 import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
-import { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
-import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
+import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import {
-  ArrDescriptionInterface,
-  ComEvolutionInterface,
-  OwnedPolicyInterface,
+  type ArrDescriptionInterface,
+  type ComEvolutionInterface,
+  type OwnedPolicyInterface,
   PerimeterRepositoryProviderInterfaceResolver,
 } from "../interfaces/PerimeterRepositoryProviderInterface.ts";
 
@@ -16,6 +16,7 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected pgConnection: DenoPostgresConnection;
   public readonly table = "territory.territory_perimeters";
   protected readonly territoryTable = "territory.territory_group";
   protected readonly companyTable = "company.companies";
@@ -25,7 +26,9 @@ export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderI
   protected readonly getArrBySelectorsFunction = "geo.get_arr_by_selectors";
   protected readonly getArrFunction = "territory.get_arr";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async findTerritory(territory_id: number): Promise<{ _id: number; name: string } | undefined> {
     const rows = await this.pgConnection.query<{ _id: number; name: string }>(sql`

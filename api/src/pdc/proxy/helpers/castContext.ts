@@ -1,5 +1,5 @@
-import { ContextType } from "@/ilos/common/index.ts";
-import { UserInterface } from "../types/UserInterface.ts";
+import type { ContextType } from "@/ilos/common/index.ts";
+import type { UserInterface } from "../types/UserInterface.ts";
 
 export function castContext(
   user?: Partial<UserInterface>,

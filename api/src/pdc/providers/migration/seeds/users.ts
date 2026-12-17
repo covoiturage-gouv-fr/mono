@@ -1,5 +1,5 @@
-import { CreateTerritoryGroupInterface, idfm, lyon } from "./territories.ts";
-import { maxiCovoit, Operator } from "./operators.ts";
+import { type CreateTerritoryGroupInterface, idfm, lyon } from "./territories.ts";
+import { maxiCovoit, type Operator } from "./operators.ts";
 
 export const defaultRole = "admin";
 

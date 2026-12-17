@@ -3,7 +3,7 @@ import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
 import {
   TerritoryCodeEnum,
-  TerritorySelectorsInterface,
+  type TerritorySelectorsInterface,
 } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 
 interface PivotTerritorySelector {
@@ -36,12 +36,15 @@ export class TerritoryRepository {
   });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected connection: DenoPostgresConnection;
   public readonly territoryTable = "territory.territory_group";
   public readonly pivotTable = "territory.territory_group_selector";
   public readonly geoTable = "geo.perimeters";
   public readonly perimeterTable = "territory.territory_perimeters";
 
-  constructor(protected connection: DenoPostgresConnection) {}
+  constructor(connection: DenoPostgresConnection) {
+    this.connection = connection;
+  }
 
   /**
    * Get the territory selectors for a given territory

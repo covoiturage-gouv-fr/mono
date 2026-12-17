@@ -1,6 +1,6 @@
-import { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "@/ilos/common/index.ts";
 import { assertEquals, assertRejects } from "dep:assert";
-import { KernelContext } from "./helpers.ts";
+import type { KernelContext } from "./helpers.ts";
 
 interface HandlerConfigInterface {
   service: string;

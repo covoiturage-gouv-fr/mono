@@ -1,7 +1,7 @@
 import process from "node:process";
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
-import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
+import { type ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { ExternalCampaignsFeatureMiddleware } from "./ExternalCampaignsFeatureMiddleware.ts";
 
 describe("ExternalCampaignsFeatureMiddleware", () => {

@@ -64,12 +64,14 @@ export class PgPool extends pg.Pool {
  * @deprecated replaced by DenoPostgresConnection
  */
 export class LegacyPostgresConnection implements ConnectionInterface<PgPool>, InitHookInterface, DestroyHookInterface {
+  protected config: PoolConfig;
   private readonly pgUrl: string;
   private database: string = "";
   protected pool: PgPool;
   protected _status: PgPoolStatus = PgPoolStatus.DOWN;
 
-  constructor(protected config: PoolConfig) {
+  constructor(config: PoolConfig) {
+    this.config = config;
     const timeout = env_or_int("APP_POSTGRES_TIMEOUT", 60000);
     this.pgUrl = config.connectionString || env_or_fail("APP_POSTGRES_URL");
     this.database = new URL(this.pgUrl)?.pathname || "";

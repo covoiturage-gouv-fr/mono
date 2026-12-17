@@ -1,4 +1,8 @@
-import { MetadataLifetime, StatefulContextInterface, StatelessContextInterface } from "../../interfaces/index.ts";
+import {
+  MetadataLifetime,
+  type StatefulContextInterface,
+  type StatelessContextInterface,
+} from "../../interfaces/index.ts";
 
 /**
  * Non-splitting ("non-tronçonnage") cooldown.

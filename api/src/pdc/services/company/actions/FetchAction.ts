@@ -5,7 +5,7 @@ import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 import { CompanyDataSourceProviderInterfaceResolver } from "../interfaces/CompanyDataSourceProviderInterface.ts";
 import { CompanyRepositoryProviderInterfaceResolver } from "../interfaces/CompanyRepositoryProviderInterface.ts";
 
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/fetch.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/fetch.contract.ts";
 import { alias } from "../contracts/fetch.schema.ts";
 
 export class FetchAction extends AbstractAction {
@@ -25,11 +25,15 @@ export class FetchAction extends AbstractAction {
     CompanyRepositoryProviderInterfaceResolver,
   ] as const;
 
+  private ds: CompanyDataSourceProviderInterfaceResolver;
+  private repository: CompanyRepositoryProviderInterfaceResolver;
   constructor(
-    private ds: CompanyDataSourceProviderInterfaceResolver,
-    private repository: CompanyRepositoryProviderInterfaceResolver,
+    ds: CompanyDataSourceProviderInterfaceResolver,
+    repository: CompanyRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.ds = ds;
+    this.repository = repository;
   }
 
   public override async handle(params: ParamsInterface): Promise<ResultInterface> {

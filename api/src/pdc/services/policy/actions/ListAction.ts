@@ -1,17 +1,22 @@
-import { ContextType, handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { type ContextType, handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { assertCallerHasScope } from "@/pdc/providers/middleware/Scopes/assertCallerHasScope.ts";
 import { copyFromContextMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
 import {
-  ParamsInterface as OperatorParamsInterface,
-  ResultInterface as OperatorResultInterface,
+  type ParamsInterface as OperatorParamsInterface,
+  type ResultInterface as OperatorResultInterface,
   signature as operatorFindSignature,
 } from "../../operator/contracts/find.contract.ts";
-import { handlerConfig, ParamsInterface, ResultInterface, SingleResultInterface } from "../contracts/list.contract.ts";
+import {
+  handlerConfig,
+  type ParamsInterface,
+  type ResultInterface,
+  type SingleResultInterface,
+} from "../contracts/list.contract.ts";
 import { alias } from "../contracts/list.schema.ts";
 import { Policy } from "../engine/entities/Policy.ts";
-import { SerializedPolicyInterface } from "../interfaces/engine/PolicyInterface.ts";
+import type { SerializedPolicyInterface } from "../interfaces/engine/PolicyInterface.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
 const log = taggedLogger("[campaign]");
@@ -32,11 +37,15 @@ export class ListAction extends AbstractAction {
   });
   static readonly inject = [KernelInterfaceResolver, PolicyRepositoryProviderInterfaceResolver] as const;
 
+  private kernel: KernelInterfaceResolver;
+  private repository: PolicyRepositoryProviderInterfaceResolver;
   constructor(
-    private kernel: KernelInterfaceResolver,
-    private repository: PolicyRepositoryProviderInterfaceResolver,
+    kernel: KernelInterfaceResolver,
+    repository: PolicyRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.kernel = kernel;
+    this.repository = repository;
   }
 
   public override async handle(params: ParamsInterface, context?: ContextType): Promise<ResultInterface> {

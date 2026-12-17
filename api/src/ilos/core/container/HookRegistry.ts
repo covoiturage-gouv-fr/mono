@@ -1,14 +1,18 @@
-import { HookInterface, IdentifierType, ServiceContainerInterface } from "@/ilos/common/index.ts";
+import type { HookInterface, IdentifierType, ServiceContainerInterface } from "@/ilos/common/index.ts";
 import { hasInterface } from "../helpers/types/hasInterface.ts";
 
 export class HookRegistry<T> {
+  protected method: string;
+  protected authorizeIdentifierLookup: boolean;
   protected registry: Set<HookInterface> = new Set();
   protected dispatched = false;
 
   constructor(
-    protected method: string,
-    protected authorizeIdentifierLookup = true,
+    method: string,
+    authorizeIdentifierLookup = true,
   ) {
+    this.method = method;
+    this.authorizeIdentifierLookup = authorizeIdentifierLookup;
     //
   }
 

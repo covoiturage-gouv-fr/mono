@@ -1,6 +1,6 @@
-import { ResultType } from "./ResultType.ts";
-import { RPCErrorType } from "./RPCErrorType.ts";
-import { IdType } from "./IdType.ts";
+import type { ResultType } from "./ResultType.ts";
+import type { RPCErrorType } from "./RPCErrorType.ts";
+import type { IdType } from "./IdType.ts";
 
 export type RPCSingleResponseType = {
   id: IdType;

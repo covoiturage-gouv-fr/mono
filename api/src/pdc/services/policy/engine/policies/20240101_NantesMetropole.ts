@@ -1,15 +1,15 @@
-import { Timezone } from "../../../../providers/validator/types.ts";
+import type { Timezone } from "../../../../providers/validator/types.ts";
 import { toTzString } from "../../helpers/index.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAdultOrThrow } from "../helpers/isAdultOrThrow.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -31,6 +31,7 @@ export const NantesMetropole2024: PolicyHandlerStaticInterface = class extends A
   static readonly id = "nantes_metropole_2024";
   static readonly tz: Timezone = "Europe/Paris";
 
+  public max_amount: number;
   public static mode<T>(
     date: Date,
     isInside: boolean,
@@ -153,8 +154,9 @@ export const NantesMetropole2024: PolicyHandlerStaticInterface = class extends A
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "01A68CC8-DFEA-4DA9-8957-5BB702F17D89",

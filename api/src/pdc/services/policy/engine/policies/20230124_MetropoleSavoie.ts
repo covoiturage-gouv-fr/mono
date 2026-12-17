@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import { watchForGlobalMaxAmount } from "../helpers/limits.ts";
@@ -20,6 +20,7 @@ export const MetropoleSavoie: PolicyHandlerStaticInterface = class extends Abstr
   implements PolicyHandlerInterface {
   static readonly id = "metropole_savoie_2022";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2023-01-24T00:00:00+0100"),
@@ -39,8 +40,9 @@ export const MetropoleSavoie: PolicyHandlerStaticInterface = class extends Abstr
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [[
       "99911EAF-89AB-C346-DDD5-BD2C7704F935",
       max_amount,
@@ -86,5 +88,4 @@ export const MetropoleSavoie: PolicyHandlerStaticInterface = class extends Abstr
       },
     };
   }
-
 };

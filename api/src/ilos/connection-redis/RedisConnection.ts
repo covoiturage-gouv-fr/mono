@@ -1,10 +1,10 @@
-import {
+import type {
   ConnectionConfigurationType,
   ConnectionInterface,
   DestroyHookInterface,
   InitHookInterface,
 } from "@/ilos/common/index.ts";
-import { Redis, RedisOptions } from "dep:redis";
+import { Redis, type RedisOptions } from "dep:redis";
 
 /**
  * This is a workaround to make `process` available to redisio library.
@@ -16,6 +16,8 @@ import { Redis, RedisOptions } from "dep:redis";
 // }
 
 export class RedisConnection implements ConnectionInterface<Redis>, DestroyHookInterface, InitHookInterface {
+  protected readonly config: ConnectionConfigurationType | string;
+  protected readonly options: Partial<RedisOptions>;
   protected client: Redis | null = null;
 
   get connected(): boolean {
@@ -24,9 +26,12 @@ export class RedisConnection implements ConnectionInterface<Redis>, DestroyHookI
   }
 
   constructor(
-    protected readonly config: ConnectionConfigurationType | string,
-    protected readonly options: Partial<RedisOptions> = {},
-  ) {}
+    config: ConnectionConfigurationType | string,
+    options: Partial<RedisOptions> = {},
+  ) {
+    this.config = config;
+    this.options = options;
+  }
 
   async init(): Promise<void> {
     await this.up();

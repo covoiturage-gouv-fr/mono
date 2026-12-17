@@ -1,16 +1,16 @@
 import { provider } from "@/ilos/common/index.ts";
 
 import {
-  GeoCoderInterface,
-  GeoInterface,
-  GeoProviderInterface,
+  type GeoCoderInterface,
+  type GeoInterface,
+  type GeoProviderInterface,
   GeoProviderInterfaceResolver,
-  InseeCoderInterface,
-  InseeReverseCoderInterface,
-  PartialGeoInterface,
-  PointInterface,
-  RouteMeta,
-  RouteMetaProviderInterface,
+  type InseeCoderInterface,
+  type InseeReverseCoderInterface,
+  type PartialGeoInterface,
+  type PointInterface,
+  type RouteMeta,
+  type RouteMetaProviderInterface,
 } from "./interfaces/index.ts";
 
 import { coarse, errorCode, taggedLogger } from "@/lib/logger/tagged.ts";

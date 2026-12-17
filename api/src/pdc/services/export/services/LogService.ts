@@ -64,7 +64,10 @@ export class LogService {
   });
   static readonly inject = [LogRepositoryInterfaceResolver] as const;
 
-  constructor(protected logRepository: LogRepositoryInterfaceResolver) {}
+  protected logRepository: LogRepositoryInterfaceResolver;
+  constructor(logRepository: LogRepositoryInterfaceResolver) {
+    this.logRepository = logRepository;
+  }
 
   public async created(
     export_id: number,

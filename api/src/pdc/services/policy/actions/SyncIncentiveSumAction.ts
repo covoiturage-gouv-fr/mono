@@ -1,7 +1,7 @@
 import { handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { internalOnlyMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/syncIncentiveSum.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/syncIncentiveSum.contract.ts";
 import { alias } from "../contracts/syncIncentiveSum.schema.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
@@ -15,10 +15,12 @@ export class syncIncentiveSumAction extends AbstractAction {
   });
   static readonly inject = [PolicyRepositoryProviderInterfaceResolver] as const;
 
+  private policyRepository: PolicyRepositoryProviderInterfaceResolver;
   constructor(
-    private policyRepository: PolicyRepositoryProviderInterfaceResolver,
+    policyRepository: PolicyRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.policyRepository = policyRepository;
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {

@@ -4,21 +4,21 @@ import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
 import { likeContains } from "@/lib/pg/likeContains.ts";
 import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import { UserResult } from "@/pdc/services/dashboard/actions/users/UsersAction.ts";
+import type { UserResult } from "@/pdc/services/dashboard/actions/users/UsersAction.ts";
 import {
-  CallerScope,
-  CreateUserDataInterface,
-  CreateUserResultInterface,
-  DeleteUserParamsInterface,
-  DeleteUserResultInterface,
-  InactiveUserToWarn,
-  UpdateUserDataInterface,
-  UpdateUserResultInterface,
-  UserAccess,
-  UsersParamsInterface,
-  UsersRepositoryInterface,
+  type CallerScope,
+  type CreateUserDataInterface,
+  type CreateUserResultInterface,
+  type DeleteUserParamsInterface,
+  type DeleteUserResultInterface,
+  type InactiveUserToWarn,
+  type UpdateUserDataInterface,
+  type UpdateUserResultInterface,
+  type UserAccess,
+  type UsersParamsInterface,
+  type UsersRepositoryInterface,
   UsersRepositoryInterfaceResolver,
-  UsersResultInterface,
+  type UsersResultInterface,
 } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 
 const UNIQUE_VIOLATION = "23505";
@@ -37,6 +37,8 @@ export class UsersRepository implements UsersRepositoryInterface {
   });
   static readonly inject = [DenoPostgresConnection, UserScopeRepository] as const;
 
+  private pgConnection: DenoPostgresConnection;
+  private userScopeRepository: UserScopeRepository;
   private readonly table = "auth.users";
   private readonly tableScopes = "auth.user_scopes";
   private readonly tableTerritory = "territory.territory_group";
@@ -44,9 +46,12 @@ export class UsersRepository implements UsersRepositoryInterface {
   private readonly tableCompany = "company.companies";
 
   constructor(
-    private pgConnection: DenoPostgresConnection,
-    private userScopeRepository: UserScopeRepository,
-  ) {}
+    pgConnection: DenoPostgresConnection,
+    userScopeRepository: UserScopeRepository,
+  ) {
+    this.pgConnection = pgConnection;
+    this.userScopeRepository = userScopeRepository;
+  }
 
   async getUsers(params: UsersParamsInterface): Promise<UsersResultInterface> {
     // Filtrage des périmètres via le pivot user_scopes ; LEFT JOIN pour ne pas perdre

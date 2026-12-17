@@ -1,12 +1,12 @@
 import { assertEquals, assertNotEquals, assertObjectMatch } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
-  ContextType,
+  type ContextType,
   handler,
-  ParamsType,
+  type ParamsType,
   provider,
-  ProviderInterface,
-  ResultType,
+  type ProviderInterface,
+  type ResultType,
   serviceProvider,
 } from "@/ilos/common/index.ts";
 import { Action } from "./Action.ts";
@@ -36,8 +36,10 @@ describe("Foundation: Kernel", () => {
       });
       static readonly inject = [Test] as const;
 
-      constructor(private test: Test) {
+      private test: Test;
+      constructor(test: Test) {
         super();
+        this.test = test;
       }
       protected async handle(
         params: ParamsType,
@@ -61,8 +63,10 @@ describe("Foundation: Kernel", () => {
       });
       static readonly inject = [Test] as const;
 
-      constructor(private test: Test) {
+      private test: Test;
+      constructor(test: Test) {
         super();
+        this.test = test;
       }
       protected async handle(
         params: ParamsType,

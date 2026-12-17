@@ -9,7 +9,7 @@ import {
   refine,
   size,
   string,
-  Struct,
+  type Struct,
   union,
 } from "@/lib/superstruct/index.ts";
 export const CoerceNumberMinMax = (type: Struct<number, null>, min: number, max: number) => {

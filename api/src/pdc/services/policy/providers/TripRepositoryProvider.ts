@@ -1,7 +1,11 @@
 import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { empty, raw } from "@/lib/pg/sql.ts";
-import { CarpoolInterface, PolicyInterface, TripRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
+import {
+  type CarpoolInterface,
+  type PolicyInterface,
+  TripRepositoryProviderInterfaceResolver,
+} from "../interfaces/index.ts";
 
 export class TripRepositoryProvider implements TripRepositoryProviderInterfaceResolver {
   static readonly ilos = provider({
@@ -9,6 +13,7 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
   });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected pgConnection: DenoPostgresConnection;
   public readonly table = "carpool_v2.carpools";
   public readonly geoTable = "carpool_v2.geo";
   public readonly statusTable = "carpool_v2.status";
@@ -17,7 +22,9 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
   public readonly operatorIncentiveTable = "carpool_v2.operator_incentives";
   public readonly getArrRangeFunction = "territory.get_arr_range";
 
-  constructor(protected pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async *findTripByGeo(
     coms: string[],

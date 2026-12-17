@@ -1,9 +1,9 @@
 import * as connections from "@/config/connections.ts";
 import {
   kernel as kernelDecorator,
-  KernelInterface,
-  NewableType,
-  ServiceContainerInterface,
+  type KernelInterface,
+  type NewableType,
+  type ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { RedisConnection } from "@/ilos/connection-redis/index.ts";

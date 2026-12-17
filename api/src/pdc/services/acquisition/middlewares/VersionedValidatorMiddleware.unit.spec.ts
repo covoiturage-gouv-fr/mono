@@ -1,4 +1,4 @@
-import { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "@/ilos/common/index.ts";
 import { assertEquals } from "dep:assert";
 import { it } from "dep:testing-bdd";
 import { VersionedValidatorMiddleware } from "./VersionedValidatorMiddleware.ts";

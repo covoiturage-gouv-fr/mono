@@ -1,4 +1,4 @@
-import { DefaultNotification, DefaultTemplateData } from "@/pdc/providers/notification/index.ts";
+import { DefaultNotification, type DefaultTemplateData } from "@/pdc/providers/notification/index.ts";
 
 export interface WelcomeUserTemplateData extends DefaultTemplateData {
   email: string;

@@ -1,4 +1,4 @@
-import { Point } from './shared/Point.ts';
+import type { Point } from "./shared/Point.ts";
 
 export interface ParamsInterface {
   code: string;
@@ -7,8 +7,8 @@ export interface ParamsInterface {
 export type ResultInterface = Point;
 
 export const handlerConfig = {
-  service: 'geo',
-  method: 'getPointByCode',
+  service: "geo",
+  method: "getPointByCode",
 } as const;
 
 export const signature = `${handlerConfig.service}:${handlerConfig.method}` as const;

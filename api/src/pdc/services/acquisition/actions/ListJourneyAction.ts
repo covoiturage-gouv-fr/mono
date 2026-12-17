@@ -6,7 +6,7 @@ import { castUserStringToUTC, subDaysTz, today } from "@/pdc/helpers/dates.helpe
 import { castFromStatusEnum } from "@/pdc/providers/carpool/helpers/castStatus.ts";
 import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
 import { isAfter, isBefore } from "dep:date-fns";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/list.contract.ts";
 import { alias, v3_5alias } from "../contracts/list.schema.ts";
 
 const MAX_LIMIT = 1000;
@@ -52,8 +52,10 @@ export class ListJourneyAction extends AbstractAction {
   });
   static readonly inject = [CarpoolStatusService] as const;
 
-  constructor(private status: CarpoolStatusService) {
+  private status: CarpoolStatusService;
+  constructor(status: CarpoolStatusService) {
     super();
+    this.status = status;
   }
 
   protected async handle(params: ParamsInterface): Promise<ResultInterface> {

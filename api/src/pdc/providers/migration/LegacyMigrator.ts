@@ -1,16 +1,20 @@
 import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { basePath, join } from "@/lib/path/index.ts";
-import { Options as ParseOptions, parse } from "dep:csv-parse";
+import { type Options as ParseOptions, parse } from "dep:csv-parse";
 import { add as addDate } from "dep:date-fns";
 import { createReadStream } from "dep:fs";
 import { URL } from "dep:url";
 import { migrateSQL } from "./migrations.ts";
-import { Carpool, carpoolsV2 } from "./seeds/carpools.ts";
-import { companies, Company } from "./seeds/companies.ts";
-import { Operator, operators } from "./seeds/operators.ts";
-import { CreateTerritoryGroupInterface, territory_groups, TerritorySelectorsInterface } from "./seeds/territories.ts";
-import { User, users } from "./seeds/users.ts";
+import { type Carpool, carpoolsV2 } from "./seeds/carpools.ts";
+import { companies, type Company } from "./seeds/companies.ts";
+import { type Operator, operators } from "./seeds/operators.ts";
+import {
+  type CreateTerritoryGroupInterface,
+  territory_groups,
+  type TerritorySelectorsInterface,
+} from "./seeds/territories.ts";
+import { type User, users } from "./seeds/users.ts";
 
 const log = taggedLogger("[migrator]", { maxLength: 512 });
 

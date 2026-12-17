@@ -1,13 +1,16 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 
-import { UserScope } from "./providers/UserScopeRepository.ts";
+import type { UserScope } from "./providers/UserScopeRepository.ts";
 import { contextRoute } from "./context.ts";
 
 // Stub du repository : n'accorde que les couples (userId, territoryId) déclarés.
 class StubUserScopeRepository {
+  private granted: Array<[number, number]>;
   public calls: Array<[number, number]> = [];
-  constructor(private granted: Array<[number, number]> = []) {}
+  constructor(granted: Array<[number, number]> = []) {
+    this.granted = granted;
+  }
   userHasTerritory(userId: number, territoryId: number): Promise<boolean> {
     this.calls.push([userId, territoryId]);
     return Promise.resolve(this.granted.some(([u, t]) => u === userId && t === territoryId));

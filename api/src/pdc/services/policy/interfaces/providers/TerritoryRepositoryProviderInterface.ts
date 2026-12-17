@@ -1,8 +1,5 @@
-import {
-  TerritoryCodeInterface,
-  TerritorySelectorsInterface,
-} from "../index.ts";
-import { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryCodeInterface, TerritorySelectorsInterface } from "../index.ts";
+import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 export interface TerritoryRepositoryProviderInterface {
   findByPoint(
     { lon, lat }: { lon: number; lat: number },
@@ -15,8 +12,7 @@ export interface TerritoryRepositoryProviderInterface {
   findSelectorFromId(id: number): Promise<TerritorySelectorsInterface>;
   findPerimeters(territory_id: number): Promise<TerritoryPerimeterInterface[]>;
 }
-export abstract class TerritoryRepositoryProviderInterfaceResolver
-  implements TerritoryRepositoryProviderInterface {
+export abstract class TerritoryRepositoryProviderInterfaceResolver implements TerritoryRepositoryProviderInterface {
   async findByPoint(
     { lon, lat }: { lon: number; lat: number },
   ): Promise<TerritoryCodeInterface> {

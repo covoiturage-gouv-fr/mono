@@ -22,9 +22,12 @@ export class LogRepository {
   });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  protected connection: DenoPostgresConnection;
   protected readonly table = "export.logs";
 
-  constructor(protected connection: DenoPostgresConnection) {}
+  constructor(connection: DenoPostgresConnection) {
+    this.connection = connection;
+  }
 
   public async add(
     export_id: number,

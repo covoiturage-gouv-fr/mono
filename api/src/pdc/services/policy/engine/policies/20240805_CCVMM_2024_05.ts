@@ -1,13 +1,13 @@
-import { Timezone } from "../../../../providers/validator/types.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { Timezone } from "../../../../providers/validator/types.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAdultOrThrow } from "../helpers/isAdultOrThrow.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -28,6 +28,7 @@ export const CCVMM202405: PolicyHandlerStaticInterface = class extends AbstractP
   static readonly id = "CCVMM_2024_05";
   static readonly tz: Timezone = "Europe/Paris";
 
+  public policy_max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2024-05-13T00:00:00+0100"),
@@ -57,8 +58,9 @@ export const CCVMM202405: PolicyHandlerStaticInterface = class extends AbstractP
     },
   ];
 
-  constructor(public policy_max_amount: number) {
+  constructor(policy_max_amount: number) {
     super();
+    this.policy_max_amount = policy_max_amount;
     this.limits = [
       [
         "458F51C4-6DBE-4EA9-844F-BC2DCF37588B",
@@ -119,5 +121,4 @@ export const CCVMM202405: PolicyHandlerStaticInterface = class extends AbstractP
       },
     };
   }
-
 };

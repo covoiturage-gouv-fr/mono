@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { applyOperation, diffArr, findVersionAt, parseTerritoryCodes, successors } from "./perimeters.ts";
 
 function version(

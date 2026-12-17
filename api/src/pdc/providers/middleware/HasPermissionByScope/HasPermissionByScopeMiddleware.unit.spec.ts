@@ -1,10 +1,10 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "@/ilos/common/index.ts";
 
 import {
   HasPermissionByScopeMiddleware,
-  HasPermissionByScopeMiddlewareParams,
+  type HasPermissionByScopeMiddlewareParams,
 } from "./HasPermissionByScopeMiddleware.ts";
 
 describe("has permission by scope middleware", () => {

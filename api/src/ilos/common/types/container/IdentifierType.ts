@@ -1,5 +1,5 @@
-import { NewableType } from "../shared/NewableType.ts";
-import { AbstractType } from "../shared/AbstractType.ts";
+import type { NewableType } from "../shared/NewableType.ts";
+import type { AbstractType } from "../shared/AbstractType.ts";
 
 export type IdentifierType<T = any> =
   | string

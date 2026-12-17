@@ -6,8 +6,8 @@ import {
   CarpoolAnomalyStatusEnum,
   CarpoolFraudStatusEnum,
 } from "@/pdc/providers/carpool/interfaces/common.ts";
-import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { Id } from "../interfaces/index.ts";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { insertableAcquisitionStatus } from "../mocks/database/status.ts";
 import { CarpoolRepository } from "./CarpoolRepository.ts";

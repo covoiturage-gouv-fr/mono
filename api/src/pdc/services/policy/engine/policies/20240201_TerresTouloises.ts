@@ -1,14 +1,14 @@
-import { Timezone } from "../../../../providers/validator/types.ts";
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { Timezone } from "../../../../providers/validator/types.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isAdultOrThrow } from "../helpers/isAdultOrThrow.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
@@ -29,6 +29,7 @@ export const TerresTouloises2024: PolicyHandlerStaticInterface = class extends A
   static readonly id = "terres_touloises_2024";
   static readonly tz: Timezone = "Europe/Paris";
 
+  public max_amount: number;
   protected operators: TimestampedOperators = [
     {
       date: new Date("2024-02-01T00:00:00+0100"),
@@ -54,8 +55,9 @@ export const TerresTouloises2024: PolicyHandlerStaticInterface = class extends A
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "E522801F-E750-4792-A4D5-C0A74AF0C673",
@@ -126,5 +128,4 @@ export const TerresTouloises2024: PolicyHandlerStaticInterface = class extends A
       },
     };
   }
-
 };

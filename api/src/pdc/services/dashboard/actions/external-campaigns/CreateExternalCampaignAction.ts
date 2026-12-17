@@ -1,4 +1,4 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { CreateExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
@@ -36,8 +36,10 @@ export class CreateExternalCampaignAction extends AbstractAction {
   });
   static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
 
-  constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
+  private repository: ExternalCampaignsRepositoryInterfaceResolver;
+  constructor(repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
+    this.repository = repository;
   }
 
   public override async handle(data: CreateExternalCampaign, context: ContextType): Promise<{ uuid: string }> {

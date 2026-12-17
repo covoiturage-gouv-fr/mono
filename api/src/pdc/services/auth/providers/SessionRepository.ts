@@ -17,9 +17,12 @@ export class SessionRepository {
   static readonly ilos = provider();
   static readonly inject = [ConfigInterfaceResolver] as const;
 
+  private config: ConfigInterfaceResolver;
   private client: Redis | null = null;
 
-  constructor(private config: ConfigInterfaceResolver) {}
+  constructor(config: ConfigInterfaceResolver) {
+    this.config = config;
+  }
 
   protected getClient(): Redis {
     if (!this.client) {

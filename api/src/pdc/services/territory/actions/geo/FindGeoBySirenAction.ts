@@ -4,8 +4,8 @@ import { contentBlacklistMiddleware, hasPermissionMiddleware } from "@/pdc/provi
 
 import {
   handlerConfig,
-  ParamsInterface,
-  ResultInterface,
+  type ParamsInterface,
+  type ResultInterface,
 } from "@/pdc/services/territory/contracts/findGeoBySiren.contract.ts";
 import { alias } from "@/pdc/services/territory/contracts/findGeoBySiren.schema.ts";
 import { blacklist } from "../../config/filterOutput.ts";
@@ -26,8 +26,10 @@ export class FindGeoBySirenAction extends AbstractAction {
   });
   static readonly inject = [GeoRepositoryProviderInterfaceResolver] as const;
 
-  constructor(private geoRepository: GeoRepositoryProviderInterfaceResolver) {
+  private geoRepository: GeoRepositoryProviderInterfaceResolver;
+  constructor(geoRepository: GeoRepositoryProviderInterfaceResolver) {
     super();
+    this.geoRepository = geoRepository;
   }
 
   public override async handle(params: ParamsInterface): Promise<ResultInterface> {

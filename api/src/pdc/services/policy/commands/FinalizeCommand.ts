@@ -1,13 +1,13 @@
 import {
   command,
-  CommandInterface,
-  ContextType,
+  type CommandInterface,
+  type ContextType,
   KernelInterfaceResolver,
-  ResultType,
+  type ResultType,
 } from "../../../../ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { Timezone } from "../../../providers/validator/index.ts";
-import { ParamsInterface, signature as finalize } from "../contracts/finalize.contract.ts";
+import type { Timezone } from "../../../providers/validator/index.ts";
+import { type ParamsInterface, signature as finalize } from "../contracts/finalize.contract.ts";
 import { castUserStringToUTC, toISOString } from "../helpers/index.ts";
 
 const log = taggedLogger("[campaign]", { maxLength: 512 });
@@ -47,7 +47,10 @@ export class FinalizeCommand implements CommandInterface {
   });
   static readonly inject = [KernelInterfaceResolver] as const;
 
-  constructor(protected kernel: KernelInterfaceResolver) {}
+  protected kernel: KernelInterfaceResolver;
+  constructor(kernel: KernelInterfaceResolver) {
+    this.kernel = kernel;
+  }
 
   public async call(options: CommandOptions): Promise<ResultType> {
     try {

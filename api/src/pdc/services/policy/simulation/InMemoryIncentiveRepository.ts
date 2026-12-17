@@ -2,7 +2,7 @@ import {
   IncentiveRepositoryProviderInterfaceResolver,
   IncentiveStateEnum,
   IncentiveStatusEnum,
-  SerializedIncentiveInterface,
+  type SerializedIncentiveInterface,
 } from "../interfaces/index.ts";
 
 type Row = SerializedIncentiveInterface<number>;
@@ -15,11 +15,14 @@ const keyOf = (i: { policy_id: number; operator_id: number; operator_journey_id:
  * and draft ordering as IncentiveRepositoryProvider. Nothing leaves the process.
  */
 export class InMemoryIncentiveRepository implements IncentiveRepositoryProviderInterfaceResolver {
+  private readonly excluded: ReadonlySet<string>;
   private readonly rows = new Map<string, Row>();
   private nextId = 1;
 
   /** @param excluded `operator_id/operator_journey_id` of carpools canceled or failing anomaly/fraud checks */
-  constructor(private readonly excluded: ReadonlySet<string> = new Set()) {}
+  constructor(excluded: ReadonlySet<string> = new Set()) {
+    this.excluded = excluded;
+  }
 
   all(): Row[] {
     return [...this.rows.values()];

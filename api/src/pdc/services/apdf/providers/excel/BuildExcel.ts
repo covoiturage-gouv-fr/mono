@@ -2,11 +2,11 @@ import { defaultTimezone } from "@/config/time.ts";
 import { KernelInterfaceResolver, provider } from "@/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { APDFNameProvider } from "@/pdc/providers/storage/index.ts";
-import { ExcelCampaignConfig } from "@/pdc/services/apdf/interfaces/ExcelTypes.ts";
+import type { ExcelCampaignConfig } from "@/pdc/services/apdf/interfaces/ExcelTypes.ts";
 import excel from "dep:excel";
-import { ResultInterface as Campaign } from "../../../policy/contracts/find.contract.ts";
-import { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
-import { CampaignSearchParamsInterface } from "../../interfaces/APDFRepositoryProviderInterface.ts";
+import type { ResultInterface as Campaign } from "../../../policy/contracts/find.contract.ts";
+import type { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { CampaignSearchParamsInterface } from "../../interfaces/APDFRepositoryProviderInterface.ts";
 import { DataRepositoryProvider } from "../DataRepositoryProvider.ts";
 import { SlicesWorksheetWriter } from "./SlicesWorksheetWriter.ts";
 import { TripsWorksheetWriter } from "./TripsWorksheetWriter.ts";
@@ -24,13 +24,24 @@ export class BuildExcel {
     APDFNameProvider,
   ] as const;
 
+  private kernel: KernelInterfaceResolver;
+  private apdfRepoProvider: DataRepositoryProvider;
+  private TripsWsWriter: TripsWorksheetWriter;
+  private slicesWsWriter: SlicesWorksheetWriter;
+  private apdfNameProvider: APDFNameProvider;
   constructor(
-    private kernel: KernelInterfaceResolver,
-    private apdfRepoProvider: DataRepositoryProvider,
-    private TripsWsWriter: TripsWorksheetWriter,
-    private slicesWsWriter: SlicesWorksheetWriter,
-    private apdfNameProvider: APDFNameProvider,
-  ) {}
+    kernel: KernelInterfaceResolver,
+    apdfRepoProvider: DataRepositoryProvider,
+    TripsWsWriter: TripsWorksheetWriter,
+    slicesWsWriter: SlicesWorksheetWriter,
+    apdfNameProvider: APDFNameProvider,
+  ) {
+    this.kernel = kernel;
+    this.apdfRepoProvider = apdfRepoProvider;
+    this.TripsWsWriter = TripsWsWriter;
+    this.slicesWsWriter = slicesWsWriter;
+    this.apdfNameProvider = apdfNameProvider;
+  }
 
   public static initWorkbookWriter(
     filepath: string,

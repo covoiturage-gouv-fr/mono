@@ -1,5 +1,5 @@
 import {
-  ContextType,
+  type ContextType,
   ForbiddenException,
   handler,
   InvalidParamsException,
@@ -15,7 +15,7 @@ import {
 } from "@/pdc/providers/middleware/middlewares.ts";
 import { ownScopeGuardMiddleware } from "@/pdc/services/export/middlewares/OwnScopeGuardMiddleware.ts";
 import { maxActivePerUser, maxEndDefault, minStartDefault } from "../config/export.ts";
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/create.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/create.contract.ts";
 import { aliasV3 } from "../contracts/create.schema.ts";
 import { Export } from "../models/Export.ts";
 import { ExportParams } from "../models/ExportParams.ts";
@@ -75,11 +75,15 @@ export class CreateAction extends AbstractAction {
   });
   static readonly inject = [ExportRepositoryInterfaceResolver, TerritoryServiceInterfaceResolver] as const;
 
+  protected exportRepository: ExportRepositoryInterfaceResolver;
+  protected territoryService: TerritoryServiceInterfaceResolver;
   constructor(
-    protected exportRepository: ExportRepositoryInterfaceResolver,
-    protected territoryService: TerritoryServiceInterfaceResolver,
+    exportRepository: ExportRepositoryInterfaceResolver,
+    territoryService: TerritoryServiceInterfaceResolver,
   ) {
     super();
+    this.exportRepository = exportRepository;
+    this.territoryService = territoryService;
   }
 
   protected override async handle(

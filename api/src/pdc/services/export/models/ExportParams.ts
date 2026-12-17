@@ -1,8 +1,8 @@
 import { subMonthsTz, today } from "@/pdc/helpers/dates.helper.ts";
-import { Timezone } from "@/pdc/providers/validator/index.ts";
+import type { Timezone } from "@/pdc/providers/validator/index.ts";
 import { ExportTarget } from "@/pdc/services/export/models/Export.ts";
-import { ExportGeoSelectorInterface } from "@/pdc/services/export/contracts/create.contract.ts";
-import { TerritorySelectorsInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
+import type { ExportGeoSelectorInterface } from "@/pdc/services/export/contracts/create.contract.ts";
+import type { TerritorySelectorsInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 
 export type Config = Partial<Params>;
 
@@ -26,6 +26,7 @@ export type Params = {
  * @todo add support for SIREN
  */
 export class ExportParams {
+  protected config: Config;
   protected params: Params;
 
   protected readonly tz = "Europe/Paris" as Timezone;
@@ -40,7 +41,8 @@ export class ExportParams {
     target: ExportTarget.DATAGOUV,
   };
 
-  constructor(protected config: Config) {
+  constructor(config: Config) {
+    this.config = config;
     this.validate<Config>(config);
     this.params = this.normalize(config);
   }

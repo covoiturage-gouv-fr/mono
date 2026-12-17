@@ -1,5 +1,5 @@
 import {
-  ContextType,
+  type ContextType,
   handler,
   InvalidRequestException,
   UnprocessableRequestException,
@@ -9,9 +9,14 @@ import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
+import type { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { handlerConfig, ParamsInterface, PayloadV3, ResultInterface } from "../contracts/create.contract.ts";
+import {
+  handlerConfig,
+  type ParamsInterface,
+  type PayloadV3,
+  type ResultInterface,
+} from "../contracts/create.contract.ts";
 import { v3_5alias, v3alias } from "../contracts/create.schema.ts";
 import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
 import { assertJourneyDates, assertJourneyDatesLegacy, termsProblem } from "../helpers/journeyDates.ts";
@@ -41,11 +46,15 @@ export class CreateJourneyAction extends AbstractAction {
   });
   static readonly inject = [ValidatorInterfaceResolver, CarpoolAcquisitionService] as const;
 
+  private validator: ValidatorInterfaceResolver;
+  private acquisitionService: CarpoolAcquisitionService;
   constructor(
-    private validator: ValidatorInterfaceResolver,
-    private acquisitionService: CarpoolAcquisitionService,
+    validator: ValidatorInterfaceResolver,
+    acquisitionService: CarpoolAcquisitionService,
   ) {
     super();
+    this.validator = validator;
+    this.acquisitionService = acquisitionService;
   }
 
   protected override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {

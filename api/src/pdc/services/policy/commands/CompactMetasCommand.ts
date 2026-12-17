@@ -1,4 +1,4 @@
-import { command, CommandInterface, ResultType } from "../../../../ilos/common/index.ts";
+import { command, type CommandInterface, type ResultType } from "../../../../ilos/common/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { MetadataCompactionProvider } from "../providers/MetadataCompactionProvider.ts";
 
@@ -40,7 +40,10 @@ export class CompactMetasCommand implements CommandInterface {
   });
   static readonly inject = [MetadataCompactionProvider] as const;
 
-  constructor(protected compaction: MetadataCompactionProvider) {}
+  protected compaction: MetadataCompactionProvider;
+  constructor(compaction: MetadataCompactionProvider) {
+    this.compaction = compaction;
+  }
 
   public async call(options: CommandOptions): Promise<ResultType> {
     const before = options.before ?? this.horizonDate(options.horizonDays);

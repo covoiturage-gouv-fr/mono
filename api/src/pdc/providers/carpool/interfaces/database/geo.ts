@@ -1,4 +1,4 @@
-import { GeoCode, Id, SerializableError } from "../common.ts";
+import type { GeoCode, Id, SerializableError } from "../common.ts";
 
 export type CarpoolGeo = {
   _id: Id;

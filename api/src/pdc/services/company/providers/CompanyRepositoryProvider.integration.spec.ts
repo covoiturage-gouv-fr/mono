@@ -2,8 +2,8 @@ import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 
 import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
-import { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+import type { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
 
 import { CompanyRepositoryProvider } from "./CompanyRepositoryProvider.ts";
 
@@ -146,5 +146,4 @@ describe("CompanyRepositoryProvider", () => {
     assertEquals(b.siret, "77777777777777");
     assertEquals(a._id !== b._id, true);
   });
-
 });

@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertStrictEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { handler, HandlerInterface, lib, middleware, provider } from "@/ilos/common/index.ts";
+import { handler, type HandlerInterface, lib, middleware, provider } from "@/ilos/common/index.ts";
 import { Container } from "../index.ts";
 
 describe("Container", () => {
@@ -18,8 +18,11 @@ describe("Container", () => {
       });
       static readonly inject = [_Hello] as const;
 
+      public hello: _Hello;
       public readonly middlewares = [];
-      constructor(public hello: _Hello) {}
+      constructor(hello: _Hello) {
+        this.hello = hello;
+      }
 
       async call() {
         return this.hello.world;
@@ -54,8 +57,11 @@ describe("Container", () => {
       static readonly ilos = provider();
       static readonly inject = [_HelloLib] as const;
 
+      public helloLib: _HelloLib;
       public world = "!!";
-      constructor(public helloLib: _HelloLib) {}
+      constructor(helloLib: _HelloLib) {
+        this.helloLib = helloLib;
+      }
       boot() {
         this.world = this.helloLib.world;
       }
@@ -68,8 +74,11 @@ describe("Container", () => {
       });
       static readonly inject = [_Hello] as const;
 
+      public hello: _Hello;
       public readonly middlewares = [];
-      constructor(public hello: _Hello) {}
+      constructor(hello: _Hello) {
+        this.hello = hello;
+      }
 
       async call() {
         return this.hello.world;
@@ -106,8 +115,11 @@ describe("Container", () => {
       });
       static readonly inject = [_Hello] as const;
 
+      public hello: _Hello;
       public readonly middlewares = [];
-      constructor(public hello: _Hello) {}
+      constructor(hello: _Hello) {
+        this.hello = hello;
+      }
 
       async call() {
         return this.hello.world;
@@ -149,7 +161,10 @@ describe("Container", () => {
       static readonly ilos = handler({ service: "test", method: "boot" });
       static readonly inject = [Booted] as const;
 
-      constructor(public booted: Booted) {}
+      public booted: Booted;
+      constructor(booted: Booted) {
+        this.booted = booted;
+      }
     }
     const container = new Container();
     container.bind(Booted).toSelf();
@@ -203,7 +218,12 @@ describe("Container", () => {
       static readonly ilos = handler({ service: "test", method: "order" });
       static readonly inject = [Bar, FooResolver] as const;
 
-      constructor(public bar: Bar, public foo: FooResolver) {}
+      public bar: Bar;
+      public foo: FooResolver;
+      constructor(bar: Bar, foo: FooResolver) {
+        this.bar = bar;
+        this.foo = foo;
+      }
     }
     const container = new Container();
     container.bind(Foo).toSelf();
@@ -241,7 +261,10 @@ describe("Container", () => {
       static readonly ilos = provider();
       static readonly inject = [DepResolver] as const;
 
-      constructor(public dep: DepResolver) {}
+      public dep: DepResolver;
+      constructor(dep: DepResolver) {
+        this.dep = dep;
+      }
     }
     const parent = new Container();
     parent.bind(Consumer).toSelf();
@@ -292,7 +315,10 @@ describe("Container", () => {
     const factoryKey = Symbol.for("test:factory");
     const ctorKey = Symbol.for("test:ctor");
     class Made {
-      constructor(public cfg: unknown = undefined) {}
+      public cfg: unknown;
+      constructor(cfg: unknown = undefined) {
+        this.cfg = cfg;
+      }
     }
     const container = new Container();
     container.bind(factoryKey).toFactory(() => (cfg: unknown) => new Made(cfg));
@@ -304,11 +330,19 @@ describe("Container", () => {
   it("rejects a class whose inject list is shorter than its constructor", () => {
     class Dep {}
     class Missing {
-      constructor(public dep: Dep) {}
+      public dep: Dep;
+      constructor(dep: Dep) {
+        this.dep = dep;
+      }
     }
     class Partial {
       static readonly inject = [Dep] as const;
-      constructor(public dep: Dep, public other: Dep) {}
+      public dep: Dep;
+      public other: Dep;
+      constructor(dep: Dep, other: Dep) {
+        this.dep = dep;
+        this.other = other;
+      }
     }
     const container = new Container();
     assertThrows(() => container.get(Missing), Error, "Missing");

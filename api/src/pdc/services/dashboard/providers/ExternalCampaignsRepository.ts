@@ -4,26 +4,26 @@ import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw, type Sql } from "@/lib/pg/sql.ts";
 import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
-  TerritoryGroupShape,
+  type TerritoryGroupShape,
   toCampaignTerritory,
 } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
   isStatementTimeout,
   PERIMETER_COLUMN,
   SEARCH_TIMEOUT_MS,
-  TerritorySearch,
+  type TerritorySearch,
   territorySearchQuery,
 } from "@/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
 import {
-  ExternalCampaignActor,
-  ExternalCampaignInput,
-  ExternalCampaignRow,
-  ExternalCampaignsFilter,
-  ExternalCampaignsRepositoryInterface,
+  type ExternalCampaignActor,
+  type ExternalCampaignInput,
+  type ExternalCampaignRow,
+  type ExternalCampaignsFilter,
+  type ExternalCampaignsRepositoryInterface,
   ExternalCampaignsRepositoryInterfaceResolver,
-  ExternalCampaignStatus,
-  ResolvedTerritory,
-  TerritorySearchResult,
+  type ExternalCampaignStatus,
+  type ResolvedTerritory,
+  type TerritorySearchResult,
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 const COLUMNS = [
@@ -92,9 +92,12 @@ export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryI
   });
   static readonly inject = [DenoPostgresConnection] as const;
 
+  private pgConnection: DenoPostgresConnection;
   private readonly table = raw("policy.external");
 
-  constructor(private pgConnection: DenoPostgresConnection) {}
+  constructor(pgConnection: DenoPostgresConnection) {
+    this.pgConnection = pgConnection;
+  }
 
   async list(params: ExternalCampaignsFilter): Promise<ExternalCampaignRow[]> {
     const filters = [sql`deleted_at IS NULL`];

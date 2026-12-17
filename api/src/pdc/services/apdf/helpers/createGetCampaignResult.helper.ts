@@ -1,6 +1,6 @@
 import { faker } from "dep:faker";
 import { PolicyStatusEnum } from "../../policy/contracts/common/interfaces/PolicyInterface.ts";
-import { ResultInterface as GetCampaignResultInterface } from "../../policy/contracts/find.contract.ts";
+import type { ResultInterface as GetCampaignResultInterface } from "../../policy/contracts/find.contract.ts";
 
 export const createGetCampaignResult = (
   status: PolicyStatusEnum,

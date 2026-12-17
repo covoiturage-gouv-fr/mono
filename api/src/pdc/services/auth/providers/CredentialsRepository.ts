@@ -15,7 +15,10 @@ export class CredentialsRepository {
   static readonly ilos = provider();
   static readonly inject = [DenoPostgresConnection] as const;
 
-  constructor(protected connection: DenoPostgresConnection) {}
+  protected connection: DenoPostgresConnection;
+  constructor(connection: DenoPostgresConnection) {
+    this.connection = connection;
+  }
 
   async create(
     c: { token_id: string; operator_id: number; label: string | null; created_by: number | null },

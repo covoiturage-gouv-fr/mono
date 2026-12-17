@@ -1,8 +1,8 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
+import { type ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
 
-import { ValidateDateMiddleware, ValidateDateMiddlewareParams } from "./ValidateDateMiddleware.ts";
+import { ValidateDateMiddleware, type ValidateDateMiddlewareParams } from "./ValidateDateMiddleware.ts";
 
 async function process(
   middlewareParams: ValidateDateMiddlewareParams,

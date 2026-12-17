@@ -1,8 +1,8 @@
-import { ContextType, handler } from "@/ilos/common/index.ts";
+import { type ContextType, handler } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { copyFromContextMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/index.ts";
 
-import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/patchContacts.contract.ts";
+import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/patchContacts.contract.ts";
 import { alias } from "../contracts/patchContacts.schema.ts";
 import { phoneComplianceHelper } from "../helpers/phoneComplianceHelper.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
@@ -22,10 +22,12 @@ export class PatchContactsOperatorAction extends AbstractAction {
   });
   static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
 
+  private operatorRepository: OperatorRepositoryProviderInterfaceResolver;
   constructor(
-    private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
+    operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {
     super();
+    this.operatorRepository = operatorRepository;
   }
 
   public async handle(

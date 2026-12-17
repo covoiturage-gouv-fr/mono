@@ -1,12 +1,12 @@
-import { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
+import type { RunnableSlices } from "../../interfaces/engine/PolicyInterface.ts";
 import {
   OperatorsEnum,
-  PolicyHandlerInterface,
-  PolicyHandlerParamsInterface,
-  PolicyHandlerStaticInterface,
-  StatelessContextInterface,
+  type PolicyHandlerInterface,
+  type PolicyHandlerParamsInterface,
+  type PolicyHandlerStaticInterface,
+  type StatelessContextInterface,
 } from "../../interfaces/index.ts";
-import { getOperatorsAt, TimestampedOperators } from "../helpers/getOperatorsAt.ts";
+import { getOperatorsAt, type TimestampedOperators } from "../helpers/getOperatorsAt.ts";
 import { isOperatorClassOrThrow } from "../helpers/isOperatorClassOrThrow.ts";
 import { isOperatorOrThrow } from "../helpers/isOperatorOrThrow.ts";
 import {
@@ -26,6 +26,7 @@ export const GrandPoitiers: PolicyHandlerStaticInterface = class extends Abstrac
   implements PolicyHandlerInterface {
   static readonly id = "grand_poitier_2024";
 
+  public max_amount: number;
   // les opérateurs ont été ajoutés petit à petit à la campagne
   // Karos : début
   // Mobicoop : 16 octobre 2023
@@ -47,8 +48,9 @@ export const GrandPoitiers: PolicyHandlerStaticInterface = class extends Abstrac
     },
   ];
 
-  constructor(public max_amount: number) {
+  constructor(max_amount: number) {
     super();
+    this.max_amount = max_amount;
     this.limits = [
       [
         "AFE1C47D-BF05-4FA9-9133-853D29797D09",
@@ -121,5 +123,4 @@ export const GrandPoitiers: PolicyHandlerStaticInterface = class extends Abstrac
       },
     };
   }
-
 };
