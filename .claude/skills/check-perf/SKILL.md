@@ -53,10 +53,11 @@ Review changes from: `!git diff --name-only HEAD~1` or files specified in $ARGUM
 - [ ] **H3 resolution**: Check appropriate H3 resolution for use case
 - [ ] **Geometry simplification**: Confirm geometries are simplified for display
 
-### 7. Deno-Specific
+### 7. Node-Specific
 - [ ] **Module loading**: Check for dynamic imports that could be static
 - [ ] **Worker threads**: Consider if CPU-intensive work should use workers
-- [ ] **Streaming**: Use Deno streams for file/network operations
+- [ ] **Streaming**: Use Node streams (`node:stream`, `pipeline`) for file/network operations
+- [ ] **Event loop / heap**: No sync I/O on request paths; large result sets via `cursor()`, not `SELECT *` into memory
 
 ## Metrics to Consider
 

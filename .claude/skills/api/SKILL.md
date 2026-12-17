@@ -1,6 +1,6 @@
 ---
 name: api
-description: Use when working on the Deno/TypeScript backend API — creating actions, repositories, service providers, or modifying routing. Covers ILOS framework patterns, decorators, SQL queries, and Docker stack.
+description: Use when working on the Node/TypeScript backend API — creating actions, repositories, service providers, or modifying routing. Covers ILOS framework patterns (static fields, no decorators), SQL queries, tests, and Docker stack.
 ---
 
 # API Developer Skill
@@ -9,17 +9,22 @@ description: Use when working on the Deno/TypeScript backend API — creating ac
 
 ## ILOS Framework (IoC)
 
-The API uses a custom IoC framework (ILOS) with Inversify for dependency injection.
+The API uses a custom IoC framework (ILOS). The container is in-house (`api/src/ilos/core/container/Container.ts`, singleton-only); Inversify and `reflect-metadata` are gone.
 
-### Key Decorators
+Code runs on Node native TypeScript (type stripping): no decorators, no enums, no parameter properties. ILOS metadata lives in static fields.
 
-| Decorator | Purpose |
-|-----------|---------|
-| `@handler()` | Defines action handlers with service, method, middlewares, API routes |
-| `@serviceProvider()` | Decorates service providers with handlers, commands, validators |
-| `@provider()` | Marks injectable service classes |
-| `@middleware()` | Marks middleware classes |
-| `@command()` | CLI commands with signature and options |
+### Static fields (replace decorators)
+
+| Field | Purpose |
+|-------|---------|
+| `static readonly ilos = handler({...})` | Action handler: service, method, middlewares, API routes |
+| `static readonly ilos = serviceProvider({...})` | Service provider: handlers, commands, validators, providers, middlewares |
+| `static readonly ilos = provider()` | Injectable service class (runs `init` hook) |
+| `static readonly ilos = middleware()` | Middleware class |
+| `static readonly ilos = command({...})` | CLI command: signature, description, options |
+| `static readonly inject = [Dep1, Dep2] as const` | Constructor dependency tokens, same order as the constructor parameters (omit when none) |
+
+Builders come from `#/ilos/common/index.ts` (`api/src/ilos/common/meta.ts`).
 
 ### Key Components
 
@@ -44,40 +49,51 @@ services/<name>/
 
 ## Action Pattern
 
+Real example: `api/src/pdc/services/acquisition/actions/CreateJourneyAction.ts`.
+
 ```typescript
-@handler({
-  service: "acquisition",
-  method: "create",
-  middlewares: [
-    ["validate", CreateJourneyParamsValidator],
-    "scopeToSelf",
-  ],
-  apiRoute: {
-    path: "/v3/journeys",
-    method: "POST",
-    rateLimiter: { max: 2000 },
-  },
-})
-export class CreateJourneyAction extends Action {
-  async handle(params: ParamsType, context: ContextType): Promise<ResultType> {
+import { type ContextType, handler, ValidatorInterfaceResolver } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+
+export class CreateJourneyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig, // service, method, version
+    middlewares: [...copyGroupIdAndApplyGroupPermissionMiddlewares({ operator: "operator.acquisition.create" })],
+    apiRoute: { path: "/journeys", method: "POST", successHttpCode: 201 },
+  });
+  static readonly inject = [ValidatorInterfaceResolver, CarpoolAcquisitionService] as const;
+
+  private validator: ValidatorInterfaceResolver;
+  private acquisitionService: CarpoolAcquisitionService;
+  constructor(validator: ValidatorInterfaceResolver, acquisitionService: CarpoolAcquisitionService) {
+    super();
+    this.validator = validator;
+    this.acquisitionService = acquisitionService;
+  }
+
+  protected override async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {
     // Implementation
   }
 }
 ```
+
+Syntax rules (checked by `just check-erasable`): explicit field declarations and constructor assignments (no `constructor(private x: X)`), `import type` / `type` modifier for type-only imports, `as const` objects instead of `enum`, no namespaces with values, `override` keyword on overridden members.
 
 ## Repository Pattern
 
 Always use the `sql` template literal for parameterized queries:
 
 ```typescript
-import { sql } from "#/lib/pg/sql.ts";
+import sql from "#/lib/pg/sql.ts";
 
 const result = await this.connection.getClient().query(sql`
   SELECT * FROM carpools WHERE id = ${id}
 `);
 ```
 
-No ORM is used. `DenoPostgresConnection.ts` is the current provider (replaces `LegacyPostgresConnection.ts`).
+No ORM is used. The driver is node-postgres (`pg`). `DenoPostgresConnection.ts` is the current provider (the name is historical; it replaces `LegacyPostgresConnection.ts`).
+
+Large result sets: `connection.cursor<T>(query)` wraps `DECLARE ... CURSOR` / `FETCH FORWARD` on a dedicated client. Always dispose it (`await using cursor = ...`), then iterate `cursor.read(rowCount)` (async generator of row batches). Example: `api/src/pdc/services/policy/providers/TripRepositoryProvider.ts`.
 
 ## API Routing
 
@@ -85,7 +101,7 @@ No ORM is used. `DenoPostgresConnection.ts` is the current provider (replaces `L
 - **Internal RPC**: `POST /rpc` with `{ "method": "service:action", "params": {...} }`
 
 Routes defined in `api/src/pdc/proxy/HttpTransport.ts`.
-External routes should be defined in the Action decorator.
+External routes should be defined in the `apiRoute` of the action `handler({...})`.
 Internal RPC calls are being migrated to shared providers in `api/src/pdc/providers`.
 
 ## Service Modules
@@ -120,15 +136,34 @@ Common interfaces and schemas live in `api/src/shared/` — import with `#/share
 
 Run `just add-hosts` to add domain aliases to /etc/hosts.
 
-## Deno Configuration
+## Imports and dependencies
 
-`api/deno.jsonc`:
-- Import map: `#/` maps to `./src/` (Node equivalent: `imports` in `api/package.json`, `#/*` -> `./src/*`)
-- Third-party imports use the real package name (`import pg from "pg"`, `"date-fns/locale"`, `"node:fs"`), never `dep:` aliases
-- New dependency: add the bare package name to the import map with an exact version (`"pg": "npm:pg@8.23.1"`)
-- After a rebase, re-run the codemod: `deno run -A api/scripts/codemods/portable-imports.ts` (`--check` to verify)
-- Legacy decorators enabled for Inversify
-- Line width: 120 for formatting
+- Internal imports: `import { x } from "#/lib/..."` (`#/*` -> `./src/*`, `imports` in `api/package.json`). No `@/` alias, no `dep:` alias, no deep relative paths. Keep the `.ts` extension.
+- Third-party imports use the real package name (`import pg from "pg"`, `"date-fns/locale"`) and `node:` for built-ins. No `jsr:`.
+- Dependencies come from npm with exact pins in `api/package.json` + `package-lock.json`. `.npmrc` is hardened (`ignore-scripts`, `save-exact`, `engine-strict`, `allow-git=none`, `min-release-age=7`, `audit-level=high`). Prefer in-house code or a Node built-in to a new dependency.
+- Until the runtime switch, Deno still runs the code and reads `package.json`: mirror the pin in `api/deno.jsonc` (`"pg": "npm:pg@8.23.1"`, checked by `just check-pins`) and regenerate `deno.lock` (`just lock`).
+- After a rebase, re-run the codemod: `deno run -A api/scripts/codemods/portable-imports.ts` (`--check` to verify).
+- Line width: 120 (`deno fmt`).
+
+## Tests
+
+- `node:test` (`describe`, `it`) + `node:assert/strict`. Helpers in `api/src/lib/test/`: `assert.ts` (`assertRejects`, ... same overloads as `@std/assert`) and `mock.ts` (`stub`, with `using` support).
+- Suffixes: `*.unit.spec.ts` (no stack), `*.integration.spec.ts` (compose stack, see `tests-e2e` skill).
+- TDD: write the failing spec first. For a class with `inject`, build it by hand in the spec (`new MyAction(stubA, stubB)`).
+
+## Commands (from `api/`, see `api/justfile`)
+
+| Recipe | Purpose |
+|--------|---------|
+| `just node-install` | `npm ci --ignore-scripts` |
+| `just node-typecheck` | `tsc --noEmit` (TypeScript 7) |
+| `just check-erasable [paths]` | Fails on syntax Node type stripping rejects (enum, parameter properties...) |
+| `just check-pins` | `package.json` pins match `deno.jsonc` |
+| `just node-audit` | `npm audit` (prod, high) + registry signatures |
+| `just test-unit` / `just test '<glob>'` | Unit tests / one file (still run by Deno today) |
+| `just serve-node`, `api-node <cmd>`, `migrate-node` | Run on Node (the default `serve`, `api`, `migrate` recipes still use Deno until the switch) |
+
+Node toolchain: `nix develop .#api-node`. Image: `docker/api-node/Dockerfile`.
 
 ## Development Notes
 

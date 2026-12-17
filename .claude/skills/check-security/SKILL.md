@@ -42,7 +42,7 @@ Review changes from: `!git diff --name-only HEAD~1` or files specified in $ARGUM
 - [ ] **Rate limiting**: Confirm rate limits on sensitive endpoints
 
 ### 5. Dependencies
-- [ ] **New dependencies**: Review any new npm/deno packages for known vulnerabilities
+- [ ] **New dependencies**: Review any new npm package for known vulnerabilities (`just node-audit`, exact pin, no install script)
 - [ ] **Outdated packages**: Flag significantly outdated security-critical packages
 
 ### 6. Secrets Management
@@ -50,9 +50,10 @@ Review changes from: `!git diff --name-only HEAD~1` or files specified in $ARGUM
 - [ ] **Environment variables**: Verify secrets are loaded from environment
 - [ ] **Talisman compliance**: Ensure changes won't trigger secret detection
 
-### 7. Deno-Specific
-- [ ] **Permissions**: Check `--allow-*` flags aren't overly permissive
-- [ ] **Import sources**: Verify external imports are from trusted sources (jsr, npm)
+### 7. Runtime & Supply Chain
+- [ ] **Permissions**: Check runtime flags (`--allow-*` on Deno, `--permission` on Node) aren't overly permissive
+- [ ] **Import sources**: External imports come from npm only (exact pins in `package.json`, no `jsr:`, no URL, no git dependency)
+- [ ] **`.npmrc`**: Hardening kept (`ignore-scripts`, `save-exact`, `allow-git=none`, `min-release-age`)
 
 ## Output Format
 

@@ -47,7 +47,7 @@ Review changes from: `!git diff --name-only HEAD~1` or files specified in $ARGUM
 ### 3. Type Documentation
 
 - [ ] **Interface docs**: Public interfaces have JSDoc comments
-- [ ] **Action docs**: Handler decorators describe the action purpose
+- [ ] **Action docs**: `handler({...})` config (`static readonly ilos`) describes the action purpose
 - [ ] **Complex types**: Non-trivial types are documented
 
 ### 4. API Documentation
@@ -135,7 +135,7 @@ Add to "Service Modules" section:
 
 Add to "Action Pattern" section:
 
-New decorator option `newOption` controls...
+New `handler()` option `newOption` controls...
 ```
 
 ## Invocation

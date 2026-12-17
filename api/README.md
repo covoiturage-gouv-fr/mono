@@ -18,7 +18,7 @@ Versions déployées : releases stables en demo et production, préreleases `-rc
 
 | Élément         | Technologie                    |
 | --------------- | ------------------------------ |
-| Runtime         | Deno (TypeScript)              |
+| Runtime         | Node 26 (TypeScript natif) ; Deno jusqu'à la bascule |
 | Framework       | Express.js + ILOS (IoC custom) |
 | Base de données | PostgreSQL                     |
 | Cache           | Redis                          |
@@ -63,16 +63,18 @@ src/
 
 ### Imports portables Deno/Node
 
-- Code interne : `import { x } from "#/lib/..."` (`#/` = `./src/`, déclaré dans `deno.jsonc` et `package.json`).
-- Dépendances : nom réel du package (`"pg"`, `"date-fns/locale"`, `"node:fs"`), versions exactes dans `deno.jsonc`. Plus aucun alias `dep:`.
+- Code interne : `import { x } from "#/lib/..."` (`#/*` = `./src/*`, déclaré dans `package.json` et `deno.jsonc`).
+- Dépendances : nom réel du package (`"pg"`, `"date-fns/locale"`, `"node:fs"`), versions exactes dans `package.json` (miroir `npm:` dans `deno.jsonc`, vérifié par `just check-pins`). Plus aucun alias `dep:`, pas de `jsr:`.
 - Après un rebase : `deno run -A api/scripts/codemods/portable-imports.ts` (ou `node`), `--check` pour vérifier.
 
 ### Exécution sous Node (préparation)
 
 Le runtime reste Deno ; la chaîne Node 26 cohabite (`package.json`, `package-lock.json`, `.npmrc`, `tsconfig.json`). Deno ignore `node_modules` (`"nodeModulesDir": "none"`) mais lit `package.json` : `deno.lock` doit être régénéré (`deno install --frozen=false`) à chaque changement de dépendance npm.
 
-- Outillage : `nix develop .#api-node`, puis `just node-install`, `just node-typecheck`, `just node-audit`. Node 26.15.0 exigé (`engines` + `engine-strict`), TypeScript 7 (`tsc` natif) en `noEmit` : Node exécute le TypeScript par suppression des types (`erasableSyntaxOnly`), sans build.
-- `.npmrc` : `ignore-scripts`, `save-exact`, `allow-git=none`, `min-release-age=3` (jours, npm >= 11.10).
+- Outillage : `nix develop .#api-node`, puis `just node-install`, `just node-typecheck`, `just check-erasable` (syntaxe refusée par la suppression des types : enum, propriétés de paramètre, décorateurs), `just check-pins`, `just node-audit`. Lancement sous Node : `just serve-node`, `just api-node <commande>`, `just migrate-node`. Image : `docker/api-node/Dockerfile`.
+- Syntaxe : pas de décorateur (ILOS : `static readonly ilos = handler({...})` et `static readonly inject = [...] as const`), pas d'`enum` (objets `as const`), pas de propriété de paramètre, `import type` pour les types.
+- Node 26.15.0 exigé (`engines` + `engine-strict`), TypeScript 7 (`tsc` natif) en `noEmit` : Node exécute le TypeScript par suppression des types (`erasableSyntaxOnly`), sans build.
+- `.npmrc` : `ignore-scripts`, `save-exact`, `allow-git=none`, `engine-strict`, `audit-level=high`, `min-release-age=7` (jours, npm >= 11.10).
 - Options d'exécution prévues, toutes vérifiées sur Node 26.15.0 :
   - `NODE_OPTIONS="--disable-proto=throw --max-old-space-size-percentage=70"` : `__proto__` lève `ERR_PROTO_ACCESS` ; tas V8 = 70 % de la mémoire.
   - `--disallow-code-generation-from-strings` (`eval` et `new Function` lèvent `EvalError`) : à évaluer avec les dépendances (handlebars, ajv).
@@ -92,7 +94,7 @@ Source de vérité : `FROM node:<version>-slim@sha256:...` de `docker/api-node/D
 
 ### Prérequis
 
-- Deno
+- Node 26.15.0 (devShell `nix develop .#api-node`) et Deno (runtime et tests jusqu'à la bascule)
 - Docker & Docker Compose
 - Just (task runner)
 

@@ -98,9 +98,9 @@ fast failure.)
   calls `env_or_fail` for **both** `APP_POSTGRES_URL` and `APP_REDIS_URL` at import
   time. Running a spec via `dc_e2e run api` with only the Postgres URL set fails with
   `Env key 'APP_REDIS_URL' not found` before any test runs. Set both.
-- **`--no-check` everywhere** — tests run `deno test --no-check`; the repo has ~87
-  pre-existing type errors, so `deno check` is *not* a gate. Validate with `deno lint`
-  and `deno fmt --check` on changed files instead.
+- **`--no-check` everywhere** — tests run `deno test --no-check` (the runtime is still Deno
+  until the Node switch), so a test run is *not* a type gate. Type-check with `just node-typecheck`
+  (tsc `--noEmit`), and validate with `deno lint` and `deno fmt --check` on changed files.
 - **`just tu` / `just ti` take no pattern** — they run the whole suite. For one file,
   use `just test '<glob>'` (e.g. `just test '**/Foo.unit.spec.ts'`). Unit tests
   (`*.unit.spec.ts`) need no stack; integration (`*.integration.spec.ts`) do.

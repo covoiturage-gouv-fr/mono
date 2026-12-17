@@ -10,7 +10,7 @@ RPC (Registre de Preuve de Covoiturage) - beta.gouv.fr. Certifies carpooling jou
 
 | Dir | What | Stack |
 | --- | ---- | ----- |
-| `api/` | Backend | Deno 2.x, TS, Express, Inversify |
+| `api/` | Backend | Node 26 (TS natif), Express, ILOS (conteneur maison) |
 | `app-partners/` | Partner dashboard | Next.js 15, React 19, DSFR |
 | `app-observatory/` | Public stats | Next.js 15, React 19, MapLibre, Deck.gl |
 | `app-attestation/` | Cert generator | Angular 16 (frozen) |
@@ -36,7 +36,7 @@ Sub-agents:
 
 - `/check-security` security review
 - `/check-perf` perf analysis
-- `/check-qa` Deno standards + project coherence
+- `/check-qa` Node/TS-native standards + project coherence
 - `/check-doc` docs + CLAUDE.md updated with code
 
 ### Docs
