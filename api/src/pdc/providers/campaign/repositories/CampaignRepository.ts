@@ -1,20 +1,20 @@
 import { provider } from "#/ilos/common/meta.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 
 export class CampaignRepository {
   static readonly ilos = provider();
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: DenoPostgresConnection;
+  protected connection: PostgresConnection;
   readonly table = "policy.policies";
 
-  constructor(connection: DenoPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
   public async findByRange(start: Date, end: Date): Promise<number[]> {
-    const campaigns = await this.connection.query<{ _id: number }>(sql`
+    const { rows: campaigns } = await this.connection.getClient().query<{ _id: number }>(sql`
       SELECT _id
       FROM ${raw(this.table)}
       WHERE NOT (end_date < ${start} OR start_date > ${end})
