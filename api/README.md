@@ -161,7 +161,8 @@ variés et cas limites (`fake-edge-*` : bornes de distance, passager mineur, fin
 bucket). Les handlers ne reconnaissent un opérateur qu'à son UUID : les opérateurs fictifs empruntent ceux
 d'`OperatorsEnum`.
 
-Garde-fou : refus si `APP_ENV` vaut `production`, `prod` ou `demo` ou n'est pas défini ; refus si l'hôte PostgreSQL
+Garde-fou : `APP_ENV` parmi `local`, `test`, `dev`, `pentest`, `recette` (refus sinon, ou s'il n'est pas défini) ;
+refus si `NODE_ENV=production` (image de prod, qui n'embarque ni `src/db/fake` ni les seeds) ; refus si l'hôte PostgreSQL
 (ou Dex avec `--dex`) n'est pas local (`localhost`, `127.0.0.1`, `::1`, `postgres`, `dex`) sauf `--allow-host <hôte>`.
 
 Identifiants générés, affichés en fin de commande : `registre.admin`, `registre.agent`, `<opérateur>.admin|agent`

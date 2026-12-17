@@ -11,7 +11,7 @@ et de la date de référence).
 1. `just migrate` : schéma à jour.
 2. `geo.perimeters` chargée par `geo-import` (`../geo/RUNBOOK.md`). Le générateur ne charge aucune géographie et
    s'arrête si les périmètres du profil sont absents.
-3. `APP_ENV` dans la liste `allowedEnvs` du profil. `production` est toujours refusé.
+3. `APP_ENV` dans la liste `allowedEnvs` du profil. `production` est toujours refusé, comme `NODE_ENV=production`.
 
 ## Ce qui est créé
 

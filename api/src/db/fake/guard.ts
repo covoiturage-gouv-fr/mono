@@ -1,12 +1,12 @@
 import { stripIpv6Brackets } from "#/lib/net/index.ts";
+import { assertDataEnv, FAKE_ENVS } from "../envGuard.ts";
 
-// Refusés quels que soient les drapeaux
-const FORBIDDEN_ENVS = ["production", "prod", "demo"];
 // `postgres`, `dex` : noms des services de la stack compose locale
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "::1", "postgres", "dex"];
 
 export interface FakeGuardParams {
   appEnv: string | undefined;
+  nodeEnv?: string | undefined;
   pgUrl: string;
   // hôtes non locaux acceptés explicitement (--allow-host)
   allowHosts: readonly string[];
@@ -28,11 +28,7 @@ export function assertHostAllowed(host: string, allowHosts: readonly string[], w
   throw new Error(`${what} '${host}' n'est pas local : relancer avec --allow-host ${host} pour confirmer`);
 }
 
-export function assertFakeAllowed({ appEnv, pgUrl, allowHosts }: FakeGuardParams): void {
-  const current = appEnv?.trim();
-  if (!current) throw new Error("APP_ENV n'est pas défini : génération refusée");
-  if (FORBIDDEN_ENVS.includes(current.toLowerCase())) {
-    throw new Error(`Génération de fausses données interdite en '${current}'`);
-  }
+export function assertFakeAllowed({ appEnv, nodeEnv, pgUrl, allowHosts }: FakeGuardParams): void {
+  assertDataEnv({ appEnv, nodeEnv }, FAKE_ENVS);
   assertHostAllowed(hostOf(pgUrl), allowHosts, "Hôte PostgreSQL");
 }
