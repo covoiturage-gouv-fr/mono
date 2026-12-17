@@ -59,6 +59,8 @@ updates:
       uv-minor-patch:
         update-types: [minor, patch]
 
+  # /docker/api-node porte la version de Node de l'API (CI et engines la suivent).
+  # Le cooldown ne s'applique pas aux correctifs de sécurité : un CVE Node ouvre sa PR sans délai.
   - package-ecosystem: docker
     # Liste explicite pour exclure docker/cms.
     directories:

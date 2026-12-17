@@ -149,6 +149,12 @@ check-pins:
   node --test scripts/check-pins.test.ts
   node scripts/check-pins.ts
 
+# Print the Node version of docker/api-node/Dockerfile; fail if engines.node disagrees
+[group('node')]
+node-version-check:
+  node --test scripts/node-version.test.ts
+  node scripts/node-version.ts --check
+
 # Audit the production dependencies and the registry signatures
 [group('node')]
 node-audit:

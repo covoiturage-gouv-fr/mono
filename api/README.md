@@ -80,6 +80,14 @@ Le runtime reste Deno ; la chaîne Node 26 cohabite (`package.json`, `package-lo
   - `NODE_COMPILE_CACHE=<dir inscriptible>` : cache de compilation, créé au premier lancement.
   - `TZ=UTC`.
 
+## Version de Node
+
+Source de vérité : `FROM node:<version>-slim@sha256:...` de `docker/api-node/Dockerfile` (les deux stages identiques).
+
+- CI : le job `(api) node toolchain` lit cette version (`api/scripts/node-version.ts`) pour `setup-node` et vérifie que `engines.node` est du même major, borne basse <= version du Dockerfile (`just node-version-check`).
+- Dev : `nix develop .#api-node` (nixpkgs `nodejs_26`) ; le shell avertit si le major diverge du Dockerfile. Suivre les correctifs avec `nix flake update nixpkgs`.
+- CVE Node : Dependabot (écosystème `docker`, sans cooldown pour la sécurité) ouvre une PR sur le Dockerfile, la CI suit automatiquement, merge puis release. Relever `engines.node` seulement si le correctif est requis à l'exécution.
+
 ## Installation & Lancement
 
 ### Prérequis

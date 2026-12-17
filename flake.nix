@@ -72,8 +72,8 @@
         };
         # Le runtime de l'API passe de Deno à Node 26 ; les apps Next restent sur Node 24 (CI).
         # `nix develop .#api-node` remplace nodejs_24 par nodejs_26 (>= 26.15.0 requis par api/package.json :
-        # à jour après `nix flake update nixpkgs`).
-        mkDevShell = node: pkgs.mkShell {
+        # à jour après `nix flake update nixpkgs`, pour suivre les correctifs de Node).
+        mkDevShell = node: checkApiNode: pkgs.mkShell {
           # expose pg_config for building psycopg2 in per-folder uv venvs
           nativeBuildInputs = [ pkgs.postgresql_17.pg_config ];
 
@@ -122,6 +122,13 @@
             export DENO_NO_UPDATE_CHECK=true
             export DENO_DIR="$PWD/api/.cache"
             export LESS="-SRXF"
+            ${pkgs.lib.optionalString checkApiNode ''
+              # Avertit (sans bloquer) si Node diverge du Dockerfile de l'API, source de vérité.
+              dockerfile_node=$(sed -n 's/^FROM node:\([0-9]*\)\..*/\1/p' "$PWD/docker/api-node/Dockerfile" 2>/dev/null | head -n1)
+              if [ -n "$dockerfile_node" ] && [ "$(node --version | sed 's/^v\([0-9]*\).*/\1/')" != "$dockerfile_node" ]; then
+                echo "warning: Node $(node --version) != Node $dockerfile_node du Dockerfile API (utiliser: nix develop .#api-node)" >&2
+              fi
+            ''}
             if [ -L /run/current-system ]; then
               export PATH="${python313Nixos}/bin:$PATH"
             fi
@@ -129,8 +136,8 @@
         };
       in
       {
-        devShells.default = mkDevShell pkgs.nodejs_24;
-        devShells.api-node = mkDevShell pkgs.nodejs_26;
+        devShells.default = mkDevShell pkgs.nodejs_24 false;
+        devShells.api-node = mkDevShell pkgs.nodejs_26 true;
       }
     );
 }
