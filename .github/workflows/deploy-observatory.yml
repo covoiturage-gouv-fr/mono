@@ -4,22 +4,25 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.env }}
   cancel-in-progress: true
 
 on:
   workflow_dispatch:
+    inputs:
+      env:
+        description: Environnement cible
+        type: choice
+        options: [demo, production]
+        default: demo
   release:
     types: [published]
 
 jobs:
   deploy:
     name: Deploy Observatory
-    strategy:
-      matrix:
-        # prerelease (-rc.N) = demo only
-        env: ${{ github.event.release.prerelease && fromJSON('["demo"]') || fromJSON('["demo", "production"]') }}
-    environment: ${{ matrix.env }}
+    # rc (next) = demo ; stable (main) = production
+    environment: ${{ inputs.env || (github.event.release.prerelease && 'demo' || 'production') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
