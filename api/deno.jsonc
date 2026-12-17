@@ -17,12 +17,10 @@
     "date-fns-tz": "npm:date-fns-tz@3.2.0",
     "date-fns": "npm:date-fns@4.4.0",
     "@turf/boolean-point-in-polygon": "npm:@turf/boolean-point-in-polygon@7.4.0",
-    "@turf/distance": "npm:@turf/distance@7.4.0",
     "date-fns/locale": "npm:date-fns@4.4.0/locale",
     "@turf/helpers": "npm:@turf/helpers@7.4.0",
     "@sentry/node": "npm:@sentry/node@8.55.2",
     "express-rate-limit": "npm:express-rate-limit@8.7.4",
-    "ibantools": "npm:ibantools@4.5.4", // useless : remove use and clear
     "libphonenumber-js": "npm:libphonenumber-js@1.13.16",
     "xss": "npm:xss@1.0.17",
     "body-parser": "npm:body-parser@2.4.0",

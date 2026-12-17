@@ -6,7 +6,6 @@
     "npm:@grpc/proto-loader@0.8.1": "0.8.1",
     "npm:@sentry/node@8.55.2": "8.55.2",
     "npm:@turf/boolean-point-in-polygon@7.4.0": "7.4.0",
-    "npm:@turf/distance@7.4.0": "7.4.0",
     "npm:@turf/helpers@7.4.0": "7.4.0",
     "npm:@types/body-parser@2.2.0": "2.2.0",
     "npm:@types/cors@2.8.19": "2.8.19",
@@ -35,7 +34,6 @@
     "npm:express-session@1.19.0": "1.19.0",
     "npm:express@4.22.3": "4.22.3",
     "npm:helmet@8.3.0": "8.3.0",
-    "npm:ibantools@4.5.4": "4.5.4",
     "npm:ioredis@5.11.1": "5.11.1",
     "npm:jose@6.3.1": "6.3.1",
     "npm:libphonenumber-js@1.13.16": "1.13.16",
@@ -533,15 +531,6 @@
         "@turf/invariant",
         "@types/geojson",
         "point-in-polygon-hao",
-        "tslib"
-      ]
-    },
-    "@turf/distance@7.4.0": {
-      "integrity": "sha512-ODkopQDG1m/U6Mx7OMmShncaCvneomwX3lZY1CDA7x40bhDdTTRYP/n/6LicZVyIO4/oK+aXkov4NOtWYthA2g==",
-      "dependencies": [
-        "@turf/helpers",
-        "@turf/invariant",
-        "@types/geojson",
         "tslib"
       ]
     },
@@ -1359,9 +1348,6 @@
         "statuses",
         "toidentifier"
       ]
-    },
-    "ibantools@4.5.4": {
-      "integrity": "sha512-6jX1gh4aH6XH+o0ey+wtkMTzkcvsEta7DakIOZSng9voZYpMw3U+gK1+tZChk3aRcPcloEt0NOzksjaRZiqXbw=="
     },
     "iconv-lite@0.4.24": {
       "integrity": "sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA==",
@@ -2252,7 +2238,6 @@
       "npm:@grpc/proto-loader@0.8.1",
       "npm:@sentry/node@8.55.2",
       "npm:@turf/boolean-point-in-polygon@7.4.0",
-      "npm:@turf/distance@7.4.0",
       "npm:@turf/helpers@7.4.0",
       "npm:ajv-errors@3.0.0",
       "npm:ajv-formats@3.0.1",
@@ -2272,7 +2257,6 @@
       "npm:express-session@1.19.0",
       "npm:express@4.22.3",
       "npm:helmet@8.3.0",
-      "npm:ibantools@4.5.4",
       "npm:ioredis@5.11.1",
       "npm:jose@6.3.1",
       "npm:libphonenumber-js@1.13.16",
@@ -2292,7 +2276,6 @@
         "npm:@grpc/proto-loader@0.8.1",
         "npm:@sentry/node@8.55.2",
         "npm:@turf/boolean-point-in-polygon@7.4.0",
-        "npm:@turf/distance@7.4.0",
         "npm:@turf/helpers@7.4.0",
         "npm:@types/body-parser@2.2.0",
         "npm:@types/cors@2.8.19",
@@ -2321,7 +2304,6 @@
         "npm:express-session@1.19.0",
         "npm:express@4.22.3",
         "npm:helmet@8.3.0",
-        "npm:ibantools@4.5.4",
         "npm:ioredis@5.11.1",
         "npm:jose@6.3.1",
         "npm:libphonenumber-js@1.13.16",
