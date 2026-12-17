@@ -27,7 +27,6 @@ runs:
       run: |
         echo "127.0.0.1 api.covoiturage.test" | sudo tee -a /etc/hosts
         echo "127.0.0.1 download.covoiturage.test" | sudo tee -a /etc/hosts
-        echo "127.0.0.1 mailer.covoiturage.test" | sudo tee -a /etc/hosts
         echo "127.0.0.1 s3.covoiturage.test" | sudo tee -a /etc/hosts
         echo "127.0.0.1 local-pdc-export.s3.covoiturage.test" | sudo tee -a /etc/hosts
         echo "127.0.0.1 local-pdc-appels-de-fonds.s3.covoiturage.test" | sudo tee -a /etc/hosts
@@ -45,7 +44,7 @@ runs:
       shell: bash
       env:
         POSTGRES_DB: test
-      run: just dc_e2e up -d postgres redis mailer s3 dex
+      run: just dc_e2e up -d postgres redis s3 dex
 
     - name: Wait for PostgreSQL to be ready
       working-directory: api

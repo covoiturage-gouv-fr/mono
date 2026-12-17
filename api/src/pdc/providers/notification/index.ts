@@ -1,12 +1,6 @@
-import { HandlebarsTemplateProvider } from "#/pdc/providers/template/index.ts";
-import { NotificationMailTransporter } from "./NotificationMailTransporter.ts";
+import { BrevoMailer } from "./BrevoMailer.ts";
 
-export { AbstractMailNotification } from "./AbstractNotification.ts";
-export type * from "./interfaces/index.ts";
-export { NotificationTransporterInterfaceResolver } from "./interfaces/index.ts";
-export * from "./templates/DefaultNotification.ts";
-export { NotificationMailTransporter };
-export const defaultNotificationBindings = [
-  HandlebarsTemplateProvider,
-  NotificationMailTransporter,
-];
+export { BrevoMailer };
+export { notification } from "./config.ts";
+export { MailerInterfaceResolver, type MailMessage, type MailParams, type MailTemplate } from "./MailerInterface.ts";
+export const defaultNotificationBindings = [BrevoMailer];

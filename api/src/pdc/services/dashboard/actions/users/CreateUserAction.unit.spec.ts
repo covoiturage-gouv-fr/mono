@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import { type ContextType, InvalidParamsException } from "#/ilos/common/index.ts";
-import type { SendWelcomeEmailParams } from "#/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
+import type { MailMessage } from "#/pdc/providers/notification/index.ts";
 import { CreateUserAction } from "./CreateUserAction.ts";
 
 describe("CreateUserAction", () => {
@@ -20,7 +20,7 @@ describe("CreateUserAction", () => {
   };
   const params = { email: "u@example.com", firstname: "A", lastname: "B", role: "operator.user", operator_id: 3 };
 
-  function makeAction(brevo: { sendWelcomeEmail: (p: SendWelcomeEmailParams) => Promise<void> }) {
+  function makeAction(brevo: { send: (m: MailMessage) => Promise<void> }) {
     return new CreateUserAction(
       // deno-lint-ignore no-explicit-any
       repository as any,
@@ -36,27 +36,31 @@ describe("CreateUserAction", () => {
   }
 
   it("envoie l'URL du front comme login_url", async () => {
-    const sent: SendWelcomeEmailParams[] = [];
-    const action = makeAction({ sendWelcomeEmail: async (p) => void sent.push(p) });
+    const sent: MailMessage[] = [];
+    const action = makeAction({ send: async (m) => void sent.push(m) });
 
     // deno-lint-ignore no-explicit-any
     await action.handle(params as any, ctx);
 
-    assert.deepStrictEqual(sent, [{ email: "u@example.com", siret: "12345678901234", login_url: appUrl }]);
+    assert.deepStrictEqual(sent, [{
+      template: "welcome",
+      to: { email: "u@example.com" },
+      params: { email: "u@example.com", siret: "12345678901234", login_url: appUrl },
+    }]);
   });
 
   it("l'e-mail affiche le SIRET de connexion saisi quand il existe", async () => {
-    const sent: SendWelcomeEmailParams[] = [];
-    const action = makeAction({ sendWelcomeEmail: async (p) => void sent.push(p) });
+    const sent: MailMessage[] = [];
+    const action = makeAction({ send: async (m) => void sent.push(m) });
 
     // deno-lint-ignore no-explicit-any
     await action.handle({ ...params, login_siret: "98765432100012" } as any, ctx);
 
-    assert.deepStrictEqual(sent[0].siret, "98765432100012");
+    assert.deepStrictEqual(sent[0].params.siret, "98765432100012");
   });
 
   it("un échec Brevo ne fait pas échouer la création", async () => {
-    const action = makeAction({ sendWelcomeEmail: () => Promise.reject(new Error("brevo down")) });
+    const action = makeAction({ send: () => Promise.reject(new Error("brevo down")) });
 
     // deno-lint-ignore no-explicit-any
     const result = await action.handle(params as any, ctx);
@@ -71,7 +75,7 @@ describe("CreateUserAction", () => {
     };
     const create = (body: unknown, c: ContextType) =>
       // deno-lint-ignore no-explicit-any
-      makeAction({ sendWelcomeEmail: async () => {} }).handle(body as any, c);
+      makeAction({ send: async () => {} }).handle(body as any, c);
 
     it("refuse un rôle opérateur sans operator_id", async () => {
       await assertRejects(() => create({ ...params, operator_id: null }, registryCtx), InvalidParamsException);

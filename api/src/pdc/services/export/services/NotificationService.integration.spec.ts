@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { MailMessage } from "#/pdc/providers/notification/index.ts";
 import { Export, ExportStatus } from "../models/Export.ts";
 import { NotificationService } from "./NotificationService.ts";
 
@@ -10,12 +11,11 @@ import { NotificationService } from "./NotificationService.ts";
 describe("NotificationService", () => {
   const creator = { _id: 42, email: "u@test.fr", fullname: "U Ser" };
 
-  function makeService(sent: { to: unknown; data?: { action_href?: string } }[]) {
-    const emailer = {
-      init: async () => {},
-      destroy: async () => {},
-      send: async (notification: { to: unknown }) => {
-        sent.push(notification);
+  function makeService(sent: MailMessage[]) {
+    const mailer = {
+      canSend: () => true,
+      send: async (message: MailMessage) => {
+        sent.push(message);
       },
     };
     const userRepository = {
@@ -27,7 +27,7 @@ describe("NotificationService", () => {
     return new NotificationService(
       {} as never,
       userRepository as never,
-      emailer as never,
+      mailer as never,
       config as never,
     );
   }
@@ -45,23 +45,36 @@ describe("NotificationService", () => {
   }
 
   it("emails the export creator on success", async () => {
-    const sent: { to: unknown; data?: { action_href?: string } }[] = [];
-    const service = makeService(sent);
+    const sent: MailMessage[] = [];
+    await makeService(sent).success(makeExport());
 
-    await service.success(makeExport());
-
-    assert.deepStrictEqual(sent.length, 1);
-    assert.deepStrictEqual(sent[0].to, { name: "U Ser", address: "u@test.fr" });
-    assert.deepStrictEqual(sent[0].data?.action_href, "https://partenaire.example.com/activite/export/");
+    assert.deepStrictEqual(sent, [{
+      template: "exportSuccess",
+      to: { email: "u@test.fr", name: "U Ser" },
+      params: { fullname: "U Ser", exports_url: "https://partenaire.example.com/activite/export/" },
+    }]);
   });
 
   it("emails the export creator on error", async () => {
-    const sent: { to: unknown }[] = [];
-    const service = makeService(sent);
-
-    await service.error(makeExport());
+    const sent: MailMessage[] = [];
+    await makeService(sent).error(makeExport());
 
     assert.deepStrictEqual(sent.length, 1);
-    assert.deepStrictEqual(sent[0].to, { name: "U Ser", address: "u@test.fr" });
+    assert.deepStrictEqual(sent[0].template, "exportError");
+    assert.deepStrictEqual(sent[0].to, { email: "u@test.fr", name: "U Ser" });
+  });
+
+  it("notifies the support with the export details", async () => {
+    const sent: MailMessage[] = [];
+    await makeService(sent).support(makeExport());
+
+    assert.deepStrictEqual(sent[0].template, "exportSupport");
+    assert.deepStrictEqual(sent[0].params, {
+      export_id: 1,
+      uuid: "abc",
+      target: "operator",
+      status: ExportStatus.RUNNING,
+      error: "boom",
+    });
   });
 });

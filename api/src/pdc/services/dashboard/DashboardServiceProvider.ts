@@ -34,7 +34,6 @@ import { UserAction } from "./actions/users/UserAction.ts";
 import { UsersAction } from "./actions/users/UsersAction.ts";
 import { PurgeInactiveUsersCommand } from "./commands/PurgeInactiveUsersCommand.ts";
 import { config } from "./config/index.ts";
-import { BrevoProvider } from "./providers/BrevoProvider.ts";
 import { CampaignsRepository } from "./providers/CampaignsRepository.ts";
 import { ExternalCampaignsRepository } from "./providers/ExternalCampaignsRepository.ts";
 import { DatalakeClient } from "./providers/DatalakeClient.ts";
@@ -49,7 +48,6 @@ export class DashboardServiceProvider extends AbstractServiceProvider {
     commands: [PurgeInactiveUsersCommand],
     providers: [
       S3StorageProvider,
-      BrevoProvider,
       OperatorsRepository,
       TerritoriesRepository,
       DatalakeClient,

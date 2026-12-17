@@ -1,13 +1,9 @@
 import { command, type CommandInterface, ConfigInterfaceResolver } from "#/ilos/common/index.ts";
 import { errorCode, formatTaggedLine, taggedLogger } from "#/lib/logger/tagged.ts";
 import { auditLog } from "#/pdc/proxy/audit.ts";
-import {
-  type MailTemplateNotificationInterface,
-  NotificationTransporterInterfaceResolver,
-} from "#/pdc/providers/notification/index.ts";
+import { MailerInterfaceResolver } from "#/pdc/providers/notification/index.ts";
 import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
 import { UsersRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
-import { InactiveUserDeletionWarningNotification } from "../notifications/InactiveUserDeletionWarningNotification.ts";
 
 const log = taggedLogger("[purge]", { maxLength: 512 });
 
@@ -18,13 +14,12 @@ interface Options {
   dryRun: boolean;
 }
 
-// Garde-fou : le transporter mail no-op silencieusement si non configuré.
-// On refuse de tourner sans SMTP, sinon on marquerait/supprimerait des comptes jamais avertis.
-export function assertNotificationConfigured(config: ConfigInterfaceResolver): void {
-  const smtp = config.get("notification.mail.smtp", null);
-  if (!smtp) {
+// Garde-fou : sans Brevo, le mailer ne fait que journaliser.
+// On refuse de tourner, sinon on marquerait/supprimerait des comptes jamais avertis.
+export function assertMailerConfigured(mailer: MailerInterfaceResolver): void {
+  if (!mailer.canSend("purgeWarning")) {
     throw new Error(
-      "[purge] notification.mail.smtp non configuré ; arrêt pour éviter de supprimer des comptes non avertis",
+      "[purge] Brevo non configuré (BREVO_API_KEY, BREVO_TEMPLATE_PURGE_WARNING) ; arrêt pour éviter de supprimer des comptes non avertis",
     );
   }
 }
@@ -43,28 +38,28 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
   static readonly inject = [
     ConfigInterfaceResolver,
     UsersRepositoryInterfaceResolver,
-    NotificationTransporterInterfaceResolver,
+    MailerInterfaceResolver,
     SessionRepository,
   ] as const;
 
   private config: ConfigInterfaceResolver;
   private usersRepository: UsersRepositoryInterfaceResolver;
-  private emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>;
+  private mailer: MailerInterfaceResolver;
   private sessionRepository: SessionRepository;
   constructor(
     config: ConfigInterfaceResolver,
     usersRepository: UsersRepositoryInterfaceResolver,
-    emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
+    mailer: MailerInterfaceResolver,
     sessionRepository: SessionRepository,
   ) {
     this.config = config;
     this.usersRepository = usersRepository;
-    this.emailer = emailer;
+    this.mailer = mailer;
     this.sessionRepository = sessionRepository;
   }
 
   public async call(options: Options): Promise<string> {
-    assertNotificationConfigured(this.config);
+    assertMailerConfigured(this.mailer);
     const appUrl = options.appUrl || this.config.get("app_url");
 
     // Phase 1 — avertir
@@ -76,12 +71,11 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
         if (options.dryRun) {
           log.info("would warn", { id: user._id, dry_run: true });
         } else {
-          await this.emailer.send(
-            new InactiveUserDeletionWarningNotification({ name: fullname, address: user.email }, {
-              fullname,
-              action_href: appUrl,
-            }),
-          );
+          await this.mailer.send({
+            template: "purgeWarning",
+            to: { email: user.email, name: fullname },
+            params: { fullname, login_url: appUrl },
+          });
           // Si markUserWarned throw ici, warned peut sous-compter (sens sûr : l'utilisateur sera réavertit, jamais supprimé à tort).
           await this.usersRepository.markUserWarned(user._id);
           warned++;

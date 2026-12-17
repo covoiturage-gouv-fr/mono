@@ -1,15 +1,13 @@
 import { support } from "#/config/contacts.ts";
 import { provider } from "#/ilos/common/meta.ts";
 import { ConfigInterfaceResolver, type ContextType, KernelInterfaceResolver } from "#/ilos/common/index.ts";
-import {
-  type MailTemplateNotificationInterface,
-  NotificationTransporterInterfaceResolver,
-} from "#/pdc/providers/notification/index.ts";
+import { MailerInterfaceResolver } from "#/pdc/providers/notification/index.ts";
 import { Export } from "#/pdc/services/export/models/Export.ts";
 import { UserRepositoryInterfaceResolver } from "#/pdc/services/export/repositories/UserRepository.ts";
-import { ExportCSVErrorNotification } from "../notifications/ExportCSVErrorNotification.ts";
-import { ExportCSVNotification } from "../notifications/ExportCSVNotification.ts";
-import { ExportCSVSupportNotification } from "../notifications/ExportCSVSupportNotification.ts";
+
+export function exportsUrl(appUrl: string): string {
+  return new URL("/activite/export/", appUrl).toString();
+}
 
 export type NotificationProvider = {
   success(exp: Export): Promise<void>;
@@ -36,13 +34,13 @@ export class NotificationService {
   static readonly inject = [
     KernelInterfaceResolver,
     UserRepositoryInterfaceResolver,
-    NotificationTransporterInterfaceResolver,
+    MailerInterfaceResolver,
     ConfigInterfaceResolver,
   ] as const;
 
   protected kernel: KernelInterfaceResolver;
   protected userRepository: UserRepositoryInterfaceResolver;
-  protected emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>;
+  protected mailer: MailerInterfaceResolver;
   protected config: ConfigInterfaceResolver;
   protected defaultContext: ContextType = {
     channel: { service: "export" },
@@ -52,12 +50,12 @@ export class NotificationService {
   public constructor(
     kernel: KernelInterfaceResolver,
     userRepository: UserRepositoryInterfaceResolver,
-    emailer: NotificationTransporterInterfaceResolver<MailTemplateNotificationInterface>,
+    mailer: MailerInterfaceResolver,
     config: ConfigInterfaceResolver,
   ) {
     this.kernel = kernel;
     this.userRepository = userRepository;
-    this.emailer = emailer;
+    this.mailer = mailer;
     this.config = config;
   }
 
@@ -66,12 +64,11 @@ export class NotificationService {
    */
   public async success(exp: Export): Promise<void> {
     const { email, fullname } = await this.creator(exp);
-    const notification = new ExportCSVNotification(
-      { name: fullname, address: email },
-      { fullname },
-      this.config.get("app_url"),
-    );
-    await this.emailer.send(notification);
+    await this.mailer.send({
+      template: "exportSuccess",
+      to: { email, name: fullname },
+      params: { fullname, exports_url: exportsUrl(this.config.get("app_url")) },
+    });
   }
 
   /**
@@ -79,11 +76,11 @@ export class NotificationService {
    */
   public async error(exp: Export): Promise<void> {
     const { email, fullname } = await this.creator(exp);
-    const notification = new ExportCSVErrorNotification(
-      { name: fullname, address: email },
-      { ...exp, error: exp.error },
-    );
-    await this.emailer.send(notification);
+    await this.mailer.send({
+      template: "exportError",
+      to: { email, name: fullname },
+      params: { fullname, support_email: support.email },
+    });
   }
 
   /**
@@ -91,11 +88,17 @@ export class NotificationService {
    */
   public async support(exp: Export): Promise<void> {
     const { email, fullname } = support;
-    const notification = new ExportCSVSupportNotification(
-      { name: fullname, address: email },
-      { ...exp, error: exp.error },
-    );
-    await this.emailer.send(notification);
+    await this.mailer.send({
+      template: "exportSupport",
+      to: { email, name: fullname },
+      params: {
+        export_id: exp._id,
+        uuid: exp.uuid,
+        target: exp.target,
+        status: exp.status,
+        error: String(exp.error ?? ""),
+      },
+    });
   }
 
   protected async creator(exp: Export): Promise<{ email: string; fullname: string }> {

@@ -24,18 +24,9 @@ services:
         aliases:
           - api.covoiturage.test
           - app.covoiturage.test
-          - mailer.covoiturage.test
           - s3.covoiturage.test
           - download.covoiturage.test
           - local-pdc-export.s3.covoiturage.test
-
-  mailer:
-    labels:
-      - 'traefik.enable=true'
-      - 'traefik.http.routers.mailer.rule=Host(`mailer.covoiturage.test`)'
-      - 'traefik.http.routers.mailer.entrypoints=websecure'
-      - 'traefik.http.routers.mailer.tls=true'
-      - 'traefik.http.services.mailer.loadbalancer.server.port=8025'
 
   api:
     environment:

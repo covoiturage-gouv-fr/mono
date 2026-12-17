@@ -2,27 +2,27 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertRejects, assertStringIncludes, assertThrows } from "#/lib/test/assert.ts";
 import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
-import { NotificationTransporterInterfaceResolver } from "#/pdc/providers/notification/index.ts";
+import type { MailerInterfaceResolver } from "#/pdc/providers/notification/index.ts";
 import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
 import {
   type InactiveUserToWarn,
   UsersRepositoryInterfaceResolver,
 } from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
-import { assertNotificationConfigured, PurgeInactiveUsersCommand } from "./PurgeInactiveUsersCommand.ts";
+import { assertMailerConfigured, PurgeInactiveUsersCommand } from "./PurgeInactiveUsersCommand.ts";
 
 const appUrl = "https://partenaire.example.com";
 
-function fakeConfig(smtp: unknown): ConfigInterfaceResolver {
-  const values: Record<string, unknown> = { "notification.mail.smtp": smtp, app_url: appUrl };
+function fakeConfig(): ConfigInterfaceResolver {
+  const values: Record<string, unknown> = { app_url: appUrl };
   return { get: (k: string, d?: unknown) => values[k] ?? d } as unknown as ConfigInterfaceResolver;
 }
 
-describe("assertNotificationConfigured", () => {
-  it("throws quand la config SMTP est absente", () => {
-    assertThrows(() => assertNotificationConfigured(fakeConfig(null)));
+describe("assertMailerConfigured", () => {
+  it("throws quand Brevo n'est pas configuré", () => {
+    assertThrows(() => assertMailerConfigured({ canSend: () => false } as unknown as MailerInterfaceResolver));
   });
-  it("ne throw pas quand la config SMTP est présente", () => {
-    assertNotificationConfigured(fakeConfig({ host: "smtp.example.com" }));
+  it("ne throw pas quand le template est envoyable", () => {
+    assertMailerConfigured({ canSend: (t: string) => t === "purgeWarning" } as unknown as MailerInterfaceResolver);
   });
 });
 
@@ -67,18 +67,19 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const hrefs: string[] = [];
     const calls: string[] = [];
     const emailer = {
-      send: (n: { to: { name: string; address: string }; data: { action_href: string } }) => {
+      canSend: () => true,
+      send: (n: { to: { email: string; name: string }; params: { login_url: string } }) => {
         calls.push("send");
-        if (failFor.some((email) => n.to.address.includes(email))) {
-          return Promise.reject(new Error(`envoi échoué pour ${n.to.address}`));
+        if (failFor.some((email) => n.to.email.includes(email))) {
+          return Promise.reject(new Error(`envoi échoué pour ${n.to.email}`));
         }
-        sent.push(n.to);
-        hrefs.push(n.data.action_href);
+        sent.push({ name: n.to.name, address: n.to.email });
+        hrefs.push(n.params.login_url);
         return Promise.resolve();
       },
     };
     return {
-      emailer: emailer as unknown as NotificationTransporterInterfaceResolver<{ to: unknown }>,
+      emailer: emailer as unknown as MailerInterfaceResolver,
       sent,
       hrefs,
       calls,
@@ -110,7 +111,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { repository } = fakeRepository(toWarn, []);
     const { emailer, sent } = fakeEmailer();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       fakeSessions().sessions,
@@ -126,7 +127,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { repository } = fakeRepository(toWarn, []);
     const { emailer, hrefs } = fakeEmailer();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       fakeSessions().sessions,
@@ -142,7 +143,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { repository } = fakeRepository(toWarn, []);
     const { emailer, hrefs } = fakeEmailer();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       fakeSessions().sessions,
@@ -161,7 +162,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { repository, marked, deleted } = fakeRepository(toWarn, [{ _id: 42 }]);
     const { emailer, sent } = fakeEmailer();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       fakeSessions().sessions,
@@ -182,7 +183,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { repository, marked } = fakeRepository(toWarn, []);
     const { emailer, sent } = fakeEmailer(["u1@example.com"]);
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       fakeSessions().sessions,
@@ -201,7 +202,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { repository, marked, deleted, calls } = fakeRepository(toWarn, [{ _id: 42 }]);
     const { emailer, sent } = fakeEmailer();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       fakeSessions().sessions,
@@ -220,7 +221,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { repository, deleted, calls } = fakeRepository([], [{ _id: 42 }, { _id: 43 }]);
     const { emailer } = fakeEmailer();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       fakeSessions().sessions,
@@ -240,7 +241,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { emailer } = fakeEmailer();
     const { sessions, calls, closed } = fakeSessions();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       sessions,
@@ -258,7 +259,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { emailer } = fakeEmailer();
     const { sessions, calls, closed } = fakeSessions();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       sessions,
@@ -275,7 +276,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { emailer } = fakeEmailer();
     const { sessions, closed } = fakeSessions(true);
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       sessions,
@@ -293,7 +294,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
     const { emailer } = fakeEmailer();
     const { sessions, calls, closed } = fakeSessions();
     const command = new PurgeInactiveUsersCommand(
-      fakeConfig({ host: "smtp.example.com" }),
+      fakeConfig(),
       repository,
       emailer,
       sessions,
@@ -305,13 +306,14 @@ describe("PurgeInactiveUsersCommand.call", () => {
     assert.deepStrictEqual(closed(), 0);
   });
 
-  it("le garde-fou stoppe avant tout traitement quand SMTP absent", async () => {
+  it("le garde-fou stoppe avant tout traitement quand Brevo absent", async () => {
     const { repository, calls: repoCalls } = fakeRepository(
       [{ _id: 1, email: "u1@example.com", firstname: null, lastname: null }],
       [{ _id: 42 }],
     );
     const { emailer, calls: emailerCalls } = fakeEmailer();
-    const command = new PurgeInactiveUsersCommand(fakeConfig(null), repository, emailer, fakeSessions().sessions);
+    const unconfigured = { ...emailer, canSend: () => false } as unknown as MailerInterfaceResolver;
+    const command = new PurgeInactiveUsersCommand(fakeConfig(), repository, unconfigured, fakeSessions().sessions);
 
     await assertRejects(() => command.call(options));
 
