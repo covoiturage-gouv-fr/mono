@@ -24,6 +24,9 @@ import { errorHandlerMiddleware } from "#/pdc/proxy/middlewares/errorHandlerMidd
 import { notFoundMiddleware } from "#/pdc/proxy/middlewares/notFoundMiddleware.ts";
 import { CreateJourneyAction } from "#/pdc/services/acquisition/actions/CreateJourneyAction.ts";
 import { PatchJourneyAction } from "#/pdc/services/acquisition/actions/PatchJourneyAction.ts";
+import { UpdateUserAction } from "#/pdc/services/dashboard/actions/users/UpdateUserAction.ts";
+import { MANAGE_SCOPES_PERMISSION } from "#/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
+import { UsersRepository } from "#/pdc/services/dashboard/providers/UsersRepository.ts";
 import { isAtLeastV3_5 } from "#/pdc/services/acquisition/contracts/apiVersion.ts";
 import { bootValidator, discoverInputs, macro, schemaOf } from "./inputs.ts";
 
@@ -42,6 +45,12 @@ const acquisition = {
 };
 const createAction = new CreateJourneyAction(validator, acquisition as never);
 const patchAction = new PatchJourneyAction(acquisition as never);
+const emptyDb = { getClient: () => ({ query: () => Promise.resolve({ rows: [] }) }) };
+const updateUserAction = new UpdateUserAction(
+  new UsersRepository(emptyDb as never, {} as never),
+  { destroyByUser: async () => undefined } as never,
+  {} as never,
+);
 
 type Route = { action: string; apiRoute: RouteParams; validate: (p: ParamsType, ctx: ContextType) => Promise<unknown> };
 
@@ -68,6 +77,19 @@ function routes(): Route[] {
       validate: (p, ctx) => structMiddleware.process(p, ctx, (d) => Promise.resolve(d), t.struct),
     });
   }
+  // Action réelle sur une base vide : la modification d'un compte inconnu doit répondre 404.
+  const update = out.get("dashboard:updateUser")!;
+  out.set("dashboard:updateUser", {
+    ...update,
+    validate: async (p, ctx) => {
+      const data = await update.validate(p, ctx);
+      const admin = {
+        ...ctx,
+        call: { ...ctx.call, user: { role: "registry.admin", permissions: [MANAGE_SCOPES_PERMISSION] } },
+      };
+      return updateUserAction.handle(data as never, admin);
+    },
+  });
   const create = CreateJourneyAction.ilos.apiRoute as RouteParams;
   out.set("acquisition:create", {
     action: "acquisition:create",
@@ -242,6 +264,28 @@ describe("fuzz de la chaîne HTTP en mémoire", () => {
     assert.strictEqual(res.status, 413);
     assert(!leaksInternals(await res.text()));
   });
+
+  const regressions: [string, string, unknown, number][] = [
+    ["POST", "/v3/auth/credentials", { operator_id: "x" }, 400],
+    ["DELETE", "/v3/dashboard/operator/abc", undefined, 400],
+    ["PUT", "/v3/dashboard/user", {
+      id: 424242,
+      firstname: "A",
+      lastname: "B",
+      email: "a@example.com",
+      role: "territory.user",
+    }, 404],
+  ];
+  for (const [method, path, body, expected] of regressions) {
+    it(`${method} ${path} : ${expected}`, async () => {
+      const res = await fetch(`http://127.0.0.1:${port}${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.strictEqual(res.status, expected, await res.text());
+    });
+  }
 
   it("monte les routes validées", () => assert(ROUTES.length >= 20, `${ROUTES.length} routes`));
 
