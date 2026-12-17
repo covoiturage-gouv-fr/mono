@@ -70,14 +70,14 @@ describe("H1/H2: Logout properly destroys session", () => {
   });
 
   it("should have a valid session after login", async () => {
-    const response = await http.get("/auth/me");
+    const response = await http.get<Record<string, unknown>>("/auth/me");
     assert.strictEqual(response.status, 200);
     assertObjectMatch(response.body, { email: OPERATOR_EMAIL });
   });
 
   it("should invalidate the session after logout callback", async () => {
     // Verify session is active
-    const before = await http.get("/auth/me");
+    const before = await http.get<Record<string, unknown>>("/auth/me");
     assert.strictEqual(before.status, 200);
 
     // Simulate the logout callback (without valid OIDC state).
@@ -86,7 +86,7 @@ describe("H1/H2: Logout properly destroys session", () => {
 
     // Session should be destroyed -- /auth/me must return 401
     // Note: the redirect may clear cookies; re-check auth status
-    const after = await http.get("/auth/me");
+    const after = await http.get<Record<string, unknown>>("/auth/me");
     assert.strictEqual(after.status, 401);
   });
 });
@@ -104,7 +104,7 @@ describe("C1: Session cookies are unpredictable", () => {
       await http.callback(OPERATOR_EMAIL, OPERATOR_PASSWORD);
 
       // Get the session cookie by reading /auth/me (the cookie is set internally)
-      const response = await http.get("/auth/me");
+      const response = await http.get<Record<string, unknown>>("/auth/me");
       assert.strictEqual(response.status, 200);
 
       // Extract cookie from the callback response headers

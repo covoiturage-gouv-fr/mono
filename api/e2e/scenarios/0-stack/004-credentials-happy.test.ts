@@ -33,7 +33,7 @@ describe("Credentials Authentication", () => {
     // Verify that the credentials can be used to authenticate
     await http.authenticate(credentials.access_key, credentials.secret_key);
     assert.notStrictEqual(http.token, undefined);
-    assert.match(http.token, regex_jwt);
+    assert.match(http.token!, regex_jwt);
     http.clearAccessToken();
 
     // Read credentials

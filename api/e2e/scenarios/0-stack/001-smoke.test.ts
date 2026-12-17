@@ -39,7 +39,7 @@ describe("Authenticated smoke test", () => {
 
   it("should get a JWT token", async () => {
     assert.notStrictEqual(http.token, undefined);
-    assert.match(http.token, /^ey[a-zA-Z0-9\-_]+\.[a-zA-Z0-9\-_]+\.[a-zA-Z0-9\-_]+$/);
+    assert.match(http.token!, /^ey[a-zA-Z0-9\-_]+\.[a-zA-Z0-9\-_]+\.[a-zA-Z0-9\-_]+$/);
     assert.strictEqual(http.token!.split(".").length, 3);
   });
 
@@ -47,7 +47,7 @@ describe("Authenticated smoke test", () => {
     // remove the token otherwise the session
     // will not be loaded from the cookie.
     http.clearAccessToken();
-    const response = await http.get("/auth/me");
+    const response = await http.get<Record<string, unknown>>("/auth/me");
     assert.strictEqual(response.status, 200);
 
     // informations must match the ones in the dex config-e2e.yaml file

@@ -19,7 +19,7 @@ describe("DEX Authentication", () => {
   it("should be authenticated", async () => {
     // cookie-only authentication
     http.clearAccessToken();
-    const response = await http.get("/auth/me");
+    const response = await http.get<Record<string, unknown>>("/auth/me");
     assert.deepStrictEqual(response.status, 200);
     assert.notStrictEqual(response.body, undefined);
     assertObjectMatch(response.body, {
