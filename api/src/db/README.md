@@ -22,7 +22,8 @@ Le code de migration vit uniquement dans `src/db` (`migrator/`, `seeds/`) : le r
 `src/db/cmd-migrate.ts` ; l'image embarque tout `src/`.
 
 Les migrations sont jouées dans l'ordre de leur nom, dans le dossier `src/db/migrations`. La table `public.migrations`
-(créée par le migrator) garde leur nom : `/<horodatage>-<nom>`, sans `.sql`.
+(créée par le migrator) garde leur nom : `/<horodatage>-<nom>`, sans `.sql`, unique. Un verrou consultatif
+(`pg_advisory_lock`) empêche deux migrateurs de tourner en même temps sur une base.
 
 ### Baseline
 
