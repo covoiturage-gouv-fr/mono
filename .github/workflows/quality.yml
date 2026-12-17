@@ -79,10 +79,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Read Node version from the Dockerfile
+        id: node
+        run: |
+          node --test scripts/node-version.test.ts
+          echo "version=$(node scripts/node-version.ts --check)" >> "$GITHUB_OUTPUT"
       - name: Install NodeJS
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: ${{ steps.node.outputs.version }}
           cache: npm
           cache-dependency-path: api/package-lock.json
       - name: Install dependencies
