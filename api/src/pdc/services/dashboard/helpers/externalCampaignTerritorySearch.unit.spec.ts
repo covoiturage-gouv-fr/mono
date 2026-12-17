@@ -145,9 +145,9 @@ describe("recherche de territoires : requête", () => {
   });
 });
 
-describe("recherche de territoires : alignement avec la migration", () => {
+describe("recherche de territoires : alignement avec la baseline", () => {
   const migration = readFileSync(
-    new URL("../../../../db/migrations/20261209100000-create-territory-search.sql", import.meta.url),
+    new URL("../../../../db/migrations/20261209100001-baseline.sql", import.meta.url),
     "utf8",
   );
 

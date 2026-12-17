@@ -19,7 +19,7 @@
 --   -- role the datalake authenticates as (LOGIN + password), created by OpenTofu:
 --   -- CREATE ROLE datalake_fdw LOGIN PASSWORD '<secret>';
 --   -- the dlk_export views + grants are applied by the API migration
---   -- api/src/db/migrations/20260703000000-datalake-fdw-export.sql:
+--   -- api/src/db/migrations/20261209100001-baseline.sql:
 --   --   GRANT USAGE ON SCHEMA dlk_export TO datalake_fdw;
 --   --   GRANT SELECT ON ALL TABLES IN SCHEMA dlk_export TO datalake_fdw;
 --
