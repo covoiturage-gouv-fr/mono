@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 import type { CompanyInterface } from "#/shared/common/interfaces/CompanyInterface2.ts";
 
 import { CompanyRepositoryProvider } from "./CompanyRepositoryProvider.ts";
@@ -28,9 +28,9 @@ const sample = (overrides: Partial<CompanyInterface> = {}): CompanyInterface => 
 });
 
 describe("CompanyRepositoryProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: CompanyRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();
@@ -39,7 +39,7 @@ describe("CompanyRepositoryProvider", () => {
     // company.companies__id_seq sequence, so the first sequence-driven
     // INSERT collides on the primary key. Align the sequence with the
     // current max before exercising updateOrCreate.
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       SELECT setval(
         'company.companies__id_seq',
         GREATEST(1000, COALESCE((SELECT MAX(_id) FROM company.companies), 0))

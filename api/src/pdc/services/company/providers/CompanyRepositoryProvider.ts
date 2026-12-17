@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 
 import {
@@ -13,17 +13,17 @@ export class CompanyRepositoryProvider implements CompanyRepositoryProviderInter
   static readonly ilos = provider({
     identifier: CompanyRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected pgConnection: DenoPostgresConnection;
+  protected pgConnection: PostgresConnection;
   public readonly table = "company.companies";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
   async findById(id: number): Promise<CompanyInterface> {
-    const rows = await this.pgConnection.query<CompanyInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<CompanyInterface>(sql`
       SELECT
         _id,
         siret,
@@ -54,7 +54,7 @@ export class CompanyRepositoryProvider implements CompanyRepositoryProviderInter
   }
 
   async findBySiret(siret: string): Promise<CompanyInterface> {
-    const rows = await this.pgConnection.query<CompanyInterface>(sql`
+    const { rows } = await this.pgConnection.getClient().query<CompanyInterface>(sql`
       SELECT
         _id,
         siret,
@@ -88,7 +88,7 @@ export class CompanyRepositoryProvider implements CompanyRepositoryProviderInter
     const now = new Date();
     const geo = data.lon ? `POINT(${data.lon} ${data.lat})` : null;
 
-    const rows = await this.pgConnection.query<{ _id: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
       INSERT INTO ${raw(this.table)} (
         siret,
         siren,
