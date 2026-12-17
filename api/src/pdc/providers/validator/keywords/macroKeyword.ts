@@ -1,14 +1,12 @@
 import type { KeywordDefinition } from "../index.ts";
 
 import { base64Macro } from "./macros/base64Macro.ts";
-import { bicMacro } from "./macros/bicMacro.ts";
 import { countryMacro } from "./macros/countryMacro.ts";
 import { dbidMacro } from "./macros/dbidMacro.ts";
 import { departmentMacro } from "./macros/departmentMacro.ts";
 import { emailMacro } from "./macros/emailMacro.ts";
 import { euVatMacro } from "./macros/euVatMacro.ts";
 import { groupMacro } from "./macros/groupMacro.ts";
-import { ibanMacro } from "./macros/ibanMacro.ts";
 import { inseeMacro } from "./macros/inseeMacro.ts";
 import { integerMacro } from "./macros/integerMacro.ts";
 import { jwtMacro } from "./macros/jwtMacro.ts";
@@ -34,12 +32,10 @@ import { varcharMacro } from "./macros/varcharMacro.ts";
 
 const macroStore = {
   base64: base64Macro,
-  bic: bicMacro,
   dbid: dbidMacro,
   email: emailMacro,
   euvat: euVatMacro,
   group: groupMacro,
-  iban: ibanMacro,
   insee: inseeMacro,
   department: departmentMacro,
   country: countryMacro,

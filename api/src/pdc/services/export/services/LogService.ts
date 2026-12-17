@@ -20,12 +20,6 @@ export abstract class LogServiceInterfaceResolver {
   ): Promise<void> {
     throw new Error("Not implemented");
   }
-  public async cancelled(
-    _export_id: number,
-    _message = "Export cancelled",
-  ): Promise<void> {
-    throw new Error("Not implemented");
-  }
   public async running(
     _export_id: number,
     _message = "Export processing",
@@ -41,18 +35,6 @@ export abstract class LogServiceInterfaceResolver {
   public async failure(
     _export_id: number,
     _message = "Export failed",
-  ): Promise<void> {
-    throw new Error("Not implemented");
-  }
-  public async send(
-    _export_id: number,
-    _message = "Export sent by email",
-  ): Promise<void> {
-    throw new Error("Not implemented");
-  }
-  public async upload(
-    _export_id: number,
-    _message = "Export uploaded",
   ): Promise<void> {
     throw new Error("Not implemented");
   }
@@ -77,14 +59,6 @@ export class LogService {
     await this.log(export_id, ExportLogEvent.CREATED, message);
   }
 
-  public async cancelled(
-    export_id: number,
-    message = "Export cancelled",
-  ): Promise<void> {
-    log.info("cancelled", { export_id });
-    await this.log(export_id, ExportLogEvent.CANCELLED, message);
-  }
-
   public async running(
     export_id: number,
     message = "Export being processed",
@@ -107,22 +81,6 @@ export class LogService {
   ): Promise<void> {
     log.error("failed", { export_id });
     await this.log(export_id, ExportLogEvent.FAILURE, message);
-  }
-
-  public async send(
-    export_id: number,
-    message = "Export sent by email",
-  ): Promise<void> {
-    log.info("sent by email", { export_id });
-    await this.log(export_id, ExportLogEvent.SEND, message);
-  }
-
-  public async upload(
-    export_id: number,
-    message = "Export uploaded",
-  ): Promise<void> {
-    log.info("uploaded", { export_id });
-    await this.log(export_id, ExportLogEvent.UPLOAD, message);
   }
 
   protected async log(

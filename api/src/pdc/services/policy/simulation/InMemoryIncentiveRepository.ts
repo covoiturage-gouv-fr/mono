@@ -99,8 +99,4 @@ export class InMemoryIncentiveRepository implements IncentiveRepositoryProviderI
   latestDraft(): Promise<Date> {
     throw new Error("not used by the dry-run");
   }
-
-  updateIncentiveSum(): Promise<void> {
-    throw new Error("not used by the dry-run");
-  }
 }

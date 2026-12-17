@@ -16,5 +16,4 @@ export abstract class IncentiveRepositoryProviderInterfaceResolver {
     from?: Date,
   ): AsyncGenerator<Array<SerializedIncentiveInterface<number>>, void, void>;
   abstract latestDraft(): Promise<Date>;
-  abstract updateIncentiveSum(): Promise<void>;
 }

@@ -11,7 +11,6 @@ import { APDFServiceProvider } from "../services/apdf/APDFServiceProvider.ts";
 import { CompanyServiceProvider } from "../services/company/CompanyServiceProvider.ts";
 import { DashboardServiceProvider } from "../services/dashboard/DashboardServiceProvider.ts";
 import { ExportServiceProvider } from "../services/export/ExportServiceProvider.ts";
-import { GeoServiceProvider } from "../services/geo/GeoServiceProvider.ts";
 import { HonorServiceProvider } from "../services/honor/HonorServiceProvider.ts";
 import { OperatorServiceProvider } from "../services/operator/OperatorServiceProvider.ts";
 import { PolicyServiceProvider } from "../services/policy/PolicyServiceProvider.ts";
@@ -33,7 +32,6 @@ export class Kernel extends BaseKernel {
       PolicyServiceProvider,
       TerritoryServiceProvider,
       DashboardServiceProvider,
-      GeoServiceProvider,
     ],
     commands: [ListCommand],
     providers: [
