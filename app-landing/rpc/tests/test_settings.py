@@ -64,12 +64,21 @@ class S3AddressingTest(SimpleTestCase):
     def load(self, **env):
         return run_settings(["STORAGES", "CSP_PUBLIC", "CSP_ADMIN"], **{**self.s3, **env})
 
-    def test_default_is_path_style_on_the_bare_host(self):
+    def test_default_is_virtual_style_on_the_bucket_host(self):
         values, _ = self.load()
+
+        self.assertEqual(values["STORAGES"]["default"]["OPTIONS"]["addressing_style"], "virtual")
+        for csp in ("CSP_PUBLIC", "CSP_ADMIN"):
+            self.assertIn("https://bkt.s3.example.test", values[csp]["img-src"])
+            self.assertNotIn("https://s3.example.test", values[csp]["img-src"])
+
+    def test_path_style_must_be_explicit_and_uses_the_bare_host(self):
+        values, _ = self.load(S3_ADDRESSING_STYLE="path")
 
         self.assertEqual(values["STORAGES"]["default"]["OPTIONS"]["addressing_style"], "path")
         for csp in ("CSP_PUBLIC", "CSP_ADMIN"):
             self.assertIn("https://s3.example.test", values[csp]["img-src"])
+            self.assertNotIn("https://bkt.s3.example.test", values[csp]["img-src"])
 
     def test_virtual_style_uses_the_bucket_host_origin(self):
         values, _ = self.load(S3_ADDRESSING_STYLE="virtual", S3_PROTOCOL="http")

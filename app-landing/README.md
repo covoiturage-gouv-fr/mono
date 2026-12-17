@@ -63,6 +63,8 @@ La numérotation est propre au site, indépendante des releases de l'API : la ve
 
 Sonde : `GET /healthz` (sans base de données, répond quel que soit le `Host` : IP du pod, sans redirection https). Avant chaque déploiement : `python manage.py migrate`. Hors `DEBUG`, le démarrage échoue sans stockage des médias (`S3_HOST` ou `SF_USE_DB_STORAGE=true`) : ces variables sont donc aussi requises pour `migrate`.
 
+Médias S3 : en déploiement, la politique réseau n'autorise que l'hôte du bucket en virtual-host. Passer en `path` demande d'abord d'ouvrir le nom générique côté infra ; retour arrière = revenir à l'image précédente.
+
 Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur de Wagtail et de Sites Conformes (versions, notifications, tutoriels, oEmbed, Gravatar) sont désactivés dans `config/settings.py`. Reste hors réglage : l'import de pages depuis un autre site Sites Conformes (action explicite d'un éditeur) et les traducteurs automatiques de `wagtail_localize` s'ils sont configurés.
 
 | Variable | Rôle | Défaut |
@@ -82,7 +84,7 @@ Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur 
 | `CSP_ENFORCE` | `true` : la CSP est appliquée ; `false` : en observation seule | `true` hors `DEBUG` |
 | `SF_NOINDEX` | `true` : `X-Robots-Tag: noindex, nofollow` sur toutes les réponses | `false` |
 | `LOG_LEVEL` | niveau de journalisation (stderr) | `INFO` |
-| `S3_HOST`, `S3_BUCKET_NAME`, `S3_KEY_ID`, `S3_KEY_SECRET`, `S3_PROTOCOL`, `S3_BUCKET_REGION`, `S3_LOCATION`, `S3_ADDRESSING_STYLE` | médias sur S3 (sinon système de fichiers) ; `S3_ADDRESSING_STYLE` : `path` (défaut) ou `virtual` (URL `https://<bucket>.<S3_HOST>/`, origine reprise dans la CSP) | |
+| `S3_HOST`, `S3_BUCKET_NAME`, `S3_KEY_ID`, `S3_KEY_SECRET`, `S3_PROTOCOL`, `S3_BUCKET_REGION`, `S3_LOCATION`, `S3_ADDRESSING_STYLE` | médias sur S3 (sinon système de fichiers) ; `S3_ADDRESSING_STYLE` : `virtual` (défaut, URL `https://<bucket>.<S3_HOST>/`, origine reprise dans la CSP) ou `path` | |
 | `ATTESTATION_API_URL` | origine de l'API qui reçoit le compteur (`POST {url}/honor`, `{type, employer}`, échec ignoré) ; vide : aucun compteur, aucune requête | vide |
 | `REMOTE_USER_HEADER_AUTH` | authentification de l'admin par en-tête oauth2-proxy (voir « Sécurité ») | `false` |
 | `SF_USE_WHITENOISE`, `SF_USE_DB_STORAGE` | statiques via WhiteNoise, stockage en base | `false` |
