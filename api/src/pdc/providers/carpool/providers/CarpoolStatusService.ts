@@ -13,7 +13,7 @@ type FindByOperatorJourneyIdResult = {
   anomaly: Array<CarpoolLabel<unknown>>;
   fraud: Array<CarpoolLabel<unknown>>;
   terms: Array<CarpoolLabel<unknown>>;
-  legacy_id: number;
+  legacy_id: string;
 };
 
 type FindByParams = {

@@ -21,7 +21,7 @@ export interface ResultInterface {
   fraud_error_labels?: string[];
   anomaly_error_details?: AnomalyErrorDetails[];
   terms_violation_details?: string[];
-  journey_id?: number;
+  journey_id?: string;
 }
 
 export const handlerConfig = {

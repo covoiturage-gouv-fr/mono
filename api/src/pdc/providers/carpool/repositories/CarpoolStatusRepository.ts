@@ -100,7 +100,7 @@ export class CarpoolStatusRepository {
     operator_id: Id,
     operator_journey_id: string,
     client?: PoolClient,
-  ): Promise<CarpoolStatus & { created_at: Date; legacy_id: number } | undefined> {
+  ): Promise<CarpoolStatus & { created_at: Date; legacy_id: string } | undefined> {
     const cl = client ?? this.connection.getClient();
     const sqlQuery = sql`
       SELECT
@@ -108,7 +108,8 @@ export class CarpoolStatusRepository {
         cs.fraud_status,
         cs.anomaly_status,
         cc.created_at,
-        cc.legacy_id
+        -- bigint served as a string: journey_id is a string in the API
+        cc.legacy_id::text AS legacy_id
       FROM ${raw(this.table)} cs
       JOIN ${raw(this.carpoolTable)} cc
         ON cc._id = cs.carpool_id

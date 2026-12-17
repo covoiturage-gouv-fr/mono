@@ -80,6 +80,19 @@ describe("CarpoolStatusRepository", () => {
     });
   });
 
+  it("Should return legacy_id as a string (journey_id of the API is a string)", async () => {
+    const { rows: [row] } = await db.connection.getClient().query<{ legacy_id: string }>(sql`
+      UPDATE ${raw(repository.carpoolTable)} SET legacy_id = 9007199254740993
+      WHERE _id = ${carpool_id} RETURNING legacy_id::text
+    `);
+    const result = await repository.getStatusByOperatorJourneyId(
+      insertableCarpool.operator_id,
+      insertableCarpool.operator_journey_id,
+    );
+    assert.deepStrictEqual(row.legacy_id, "9007199254740993");
+    assert.deepStrictEqual(result?.legacy_id, "9007199254740993");
+  });
+
   it("Should list operator journey_id", async () => {
     const start = new Date(insertableCarpool.start_datetime.valueOf() - 1000);
     const end = new Date(insertableCarpool.start_datetime.valueOf() + 1000);
