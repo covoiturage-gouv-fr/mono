@@ -101,9 +101,7 @@ export interface DeletePasswordResp {
   notFound?: boolean;
 }
 
-export interface ListPasswordReq {
-
-}
+export type ListPasswordReq = Record<string, never>;
 
 export interface ListPasswordResp {
   passwords?: Password[];
@@ -143,26 +141,20 @@ export interface DeleteConnectorResp {
   notFound?: boolean;
 }
 
-export interface ListConnectorReq {
-
-}
+export type ListConnectorReq = Record<string, never>;
 
 export interface ListConnectorResp {
   connectors?: Connector[];
 }
 
-export interface VersionReq {
-
-}
+export type VersionReq = Record<string, never>;
 
 export interface VersionResp {
   server?: string;
   api?: number;
 }
 
-export interface DiscoveryReq {
-
-}
+export type DiscoveryReq = Record<string, never>;
 
 export interface DiscoveryResp {
   issuer?: string;

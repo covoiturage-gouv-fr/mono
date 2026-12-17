@@ -84,7 +84,7 @@ export class ExportParams {
    *
    * @param {Config} config
    */
-  protected validate<T>(config: T): void {}
+  protected validate<T>(_config: T): void {}
 
   /**
    * Create ExportParams from JSON

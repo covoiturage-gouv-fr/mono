@@ -28,14 +28,14 @@ describe("Application Service", () => {
   const START_DATE_STRING = START_DATE.toISOString();
   const END_DATE_STRING = END_DATE.toISOString();
   const kernel = new (class extends KernelInterfaceResolver {})();
-  const checkCampaign = new CheckCampaign(null as any);
-  const s3StorageProvider = new S3StorageProvider(null as any);
+  const checkCampaign = new CheckCampaign(null as never);
+  const s3StorageProvider = new S3StorageProvider(null as never);
   const buildExcel = new BuildExcel(
-    null as any,
-    null as any,
-    null as any,
-    null as any,
-    null as any,
+    null as never,
+    null as never,
+    null as never,
+    null as never,
+    null as never,
   );
   const config = {
     get<T>(): T {
@@ -144,7 +144,7 @@ describe("Application Service", () => {
           },
         },
         // Cast to check date type conversion
-      } as any,
+      } as never,
       {
         channel: {
           service: "",
@@ -210,7 +210,7 @@ describe("Application Service", () => {
           },
         },
         // Cast to check date type conversion
-      } as any,
+      } as never,
       {
         channel: {
           service: "",
@@ -267,7 +267,7 @@ describe("Application Service", () => {
           },
         },
         // Cast to check date type conversion
-      } as any,
+      } as never,
       {
         channel: {
           service: "",

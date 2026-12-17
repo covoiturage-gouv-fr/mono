@@ -1,5 +1,5 @@
 import type { ContextType } from "#/ilos/common/index.ts";
-import { ExportParams } from "./ExportParams.ts";
+import { type Config, ExportParams } from "./ExportParams.ts";
 
 export const ExportStatus = {
   PENDING: "pending",
@@ -20,6 +20,8 @@ export type ExportTarget = (typeof ExportTarget)[keyof typeof ExportTarget];
 
 export type ExportError = string;
 
+export type ExportRow = Omit<Export, "params" | "file_size"> & { params: Config; file_size: number | string };
+
 export class Export {
   public _id!: number;
   public uuid!: string;
@@ -31,7 +33,7 @@ export class Export {
   public params!: ExportParams;
   public error!: ExportError; // JSON object
 
-  public static fromJSON(data: any): Export {
+  public static fromJSON(data: ExportRow): Export {
     const export_ = new Export();
     export_._id = data._id;
     export_.uuid = data.uuid;
@@ -45,7 +47,7 @@ export class Export {
     return export_;
   }
 
-  public static toJSON(export_: Export): any {
+  public static toJSON(export_: Export): Omit<Export, "params"> & { params: Config } {
     return {
       _id: export_._id,
       uuid: export_.uuid,

@@ -24,7 +24,7 @@ export function normalize(src: APDFTripInterface, config: ExcelCampaignConfig): 
 
   // Set the booster date for specific use cases
   if ("extras" in config) {
-    if ("idfm_oise2025" in config.extras) {
+    if (config.extras.idfm_oise2025) {
       const { start_date, end_date, coms } = config.extras.idfm_oise2025;
       const insee = new Set([...coms]);
 

@@ -41,7 +41,7 @@ export class LogRepository {
   }
 
   public async list(export_id: number): Promise<ExportLog[]> {
-    const rows = await this.connection.query(sql`
+    const rows = await this.connection.query<ExportLog>(sql`
       SELECT *
       FROM ${raw(this.table)}
       WHERE export_id = ${export_id}

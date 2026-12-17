@@ -28,7 +28,7 @@ describe("ListAction", () => {
 
   // sinon stubs
   let kernelInterfaceResolverStub: SinonStub<
-    [method: string, params: any, context: common.ContextType]
+    [method: string, params: unknown, context: common.ContextType]
   >;
   let repositoryStub: SinonStub;
 
@@ -110,7 +110,7 @@ describe("ListAction", () => {
         _id: 1017,
         territory_id: 335,
         territory_selector: {},
-      max_amount: 0,
+        max_amount: 0,
         name: "Pays de la Loire 2024",
         start_date: new Date(),
         end_date: new Date(),
@@ -148,7 +148,7 @@ describe("ListAction", () => {
         _id: 99,
         territory_id: 598,
         territory_selector: {},
-      max_amount: 0,
+        max_amount: 0,
         name: "Pole Métropolitain du Genevois 2024",
         start_date: new Date(),
         end_date: new Date(),

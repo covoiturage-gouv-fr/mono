@@ -1,8 +1,7 @@
 import type { S3ObjectList } from "#/pdc/providers/storage/index.ts";
 import type { EnrichedApdfType } from "../contracts/list.contract.ts";
 
-// TODO fix
-export type SerializedPolicyInterface = any;
+export type SerializedPolicyInterface = { _id: number };
 
 export abstract class StorageRepositoryProviderInterfaceResolver {
   abstract findByCampaign(

@@ -5,7 +5,7 @@ export interface CompanyDataSourceProviderInterface {
 }
 
 export abstract class CompanyDataSourceProviderInterfaceResolver implements CompanyDataSourceProviderInterface {
-  async find(siret: string): Promise<CompanyInterface> {
+  async find(_siret: string): Promise<CompanyInterface> {
     throw new Error();
   }
 }

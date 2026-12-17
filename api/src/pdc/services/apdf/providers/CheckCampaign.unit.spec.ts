@@ -10,7 +10,7 @@ import { createGetCampaignResult } from "../helpers/createGetCampaignResult.help
 import { CheckCampaign } from "./CheckCampaign.ts";
 
 describe("CheckCampaign", () => {
-  let kernelInterfaceResolverStub: sinon.SinonStub<[method: string, params: any, context: ContextType]>;
+  let kernelInterfaceResolverStub: sinon.SinonStub<[method: string, params: unknown, context: ContextType]>;
   const CAMPAIGN_NAME = faker.word.noun();
   const kernelInterfaceResolver = new (class extends KernelInterfaceResolver {})();
   const checkCampaign = new CheckCampaign(

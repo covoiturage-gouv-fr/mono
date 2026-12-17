@@ -9,10 +9,10 @@ export abstract class StorageServiceInterfaceResolver {
   public async list(): Promise<S3ObjectList> {
     throw new Error("Not implemented");
   }
-  public async upload(filepath: string): Promise<string> {
+  public async upload(_filepath: string): Promise<string> {
     throw new Error("Not implemented");
   }
-  public async cleanup(filepath: string): Promise<void> {
+  public async cleanup(_filepath: string): Promise<void> {
     throw new Error("Not implemented");
   }
 }

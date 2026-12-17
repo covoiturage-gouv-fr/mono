@@ -31,13 +31,13 @@ export interface CampaignsRepositoryInterface {
 
 export abstract class CampaignsRepositoryInterfaceResolver implements CampaignsRepositoryInterface {
   async getCampaigns(
-    params: CampaignsParamsInterface,
+    _params: CampaignsParamsInterface,
   ): Promise<CampaignsResultInterface> {
     throw new Error();
   }
 
   async getCampaignApdf(
-    params: ScopedCampaignApdfParams,
+    _params: ScopedCampaignApdfParams,
   ): Promise<CampaignApdfResultInterface> {
     throw new Error();
   }

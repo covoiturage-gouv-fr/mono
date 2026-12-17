@@ -20,11 +20,11 @@ export interface HonorRepositoryInterface {
 }
 
 export abstract class HonorRepositoryInterfaceResolver implements HonorRepositoryInterface {
-  async stats(params: StatsParamsInterface): Promise<StatsResultInterface> {
+  async stats(_params: StatsParamsInterface): Promise<StatsResultInterface> {
     throw new Error("Method not implemented.");
   }
 
-  async save(type: string, employer: string): Promise<void> {
+  async save(_type: string, _employer: string): Promise<void> {
     throw new Error("Method not implemented.");
   }
 }

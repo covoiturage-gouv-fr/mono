@@ -28,7 +28,7 @@ describe("FindAction", () => {
 
   // sinon stubs
   let kernelInterfaceResolverStub: SinonStub<
-    [method: string, params: any, context: ContextType]
+    [method: string, params: unknown, context: ContextType]
   >;
   let repositoryStub: SinonStub;
 

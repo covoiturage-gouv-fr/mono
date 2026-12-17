@@ -13,7 +13,7 @@ import { getCampaignOperators, getPolicyUuidList, uuidToOperatorId } from "./get
 
 describe("getCampaignOperator", () => {
   const kernel = new (class extends KernelInterfaceResolver {})();
-  let kernelStub: any;
+  let kernelStub: sinon.SinonStub;
   beforeEach(() => {
     kernelStub = sinon.stub(kernel, "call");
   });

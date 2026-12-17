@@ -2,7 +2,7 @@ import { provider } from "#/ilos/common/index.ts";
 import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import { listLimit, staleDelay } from "../config/export.ts";
-import { Export, ExportStatus } from "../models/Export.ts";
+import { Export, type ExportRow, ExportStatus } from "../models/Export.ts";
 import { LogServiceInterfaceResolver } from "../services/LogService.ts";
 
 export type ExportCreateData = Pick<Export, "created_by" | "target" | "params">;
@@ -169,7 +169,7 @@ export class ExportRepository {
   public async create(data: ExportCreateData): Promise<Export> {
     const { created_by, target, params } = data;
 
-    const rows = await this.connection.query(sql`
+    const rows = await this.connection.query<ExportRow>(sql`
         INSERT INTO ${raw(this.exportsTable)}
         (created_by, target, params)
         VALUES (${created_by}, ${target}, ${JSON.stringify(params.get())}::json)
@@ -185,7 +185,7 @@ export class ExportRepository {
 
   public async get(id: number | string, userId?: number): Promise<Export | null> {
     const field = typeof id === "number" ? "_id" : "uuid";
-    const rows = await this.connection.query(sql`
+    const rows = await this.connection.query<ExportRow>(sql`
       SELECT *
       FROM ${raw(this.exportsTable)}
       WHERE ${raw(field)} = ${id}
@@ -217,11 +217,11 @@ export class ExportRepository {
   }
 
   public async delete(id: number): Promise<void> {
-    await this.connection.query(sql`DELETE FROM ${raw(this.exportsTable)} WHERE _id = ${id}`);
+    await this.connection.query<ExportRow>(sql`DELETE FROM ${raw(this.exportsTable)} WHERE _id = ${id}`);
   }
 
   public async list(filters?: { created_by?: number; days?: number }): Promise<Export[]> {
-    const rows = await this.connection.query(sql`
+    const rows = await this.connection.query<ExportRow>(sql`
       SELECT *
       FROM ${raw(this.exportsTable)}
       WHERE true
@@ -247,7 +247,7 @@ export class ExportRepository {
 
   public async status(id: number, status: ExportStatus): Promise<void> {
     // update the export status
-    await this.connection.query(sql`
+    await this.connection.query<ExportRow>(sql`
       UPDATE ${raw(this.exportsTable)}
       SET status = ${status}::text
       WHERE _id = ${id}
@@ -275,7 +275,7 @@ export class ExportRepository {
     await this.logger.failure(id, message);
 
     // update the export status
-    await this.connection.query(sql`
+    await this.connection.query<ExportRow>(sql`
       UPDATE ${raw(this.exportsTable)}
       SET status = ${ExportStatus.FAILURE},
           error = ${JSON.stringify({ message, stack })}::json
@@ -284,7 +284,7 @@ export class ExportRepository {
   }
 
   public async pickPending(): Promise<Export | null> {
-    const rows = await this.connection.query(sql`
+    const rows = await this.connection.query<ExportRow>(sql`
         SELECT * FROM ${raw(this.exportsTable)}
         WHERE status = 'pending'
         ORDER BY created_at ASC
@@ -294,7 +294,7 @@ export class ExportRepository {
   }
 
   public async claim(targets: string[]): Promise<Export | null> {
-    const rows = await this.connection.query(sql`
+    const rows = await this.connection.query<ExportRow>(sql`
       UPDATE ${raw(this.exportsTable)}
       SET status = ${ExportStatus.RUNNING}
       WHERE _id = (

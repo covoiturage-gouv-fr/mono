@@ -74,7 +74,7 @@ export class ListJourneyAction extends AbstractAction {
 
     return {
       operator_id,
-      status: castFromStatusEnum(status as any),
+      status: castFromStatusEnum(status),
       start: startDate,
       end: endDate,
       offset: offset || 0,

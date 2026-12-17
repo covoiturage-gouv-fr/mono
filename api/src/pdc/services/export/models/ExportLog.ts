@@ -16,7 +16,7 @@ export class ExportLog {
   public message!: string;
   public created_at!: Date;
 
-  public static fromJSON(data: any): ExportLog {
+  public static fromJSON(data: ExportLog): ExportLog {
     const log = new ExportLog();
     log.id = data.id;
     log.export_id = data.export_id;
@@ -26,7 +26,7 @@ export class ExportLog {
     return log;
   }
 
-  public static toJSON(log: ExportLog): any {
+  public static toJSON(log: ExportLog): ExportLog {
     return {
       id: log.id,
       export_id: log.export_id,

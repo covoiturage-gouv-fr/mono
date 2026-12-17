@@ -14,14 +14,14 @@ export type ResolveParams =
 export type ResolveResults = TerritorySelectorsInterface | null;
 
 export abstract class TerritoryServiceInterfaceResolver {
-  public geoStringToObject(geo: string[]): TerritorySelectorsInterface {
+  public geoStringToObject(_geo: string[]): TerritorySelectorsInterface {
     throw new Error("Not implemented");
   }
-  public async resolve(params: ResolveParams): Promise<ResolveResults> {
+  public async resolve(_params: ResolveParams): Promise<ResolveResults> {
     throw new Error("Not implemented");
   }
   public mergeSelectors(
-    arr: TerritorySelectorsInterface[],
+    _arr: TerritorySelectorsInterface[],
   ): TerritorySelectorsInterface {
     throw new Error("Not implemented");
   }

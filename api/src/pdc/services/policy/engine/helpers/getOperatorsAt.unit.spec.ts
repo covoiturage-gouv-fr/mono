@@ -26,17 +26,17 @@ describe("getOperatorsAt", () => {
   ];
 
   it("missing operators returns empty array", () => {
-    // @ts-expect-error
+    // @ts-expect-error -- invalid input on purpose
     assert.deepStrictEqual(getOperatorsAt(undefined), []);
   });
 
   it("missing operators property returns empty array", () => {
-    // @ts-expect-error
+    // @ts-expect-error -- invalid input on purpose
     assert.deepStrictEqual(getOperatorsAt([{ date: new Date() }]), []);
   });
 
   it("missing date property returns empty array", () => {
-    // @ts-expect-error
+    // @ts-expect-error -- invalid input on purpose
     assert.deepStrictEqual(getOperatorsAt([{ operators: [] }]), []);
   });
 

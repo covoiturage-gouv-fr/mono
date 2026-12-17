@@ -107,7 +107,7 @@ export class CreateJourneyAction extends AbstractAction {
     }
   }
 
-  protected validateResults(context: ContextType, result: RegisterResponse): void {
+  protected validateResults(_context: ContextType, result: RegisterResponse): void {
     if (result.terms_violation_error_labels.length) {
       throw new UnprocessableRequestException({
         terms_violation_labels: result.terms_violation_error_labels,

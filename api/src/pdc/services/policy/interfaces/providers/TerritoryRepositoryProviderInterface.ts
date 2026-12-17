@@ -14,7 +14,7 @@ export interface TerritoryRepositoryProviderInterface {
 }
 export abstract class TerritoryRepositoryProviderInterfaceResolver implements TerritoryRepositoryProviderInterface {
   async findByPoint(
-    { lon, lat }: { lon: number; lat: number },
+    { lon: _lon, lat: _lat }: { lon: number; lat: number },
   ): Promise<TerritoryCodeInterface | null> {
     throw new Error();
   }
@@ -27,14 +27,14 @@ export abstract class TerritoryRepositoryProviderInterfaceResolver implements Te
     throw new Error();
   }
   async findBySelector(
-    data: Partial<TerritoryCodeInterface>,
+    _data: Partial<TerritoryCodeInterface>,
   ): Promise<number[]> {
     throw new Error();
   }
-  async findSelectorFromId(id: number): Promise<TerritorySelectorsInterface> {
+  async findSelectorFromId(_id: number): Promise<TerritorySelectorsInterface> {
     throw new Error();
   }
-  async findPerimeters(territory_id: number): Promise<TerritoryPerimeterInterface[]> {
+  async findPerimeters(_territory_id: number): Promise<TerritoryPerimeterInterface[]> {
     throw new Error();
   }
 }
