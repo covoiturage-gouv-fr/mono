@@ -20,29 +20,6 @@ import { API } from "../../lib/API.ts";
 describe("H3: Error responses do not leak internals", () => {
   const http = new API();
 
-  it("should return generic message for unknown RPC methods (500)", async () => {
-    // Call a non-existent RPC method to trigger a 500-class error
-    const response = await http.post<{
-      id: number;
-      jsonrpc: string;
-      error: { code: number; data: string; message: string };
-    }>("/rpc", {
-      id: 1,
-      jsonrpc: "2.0",
-      method: "nonexistent:method",
-      params: {},
-    });
-
-    // If the server returns 500, internal details must be hidden
-    if (response.status === 500) {
-      assert.strictEqual(response.body.error.data, "Error");
-      assert.strictEqual(response.body.error.message, "Internal Server Error");
-      // Must not contain stack traces or internal class names
-      assert.ok(!response.body.error.message.includes("\n"));
-      assert.ok(!response.body.error.message.includes("at "));
-    }
-  });
-
   it("should expose error details for 4xx responses", async () => {
     // Unauthenticated request to a protected endpoint
     const response = await http.get<{

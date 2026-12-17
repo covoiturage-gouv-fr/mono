@@ -1,16 +1,16 @@
-import type { ContextType, ParamsType, ResultType, RPCCallType, RPCResponseType } from "../call/index.ts";
+import type { ContextType, ParamsType, ResultType, RPCSingleCallType, RPCSingleResponseType } from "../call/index.ts";
 import { type ServiceContainerInterface, ServiceContainerInterfaceResolver } from "./ServiceContainerInterface.ts";
 import type { BootstrapHookInterface } from "../hooks/BootstrapHookInterface.ts";
 import type { ShutdownHookInterface } from "../hooks/ShutdownHookInterface.ts";
 
 export interface KernelInterface extends ServiceContainerInterface, BootstrapHookInterface, ShutdownHookInterface {
   /**
-   * Handle an RPC call and provide an RPC response
-   * @param {RPCCallType} call
-   * @returns {(Promise<RPCResponseType | void>)}
+   * Handle a single RPC call and provide an RPC response
+   * @param {RPCSingleCallType} call
+   * @returns {(Promise<RPCSingleResponseType | void>)}
    * @memberof KernelInterface
    */
-  handle(call: RPCCallType): Promise<RPCResponseType | void>;
+  handle(call: RPCSingleCallType): Promise<RPCSingleResponseType | void>;
 
   call<P = ParamsType, R = ResultType>(
     method: string,
@@ -26,7 +26,7 @@ export interface KernelInterface extends ServiceContainerInterface, BootstrapHoo
 }
 
 export abstract class KernelInterfaceResolver extends ServiceContainerInterfaceResolver implements KernelInterface {
-  async handle(_call: RPCCallType): Promise<RPCResponseType | void> {
+  async handle(_call: RPCSingleCallType): Promise<RPCSingleResponseType | void> {
     throw new Error();
   }
 

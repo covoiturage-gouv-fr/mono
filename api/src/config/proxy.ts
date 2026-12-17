@@ -28,9 +28,5 @@ export const session = {
   maxAge: env_or_int("APP_SESSION_MAXAGE", 24 * 3600 * 1000),
 };
 
-export const rpc = {
-  endpoint: env_or_fail("APP_RPC_ENDPOINT", "/rpc"),
-};
-
 // `APP_DASHBOARD_CORS` est un second nom pour la même liste : à retirer des manifestes.
 export const cors = mergeOrigins(env("APP_CORS") || appUrl, env("APP_DASHBOARD_CORS") || appUrl);

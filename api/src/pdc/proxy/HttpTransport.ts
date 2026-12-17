@@ -11,15 +11,12 @@ import {
   type ConfigInterface,
   ConfigInterfaceResolver,
   type HandlerConfigType,
-  InvalidRequestException,
   type KernelInterface,
   proxy,
   type RegisterHookInterface,
   router,
-  type RPCResponseType,
-  type RPCSingleCallType,
+  type RPCSingleResponseType,
   type TransportInterface,
-  UnauthorizedException,
 } from "#/ilos/common/index.ts";
 import { handlerListIdentifier, ServiceProvider } from "#/ilos/core/index.ts";
 import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
@@ -30,7 +27,6 @@ import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { auditLog } from "#/pdc/proxy/audit.ts";
 import { get } from "#/lib/object/index.ts";
 import { join } from "#/lib/path/index.ts";
-import { isRpcEndpointEnabled } from "./helpers/rpcEndpointEnabled.ts";
 import { Sentry, SentryProvider } from "#/pdc/providers/sentry/index.ts";
 import { shouldHandleError } from "#/pdc/providers/sentry/scrub.ts";
 import { registerExpressRoute } from "#/pdc/proxy/helpers/registerExpressRoute.ts";
@@ -39,22 +35,14 @@ import { createRPCPayload } from "./helpers/createRPCPayload.ts";
 import { problemDocHandler } from "./helpers/problemDocHandler.ts";
 import { versions } from "./config/API_VERSION.ts";
 import { startHealthServer } from "./helpers/healthServer.ts";
-import { injectContext } from "./helpers/injectContext.ts";
 import { mapStatusCode } from "./helpers/mapStatusCode.ts";
 import { accessLogMiddleware } from "./middlewares/accessLogMiddleware.ts";
 import { type CacheMiddleware, cacheMiddleware } from "./middlewares/cacheMiddleware.ts";
 import { dataWrapMiddleware, errorHandlerMiddleware } from "./middlewares/index.ts";
 import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.ts";
-import {
-  apiRateLimiter,
-  authRateLimiter,
-  monHonorCertificateRateLimiter,
-  rateLimiter,
-} from "./middlewares/rateLimiter.ts";
+import { authRateLimiter, monHonorCertificateRateLimiter, rateLimiter } from "./middlewares/rateLimiter.ts";
 import { sessionMiddleware } from "./middlewares/sessionMiddleware.ts";
 
-// Plafond d'un batch JSON-RPC : le limiteur de débit compte la requête HTTP, pas les appels.
-const MAX_RPC_BATCH_SIZE = 20;
 const log = taggedLogger("[http]");
 
 export class HttpTransport implements TransportInterface {
@@ -126,7 +114,6 @@ export class HttpTransport implements TransportInterface {
     this.registerProblemRoutes();
     this.registerNestedRoutes();
     this.registerHonorRoutes();
-    this.registerCallHandler();
     this.registerAfterAllHandlers();
     this.registerStaticFolder();
     this.app.use(notFoundMiddleware);
@@ -268,16 +255,6 @@ export class HttpTransport implements TransportInterface {
   }
 
   private registerAfterAllHandlers(): void {
-    // add the RPC method as tag
-    this.app.use(
-      (error: Error, req: Request, _res: Response, next: NextFunction) => {
-        const body = Array.isArray(req.body) ? req.body[0] : req.body;
-        if (body) Sentry.setTag("method", get(body, "method", "not set"));
-
-        next(error);
-      },
-    );
-
     Sentry.setupExpressErrorHandler(this.app, { shouldHandleError });
 
     // general error handler
@@ -325,7 +302,7 @@ export class HttpTransport implements TransportInterface {
               permissions: ["common.honor.stats"],
             }),
           );
-          this.send(res, response as RPCResponseType);
+          this.send(res, response as RPCSingleResponseType);
         },
       ),
     );
@@ -344,93 +321,6 @@ export class HttpTransport implements TransportInterface {
     );
   }
 
-  /**
-   * Calls to the /rpc endpoint
-   */
-  private registerCallHandler(): void {
-    const endpoint = this.config.get("proxy.rpc.endpoint");
-
-    // Canal fermé hors local/CI : aucun client ne l'utilise, cf. rpcEndpointEnabled.ts.
-    const envs = [env_or_fail("NODE_ENV", "local"), env_or_fail("APP_ENV", "local")];
-    if (!isRpcEndpointEnabled(envs, env_or_false("APP_ENABLE_RPC_ENDPOINT"))) {
-      log.info("rpc disabled", { endpoint });
-      return;
-    }
-
-    /**
-     * List all RPC actions
-     * - disabled when deployed
-     */
-    if (env_or_fail("APP_ENV", "local") === "local") {
-      this.app.get(
-        endpoint,
-        rateLimiter(),
-        asyncHandler(
-          async (_req: Request, res: Response, _next: NextFunction) => {
-            const response = this.kernel
-              .getContainer()
-              .getHandlers()
-              .map((def) => ({
-                service: def.service,
-                method: def.method,
-              }))
-              .reduce((acc: string[], { service, method }) => {
-                acc.push(`${service}:${method}`);
-                return acc;
-              }, []);
-            res.json(response);
-          },
-        ),
-      );
-    }
-
-    // register the POST route to /rpc
-    this.app.post(
-      endpoint,
-      apiRateLimiter(),
-      asyncHandler(
-        async (
-          req: Request,
-          res: Response,
-          _next: NextFunction,
-        ): Promise<void> => {
-          // if (req.originalUrl === "/rpc?methods=trip:stats") {
-          //   res.setTimeout(120000);
-          // }
-          // inject the req.session.user to context in the body
-          const isBatch = Array.isArray(req.body);
-
-          // Un batch compte pour une requête au limiteur de débit : sans plafond, un seul appel
-          // multiplie n'importe quelle action par plusieurs milliers.
-          if (isBatch && req.body.length > MAX_RPC_BATCH_SIZE) {
-            throw new InvalidRequestException(
-              `Batch size exceeds ${MAX_RPC_BATCH_SIZE} calls`,
-            );
-          }
-
-          const user = get(req, "session.user", null);
-
-          if (!user) {
-            throw new UnauthorizedException();
-          }
-
-          // nest the params and _context and inject the session user
-          // from { id: 1, jsonrpc: '2.0', method: 'a:b' params: {} }
-          // to { id: 1, jsonrpc: '2.0', method: 'a:b' params: { params: {}, _context: {} } }
-          req.body = isBatch
-            ? req.body.map((doc: RPCSingleCallType) => injectContext(doc, user))
-            : injectContext(req.body, user);
-
-          // pass the request to the kernel
-          const response = (await this.kernel.handle(req.body)) as RPCResponseType;
-
-          // send the response
-          this.send(res, response);
-        },
-      ),
-    );
-  }
-
   private start(port = 8080, _timeout = 30000): void {
     this.server = this.app.listen(
       port,
@@ -441,45 +331,23 @@ export class HttpTransport implements TransportInterface {
   }
 
   /**
-   * Send the response to the client
-   * - set optional headers
+   * Send the kernel response to the client
    * - set the status code (converted from an RPC status code)
    * - set the body. Error patterns are parsed
    */
-  public send(
-    res: Response,
-    response: RPCResponseType,
-    headers: { [key: string]: string } = {},
-    unnestResult = false,
-  ): void {
-    if ("success" in (response as object)) {
-      this.setHeaders(res, headers);
-    }
+  public send(res: Response, response: RPCSingleResponseType): void {
+    const status = get(response, "result.meta.httpStatus", mapStatusCode(response)) as number;
 
-    // get the HTTP status code from response meta or convert RPC code
-    const status = get(
-      response,
-      "result.meta.httpStatus",
-      mapStatusCode(response),
-    ) as number;
-
-    // La voie REST masque déjà les 5xx ; sans cela le canal RPC rend le message Postgres brut.
-    res.status(status).json(this.maskInternalError(this.parseErrorData(response, unnestResult), status));
+    res.status(status).json(this.maskInternalError(this.parseErrorData(response), status));
   }
 
   /**
    * Remplace les détails d'une erreur interne par un libellé générique.
    *
-   * `Kernel` sérialise `e.message` dans `error.data` : sur le canal RPC, une requête SQL en
-   * échec rendait le message Postgres (colonnes, types, tables) à l'appelant.
+   * `Kernel` sérialise `e.message` dans `error.data` : une requête SQL en échec rendrait
+   * le message Postgres (colonnes, types, tables) à l'appelant.
    */
-  private maskInternalError(response: RPCResponseType, status: number): RPCResponseType {
-    // Lot : chaque réponse porte son propre code, le statut HTTP global ne dit rien des erreurs internes.
-    if (Array.isArray(response)) {
-      return response.map((item) =>
-        this.maskInternalError(item as RPCResponseType, mapStatusCode(item as RPCResponseType))
-      ) as unknown as RPCResponseType;
-    }
+  private maskInternalError(response: RPCSingleResponseType, status: number): RPCSingleResponseType {
     if (status < 500) return response;
     const error = (response as { error?: { data?: unknown; message?: string } })?.error;
     if (!error) return response;
@@ -487,35 +355,16 @@ export class HttpTransport implements TransportInterface {
     return {
       ...(response as object),
       error: { ...error, data: "Error", message: "Internal Server Error" },
-    } as RPCResponseType;
-  }
-
-  /**
-   * add non-null headers on successful responses
-   */
-  private setHeaders(
-    res: Response,
-    headers: { [key: string]: string } = {},
-  ): void {
-    Object.keys(headers).forEach((k: string) => {
-      if (typeof headers[k] === "string") {
-        res.set(k, headers[k]);
-      }
-    });
+    } as RPCSingleResponseType;
   }
 
   /**
    * Parse JSON payloads passed to the error.data object
    * clean up data key to avoid leaks and reduce size
    */
-  private parseErrorData(
-    rpcResponse: RPCResponseType,
-    unnestResult = false,
-  ): RPCResponseType {
-    const response = rpcResponse as { result?: RPCResponseType; error?: { data?: unknown } };
-    if (!("error" in response) || !("data" in response.error!)) {
-      return unnestResult ? response.result : rpcResponse;
-    }
+  private parseErrorData(rpcResponse: RPCSingleResponseType): RPCSingleResponseType {
+    const response = rpcResponse as { error?: { data?: unknown } };
+    if (!("error" in response) || !("data" in response.error!)) return rpcResponse;
     if (typeof response.error!.data !== "string") return rpcResponse;
 
     try {

@@ -9,12 +9,13 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "#/ilos/common/index.ts";
-import { answer } from "./helpers/registerExpressRoute.ts";
-import { dataWrapMiddleware } from "./middlewares/dataWrapMiddleware.ts";
-import { errorHandlerMiddleware } from "./middlewares/errorHandlerMiddleware.ts";
 
+// Valeurs de configuration lues à l'import, jamais utilisées pour se connecter.
 process.env.APP_POSTGRES_URL ??= "postgres://";
 process.env.APP_REDIS_URL ??= "redis://";
+const { answer } = await import("./helpers/registerExpressRoute.ts");
+const { dataWrapMiddleware } = await import("./middlewares/dataWrapMiddleware.ts");
+const { errorHandlerMiddleware } = await import("./middlewares/errorHandlerMiddleware.ts");
 const { HttpTransport } = await import("./HttpTransport.ts");
 
 type Flags = Parameters<typeof answer>[1];
