@@ -127,7 +127,20 @@ describe("PostgresConnection - poolSize", () => {
 
     // Use the default pool size
     setEnv("APP_POSTGRES_POOL_SIZE");
-    assert(new PostgresConnection().poolSize === 3);
+    assert(new PostgresConnection().poolSize === 13);
+  });
+
+  it("13 connexions par défaut (3 ex-Deno + 10 ex-Legacy), 3 gardées au repos, les autres fermées après 10 s", async () => {
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_POOL_SIZE");
+    const connection = new PostgresConnection();
+    await connection.up();
+    try {
+      const { max, min, idleTimeoutMillis } = connection.getClient().options;
+      assert.deepStrictEqual({ max, min, idleTimeoutMillis }, { max: 13, min: 3, idleTimeoutMillis: 10_000 });
+    } finally {
+      await connection.down();
+    }
   });
 });
 
@@ -322,30 +335,92 @@ describe("PostgresConnection - int8 decoder", () => {
 describe("PostgresConnection - erreur SQL", () => {
   setEnv("APP_POSTGRES_INSECURE", "true");
   const connection = new PostgresConnection({ max: 1 });
+  const pid = async () =>
+    (await connection.getClient().query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0].pid;
 
   before(() => connection.up());
   after(() => connection.down());
 
-  it("reste utilisable après une erreur SQL ordinaire (pg-pool remplace la connexion)", async () => {
-    const err = await assertRejects(() => query(connection, sql`SELECT 1 / 0`));
+  it("garde la connexion poolée après une erreur SQL ordinaire", async () => {
+    const backend = await pid();
+    const err = await assertRejects(() => connection.getClient().query("SELECT 1 / 0"));
     assert(err instanceof pg.DatabaseError && err.code === "22012");
-    const [row] = await query<{ n: number }>(connection, sql`SELECT 1::int AS n`);
-    assert(row.n === 1);
-    assert(connection.getClient().totalCount === 1);
+    assert.deepStrictEqual(await pid(), backend);
+    assert.deepStrictEqual(connection.getClient().totalCount, 1);
+  });
+
+  it("garde la connexion après une erreur SQL paramétrée", async () => {
+    const backend = await pid();
+    await assertRejects(() => connection.getClient().query(sql`SELECT ${"x"}::int`));
+    assert.deepStrictEqual(await pid(), backend);
+  });
+
+  it("jette la connexion sur une erreur de lecture seule (25006, bascule de la base)", async () => {
+    const backend = await pid();
+    await connection.getClient().query("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY");
+    const err = await assertRejects(() => connection.getClient().query("CREATE TEMP TABLE t25006 (id int)"));
+    assert(err instanceof pg.DatabaseError && err.code === "25006");
+    assert.notDeepStrictEqual(await pid(), backend);
+  });
+
+  it("jette la connexion sur une erreur hors SQL (délai client)", async () => {
+    const backend = await pid();
+    const err = await assertRejects(() =>
+      connection.getClient().query({ text: "SELECT pg_sleep(1)", query_timeout: 50 } as pg.QueryConfig)
+    );
+    assert(!(err instanceof pg.DatabaseError));
+    assert.notDeepStrictEqual(await pid(), backend);
   });
 });
 
 describe("PostgresConnection - APP_POSTGRES_TIMEOUT", () => {
   it("applies statement_timeout to every query when set", async () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
+    const original = env("APP_POSTGRES_TIMEOUT");
     setEnv("APP_POSTGRES_TIMEOUT", "300");
     const connection = new PostgresConnection();
-    setEnv("APP_POSTGRES_TIMEOUT");
+    setEnv("APP_POSTGRES_TIMEOUT", original);
     await connection.up();
     try {
       const err = await assertRejects(() => connection.getClient().query("SELECT pg_sleep(2)"));
       assert(err instanceof Error);
       assert(/timeout/i.test(err.message));
+    } finally {
+      await connection.down();
+    }
+  });
+});
+
+describe("PostgresConnection - délais par défaut", () => {
+  const original = env("APP_POSTGRES_TIMEOUT");
+  const settings = async (c: PostgresConnection) =>
+    (await c.getClient().query<{ st: string; it: string }>(
+      "SELECT current_setting('statement_timeout') AS st, current_setting('idle_in_transaction_session_timeout') AS it",
+    )).rows[0];
+
+  it("60 s sans APP_POSTGRES_TIMEOUT (statement, query, idle in transaction), comme l'ancien pool Legacy", async () => {
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_TIMEOUT");
+    const connection = new PostgresConnection({ max: 1 });
+    setEnv("APP_POSTGRES_TIMEOUT", original);
+    await connection.up();
+    try {
+      assert.deepStrictEqual(await settings(connection), { st: "1min", it: "1min" });
+      assert.deepStrictEqual((connection.getClient().options as pg.PoolConfig).query_timeout, 60_000);
+    } finally {
+      await connection.down();
+    }
+  });
+
+  it("APP_POSTGRES_TIMEOUT=0 n'en pose aucun (valeurs du serveur)", async () => {
+    setEnv("APP_POSTGRES_INSECURE", "true");
+    setEnv("APP_POSTGRES_TIMEOUT", "0");
+    const connection = new PostgresConnection({ max: 1 });
+    setEnv("APP_POSTGRES_TIMEOUT", original);
+    await connection.up();
+    try {
+      assert.deepStrictEqual(await settings(connection), { st: "0", it: "0" });
+      assert(!(connection.getClient().options as pg.PoolConfig).query_timeout);
     } finally {
       await connection.down();
     }

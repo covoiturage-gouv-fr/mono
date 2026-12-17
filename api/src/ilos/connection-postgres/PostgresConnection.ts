@@ -1,4 +1,4 @@
-import type { PoolConfig } from "pg";
+import type { PoolConfig, QueryConfig, QueryResult } from "pg";
 import pg from "pg";
 import { assert, number, pattern, refine, string, type } from "superstruct";
 import { env_or_default, env_or_int } from "../../lib/env/index.ts";
@@ -9,10 +9,39 @@ import { pgTypeOverrides } from "./pgTypes.ts";
 
 const log = taggedLogger("[pg]");
 
+// Read-only (failover) or connection-level SQLSTATE: the connection is no good, let pg-pool replace it.
+const DISCARD_SQLSTATE = /^(08|57P|25006$)/;
+
+/**
+ * pg.Pool whose query() keeps the pooled connection after an ordinary SQL error
+ * (pg-pool releases it with the error, which destroys it).
+ */
+class Pool extends pg.Pool {
+  constructor(config: PoolConfig) {
+    super(config);
+    this.query = this.#query as pg.Pool["query"];
+  }
+
+  async #query(textOrConfig: string | QueryConfig, values?: unknown[]): Promise<QueryResult> {
+    const client = await this.connect();
+    let failure: Error | undefined;
+    try {
+      return await client.query(textOrConfig, values);
+    } catch (e) {
+      const sqlError = e instanceof pg.DatabaseError && !DISCARD_SQLSTATE.test(e.code ?? "");
+      failure = sqlError ? undefined : e as Error;
+      log.error("query error", { error: errorCode(e) });
+      throw e;
+    } finally {
+      client.release(failure);
+    }
+  }
+}
+
 export class PostgresConnection
   implements ConnectionInterface<pg.Pool>, InitHookInterface, DestroyHookInterface, AsyncDisposable {
   #pool: pg.Pool | null = null;
-  #poolSize = 3;
+  #poolSize = 13;
   #poolConfig: PoolConfig = {};
   #connectionAttempts = 0;
   #upPromise: Promise<void> | null = null;
@@ -26,22 +55,19 @@ export class PostgresConnection
       log.warn("process time zone is not UTC", { tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     }
 
-    /**
-     * Set the pool size
-     *
-     * @default 3
-     */
-    this.#poolSize = Number(env_or_default("APP_POSTGRES_POOL_SIZE", "3"));
+    // 13 = sum of the former pools: 3 (APP_POSTGRES_POOL_SIZE default) + 10 (pg default).
+    this.#poolSize = Number(env_or_default("APP_POSTGRES_POOL_SIZE", "13"));
 
-    // No timeouts unless APP_POSTGRES_TIMEOUT (ms) is set: queries and cursors may run for long.
-    const timeout = env_or_int("APP_POSTGRES_TIMEOUT", 0);
-    // idleTimeoutMillis 0: pooled connections are never closed when idle (kept alive by TCP keepAlive).
+    // Same default as the former pool: 60 s; 0 disables (server defaults apply).
+    const timeout = env_or_int("APP_POSTGRES_TIMEOUT", 60_000);
+    // `min` connections are kept when idle (kept alive by TCP keepAlive), the others are closed after 10 s.
     this.#poolConfig = this.#validateConfig({
       application_name: "rpc-api",
       ...pgConnectionConfig(connectionString),
       max: this.#poolSize,
+      min: Math.min(3, this.#poolSize),
       keepAlive: true,
-      idleTimeoutMillis: 0,
+      idleTimeoutMillis: 10_000,
       types: pgTypeOverrides(),
       ...(timeout > 0
         ? { statement_timeout: timeout, query_timeout: timeout, idle_in_transaction_session_timeout: timeout }
@@ -107,7 +133,7 @@ export class PostgresConnection
       return;
     }
 
-    const pool = new pg.Pool(this.#poolConfig);
+    const pool = new Pool(this.#poolConfig);
     pool.on("error", (e) => log.error("pool error", { error: errorCode(e) }));
     // pg-pool removes its own listener while a client is checked out: a dropped connection would be fatal.
     pool.on("connect", (client) => client.on("error", (e) => log.warn("client error", { error: errorCode(e) })));

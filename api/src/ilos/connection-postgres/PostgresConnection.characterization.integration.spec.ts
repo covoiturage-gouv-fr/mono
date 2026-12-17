@@ -304,22 +304,22 @@ describe("PostgresConnection - characterization: errors and transactions", () =>
     assert.deepStrictEqual(await within(query(connection, sql`SELECT id FROM ${raw(table)} WHERE id = 50`)), []);
   });
 
+  const statementTimeout = () => query(connection, sql`SELECT current_setting('statement_timeout') AS t`);
+
   it("SET LOCAL in a multi-statement text applies to the following statement only, then does not leak", async () => {
+    const session = await statementTimeout();
     const rows = await query<{ t: string }>(
       connection,
       sql`SET LOCAL statement_timeout = 4321; SELECT current_setting('statement_timeout') AS t`,
     );
     assert.deepStrictEqual(rows, [{ t: "4321ms" }]);
-    assert.deepStrictEqual(await query(connection, sql`SELECT current_setting('statement_timeout') AS t`), [{
-      t: "0",
-    }]);
+    assert.deepStrictEqual(await statementTimeout(), session);
   });
 
   it("a lone SET LOCAL has no lasting effect", async () => {
+    const session = await statementTimeout();
     await query(connection, sql`SET LOCAL statement_timeout = 4321`);
-    assert.deepStrictEqual(await query(connection, sql`SELECT current_setting('statement_timeout') AS t`), [{
-      t: "0",
-    }]);
+    assert.deepStrictEqual(await statementTimeout(), session);
   });
 
   it("queryArray and queryObject return the same rows, parameterized or not", async () => {
@@ -365,10 +365,9 @@ describe("PostgresConnection - characterization: errors and transactions", () =>
   });
 
   it("queryWithTimeout: SET LOCAL does not leak to the next query", async () => {
+    const session = await statementTimeout();
     await timed(connection, sql`SELECT 1`, 1500);
-    assert.deepStrictEqual(await query(connection, sql`SELECT current_setting('statement_timeout') AS t`), [{
-      t: "0",
-    }]);
+    assert.deepStrictEqual(await statementTimeout(), session);
   });
 
   it("queryWithTimeout: timeout raises 57014 and the single pooled connection stays usable", async () => {
@@ -429,10 +428,10 @@ describe("PostgresConnection - characterization: lifecycle and pool", () => {
     assert.deepStrictEqual(await connection.isReady(), false);
   });
 
-  it("exposes the configured pool size (default 3)", () => {
+  it("exposes the configured pool size (default 13)", () => {
     assert.deepStrictEqual(connect(5).poolSize, 5);
     setEnv("APP_POSTGRES_POOL_SIZE");
-    assert.deepStrictEqual(new PostgresConnection().poolSize, 3);
+    assert.deepStrictEqual(new PostgresConnection().poolSize, 13);
   });
 
   it("serialises concurrent queries on a one-connection pool", async () => {
