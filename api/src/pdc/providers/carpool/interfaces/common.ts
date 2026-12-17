@@ -18,11 +18,12 @@ export type Siret = string;
 export type GeoCode = string;
 export type SerializableError = Error;
 
-export enum OperatorClass {
-  A = "A",
-  B = "B",
-  C = "C",
-}
+export const OperatorClass = {
+  A: "A",
+  B: "B",
+  C: "C",
+} as const;
+export type OperatorClass = (typeof OperatorClass)[keyof typeof OperatorClass];
 
 export type CarpoolIncentive = {
   index: number;
@@ -30,10 +31,11 @@ export type CarpoolIncentive = {
   amount: Financial;
 };
 
-export enum IncentiveCounterpartTarget {
-  Driver = "driver",
-  Passenger = "passenger",
-}
+export const IncentiveCounterpartTarget = {
+  Driver: "driver",
+  Passenger: "passenger",
+} as const;
+export type IncentiveCounterpartTarget = (typeof IncentiveCounterpartTarget)[keyof typeof IncentiveCounterpartTarget];
 
 export type CarpoolIncentiveCounterpart = {
   target: IncentiveCounterpartTarget;
@@ -53,29 +55,32 @@ export type ApiVersion = string;
 export type CancelCode = string;
 export type CancelMessage = string;
 
-export enum CarpoolStatusEnum {
-  AcquisitionError = "acquisition_error",
-  ValidationError = "validation_error",
-  NormalizationError = "normalization_error",
-  TermsViolationError = "terms_violation_error",
-  FraudError = "fraud_error",
-  AnomalyError = "anomaly_error",
-  Ok = "ok",
-  Canceled = "canceled",
-  Pending = "pending",
-  Unknown = "unknown",
-}
+export const CarpoolStatusEnum = {
+  AcquisitionError: "acquisition_error",
+  ValidationError: "validation_error",
+  NormalizationError: "normalization_error",
+  TermsViolationError: "terms_violation_error",
+  FraudError: "fraud_error",
+  AnomalyError: "anomaly_error",
+  Ok: "ok",
+  Canceled: "canceled",
+  Pending: "pending",
+  Unknown: "unknown",
+} as const;
+export type CarpoolStatusEnum = (typeof CarpoolStatusEnum)[keyof typeof CarpoolStatusEnum];
 
-export enum CarpoolAcquisitionStatusEnum {
-  Received = "received",
-  Updated = "updated",
-  Processed = "processed",
-  Failed = "failed",
-  Canceled = "canceled",
+export const CarpoolAcquisitionStatusEnum = {
+  Received: "received",
+  Updated: "updated",
+  Processed: "processed",
+  Failed: "failed",
+  Canceled: "canceled",
   /** @deprecated */
-  Expired = "expired",
-  TermsViolationError = "terms_violation_error",
-}
+  Expired: "expired",
+  TermsViolationError: "terms_violation_error",
+} as const;
+export type CarpoolAcquisitionStatusEnum =
+  (typeof CarpoolAcquisitionStatusEnum)[keyof typeof CarpoolAcquisitionStatusEnum];
 
 export type TermsViolationErrorLabels = Array<string>;
 
@@ -93,14 +98,16 @@ export type TermsViolationErrorDetail =
 
 export type TermsViolationErrorDetails = Array<TermsViolationErrorDetail>;
 
-export enum CarpoolFraudStatusEnum {
-  Pending = "pending",
-  Passed = "passed",
-  Failed = "failed",
-}
+export const CarpoolFraudStatusEnum = {
+  Pending: "pending",
+  Passed: "passed",
+  Failed: "failed",
+} as const;
+export type CarpoolFraudStatusEnum = (typeof CarpoolFraudStatusEnum)[keyof typeof CarpoolFraudStatusEnum];
 
-export enum CarpoolAnomalyStatusEnum {
-  Pending = "pending",
-  Passed = "passed",
-  Failed = "failed",
-}
+export const CarpoolAnomalyStatusEnum = {
+  Pending: "pending",
+  Passed: "passed",
+  Failed: "failed",
+} as const;
+export type CarpoolAnomalyStatusEnum = (typeof CarpoolAnomalyStatusEnum)[keyof typeof CarpoolAnomalyStatusEnum];

@@ -1,11 +1,12 @@
 import { Timezone } from "@/pdc/providers/validator/types.ts";
 import { BoundedSlices, UnboundedSlices } from "./Slices.ts";
 
-export enum PolicyStatusEnum {
-  ACTIVE = "active",
-  DRAFT = "draft",
-  FINISHED = "finished",
-}
+export const PolicyStatusEnum = {
+  ACTIVE: "active",
+  DRAFT: "draft",
+  FINISHED: "finished",
+} as const;
+export type PolicyStatusEnum = (typeof PolicyStatusEnum)[keyof typeof PolicyStatusEnum];
 
 export const policyStatusValues: PolicyStatusEnum[] = Object.values(
   PolicyStatusEnum,

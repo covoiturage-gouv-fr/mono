@@ -71,7 +71,7 @@ describe("CarpoolStatusRepository", () => {
       insertableCarpool.operator_id,
       insertableCarpool.operator_journey_id,
     );
-    assertEquals(result, {
+    assertEquals<unknown>(result, {
       acquisition_status: CarpoolAcquisitionStatusEnum.Canceled,
       anomaly_status: CarpoolAnomalyStatusEnum.Pending,
       fraud_status: CarpoolFraudStatusEnum.Pending,
