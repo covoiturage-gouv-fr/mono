@@ -184,9 +184,9 @@ export class PostgresConnection
   #validateConfig(config: PoolConfig): PoolConfig {
     // Define custom structs for string formats and numerical limits
     const AppName = refine(string(), "AppName", (value: string) => value.length <= 50);
-    const Hostname = pattern(string(), /^[a-zA-Z0-9.-]+$/);
-    const Database = pattern(string(), /^[a-zA-Z0-9_-]+$/);
-    const Username = pattern(string(), /^[a-zA-Z0-9_-]+$/);
+    const Hostname = pattern(string(), /^[a-zA-Z0-9.:-]+$/);
+    const Database = pattern(string(), /^[a-zA-Z0-9.:-]+$/);
+    const Username = pattern(string(), /^[a-zA-Z0-9.:-]+$/);
     const Port = refine(number(), "Port", (val: number) => val > 0 && val <= 65535);
     const PoolMax = refine(number(), "PoolMax", (val: number) => Number.isInteger(val) && val >= 1);
 
