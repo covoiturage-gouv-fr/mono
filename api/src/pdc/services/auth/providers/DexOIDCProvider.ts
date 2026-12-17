@@ -47,12 +47,13 @@ export function toVerificationError(err: unknown): unknown {
  * trusted to identify an operator → reject as 401 rather than silently
  * producing an operator_id of NaN.
  */
-export function parseTokenSubject(name: string | undefined): { role: string; operator_id: number } {
-  const [role, operatorId, ...rest] = (name ?? "").split(":");
-  if (!role || rest.length > 0 || !/^\d+$/.test(operatorId ?? "")) {
+export function parseTokenSubject(name: unknown): { role: string; operator_id: number } {
+  const [role, operatorId, ...rest] = (typeof name === "string" ? name : "").split(":");
+  const operator_id = /^\d+$/.test(operatorId ?? "") ? Number(operatorId) : NaN;
+  if (!role || rest.length > 0 || !Number.isSafeInteger(operator_id)) {
     throw new UnauthorizedException("Malformed token subject");
   }
-  return { role, operator_id: Number(operatorId) };
+  return { role, operator_id };
 }
 
 // Algorithmes de signature acceptés pour les jetons Dex (env DEX_JWT_ALGORITHMS, séparés par des virgules).
