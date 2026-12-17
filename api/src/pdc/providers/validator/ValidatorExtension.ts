@@ -7,11 +7,9 @@ import {
 } from "../../../ilos/common/index.ts";
 import { AjvValidator } from "./AjvValidator.ts";
 
-import { bicCustomFormat } from "./formats/bicCustomFormat.ts";
 import { countryCustomFormat } from "./formats/countryCustomFormat.ts";
 import { departmentCustomFormat } from "./formats/departmentCustomFormat.ts";
 import { euVatCustomFormat } from "./formats/euVatCustomFormat.ts";
-import { ibanCustomFormat } from "./formats/ibanCustomFormat.ts";
 import { inseeCustomFormat } from "./formats/inseeCustomFormat.ts";
 import { nafCustomFormat } from "./formats/nafCustomFormat.ts";
 import { nicCustomFormat } from "./formats/nicCustomFormat.ts";
@@ -68,11 +66,6 @@ export class ValidatorExtension implements RegisterHookInterface, InitHookInterf
 
     // register string formats
     validator.registerCustomKeyword({
-      name: "bic",
-      type: "format",
-      definition: bicCustomFormat,
-    });
-    validator.registerCustomKeyword({
       name: "country",
       type: "format",
       definition: countryCustomFormat,
@@ -86,11 +79,6 @@ export class ValidatorExtension implements RegisterHookInterface, InitHookInterf
       name: "euvat",
       type: "format",
       definition: euVatCustomFormat,
-    });
-    validator.registerCustomKeyword({
-      name: "iban",
-      type: "format",
-      definition: ibanCustomFormat,
     });
     validator.registerCustomKeyword({
       name: "insee",

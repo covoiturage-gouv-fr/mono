@@ -37,12 +37,6 @@ const permissions = {
   "operator.delete": ["registry.admin"],
   "operator.update": ["operator.admin", "registry.admin"],
 
-  // @deprecated
-  "operator.patchContacts": ["operator.admin", "registry.admin"],
-
-  // @deprecated
-  "operator.patchThumbnail": ["operator.admin", "registry.admin"],
-
   // Conditions des campagnes d'incitation (carte observatoire, open data), RPC ou non
   "external_campaign.list": [
     "operator.user",
