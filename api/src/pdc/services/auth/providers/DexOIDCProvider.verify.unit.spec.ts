@@ -33,9 +33,16 @@ const verified = {
   email: "key-1@example.org",
 };
 
-function makeProvider() {
+function makeProvider(algorithms?: string[]) {
   const config = {
-    get: (k: string) => k === "dex.base_url" ? baseUrl : k === "dex.client_id" ? CLIENT_ID : undefined,
+    get: (k: string, fallback?: unknown) =>
+      k === "dex.base_url"
+        ? baseUrl
+        : k === "dex.client_id"
+        ? CLIENT_ID
+        : k === "dex.jwt_algorithms"
+        ? algorithms ?? fallback
+        : undefined,
   };
   const revoked = { isRevoked: async () => false };
   const redis = { getClient: () => ({ set: async () => null }) };
@@ -68,9 +75,9 @@ describe("DexOIDCProvider.verifyToken (JWKS local)", () => {
   });
 
   for (const alg of ["RS256", "ES256"] as const) {
-    it(`accepte un jeton ${alg} valide et en tire les claims`, async () => {
+    it(`accepte un jeton ${alg} valide et en tire les claims (algorithmes configurés)`, async () => {
       const token = await sign(alg, verified);
-      assert.deepStrictEqual(await makeProvider().verifyToken(token), {
+      assert.deepStrictEqual(await makeProvider(["RS256", "ES256"]).verifyToken(token), {
         operator_id: 1,
         role: "operator.admin",
         token_id: "key-1@example.org",
@@ -78,11 +85,23 @@ describe("DexOIDCProvider.verifyToken (JWKS local)", () => {
     });
   }
 
-  async function rejected(token: string) {
-    const err = await assertRejects(() => makeProvider().verifyToken(token));
+  async function rejected(token: string, algorithms?: string[]) {
+    const err = await assertRejects(() => makeProvider(algorithms).verifyToken(token));
     assertInstanceOf(err, UnauthorizedException);
     assert.deepStrictEqual(err.rpcError?.data, "Jeton invalide");
   }
+
+  it("accepte RS256 par défaut", async () => {
+    assert.deepStrictEqual((await makeProvider().verifyToken(await sign("RS256", verified))).operator_id, 1);
+  });
+
+  it("rejette par défaut un jeton signé avec un autre algorithme (ES256)", async () => {
+    await rejected(await sign("ES256", verified));
+  });
+
+  it("rejette un algorithme absent de la liste configurée", async () => {
+    await rejected(await sign("RS256", verified), ["ES256"]);
+  });
 
   it("rejette un jeton expiré", async () => {
     const now = Math.floor(Date.now() / 1000);
