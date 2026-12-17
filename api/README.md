@@ -292,9 +292,10 @@ Sondes (`src/pdc/proxy/helpers/healthServer.ts`) : serveur HTTP nu sur `HEALTH_P
 | `APP_APP_URL` | Non | `http://localhost:4200` | URL du frontend. Utilisée pour le CORS et les redirections |
 | `APP_CERT_URL` | Non | `http://localhost:4200` | URL du générateur d'attestations d'honneur. Utilisée pour le CORS sur `/honor` |
 
-Requêtes POST/PUT/PATCH/DELETE sans `Authorization` (`src/pdc/proxy/middlewares/originGuard.ts`) : corps JSON seulement
-(415 sinon, aucun formulaire n'est lu) ; avec le cookie de session, en-tête `Origin` présent et parmi les origines CORS
-(`APP_APP_URL`, `APP_CORS`), 403 sinon. Les clients `Bearer` et les appels serveur sans cookie ne sont pas concernés.
+Requêtes POST/PUT/PATCH/DELETE avec le cookie de session et sans `Authorization`
+(`src/pdc/proxy/middlewares/originGuard.ts`) : corps JSON seulement (415 sinon) et en-tête `Origin` présent et parmi
+les origines CORS (`APP_APP_URL`, `APP_CORS`), 403 sinon. Les clients `Bearer` et les appels sans cookie ne sont pas
+concernés : leurs formulaires restent lus (ex. `POST /auth/access_token` en form-urlencoded).
 
 #### Sécurité & Authentification
 

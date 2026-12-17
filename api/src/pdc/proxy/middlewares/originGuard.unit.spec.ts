@@ -38,10 +38,17 @@ describe("originGuard", () => {
     assert.equal(handled, before);
   });
 
-  it("refuse en 415 un corps non JSON sans Authorization, même sans cookie", async () => {
+  it("refuse en 415 tout corps non JSON avec le cookie de session", async () => {
     for (const ct of ["application/x-www-form-urlencoded", "text/plain", "multipart/form-data; boundary=x"]) {
-      const res = await call("PUT", { "Content-Type": ct }, "a=1");
+      const res = await call("PUT", { "Content-Type": ct, Cookie: COOKIE, Origin: APP }, "a=1");
       assert.equal(res.status, 415, ct);
+    }
+  });
+
+  it("laisse passer un corps non JSON sans cookie ni Authorization (comportement inchangé)", async () => {
+    for (const ct of ["application/x-www-form-urlencoded", "text/plain"]) {
+      const res = await call("POST", { "Content-Type": ct }, "a=1");
+      assert.equal(res.status, 200, ct);
     }
   });
 
@@ -87,7 +94,7 @@ describe("originGuard", () => {
   });
 
   it("répond en problem+json à partir de la v3.5", async () => {
-    const res = await call("POST", { ...form }, "a=1", "/v3.5/x");
+    const res = await call("POST", { ...form, Cookie: COOKIE, Origin: APP }, "a=1", "/v3.5/x");
     assert.equal(res.status, 415);
     assert.equal(res.headers.get("content-type"), "application/problem+json; charset=utf-8");
     const denied = await call("POST", { ...json, Cookie: COOKIE }, "{}", "/v3.6/x");
@@ -113,9 +120,19 @@ describe("bodyMiddlewares", () => {
     assert.deepStrictEqual(await res.json(), { body: { a: 1 } });
   });
 
-  it("ne lit plus les formulaires, même autorisés (Bearer)", async () => {
+  it("lit toujours le formulaire sans cookie (POST /auth/access_token)", async () => {
+    const res = await fetch(url.replace("/v3/x", "/v3/auth/access_token"), {
+      method: "POST",
+      headers: form,
+      body: "access_key=k&secret_key=s",
+    });
+    assert.equal(res.status, 200);
+    assert.deepStrictEqual(await res.json(), { body: { access_key: "k", secret_key: "s" } });
+  });
+
+  it("lit toujours le formulaire en Bearer", async () => {
     const res = await fetch(url, { method: "POST", headers: { ...form, Authorization: "Bearer t" }, body: "a=1" });
-    assert.deepStrictEqual(await res.json(), { body: {} });
+    assert.deepStrictEqual(await res.json(), { body: { a: "1" } });
   });
 
   it("refuse le formulaire avec cookie avant lecture", async () => {
