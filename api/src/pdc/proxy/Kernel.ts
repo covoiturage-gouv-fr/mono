@@ -5,8 +5,7 @@ import { SentryProvider } from "#/pdc/providers/sentry/index.ts";
 import { ListCommand } from "#/pdc/proxy/commands/ListCommand.ts";
 import { AuthServiceProvider } from "#/pdc/services/auth/AuthServiceProvider.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "../../ilos/connection-postgres/index.ts";
-import { NotificationMailTransporter } from "../providers/notification/NotificationMailTransporter.ts";
-import { HandlebarsTemplateProvider } from "../providers/template/HandlebarsTemplateProvider.ts";
+import { BrevoMailer } from "../providers/notification/BrevoMailer.ts";
 import { AcquisitionServiceProvider } from "../services/acquisition/AcquisitionServiceProvider.ts";
 import { APDFServiceProvider } from "../services/apdf/APDFServiceProvider.ts";
 import { CompanyServiceProvider } from "../services/company/CompanyServiceProvider.ts";
@@ -39,8 +38,7 @@ export class Kernel extends BaseKernel {
     commands: [ListCommand],
     providers: [
       SentryProvider,
-      NotificationMailTransporter,
-      HandlebarsTemplateProvider,
+      BrevoMailer,
       [RedisConnection, new RedisConnection(config.connections.redis)],
       [LegacyPostgresConnection, new LegacyPostgresConnection(config.connections.postgres)],
       [DenoPostgresConnection, new DenoPostgresConnection()],

@@ -20,7 +20,6 @@ const middlewaresOf = (h: object) => readHandlerMeta(h).middlewares ?? [];
 // Placeholders for the config read at import time; values are never used to connect.
 const requiredEnv = {
   APP_SESSION_SECRET: "x",
-  APP_MAIL_SMTP_URL: "smtp://localhost",
   APP_ROUTECACHE_AUTHTOKEN: "x",
   DEX_GRPC_HOST: "localhost:5557",
   DEX_CLIENT_ID: "x",

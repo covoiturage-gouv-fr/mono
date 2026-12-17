@@ -2,13 +2,13 @@ import { ConfigInterfaceResolver, type ContextType, handler, InvalidParamsExcept
 import { Action as AbstractAction } from "#/ilos/core/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { MailerInterfaceResolver } from "#/pdc/providers/notification/index.ts";
 import {
   MANAGE_SCOPES_PERMISSION,
   roleFamily,
   userScopeGuardMiddleware,
 } from "#/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
 import { CreateUser } from "#/pdc/services/dashboard/dto/Users.ts";
-import { BrevoProviderInterfaceResolver } from "#/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
 import { OperatorsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
 import { TerritoriesRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/TerritoriesRepositoryInterface.ts";
 import { UsersRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
@@ -44,27 +44,27 @@ export class CreateUserAction extends AbstractAction {
     UsersRepositoryInterfaceResolver,
     OperatorsRepositoryInterfaceResolver,
     TerritoriesRepositoryInterfaceResolver,
-    BrevoProviderInterfaceResolver,
+    MailerInterfaceResolver,
     ConfigInterfaceResolver,
   ] as const;
 
   private repository: UsersRepositoryInterfaceResolver;
   private operatorsRepository: OperatorsRepositoryInterfaceResolver;
   private territoriesRepository: TerritoriesRepositoryInterfaceResolver;
-  private brevoProvider: BrevoProviderInterfaceResolver;
+  private mailer: MailerInterfaceResolver;
   private config: ConfigInterfaceResolver;
   constructor(
     repository: UsersRepositoryInterfaceResolver,
     operatorsRepository: OperatorsRepositoryInterfaceResolver,
     territoriesRepository: TerritoriesRepositoryInterfaceResolver,
-    brevoProvider: BrevoProviderInterfaceResolver,
+    mailer: MailerInterfaceResolver,
     config: ConfigInterfaceResolver,
   ) {
     super();
     this.repository = repository;
     this.operatorsRepository = operatorsRepository;
     this.territoriesRepository = territoriesRepository;
-    this.brevoProvider = brevoProvider;
+    this.mailer = mailer;
     this.config = config;
   }
 
@@ -76,10 +76,10 @@ export class CreateUserAction extends AbstractAction {
     // L'échec de l'e-mail d'invitation ne remet pas en cause la création du compte.
     try {
       const siret = data.login_siret || await this.getSiretForUser(data.operator_id, data.territory_id);
-      await this.brevoProvider.sendWelcomeEmail({
-        email: data.email,
-        siret: siret || "",
-        login_url: this.config.get("app_url"),
+      await this.mailer.send({
+        template: "welcome",
+        to: { email: data.email },
+        params: { email: data.email, siret: siret || "", login_url: this.config.get("app_url") },
       });
     } catch (e) {
       log.error("welcome email failed", { id: result.id, error: errorCode(e) });

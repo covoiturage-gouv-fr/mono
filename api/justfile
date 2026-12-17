@@ -36,7 +36,7 @@ alias docker := dc_local
 
 # Develop on localhost:*
 [group('docker')]
-dev *services="s3 postgres redis mailer dex":
+dev *services="s3 postgres redis dex":
  just dc_local up --remove-orphans -d {{ services }}
 
 # Flex on *.covoiturage.test
@@ -261,7 +261,7 @@ ci_test_prehook:
   just dc_e2e down -v --remove-orphans
   just generate_certs
   just generate_keys 
-  just dc_e2e up -d postgres redis s3 mailer dex
+  just dc_e2e up -d postgres redis s3 dex
   just wait postgres 5432
   just wait redis 6379
   just wait s3 9000

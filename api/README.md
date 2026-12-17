@@ -23,7 +23,7 @@ Versions déployées : releases stables en demo et production, préreleases `-rc
 | Base de données | PostgreSQL                     |
 | Cache           | Redis                          |
 | Auth            | JWT, ProConnect, Dex (OAuth)   |
-| Email           | Brevo API + Nodemailer         |
+| Email           | Brevo API (templates)          |
 | Stockage        | S3 (Scaleway)                  |
 | Monitoring      | Sentry, Prometheus             |
 
@@ -75,7 +75,7 @@ Le runtime reste Deno ; la chaîne Node 26 cohabite (`package.json`, `package-lo
 - `.npmrc` : `ignore-scripts`, `save-exact`, `allow-git=none`, `min-release-age=3` (jours, npm >= 11.10).
 - Options d'exécution prévues, toutes vérifiées sur Node 26.15.0 :
   - `NODE_OPTIONS="--disable-proto=throw --max-old-space-size-percentage=70"` : `__proto__` lève `ERR_PROTO_ACCESS` ; tas V8 = 70 % de la mémoire.
-  - `--disallow-code-generation-from-strings` (`eval` et `new Function` lèvent `EvalError`) : à évaluer avec les dépendances (handlebars, ajv).
+  - `--disallow-code-generation-from-strings` (`eval` et `new Function` lèvent `EvalError`) : à évaluer avec les dépendances (ajv).
   - Permission model à évaluer : `node --permission --allow-fs-read=<src,node_modules,certs> --allow-fs-write=/tmp --allow-net`. `--allow-net` est expérimental (avertissement au démarrage) ; `child_process`, `worker`, `addons` restent refusés sans `--allow-*` dédié. `--permission-audit` journalise sans bloquer, utile pour établir la liste.
   - `NODE_COMPILE_CACHE=<dir inscriptible>` : cache de compilation, créé au premier lancement.
   - `TZ=UTC`.
@@ -91,7 +91,7 @@ Le runtime reste Deno ; la chaîne Node 26 cohabite (`package.json`, `package-lo
 ### Commandes
 
 ```bash
-# Démarrer les containers (postgres, redis, mailer, s3)
+# Démarrer les containers (postgres, redis, s3)
 just dc up
 
 # Lancer les migrations
@@ -255,29 +255,21 @@ Sondes (`src/pdc/proxy/helpers/healthServer.ts`) : serveur HTTP nu sur `HEALTH_P
 > PostgreSQL : TLS via `APP_POSTGRES_CA` (ou `APP_POSTGRES_CA_PATH`), vérification complète (CA + IP/nom de l'hôte, `sslmode` du DSN ignoré). Sans CA, un `sslmode` dans le DSN vérifie contre les racines système ; sans CA, `sslmode` ni `APP_POSTGRES_INSECURE`, refus de démarrer. `APP_POSTGRES_INSECURE=true` est réservé au dev (défaut de la stack compose : connexion en clair, ou sans vérification du certificat si le DSN porte un `sslmode`) et refusé en production/démo. Pool : `APP_POSTGRES_POOL_SIZE` (3 par défaut), connexions jamais fermées à l'inactivité. `APP_POSTGRES_DEBUG` n'existe plus. Le process doit tourner en `TZ=UTC` (décodage des `timestamp` sans fuseau).
 > Redis : `APP_REDIS_CA`, `APP_REDIS_CERT`, `APP_REDIS_KEY` (et équivalents `_PATH`). Une URL `rediss://` sans CA empêche le démarrage.
 
-#### Email (SMTP / Nodemailer)
+#### E-mails (Brevo)
+
+Tous les e-mails transactionnels passent par des templates Brevo (`src/pdc/providers/notification/`, paramètres de chaque template dans son `README.md`).
 
 | Variable | Requis | Défaut | Description |
 | --- | --- | --- | --- |
-| `APP_MAIL_SMTP_URL` | **Oui** | — | URL du serveur SMTP (ex: `smtp://mailer:1025`) |
-| `APP_MAIL_FROM_NAME` | Non | `Preuve de covoiturage` | Nom de l'expéditeur |
-| `APP_MAIL_FROM_EMAIL` | Non | `contact@covoiturage.beta.gouv.fr` | Email de l'expéditeur |
-| `APP_MAIL_DEBUG_MODE` | Non | `false` | Redirige tous les emails sortants vers l'adresse de debug |
-| `APP_MAIL_DEBUG_NAME` | Non | `Preuve de covoiturage` | Nom du destinataire de debug |
-| `APP_MAIL_DEBUG_EMAIL` | Non | `contact@covoiturage.beta.gouv.fr` | Email du destinataire de debug |
-| `APP_MAIL_VERIFY_SMTP` | Non | `false` | Vérifie la connexion SMTP au boot (exit code 1 si échec) |
-
-#### Email (Brevo)
-
-| Variable | Requis | Défaut | Description |
-| --- | --- | --- | --- |
-| `BREVO_API_KEY` | Non | `""` | Clé API Brevo. Vide = e-mail de bienvenue envoyé par SMTP |
-| `BREVO_WELCOME_TEMPLATE_ID` | Non | `0` | ID du template Brevo pour l'email de bienvenue. `0` = e-mail de bienvenue envoyé par SMTP |
+| `BREVO_API_KEY` | Non | `""` | Clé API Brevo. Vide = rien n'est envoyé, l'envoi est journalisé (local, CI) |
 | `BREVO_API_URL` | Non | `https://api.brevo.com/v3/smtp/email` | Endpoint API Brevo |
+| `BREVO_TEMPLATE_WELCOME` | Non | `0` | Template de bienvenue (repli : `BREVO_WELCOME_TEMPLATE_ID`) |
+| `BREVO_TEMPLATE_PURGE_WARNING` | Non | `0` | Template d'avertissement de suppression de compte inactif |
+| `BREVO_TEMPLATE_EXPORT_SUCCESS` | Non | `0` | Template « export disponible » |
+| `BREVO_TEMPLATE_EXPORT_ERROR` | Non | `0` | Template « erreur d'export » (créateur) |
+| `BREVO_TEMPLATE_EXPORT_SUPPORT` | Non | `0` | Template « erreur d'export » (support) |
 
-Sans clé API Brevo (local, CI), l'e-mail de bienvenue part par SMTP (`WelcomeUserNotification`, contenu aligné sur le template Brevo) et s'affiche dans Mailpit.
-
-L'e-mail de bienvenue (création d'un utilisateur) transmet au template Brevo les paramètres `email`, `siret` et `login_url` (URL du front, `APP_APP_URL`). Le template doit utiliser `{{ params.login_url }}` pour le lien de connexion, jamais une URL en dur : la même clé sert en démo et en production.
+Un template sans ID n'est pas envoyé (journalisé). `dashboard:purge-inactive-users` refuse de tourner sans clé API ni `BREVO_TEMPLATE_PURGE_WARNING`, pour ne jamais supprimer un compte non averti.
 
 #### Statistiques de campagne (datalake)
 

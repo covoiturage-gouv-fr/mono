@@ -22,7 +22,6 @@
     "@turf/helpers": "npm:@turf/helpers@7.4.0",
     "@sentry/node": "npm:@sentry/node@8.55.2",
     "express-rate-limit": "npm:express-rate-limit@8.7.4",
-    "handlebars": "npm:handlebars@4.7.10",
     "ibantools": "npm:ibantools@4.5.4", // useless : remove use and clear
     "libphonenumber-js": "npm:libphonenumber-js@1.13.16",
     "xss": "npm:xss@1.0.17",
@@ -32,9 +31,7 @@
     "rate-limit-redis": "npm:rate-limit-redis@6.0.2",
     "express-session": "npm:express-session@1.19.0",
     "cors": "npm:cors@2.8.6",
-    "mjml": "npm:mjml@5.4.1",
     "helmet": "npm:helmet@8.3.0",
-    "nodemailer": "npm:nodemailer@10.6.7",
     "semver": "npm:semver@7.8.6",
     "openid-client": "npm:openid-client@6.9.1",
     "jose": "npm:jose@6.3.1",

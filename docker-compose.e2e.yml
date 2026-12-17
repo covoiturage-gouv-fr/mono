@@ -49,10 +49,6 @@ services:
     ports:
       - 6379:6379
 
-  mailer:
-    ports:
-      - 1025:1025
-
   s3:
     ports:
       - 9000:9000
