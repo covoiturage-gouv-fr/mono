@@ -16,7 +16,6 @@ process.env.APP_REDIS_URL ??= "redis://";
 const { answer } = await import("./helpers/registerExpressRoute.ts");
 const { dataWrapMiddleware } = await import("./middlewares/dataWrapMiddleware.ts");
 const { errorHandlerMiddleware } = await import("./middlewares/errorHandlerMiddleware.ts");
-const { HttpTransport } = await import("./HttpTransport.ts");
 
 type Flags = Parameters<typeof answer>[1];
 const rest: Flags = { successHttpCode: 200 };
@@ -46,24 +45,6 @@ async function fetchApp(setup: (app: express.Express) => void) {
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
-}
-
-// Même gabarit que `HttpTransport.send` : réponse JSON-RPC portée par le kernel (/honor/stats).
-function sent(response: unknown) {
-  const out: { status?: number; body?: unknown } = {};
-  const res = {
-    status(code: number) {
-      out.status = code;
-      return this;
-    },
-    json(body: unknown) {
-      out.body = body;
-      return this;
-    },
-  };
-  // deno-lint-ignore no-explicit-any
-  (Object.create(HttpTransport.prototype) as any).send(res, response);
-  return out;
 }
 
 describe("réponses d'erreur REST (caractérisation)", () => {
@@ -150,34 +131,5 @@ describe("réponses d'erreur REST (caractérisation)", () => {
         assert.deepStrictEqual([r.status, r.text], expected[code]);
       });
     }
-  });
-
-  describe("HttpTransport.send (/honor/stats, réponse du kernel)", () => {
-    const rpc = (code: number, data: unknown) => ({ id: 1, jsonrpc: "2.0", error: { code, data, message: "m" } });
-    it("succès", () => {
-      assert.deepStrictEqual(sent({ id: 1, jsonrpc: "2.0", result: { a: 1 } }), {
-        status: 200,
-        body: { id: 1, jsonrpc: "2.0", result: { a: 1 } },
-      });
-    });
-    it("400 : données de validation analysées", () => {
-      const data = JSON.stringify([{ message: "must be string", data: "secret" }]);
-      assert.deepStrictEqual(sent(rpc(-32602, data)), {
-        status: 400,
-        body: rpc(-32602, [{ message: "must be string" }]),
-      });
-    });
-    it("403", () => {
-      assert.deepStrictEqual(sent(rpc(-32503, "Forbidden")), { status: 403, body: rpc(-32503, "Forbidden") });
-    });
-    it("404", () => {
-      assert.deepStrictEqual(sent(rpc(-32504, "Not found")), { status: 404, body: rpc(-32504, "Not found") });
-    });
-    it("500 : message interne masqué", () => {
-      assert.deepStrictEqual(sent(rpc(-32603, 'relation "x" does not exist')), {
-        status: 500,
-        body: { id: 1, jsonrpc: "2.0", error: { code: -32603, data: "Error", message: "Internal Server Error" } },
-      });
-    });
   });
 });

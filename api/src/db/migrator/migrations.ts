@@ -8,6 +8,19 @@ import pg from "pg";
 
 const log = taggedLogger("[migrator]", { maxLength: 512 });
 
+export const BASELINE = "/20261209100001-baseline";
+export const LEGACY_LAST = "/20261209100000-create-territory-search";
+
+// Base antérieure à la baseline : elle est marquée jouée, pas rejouée.
+export function planMigrations(possible: Iterable<string>, done: Set<string>) {
+  const markBaseline = !done.has(BASELINE) && done.has(LEGACY_LAST);
+  if (!done.has(BASELINE) && !markBaseline && [...done].some((name) => name.startsWith("/"))) {
+    throw new Error(`base à un état antérieur à ${LEGACY_LAST} : jouer d'abord les migrations historiques`);
+  }
+  const applied = markBaseline ? new Set([...done, BASELINE]) : done;
+  return { markBaseline, todo: [...new Set(possible).difference(applied)].sort() };
+}
+
 export async function migrateSQL(connectionString: string, path: string, verbose = true) {
   if (env_or_false("SKIP_SQL_MIGRATIONS")) {
     log.warn("skipping sql migrations");
@@ -22,8 +35,11 @@ export async function migrateSQL(connectionString: string, path: string, verbose
     await createMigrationTable(client);
 
     const possible = await getPossibleMigrationsFilePath(path);
-    const done = await getDoneMigrations(client);
-    const todo = [...new Set(possible.keys()).difference(done).values()].sort();
+    const { markBaseline, todo } = planMigrations(possible.keys(), await getDoneMigrations(client));
+    if (markBaseline) {
+      verbose && log.info("mark baseline as run", { name: BASELINE });
+      await client.query("INSERT INTO public.migrations (name, run_on) VALUES ($1, NOW())", [BASELINE]);
+    }
 
     for (const td of todo) {
       const filepath = possible.get(td);

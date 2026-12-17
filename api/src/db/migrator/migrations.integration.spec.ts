@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { env_or_fail } from "#/lib/env/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { BASELINE, LEGACY_LAST } from "./migrations.ts";
+import { Migrator } from "./Migrator.ts";
+
+const AUTH = "/20261209110000-create-auth-credentials";
+
+describe("migrations: baseline", () => {
+  const mig = new Migrator(env_or_fail("APP_POSTGRES_URL"));
+  const query = async <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) =>
+    (await mig.testConn.getClient().query<T>(q)).rows;
+  const tracked = async () =>
+    (await query<{ name: string }>(sql`SELECT name FROM public.migrations ORDER BY id`)).map((r) => r.name);
+
+  before(async () => {
+    await mig.create();
+    await mig.up();
+  });
+
+  after(async () => {
+    await mig.drop();
+    await mig.down();
+  });
+
+  it("builds the full schema on an empty database", async () => {
+    await mig.migrate({ verbose: false });
+
+    assert.deepEqual(await tracked(), [BASELINE, AUTH]);
+    const [{ views }] = await query<{ views: number }>(sql`
+      SELECT count(*)::int AS views FROM information_schema.views WHERE table_schema = 'dlk_export'
+    `);
+    assert.equal(views, 15);
+    assert.ok((await query(sql`SELECT to_regclass('auth.credentials') AS t`))[0].t);
+    assert.ok((await query(sql`SELECT to_regclass('geo.territory_search') AS t`))[0].t);
+  });
+
+  it("marks the baseline on a legacy database and runs the later migrations once", async () => {
+    // état legacy simulé : schéma de la prod, suivi historique, auth-credentials pas encore jouée
+    await mig.testConn.getClient().query(sql`DROP TABLE auth.credentials`);
+    await mig.testConn.getClient().query(sql`TRUNCATE public.migrations`);
+    await mig.testConn.getClient().query(sql`
+      INSERT INTO public.migrations (name, run_on)
+      SELECT unnest(${["/20190101100100-application", "flash:20250120_data.pgsql", LEGACY_LAST]}::varchar[]), NOW()
+    `);
+
+    await mig.migrate({ verbose: false });
+    await mig.migrate({ verbose: false });
+
+    assert.deepEqual(await tracked(), [
+      "/20190101100100-application",
+      "flash:20250120_data.pgsql",
+      LEGACY_LAST,
+      BASELINE,
+      AUTH,
+    ]);
+    assert.ok((await query(sql`SELECT to_regclass('auth.credentials') AS t`))[0].t);
+  });
+});

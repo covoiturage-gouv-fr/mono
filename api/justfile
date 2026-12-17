@@ -99,10 +99,15 @@ pgurl := `echo "${APP_POSTGRES_URL:-}" | sed 's/@postgres:/@127.0.0.1:/g'`
 @db:
   LESS="-SRXF" pgcli {{ pgurl }} --pgclirc .pgclirc
 
-# Migrate the schemas
+# Migrate the schemas (Deno if installed, else Node: the Node image has no deno)
 [group('database')]
 migrate:
-  deno run {{ deno_flags }} src/db/cmd-migrate.ts
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if command -v deno >/dev/null; then
+    exec deno run {{ deno_flags }} src/db/cmd-migrate.ts
+  fi
+  exec node {{ node_flags }} src/db/cmd-migrate.ts
 
 # Migrate the schemas and seed test data
 [group('database')]

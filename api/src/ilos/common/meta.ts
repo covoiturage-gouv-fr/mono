@@ -7,8 +7,8 @@ import type { RouteParams } from "./types/router/index.ts";
 /**
  * ILOS metadata lives in static fields instead of decorators:
  *
- *   class StatsAction extends AbstractAction {
- *     static readonly ilos = handler({ service: "honor", method: "stats" });
+ *   class SaveAction extends AbstractAction {
+ *     static readonly ilos = handler({ service: "honor", method: "save" });
  *     static readonly inject = [HonorRepositoryInterfaceResolver] as const;
  *     constructor(private pg: HonorRepositoryInterfaceResolver) {}
  *   }

@@ -73,7 +73,7 @@ src/
 
 Le runtime reste Deno ; la chaîne Node 26 cohabite (`package.json`, `package-lock.json`, `.npmrc`, `tsconfig.json`). Deno ignore `node_modules` (`"nodeModulesDir": "none"`) mais lit `package.json` : `deno.lock` doit être régénéré (`deno install --frozen=false`) à chaque changement de dépendance npm.
 
-- Outillage : `nix develop .#api-node`, puis `just node-install`, `just node-typecheck`, `just check-erasable` (syntaxe refusée par la suppression des types : enum, propriétés de paramètre, décorateurs), `just check-pins`, `just node-audit`. Lancement sous Node : `just serve-node`, `just api-node <commande>`, `just migrate-node`. Image : `docker/api-node/Dockerfile`.
+- Outillage : `nix develop .#api-node`, puis `just node-install`, `just node-typecheck`, `just check-erasable` (syntaxe refusée par la suppression des types : enum, propriétés de paramètre, décorateurs), `just check-pins`, `just node-audit`. Lancement sous Node : `just serve-node`, `just api-node <commande>`, `just migrate-node`. Image : `docker/api-node/Dockerfile` ; `just migrate` y tourne sous Node (Deno absent), CA PostgreSQL via `APP_POSTGRES_CA_PATH` ou `APP_POSTGRES_CA`.
 - Syntaxe : pas de décorateur (ILOS : `static readonly ilos = handler({...})` et `static readonly inject = [...] as const`), pas d'`enum` (objets `as const`), pas de propriété de paramètre, `import type` pour les types.
 - Node 26.15.0 exigé (`engines` + `engine-strict`), TypeScript 7 (`tsc` natif) en `noEmit` : Node exécute le TypeScript par suppression des types (`erasableSyntaxOnly`), sans build.
 - `.npmrc` : `ignore-scripts`, `save-exact`, `allow-git=none`, `engine-strict`, `audit-level=high`, `min-release-age=7` (jours, npm >= 11.10).

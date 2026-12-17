@@ -161,7 +161,7 @@ Run `just add-hosts` to add domain aliases to /etc/hosts.
 | `just check-pins` | `package.json` pins match `deno.jsonc` |
 | `just node-audit` | `npm audit` (prod, high) + registry signatures |
 | `just test-unit` / `just test '<glob>'` | Unit tests / one file (still run by Deno today) |
-| `just serve-node`, `api-node <cmd>`, `migrate-node` | Run on Node (the default `serve`, `api`, `migrate` recipes still use Deno until the switch) |
+| `just serve-node`, `api-node <cmd>`, `migrate-node` | Run on Node (the default `serve` and `api` recipes still use Deno until the switch; `migrate` uses Deno if installed, else Node, as in the Node image) |
 
 Node toolchain: `nix develop .#api-node`. Image: `docker/api-node/Dockerfile`.
 

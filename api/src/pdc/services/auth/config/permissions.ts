@@ -21,7 +21,6 @@ const permissions = {
 
   // Honor certificates
   "honor.save": ["common"],
-  "honor.stats": ["common"],
 
   "observatory.stats": ["common"],
 
