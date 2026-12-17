@@ -4,7 +4,7 @@ import excel from "dep:excel";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import { SlicesWorksheetWriter } from "./SlicesWorksheetWriter.ts";
 
 describe("SlicesWorksheetWriter — layout déclaré (GEN-643)", () => {

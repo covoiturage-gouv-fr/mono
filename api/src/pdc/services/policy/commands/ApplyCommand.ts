@@ -1,4 +1,10 @@
-import { command, CommandInterface, ContextType, KernelInterfaceResolver, ResultType } from "@/ilos/common/index.ts";
+import {
+  command,
+  type CommandInterface,
+  type ContextType,
+  KernelInterfaceResolver,
+  type ResultType,
+} from "@/ilos/common/index.ts";
 import { write } from "@/lib/file/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";

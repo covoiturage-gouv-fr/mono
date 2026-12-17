@@ -2,7 +2,7 @@ import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { parse } from "dep:yaml";
 import { readFileSync } from "node:fs";
-import { Struct, validate } from "@/lib/superstruct/index.ts";
+import { type Struct, validate } from "@/lib/superstruct/index.ts";
 import {
   CreateExternalCampaign,
   CROSS_RULES,
