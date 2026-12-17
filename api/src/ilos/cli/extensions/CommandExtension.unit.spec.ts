@@ -22,7 +22,7 @@ function setup() {
       ],
     });
 
-    public async call(name: string, options?: any): Promise<string> {
+    public async call(name: string, options?: unknown): Promise<string> {
       fake(name, options);
       return `Hello ${name}`;
     }

@@ -104,7 +104,7 @@ describe("Foundation: Action", () => {
 
       protected async handle(
         params: ParamsType,
-        context: ContextType,
+        _context: ContextType,
       ): Promise<ResultType> {
         let count = 0;
         if ("add" in params) {
@@ -140,7 +140,7 @@ describe("Foundation: Action", () => {
 
       protected async handle(
         params: ParamsType,
-        context: ContextType,
+        _context: ContextType,
       ): Promise<ResultType> {
         let count = 0;
         if ("add" in params) {
@@ -176,7 +176,7 @@ describe("Foundation: Action", () => {
 
       protected async handle(
         params: ParamsType,
-        context: ContextType,
+        _context: ContextType,
       ): Promise<ResultType> {
         let result = "";
         if ("name" in params) {

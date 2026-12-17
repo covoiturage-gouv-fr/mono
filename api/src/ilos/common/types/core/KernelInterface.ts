@@ -26,22 +26,22 @@ export interface KernelInterface extends ServiceContainerInterface, BootstrapHoo
 }
 
 export abstract class KernelInterfaceResolver extends ServiceContainerInterfaceResolver implements KernelInterface {
-  async handle(call: RPCCallType): Promise<RPCResponseType | void> {
+  async handle(_call: RPCCallType): Promise<RPCResponseType | void> {
     throw new Error();
   }
 
   async call<P = ParamsType, R = ResultType>(
-    method: string,
-    params: P,
-    context: ContextType,
+    _method: string,
+    _params: P,
+    _context: ContextType,
   ): Promise<R> {
     throw new Error();
   }
 
   async notify<P = ParamsType>(
-    method: string,
-    params: P,
-    context: ContextType,
+    _method: string,
+    _params: P,
+    _context: ContextType,
   ): Promise<void> {
     throw new Error();
   }

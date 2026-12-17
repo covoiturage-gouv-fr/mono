@@ -30,5 +30,5 @@ export interface ContainerInterface {
   getHandler<P = ParamsType, C = ContextType, R = ResultType>(
     config: HandlerConfigType,
   ): FunctionalHandlerInterface;
-  getHandlers(): (HandlerConfigType & { resolver: Function })[];
+  getHandlers(): (HandlerConfigType & { resolver: FunctionalHandlerInterface })[];
 }

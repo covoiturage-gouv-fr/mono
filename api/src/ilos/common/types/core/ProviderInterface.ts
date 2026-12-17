@@ -1,4 +1,2 @@
-/* eslint-disable @typescript-eslint/no-empty-interface */
-export interface ProviderInterface {
-  //
-}
+// deno-lint-ignore no-empty-interface -- marqueur
+export interface ProviderInterface {}

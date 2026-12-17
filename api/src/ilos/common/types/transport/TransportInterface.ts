@@ -1,6 +1,6 @@
 import type { KernelInterface } from "../core/KernelInterface.ts";
 
-export interface TransportInterface<T = any> {
+export interface TransportInterface<T = unknown> {
   /**
    * Get Kernel instance
    * @returns {KernelInterface}

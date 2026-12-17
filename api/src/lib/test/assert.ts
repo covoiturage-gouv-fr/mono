@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-type ErrorClass<E extends Error> = abstract new (...args: any[]) => E;
+type ErrorClass<E extends Error> = abstract new (...args: never[]) => E;
 type Loose = Record<PropertyKey, unknown>;
 
 function checkError<E extends Error>(
@@ -77,7 +77,7 @@ export function assertStringIncludes(actual: string, expected: string, msg?: str
   assert.ok(actual.includes(expected), msg ?? `Expected "${actual}" to contain "${expected}".`);
 }
 
-export function assertInstanceOf<T extends abstract new (...args: any[]) => any>(
+export function assertInstanceOf<T extends abstract new (...args: never[]) => unknown>(
   actual: unknown,
   expected: T,
   msg?: string,

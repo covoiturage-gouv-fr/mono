@@ -6,7 +6,6 @@ import {
 } from "#/pdc/services/auth/dto/Credentials.ts";
 import { newExceptionFromHttpStatus } from "#/ilos/common/newExceptionFromHttpStatus.ts";
 import { env } from "./config.ts";
-import { faker } from "./faker.ts";
 import type { RPCResponse } from "./types.ts";
 
 export type HTTPResponse<T = string | object | null> = {

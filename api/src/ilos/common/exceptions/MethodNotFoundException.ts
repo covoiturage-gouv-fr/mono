@@ -1,7 +1,7 @@
 import { Exception } from "./Exception.ts";
 
 export class MethodNotFoundException extends Exception {
-  constructor(data?: any) {
+  constructor(data?: unknown) {
     super("Method not found");
     this.nolog = true;
     this.rpcError = {

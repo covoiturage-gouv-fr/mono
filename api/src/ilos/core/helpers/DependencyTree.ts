@@ -1,10 +1,10 @@
 export class DependencyTree {
   nodes: Map<
     symbol,
-    { data: any; require: Set<symbol>; requiredBy: Set<symbol> }
+    { data: unknown; require: Set<symbol>; requiredBy: Set<symbol> }
   > = new Map();
 
-  add(key: symbol, node: any, require: symbol[]) {
+  add(key: symbol, node: unknown, require: symbol[]) {
     this.nodes.set(key, {
       require: new Set([...require]),
       data: node,
@@ -20,7 +20,7 @@ export class DependencyTree {
   protected getOrderedNodes(
     initialMet: Set<symbol> = new Set(),
     initialUnmet?: Set<symbol>,
-  ): any {
+  ): symbol[] {
     const unmet = initialUnmet ? initialUnmet : new Set(this.nodes.keys());
     if (unmet.size === 0) {
       return [...initialMet];

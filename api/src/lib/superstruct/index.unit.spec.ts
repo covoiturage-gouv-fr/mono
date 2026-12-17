@@ -4,6 +4,7 @@ import { assertInstanceOf } from "#/lib/test/assert.ts";
 import * as s from "./index.ts";
 
 // Messages repris tels quels dans les réponses 4xx (`${path} : ${message}`).
+// deno-lint-ignore no-explicit-any -- Struct invariant : accepte tout schéma
 const messages = (schema: s.Struct<any, any>, value: unknown) => {
   const [err] = s.validate(value, schema, { coerce: true });
   assertInstanceOf(err, s.StructError);

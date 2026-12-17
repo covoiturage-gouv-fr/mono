@@ -1,6 +1,7 @@
 import { mock } from "node:test";
 
 export interface Stub {
+  // deno-lint-ignore no-explicit-any -- args des appels, typés par les tests
   readonly calls: { args: any[]; returned: unknown }[];
   readonly restored: boolean;
   restore(): void;
@@ -11,9 +12,14 @@ export interface Stub {
 export function stub<T extends object, K extends keyof T>(
   target: T,
   property: K,
+  // deno-lint-ignore no-explicit-any -- implémentation de stub, args arbitraires
   implementation: (...args: any[]) => unknown = () => undefined,
 ): Stub {
-  const method = mock.method(target as Record<string, (...args: any[]) => unknown>, property as string, implementation);
+  const method = mock.method(
+    target as Record<string, (...args: never[]) => unknown>,
+    property as string,
+    implementation,
+  );
   let restored = false;
   const restore = () => {
     if (restored) return;

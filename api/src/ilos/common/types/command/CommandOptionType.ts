@@ -1,6 +1,6 @@
 export type CommandOptionType = {
   signature: string;
   description: string;
-  coerce?: Function;
-  default?: any;
+  coerce?: (value: string, previous?: unknown) => unknown;
+  default?: unknown;
 };

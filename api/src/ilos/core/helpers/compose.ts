@@ -7,7 +7,7 @@ export type MiddlewareStackType = (
   next?: NextFunction,
 ) => Promise<ResultType>;
 
-type middlewareInstancesWithOptionsType = (MiddlewareInterface | [MiddlewareInterface, any])[];
+type middlewareInstancesWithOptionsType = (MiddlewareInterface | [MiddlewareInterface, unknown])[];
 export function compose(
   middlewareInstancesWithOptions: middlewareInstancesWithOptionsType,
 ): MiddlewareStackType {
@@ -18,7 +18,7 @@ export function compose(
   const middlewares: ((params: ParamsType, context: ContextType, next: NextFunction) => Promise<ResultType>)[] = [];
 
   for (const middlewareInstanceWithOptions of middlewareInstancesWithOptions) {
-    let options: any;
+    let options: unknown;
     let middlewareInstance: MiddlewareInterface;
 
     if (Array.isArray(middlewareInstanceWithOptions)) {

@@ -42,7 +42,7 @@ describe("sanitize helper", () => {
   ];
 
   for (const [src, trg] of list) {
-    it(`Sanitize ${src}`, (t) => {
+    it(`Sanitize ${src}`, (_t) => {
       assert.deepStrictEqual(sanitize(src, 128), trg);
     });
   }

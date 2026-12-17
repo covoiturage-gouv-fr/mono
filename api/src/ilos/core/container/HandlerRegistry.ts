@@ -31,7 +31,7 @@ export class HandlerRegistry {
    * @returns {HandlerConfigType[]}
    * @memberof Container
    */
-  all(): (HandlerConfigType & { resolver: Function })[] {
+  all(): (HandlerConfigType & { resolver: FunctionalHandlerInterface })[] {
     try {
       return this.container.root.getAll(HandlerRegistry.key);
     } catch {
@@ -49,7 +49,7 @@ export class HandlerRegistry {
       const [key, config] = value;
       const middleware = this.container.get<MiddlewareInterface>(key);
       return [middleware, config];
-    }) as (MiddlewareInterface | [MiddlewareInterface, any])[];
+    }) as (MiddlewareInterface | [MiddlewareInterface, unknown])[];
     return compose(middlewares);
   }
 

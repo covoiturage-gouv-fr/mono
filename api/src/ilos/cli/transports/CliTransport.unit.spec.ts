@@ -25,7 +25,7 @@ describe("Cli transport", () => {
       ],
     });
 
-    public async call(name: string, options?: any): Promise<void> {
+    public async call(name: string, options?: unknown): Promise<void> {
       fake(name, options);
     }
   }

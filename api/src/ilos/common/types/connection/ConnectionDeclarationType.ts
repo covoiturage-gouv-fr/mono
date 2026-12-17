@@ -5,6 +5,6 @@ export type ConnectionDeclarationType =
   | {
     use: NewableType<ConnectionInterface>;
     withConfig: string;
-    inside?: NewableType<any>[];
+    inside?: NewableType<unknown>[];
   }
-  | [NewableType<ConnectionInterface>, string, NewableType<any>[]?];
+  | [NewableType<ConnectionInterface>, string, NewableType<unknown>[]?];

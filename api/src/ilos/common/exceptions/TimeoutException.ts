@@ -1,7 +1,7 @@
 import { Exception } from "./Exception.ts";
 
 export class TimeoutException extends Exception {
-  constructor(data?: any) {
+  constructor(data?: unknown) {
     super("Timeout");
     this.nolog = true;
     this.rpcError = {

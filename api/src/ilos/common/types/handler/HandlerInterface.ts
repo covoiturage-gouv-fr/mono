@@ -1,7 +1,7 @@
 import type { CallType, ContextType, ParamsType, ResultType } from "../call/index.ts";
 
 export interface HandlerInterface {
-  readonly middlewares?: (string | [string, any])[];
+  readonly middlewares?: (string | [string, unknown])[];
 
   /**
    * Handler, put here your business logic

@@ -23,13 +23,13 @@ export class ExtensionRegistry {
   }
 
   importFromParent() {
-    let extensions: any[] = []; // FIXME type
+    let extensions: ExtensionConfigurationType[] = [];
     try {
-      extensions = this.container.getAll(ExtensionRegistry.key);
-    } catch {}
+      extensions = this.container.getAll<ExtensionConfigurationType>(ExtensionRegistry.key);
+    } catch (_e) { /* aucune extension enregistrée */ }
 
     extensions.forEach((config) => {
-      this.registry.set(config.key, config);
+      this.registry.set(config.key as symbol, config);
     });
   }
 
@@ -57,7 +57,7 @@ export class ExtensionRegistry {
       }))
       .forEach((cfg) => cfg.key && cfg.require && tree.add(cfg.key, cfg, cfg.require));
 
-    return tree.resolve();
+    return tree.resolve() as ExtensionConfigurationType[];
   }
 
   register(extensionConstructor: NewableType<ExtensionInterface>) {
@@ -77,7 +77,7 @@ export class ExtensionRegistry {
 
     this.container.bind(config.key).toFactory(() => (cfg: unknown) => new extensionConstructor(cfg));
     this.container.bind(ExtensionRegistry.key).toConstantValue(config);
-    this.registry.set(config.key, config);
+    this.registry.set(config.key as symbol, config);
   }
 
   protected getExtensionConfig(

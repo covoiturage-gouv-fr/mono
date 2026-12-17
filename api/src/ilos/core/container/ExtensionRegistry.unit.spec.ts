@@ -14,7 +14,9 @@ import { ServiceContainer } from "../foundation/ServiceContainer.ts";
 import { ExtensionRegistry } from "./ExtensionRegistry.ts";
 
 describe("ExtensionRegistry", () => {
+  // deno-lint-ignore no-explicit-any -- configuration libre des extensions de test
   type Config = any;
+  // deno-lint-ignore no-explicit-any -- données libres des extensions de test
   type Data = any;
 
   function setup() {
@@ -250,7 +252,7 @@ describe("ExtensionRegistry", () => {
     extensionRegistry.apply();
     serviceProvider.bind(Registry, "registry");
     await serviceProvider.init();
-    const registry = [...serviceProvider.get<any>("registry").db];
+    const registry = [...serviceProvider.get<{ db: Set<{ config: Config; data: Data }> }>("registry").db];
     assert(Array.isArray(registry));
     assert.deepStrictEqual(registry.length, 2);
     assert.deepStrictEqual(registry[0].config.name, "hello");

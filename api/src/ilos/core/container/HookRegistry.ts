@@ -1,6 +1,8 @@
 import type { HookInterface, IdentifierType, ServiceContainerInterface } from "#/ilos/common/index.ts";
 import { hasInterface } from "../helpers/types/hasInterface.ts";
 
+type HookFn = (container: ServiceContainerInterface) => Promise<void> | void;
+
 export class HookRegistry<T> {
   protected method: string;
   protected authorizeIdentifierLookup: boolean;
@@ -26,7 +28,7 @@ export class HookRegistry<T> {
             throw new Error("Container is not set");
           }
 
-          const hooker: any = container.getContainer().get<T>(identifier);
+          const hooker = container.getContainer().get<T>(identifier as IdentifierType<T>) as Record<string, HookFn>;
           return hooker[this.method](container);
         },
       );
@@ -39,7 +41,7 @@ export class HookRegistry<T> {
             throw new Error("Container is not set");
           }
 
-          return (hooker as any)[this.method](container);
+          return (hooker as Record<string, HookFn>)[this.method](container);
         },
       );
     }
