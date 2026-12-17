@@ -105,14 +105,17 @@ describe("Validator Middleware v2", () => {
     };
     for (const [label, params] of Object.entries(cases)) {
       it(label, async () => {
-        await assertRejects(() => middleware.process(params as never, {} as never, next as never, Params), InvalidParamsException);
+        await assertRejects(
+          () => middleware.process(params as never, {} as never, next as never, Params as never),
+          InvalidParamsException,
+        );
       });
     }
 
     it("le champ fautif est nommé quand un coercer refuse la valeur", async () => {
       for (const [field, value] of [["id", "abc"], ["id", "-1"], ["date", "2024-13-45"], ["flag", "maybe"]]) {
         const err = await assertRejects<Exception>(
-          () => middleware.process({ [field]: value } as never, {} as never, next as never, Params),
+          () => middleware.process({ [field]: value } as never, {} as never, next as never, Params as never),
           InvalidParamsException,
         );
         const data = err.rpcError?.data as string[];
@@ -122,14 +125,27 @@ describe("Validator Middleware v2", () => {
 
     it("le message ne renvoie pas une valeur reçue démesurée", async () => {
       const err = await assertRejects<Exception>(
-        () => middleware.process({ name: "x".repeat(10_000) , id: "y".repeat(10_000) } as never, {} as never, next as never, Params),
+        () =>
+          middleware.process(
+            { name: "x".repeat(10_000), id: "y".repeat(10_000) } as never,
+            {} as never,
+            next as never,
+            Params as never,
+          ),
         InvalidParamsException,
       );
-      for (const message of err.rpcError?.data as string[]) assert(message.length <= 300, `${message.length} caractères`);
+      for (const message of err.rpcError?.data as string[]) {
+        assert(message.length <= 300, `${message.length} caractères`);
+      }
     });
 
     it("valeurs valides inchangées", async () => {
-      const out = await middleware.process({ id: "12", flag: "true" } as never, {} as never, next as never, Params);
+      const out = await middleware.process(
+        { id: "12", flag: "true" } as never,
+        {} as never,
+        next as never,
+        Params as never,
+      );
       assert.deepStrictEqual(out, { id: 12, flag: true });
     });
   });
