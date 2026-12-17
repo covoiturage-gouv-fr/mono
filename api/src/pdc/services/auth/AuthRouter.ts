@@ -58,7 +58,7 @@ export class AuthRouter {
     this.app.get(
       "/auth/login",
       authRateLimiter(),
-      loginRoute(this.proConnectOIDCProvider, this.config.get("proconnect.require_mfa")),
+      loginRoute(this.proConnectOIDCProvider, this.config.get("proconnect.require_mfa"), this.config.get("app_url")),
     );
 
     this.app.get(

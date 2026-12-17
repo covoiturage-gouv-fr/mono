@@ -6,8 +6,14 @@ import type { Request, Response } from "express";
 // Durée de la session anonyme le temps de l'aller-retour ProConnect ; le callback rend la durée normale.
 export const LOGIN_SESSION_MAX_AGE = 10 * 60 * 1000;
 
-export function loginRoute(provider: Pick<ProConnectOIDCProvider, "getLoginUrl">, requireMfa?: boolean) {
+export function loginRoute(
+  provider: Pick<ProConnectOIDCProvider, "getLoginUrl">,
+  requireMfa: boolean | undefined,
+  appUrl: string,
+) {
   return asyncHandler(async (req: Request, res: Response) => {
+    // Déjà connecté : ne pas écraser l'état de la session en cours.
+    if (req.session?.user) return res.redirect(appUrl);
     const { redirectUrl, state, nonce, codeVerifier } = await provider.getLoginUrl();
     // Jamais d'objet simple : sans touch(), express-session échouerait en fin de réponse.
     if (!req.session) throw new Error("session middleware missing");
