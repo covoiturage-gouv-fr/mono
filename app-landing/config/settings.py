@@ -206,7 +206,7 @@ MEDIA_ROOT = BASE_DIR / "medias"
 if os.getenv("S3_HOST"):
     s3_protocol = os.getenv("S3_PROTOCOL", "https")
     s3_endpoint = f"{s3_protocol}://{os.environ['S3_HOST']}"
-    s3_addressing_style = os.getenv("S3_ADDRESSING_STYLE", "path")
+    s3_addressing_style = os.getenv("S3_ADDRESSING_STYLE", "virtual")
     if s3_addressing_style not in ("path", "virtual"):
         raise ImproperlyConfigured("S3_ADDRESSING_STYLE doit valoir « path » ou « virtual ».")
     STORAGES["default"] = {
