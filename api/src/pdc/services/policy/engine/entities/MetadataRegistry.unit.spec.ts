@@ -1,9 +1,10 @@
+import type { Timezone } from "#/pdc/providers/validator/types.ts";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { MetadataLifetime } from "../../interfaces/index.ts";
 import { MetadataRegistry } from "./MetadataRegistry.ts";
 
-function keyOf(datetime: string, lifetime: MetadataLifetime, tz?: string): string {
+function keyOf(datetime: string, lifetime: MetadataLifetime, tz?: Timezone): string {
   const registry = MetadataRegistry.create(1, new Date(datetime), tz);
   registry.register({ uuid: "u", name: "m", scope: "s", lifetime });
   return registry.export()[0].key;

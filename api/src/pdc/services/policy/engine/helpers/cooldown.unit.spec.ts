@@ -23,7 +23,7 @@ const handler = {
     applyCooldown(ctx, COOLDOWN_UUID, 60);
   },
   params() {
-    return { tz: "Europe/Paris", slices: [], operators: [], allTimeOperators: [], limits: {}, extras: {} };
+    return { tz: "Europe/Paris" as const, slices: [], operators: [], allTimeOperators: [], limits: {}, extras: {} };
   },
 };
 

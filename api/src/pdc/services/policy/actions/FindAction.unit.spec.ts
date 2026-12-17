@@ -30,9 +30,7 @@ describe("FindAction", () => {
   let kernelInterfaceResolverStub: SinonStub<
     [method: string, params: any, context: ContextType]
   >;
-  let repositoryStub: SinonStub<
-    [method: string, params: any, context: ContextType]
-  >;
+  let repositoryStub: SinonStub;
 
   class FakePolicyRepositoryProvider extends PolicyRepositoryProviderInterfaceResolver {
     override updateDescriptiveSheetUrl(_id: number, _descriptiveSheetUrl: string | null): Promise<void> {
@@ -106,6 +104,7 @@ describe("FindAction", () => {
       _id: 1017,
       territory_id: 335,
       territory_selector: {},
+      max_amount: 0,
       name: "Pays de la Loire 2024",
       start_date: new Date(),
       end_date: new Date(),
@@ -140,6 +139,7 @@ describe("FindAction", () => {
       _id: 99,
       territory_id: 598,
       territory_selector: {},
+      max_amount: 0,
       name: "Pole Métropolitain du Genevois 2024",
       start_date: new Date(),
       end_date: new Date(),
@@ -171,6 +171,7 @@ describe("FindAction", () => {
       _id: 1017,
       territory_id: 335,
       territory_selector: {},
+      max_amount: 0,
       name: "Pays de la Loire 2024",
       start_date: new Date(),
       end_date: new Date(),
@@ -178,7 +179,6 @@ describe("FindAction", () => {
       handler: "pdll_2024",
       status: PolicyStatusEnum.DRAFT,
       incentive_sum: 0,
-      max_amount: 0,
     });
     const operator: OperatorResultInterface = {
       name: "Klaxit",
@@ -212,6 +212,7 @@ describe("FindAction", () => {
       _id: 1017,
       territory_id: 335,
       territory_selector: {},
+      max_amount: 0,
       name: "Pays de la Loire 2024",
       start_date: new Date(),
       end_date: new Date(),
@@ -219,7 +220,6 @@ describe("FindAction", () => {
       handler: "pdll_2024",
       status: PolicyStatusEnum.ACTIVE,
       incentive_sum: 0,
-      max_amount: 0,
     });
     kernelInterfaceResolverStub.resolves({ name: "X", legal_name: "X", siret: "", uuid: "uuid-tiers" });
     const error = await assertRejects(() => findAction.handle({ _id: 1017, operator_id: 4 }), ForbiddenException);

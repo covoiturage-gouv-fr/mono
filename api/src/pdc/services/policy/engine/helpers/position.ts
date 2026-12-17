@@ -13,9 +13,9 @@ export function inList(
     return false;
   }
   for (const selector of Object.keys(selectors)) {
-    const list = selectors[selector] || [];
-    const territoryCode = territory[selector] || [];
-    if (list.indexOf(territoryCode) > -1) {
+    const list = selectors[selector as keyof TerritorySelectorsInterface] || [];
+    const territoryCode = territory[selector as keyof TerritoryCodeInterface] || [];
+    if (list.indexOf(territoryCode as string) > -1) {
       return true;
     }
   }

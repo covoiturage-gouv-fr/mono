@@ -1,9 +1,10 @@
 import type { StatelessContextInterface } from "../../interfaces/index.ts";
 import { defaultTimezone } from "#/config/time.ts";
+import type { Timezone } from "#/pdc/providers/validator/types.ts";
 import { toTzString } from "#/pdc/helpers/dates.helper.ts";
 
 interface IsPublicHolidayParams {
-  tz?: string;
+  tz?: Timezone;
 }
 
 // French public holidays (jours fériés légaux) for the ECOV x IDFM campaign

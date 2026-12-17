@@ -72,7 +72,7 @@ export class FinalizeCommand implements CommandInterface {
 
       return "";
     } catch (e) {
-      log.error("finalize command failed", { error: String((e as Error).rpcError?.data || (e as Error).message) });
+      log.error("finalize command failed", { error: String((e as Error & { rpcError?: { data?: unknown } }).rpcError?.data || (e as Error).message) });
     }
   }
 }

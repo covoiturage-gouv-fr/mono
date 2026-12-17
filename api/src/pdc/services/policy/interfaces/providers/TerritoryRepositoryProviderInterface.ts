@@ -3,7 +3,7 @@ import type { TerritoryPerimeterInterface } from "#/pdc/services/territory/contr
 export interface TerritoryRepositoryProviderInterface {
   findByPoint(
     { lon, lat }: { lon: number; lat: number },
-  ): Promise<TerritoryCodeInterface>;
+  ): Promise<TerritoryCodeInterface | null>;
   findUUIDById(
     _id: number | number[],
   ): Promise<{ _id: number; uuid: string }[]>;
@@ -15,7 +15,7 @@ export interface TerritoryRepositoryProviderInterface {
 export abstract class TerritoryRepositoryProviderInterfaceResolver implements TerritoryRepositoryProviderInterface {
   async findByPoint(
     { lon, lat }: { lon: number; lat: number },
-  ): Promise<TerritoryCodeInterface> {
+  ): Promise<TerritoryCodeInterface | null> {
     throw new Error();
   }
   async findUUIDById(

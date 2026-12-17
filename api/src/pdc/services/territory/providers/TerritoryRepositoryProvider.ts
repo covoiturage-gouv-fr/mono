@@ -185,18 +185,18 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
     groupId: number,
     selector: TerritorySelectorsInterface,
   ): Promise<void> {
-    const values: [number[], string[], string[]] = Object.keys(selector)
+    const values: [number[], string[], string[]] = (Object.keys(selector) as (keyof TerritorySelectorsInterface)[])
       .map((type) =>
-        selector[type].map((
+        selector[type]!.map((
           value: string | number,
         ) => [groupId, type, value.toString()])
       )
-      .reduce((arr, v) => [...arr, ...v], [])
-      .reduce(
+      .reduce<(string | number)[][]>((arr, v) => [...arr, ...v], [])
+      .reduce<[number[], string[], string[]]>(
         (arr, v) => {
-          arr[0].push(v[0]);
-          arr[1].push(v[1]);
-          arr[2].push(v[2]);
+          arr[0].push(v[0] as number);
+          arr[1].push(v[1] as string);
+          arr[2].push(v[2] as string);
           return arr;
         },
         [[], [], []],

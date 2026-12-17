@@ -6,8 +6,8 @@ export function isSelected(
 ): boolean {
   if (!code) return false;
   for (const key of Object.keys(selectors)) {
-    const value = code[key];
-    if (selectors[key].indexOf(value) >= 0) {
+    const value = code[key as keyof TerritoryCodeInterface];
+    if (selectors[key as keyof TerritorySelectorsInterface]!.indexOf(value as string) >= 0) {
       return true;
     }
   }

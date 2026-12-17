@@ -77,7 +77,7 @@ export class ApplyAction extends AbstractAction {
 
     const { from, to, override } = this.defaultParams(params);
     log.info("apply policy", { policy_id: params.policy_id });
-    await this.processPolicy(params.policy_id, from, to, override);
+    await this.processPolicy(params.policy_id as number, from, to, override);
   }
 
   /**
@@ -89,7 +89,7 @@ export class ApplyAction extends AbstractAction {
 
     return {
       tz,
-      policy_id: params.policy_id,
+      policy_id: params.policy_id as number,
       from: params.from ?? subDaysTz(today(tz), 7),
       to: params.to ?? today(tz),
       override: !!params.override,

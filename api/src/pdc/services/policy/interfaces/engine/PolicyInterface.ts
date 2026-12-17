@@ -60,7 +60,8 @@ export interface PolicyHandlerStaticInterface {
   readonly id: string;
   readonly tz?: Timezone;
   readonly boosterDates?: string[];
-  mode?<T>(date: Date, ...args: T[] | unknown[]): T;
+  // deno-lint-ignore no-explicit-any -- chaque politique fixe sa propre signature
+  mode?<T>(date: Date, ...args: any[]): T;
   /**
    * Optional max amount to spend for the policy
    */
