@@ -43,6 +43,6 @@ describe("Cli transport", () => {
     await kernel.bootstrap();
     const cliTransport = new CliTransport(kernel);
     await cliTransport.up(["", "", "hello", "john"]);
-    assert.deepStrictEqual(fake.getCalls().pop().args, ["john", {}]);
+    assert.deepStrictEqual(fake.getCalls().pop()?.args, ["john", {}]);
   });
 });

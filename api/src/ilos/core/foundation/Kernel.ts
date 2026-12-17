@@ -232,7 +232,7 @@ export abstract class Kernel extends ServiceProvider implements KernelInterface 
         error: {
           code: -32000,
           message: "Server error",
-          data: e.message,
+          data: (e as Error).message,
         },
         jsonrpc: "2.0",
       };

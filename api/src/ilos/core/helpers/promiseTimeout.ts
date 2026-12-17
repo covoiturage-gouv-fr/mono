@@ -11,7 +11,7 @@ export function promiseTimeout<T>(
   const s = new Date();
 
   // timeout id
-  let id: number = 0;
+  let id: ReturnType<typeof setTimeout> | undefined;
 
   const timeout = new Promise((_resolve, reject) => {
     if (id) clearTimeout(id);

@@ -47,7 +47,7 @@ describe("CommandExtension", () => {
     await serviceProvider.register();
     await serviceProvider.init();
     await runCommand(serviceProvider, ["", "", "hello", "john"]);
-    assert.deepStrictEqual(fake.getCalls().pop().args, ["john", {}]);
+    assert.deepStrictEqual(fake.getCalls().pop()?.args, ["john", {}]);
   });
   it("injects command dependencies and registers every command", async () => {
     const fake = sinon.fake();
