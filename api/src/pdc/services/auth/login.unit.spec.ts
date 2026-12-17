@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import { LOGIN_SESSION_MAX_AGE, loginRoute } from "./login.ts";
 
 const provider = {
-  getLoginUrl: () => Promise.resolve({ redirectUrl: "https://idp.test/authorize", state: "s", nonce: "n" }),
+  getLoginUrl: () =>
+    Promise.resolve({ redirectUrl: "https://idp.test/authorize", state: "s", nonce: "n", codeVerifier: "v" }),
 };
 
 describe("auth: début de connexion", () => {
@@ -16,8 +17,8 @@ describe("auth: début de connexion", () => {
     await loginRoute(provider, false)(req as any, res as any, () => {});
 
     assert.deepStrictEqual((req.session.cookie as { maxAge: number }).maxAge, LOGIN_SESSION_MAX_AGE);
-    const auth = req.session.auth as { state: string; nonce: string };
-    assert.deepStrictEqual([auth.state, auth.nonce], ["s", "n"]);
+    const auth = req.session.auth as { state: string; nonce: string; codeVerifier: string };
+    assert.deepStrictEqual([auth.state, auth.nonce, auth.codeVerifier], ["s", "n", "v"]);
     assert.deepStrictEqual(redirected, "https://idp.test/authorize");
   });
 

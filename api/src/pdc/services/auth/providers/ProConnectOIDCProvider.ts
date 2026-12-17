@@ -144,35 +144,34 @@ export class ProConnectOIDCProvider implements InitHookInterface {
     await this.#configure();
 
     const redirect_uri = this.config.get("proconnect.redirect_url");
-    let state = client.randomState();
+    const state = client.randomState();
     const nonce = client.randomNonce();
+    const codeVerifier = client.randomPKCECodeVerifier();
 
     const parameters: Record<string, string> = {
       redirect_uri,
       scope: PROCONNECT_SCOPE,
       nonce,
       state,
+      code_challenge: await client.calculatePKCECodeChallenge(codeVerifier),
+      code_challenge_method: "S256",
     };
 
     if (this.config.get("proconnect.require_mfa")) {
       parameters.claims = mfaClaimsParameter(MFA_ACR_VALUES);
     }
 
-    if (!this.clientConfig!.serverMetadata().supportsPKCE()) {
-      state = client.randomState();
-      parameters.state = state;
-    }
-
     const redirectUrl: URL = client.buildAuthorizationUrl(this.clientConfig!, parameters);
-    return { redirectUrl, state, nonce };
+    return { redirectUrl, state, nonce, codeVerifier };
   }
 
-  async getToken(url: URL, expectedNonce: string, expectedState: string) {
+  async getToken(url: URL, expectedNonce: string, expectedState: string, pkceCodeVerifier: string) {
     await this.#configure();
 
     const tokens = await client.authorizationCodeGrant(this.clientConfig!, url, {
       expectedNonce,
       expectedState,
+      pkceCodeVerifier,
       idTokenExpected: true,
     });
 
