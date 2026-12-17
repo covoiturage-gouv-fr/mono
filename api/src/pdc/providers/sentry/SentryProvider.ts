@@ -1,7 +1,7 @@
 import { ConfigInterfaceResolver, provider, type ProviderInterface } from "#/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
-import { get } from "#/lib/object/index.ts";
 import { Sentry } from "./Sentry.ts";
+import { scrubRequest } from "./scrub.ts";
 
 const log = taggedLogger("[sentry]");
 
@@ -24,17 +24,12 @@ export class SentryProvider implements ProviderInterface {
         dsn,
         release: `pdc-api@${release}`,
         environment,
+        integrations: [
+          Sentry.requestDataIntegration({ include: { cookies: false, headers: false, data: false } }),
+        ],
         beforeSend(event, hint) {
+          scrubRequest(event);
           if (!("transaction" in event)) return event;
-
-          // add method name to event subtitle
-          if (event.transaction === "POST|/rpc") {
-            const data = JSON.parse(get(event, "request.data", "[]") as string);
-            if (Array.isArray(data)) {
-              event.transaction = `POST|/rpc ${get(data[0], "method", "")}`
-                .trim();
-            }
-          }
 
           // filter out 401 errors on RPC route only, keep on REST routes
           if (
