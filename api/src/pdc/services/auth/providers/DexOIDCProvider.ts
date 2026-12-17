@@ -54,6 +54,9 @@ export function parseTokenSubject(name: string | undefined): { role: string; ope
   return { role, operator_id: Number(operatorId) };
 }
 
+// Algorithmes de signature acceptés pour les jetons Dex (env DEX_JWT_ALGORITHMS, séparés par des virgules).
+const DEFAULT_JWT_ALGORITHMS = ["RS256"];
+
 export class DexOIDCProvider implements InitHookInterface {
   static readonly ilos = provider();
   static readonly inject = [
@@ -101,6 +104,7 @@ export class DexOIDCProvider implements InitHookInterface {
       const { payload } = await jwtVerify<{ name: string; email: string }>(token, this.getJWKS(), {
         issuer: authBaseUrl,
         audience: clientId,
+        algorithms: this.config.get("dex.jwt_algorithms", DEFAULT_JWT_ALGORITHMS),
         // a longer Dex expiry would outlive the revocation mark
         maxTokenAge: REVOCATION_TTL_SECONDS,
       });

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bcrypt_compare, bcrypt_hash } from "#/lib/crypto/index.ts";
+import bcrypt from "bcryptjs";
+import * as crypto from "#/lib/crypto/index.ts";
+
+const { bcrypt_hash } = crypto;
+const bcrypt_compare = (plain: string, hash: string) => bcrypt.compare(plain, hash);
 
 // Hashes produced by the previous implementation (deno.land/x/bcrypt, cost 10)
 const LEGACY_HASHES: [string, string][] = [
@@ -13,6 +17,10 @@ const LEGACY_HASHES: [string, string][] = [
 const REFERENCE = "CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW";
 
 describe("crypto:bcrypt", () => {
+  it("n'expose que bcrypt_hash (la comparaison n'a aucun usage en production)", () => {
+    assert.deepStrictEqual("bcrypt_compare" in crypto, false);
+  });
+
   it("hash puis compare", async () => {
     const hash = await bcrypt_hash("secret");
     assert.deepStrictEqual(await bcrypt_compare("secret", hash), true);

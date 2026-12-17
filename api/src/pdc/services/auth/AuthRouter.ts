@@ -65,9 +65,9 @@ export class AuthRouter {
       authRateLimiter(),
       asyncHandler(async (req: Request, res: Response) => {
         const url = new URL(req.originalUrl, this.config.get("proxy.apiUrl"));
-        const { state, nonce, attempt = "none" } = req.session?.auth || {};
+        const { state, nonce, codeVerifier, attempt = "none" } = req.session?.auth || {};
         const provider_error = url.searchParams.get("error") ?? undefined;
-        const session_state = state && nonce ? "ok" : "missing";
+        const session_state = state && nonce && codeVerifier ? "ok" : "missing";
         // distingue cookie non renvoyé par le navigateur et session introuvable côté serveur
         const cookie = req.headers.cookie?.includes(`${session.name}=`) ? "present" : "absent";
         // cookie de session perdu ou refus côté ProConnect : cas d'échec typiques
@@ -87,7 +87,7 @@ export class AuthRouter {
         let tokens;
         let start = performance.now();
         try {
-          tokens = await this.proConnectOIDCProvider.getToken(url, nonce, state);
+          tokens = await this.proConnectOIDCProvider.getToken(url, nonce, state, codeVerifier);
         } catch (e) {
           const code = loginErrorCode(e);
           if (code === "mfa_required") {

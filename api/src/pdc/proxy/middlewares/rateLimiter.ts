@@ -22,18 +22,23 @@ export function rateLimitKey(req: Request): string {
   return ipRateLimitKey(req);
 }
 
+function redisStore(prefix: string): RateLimitRedisStore {
+  const client = new RedisClient(redisConfig);
+  return new RateLimitRedisStore({
+    prefix,
+    // @ts-expect-error - Known issue: the `call` function is not present in @types/ioredis
+    sendCommand: (...args: string[]) => client.call(...args),
+  });
+}
+
 export function rateLimiter(
   opts: Partial<RateLimiterOptions> = {},
   prefix = "rl",
   scalable = true,
 ): RateLimitRequestHandler {
-  const client = new RedisClient(redisConfig);
   const options = {
-    store: new RateLimitRedisStore({
-      prefix,
-      // @ts-expect-error - Known issue: the `call` function is not present in @types/ioredis
-      sendCommand: (...args: string[]) => client.call(...args),
-    }),
+    // Un store injecté (tests) n'ouvre aucune connexion Redis.
+    store: opts.store ?? redisStore(prefix),
     windowMs: minute,
     max: 360,
     keyGenerator: rateLimitKey,

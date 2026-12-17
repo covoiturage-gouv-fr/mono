@@ -2,6 +2,8 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { createHash } from "node:crypto";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import * as client from "openid-client";
 import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
 import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
@@ -14,7 +16,13 @@ import {
 
 let server: Server;
 let baseUrl: string;
-let pkce = true;
+let signingKey: CryptoKey;
+let jwk: Record<string, unknown>;
+// Dernier échange de code reçu par le faux endpoint /token
+let lastTokenForm: URLSearchParams | undefined;
+const challenges = new Map<string, string>();
+const nonces = new Map<string, string>();
+const sha256b64url = (v: string) => createHash("sha256").update(v).digest("base64url");
 
 const REDIRECT = "http://localhost:8080/auth/login/callback";
 const LOGOUT_REDIRECT = "http://localhost:8080/auth/logout/callback";
@@ -41,7 +49,33 @@ function makeProvider(requireMfa: boolean) {
 
 describe("ProConnectOIDCProvider (discovery locale)", () => {
   before(async () => {
-    server = createServer((req, res) => {
+    const keys = await generateKeyPair("RS256");
+    signingKey = keys.privateKey;
+    jwk = { ...(await exportJWK(keys.publicKey)), kid: "k1", alg: "RS256", use: "sig" };
+    server = createServer(async (req, res) => {
+      if (req.url === "/jwks") {
+        res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ keys: [jwk] }));
+        return;
+      }
+      if (req.url === "/token" && req.method === "POST") {
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const form = new URLSearchParams(body);
+        lastTokenForm = form;
+        const code = form.get("code")!;
+        const verifier = form.get("code_verifier");
+        if (!verifier || sha256b64url(verifier) !== challenges.get(code)) {
+          res.writeHead(400, { "content-type": "application/json" }).end(JSON.stringify({ error: "invalid_grant" }));
+          return;
+        }
+        const id_token = await new SignJWT({ nonce: nonces.get(code), acr: "eidas1-mfa" })
+          .setProtectedHeader({ alg: "RS256", kid: "k1" })
+          .setIssuer(baseUrl).setAudience("client-id").setSubject("sub-1")
+          .setIssuedAt().setExpirationTime("5m").sign(signingKey);
+        res.writeHead(200, { "content-type": "application/json" })
+          .end(JSON.stringify({ access_token: "at", token_type: "Bearer", id_token }));
+        return;
+      }
       if (req.url !== "/.well-known/openid-configuration") {
         res.writeHead(404).end("not found");
         return;
@@ -56,7 +90,7 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
         response_types_supported: ["code"],
         subject_types_supported: ["public"],
         id_token_signing_alg_values_supported: ["RS256"],
-        ...(pkce ? { code_challenge_methods_supported: ["S256"] } : {}),
+        code_challenge_methods_supported: ["S256"],
       }));
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -68,7 +102,6 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
   });
 
   it("construit l'URL d'autorisation avec scope, state, nonce, redirect_uri et claims MFA", async () => {
-    pkce = true;
     const { redirectUrl, state, nonce } = await makeProvider(true).getLoginUrl();
     assert.deepStrictEqual(redirectUrl.origin + redirectUrl.pathname, `${baseUrl}/authorize`);
     const p = redirectUrl.searchParams;
@@ -95,14 +128,42 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
     assert.notDeepStrictEqual(a.nonce, b.nonce);
   });
 
-  it("renvoie un state cohérent avec l'URL quand le serveur ne gère pas PKCE", async () => {
-    pkce = false;
-    try {
-      const { redirectUrl, state } = await makeProvider(true).getLoginUrl();
-      assert.deepStrictEqual(redirectUrl.searchParams.get("state"), state);
-    } finally {
-      pkce = true;
-    }
+  it("envoie un code_challenge S256 dérivé du code_verifier renvoyé", async () => {
+    const { redirectUrl, codeVerifier } = await makeProvider(true).getLoginUrl();
+    const p = redirectUrl.searchParams;
+    assert.deepStrictEqual(p.get("code_challenge_method"), "S256");
+    assert.match(codeVerifier, /^[\w-]{43,}$/);
+    assert.deepStrictEqual(p.get("code_challenge"), sha256b64url(codeVerifier));
+  });
+
+  it("génère un code_verifier différent à chaque appel", async () => {
+    const provider = makeProvider(true);
+    const a = await provider.getLoginUrl();
+    const b = await provider.getLoginUrl();
+    assert.notDeepStrictEqual(a.codeVerifier, b.codeVerifier);
+  });
+
+  it("échange le code avec le code_verifier de la tentative", async () => {
+    const provider = makeProvider(true);
+    const { redirectUrl, state, nonce, codeVerifier } = await provider.getLoginUrl();
+    challenges.set("code-ok", redirectUrl.searchParams.get("code_challenge")!);
+    nonces.set("code-ok", nonce);
+    const callback = new URL(`${REDIRECT}?code=code-ok&state=${state}`);
+
+    const tokens = await provider.getToken(callback, nonce, state, codeVerifier);
+
+    assert.deepStrictEqual(tokens.claims()?.sub, "sub-1");
+    assert.deepStrictEqual(lastTokenForm?.get("code_verifier"), codeVerifier);
+  });
+
+  it("refuse l'échange si le code_verifier ne correspond pas au code_challenge", async () => {
+    const provider = makeProvider(true);
+    const { redirectUrl, state, nonce } = await provider.getLoginUrl();
+    challenges.set("code-bad", redirectUrl.searchParams.get("code_challenge")!);
+    nonces.set("code-bad", nonce);
+    const callback = new URL(`${REDIRECT}?code=code-bad&state=${state}`);
+
+    await assert.rejects(provider.getToken(callback, nonce, state, client.randomPKCECodeVerifier()));
   });
 
   it("construit l'URL de déconnexion", async () => {

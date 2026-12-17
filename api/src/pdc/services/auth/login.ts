@@ -8,12 +8,12 @@ export const LOGIN_SESSION_MAX_AGE = 10 * 60 * 1000;
 
 export function loginRoute(provider: Pick<ProConnectOIDCProvider, "getLoginUrl">, requireMfa?: boolean) {
   return asyncHandler(async (req: Request, res: Response) => {
-    const { redirectUrl, state, nonce } = await provider.getLoginUrl();
+    const { redirectUrl, state, nonce, codeVerifier } = await provider.getLoginUrl();
     // Jamais d'objet simple : sans touch(), express-session échouerait en fin de réponse.
     if (!req.session) throw new Error("session middleware missing");
     req.session.cookie.maxAge = LOGIN_SESSION_MAX_AGE;
     const attempt = newAttemptId();
-    req.session.auth = { state, nonce, attempt };
+    req.session.auth = { state, nonce, codeVerifier, attempt };
     proconnectLog.info("login start", { attempt, mfa_required: requireMfa });
 
     return res.redirect(redirectUrl);

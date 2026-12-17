@@ -7,10 +7,6 @@ export async function bcrypt_hash(plaintext: string, round: number = 10): Promis
   return await bcrypt.hash(plaintext, await bcrypt.genSalt(round));
 }
 
-export async function bcrypt_compare(plaintext: string, hash: string): Promise<boolean> {
-  return await bcrypt.compare(plaintext, hash);
-}
-
 /**
  * Create a hash from a string
  *

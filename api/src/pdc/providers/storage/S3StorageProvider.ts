@@ -21,7 +21,7 @@ export class S3StorageProvider implements ProviderInterface {
   private region: string | undefined;
 
   public static readonly SEVEN_DAY: number = 7 * 86400;
-  public static readonly TEN_MINUTES: number = 7 * 600;
+  public static readonly TEN_MINUTES: number = 600;
 
   constructor(config: ConfigInterfaceResolver) {
     this.config = config;
