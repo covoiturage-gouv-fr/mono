@@ -12,7 +12,7 @@ function siret(base: string): string {
   return `${siren}0001${luhnKey(`${siren}0001`)}`;
 }
 
-// codes présents dans le jeu géographique de test (seeds/geo.csv, millésime 2021)
+// codes présents dans le jeu géographique de test (db/seeds/geo.csv, millésime 2021)
 const profile: SyntheticProfile = {
   name: "test",
   seed: "integration",

@@ -1,7 +1,7 @@
 import { DenoPostgresConnection, LegacyPostgresConnection } from "../../../ilos/connection-postgres/index.ts";
 import { env_or_fail, env_or_false } from "../../../lib/env/index.ts";
 import { logger } from "../../../lib/logger/index.ts";
-import { DenoMigrator, LegacyMigrator } from "../migration/index.ts";
+import { DenoMigrator, LegacyMigrator } from "#/db/migrator/index.ts";
 
 interface Config {
   connectionString: string;

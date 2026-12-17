@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { env_or_fail } from "#/lib/env/index.ts";
 import { LegacyMigrator } from "./LegacyMigrator.ts";
-import { adminIleDeFrance, adminMaxiCovoit } from "./seeds/users.ts";
+import { adminIleDeFrance, adminMaxiCovoit } from "../seeds/users.ts";
 
 describe("seed", () => {
   const mig = new LegacyMigrator(env_or_fail("APP_POSTGRES_URL"));

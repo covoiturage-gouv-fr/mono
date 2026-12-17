@@ -57,6 +57,8 @@ src/
 │   └── middlewares/          # Express middlewares
 ├── db/                       # Base de données
 │   ├── migrations/           # Migrations SQL
+│   ├── migrator/             # Migrateurs (hors runtime API)
+│   ├── seeds/                # Données de test (comptes, territoires, geo.csv)
 │   └── geo/                  # Données géographiques
 └── lib/                      # Librairies partagées
 ```

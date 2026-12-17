@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { env_or_fail } from "../../../lib/env/index.ts";
-import sql from "../../../lib/pg/sql.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
+import sql from "#/lib/pg/sql.ts";
 import { DenoMigrator } from "./DenoMigrator.ts";
-import { adminIleDeFrance, adminMaxiCovoit } from "./seeds/users.ts";
+import { adminIleDeFrance, adminMaxiCovoit } from "../seeds/users.ts";
 
 describe("seed", () => {
   const mig = new DenoMigrator(env_or_fail("APP_POSTGRES_URL"));

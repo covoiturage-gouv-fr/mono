@@ -6,15 +6,15 @@ import { add as addDate } from "date-fns";
 import { createReadStream } from "node:fs";
 import { URL } from "node:url";
 import { migrateSQL } from "./migrations.ts";
-import { type Carpool, carpoolsV2 } from "./seeds/carpools.ts";
-import { companies, type Company } from "./seeds/companies.ts";
-import { type Operator, operators } from "./seeds/operators.ts";
+import { type Carpool, carpoolsV2 } from "../seeds/carpools.ts";
+import { companies, type Company } from "../seeds/companies.ts";
+import { type Operator, operators } from "../seeds/operators.ts";
 import {
   type CreateTerritoryGroupInterface,
   territory_groups,
   type TerritorySelectorsInterface,
-} from "./seeds/territories.ts";
-import { type User, users } from "./seeds/users.ts";
+} from "../seeds/territories.ts";
+import { type User, users } from "../seeds/users.ts";
 
 const log = taggedLogger("[migrator]", { maxLength: 512 });
 
@@ -526,6 +526,6 @@ export class LegacyMigrator {
   }
 
   async seedTerritory() {
-    await this.seedFromCsv("./seeds/geo.csv", "geo.perimeters");
+    await this.seedFromCsv("../seeds/geo.csv", "geo.perimeters");
   }
 }

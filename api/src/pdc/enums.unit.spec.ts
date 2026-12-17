@@ -13,7 +13,7 @@ import {
 import { MetadataLifetime } from "#/pdc/services/policy/interfaces/engine/MetadataInterface.ts";
 import { OperatorsEnum } from "#/pdc/services/policy/interfaces/engine/OperatorsEnum.ts";
 import { IncentiveStateEnum, IncentiveStatusEnum } from "#/pdc/services/policy/interfaces/engine/IncentiveInterface.ts";
-import { TerritoryCodeEnum as SeedTerritoryCodeEnum } from "#/pdc/providers/migration/seeds/territories.ts";
+import { TerritoryCodeEnum as SeedTerritoryCodeEnum } from "#/db/seeds/territories.ts";
 import {
   PolicyStatusEnum,
   policyStatusValues,
