@@ -73,6 +73,7 @@ info:
     des trajets : voir [Campagnes d'incitation](/group/endpoint-campagnes-d-incitation).
     `GET /external-campaign/territories` retrouve le `territory_type` et le `territory_code` d'un territoire
     à partir de son nom ou de son code.
+    Les routes `/geo/route`, `/geo/point/by_address` et `/geo/point/by_insee` sont retirées.
 
     Les trajets (`/journeys`) sont identiques à la v3.5, y compris les réponses sans enveloppe JSON-RPC et les erreurs
     [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) : voir [Erreurs](#erreurs).
@@ -958,87 +959,6 @@ paths:
                 detail: "Ce type d'erreur n'existe pas."
       tags:
         - Erreurs
-  /geo/route:
-    get:
-      summary: Calcul théorique de la distance et de la durée
-      parameters:
-        - name: start
-          in: query
-          required: true
-          schema:
-            $ref: "#/components/schemas/geopoint"
-        - name: end
-          in: query
-          required: true
-          schema:
-            $ref: "#/components/schemas/geopoint"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  distance:
-                    $ref: "#/components/schemas/distance"
-                  duration:
-                    $ref: "#/components/schemas/duration"
-                required:
-                  - distance
-                  - duration
-      tags:
-        - Géographie
-  /geo/point/by_address:
-    get:
-      summary: Geocoding à partir d'une adresse litérale
-      parameters:
-        - name: literal
-          in: query
-          description: Adresse littérale
-          required: true
-          schema:
-            type: string
-          example: "5 rue du Paradis, 75010 Paris"
-        - name: country
-          in: query
-          description: Nom complet du pays
-          required: true
-          schema:
-            type: string
-          example: France
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/geopoint"
-      tags:
-        - Géographie
-  /geo/point/by_insee:
-    get:
-      summary: Geocoding à partir d'un code INSEE
-      parameters:
-        - name: code
-          in: query
-          description: |
-            Code INSEE commune ou arrondissement de la position.
-
-            Pour les métropoles qui comportent un code INSEE global et des codes
-            par arrondissement, utiliser le code arrondissement.
-          schema:
-            type: string
-          example: "91177"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/geopoint"
-      tags:
-        - Géographie
   /exports:
     post:
       operationId: "export:createVersionThree"
@@ -2064,12 +1984,6 @@ components:
         - expired
         - canceled
         - pending
-    duration:
-      description: Durée en secondes
-      type: number
-      maximum: 36000
-      minimum: 0
-      multipleOf: 1
     distance:
       description: Distance en mètres
       type: number
@@ -2127,19 +2041,6 @@ components:
       description: Longitude comprise entre 180deg et -180deg décimaux en datum WSG-84
       type: number
       example: -0.557483
-    geopoint:
-      description: |
-        Position géographique au format WSG-84
-      type: object
-      properties:
-        lat:
-          $ref: "#/components/schemas/lat"
-        lon:
-          $ref: "#/components/schemas/lon"
-      additionalProperties: false
-      required:
-        - lat
-        - lon
     geo_selector:
       description: Sélecteur géographique par découpage administratif
       type: object
@@ -2757,9 +2658,6 @@ tags:
         propres utilisateurs sur tous les territoires.
       - Les territoires peuvent exporter les trajets de tous les opérateurs sur
         leur territoire et ont accès à l'opérateur du trajet.
-  - name: Géographie
-    description: |
-      Requêtes géographiques.
   - name: Erreurs
     description: |
       Fiches des types d'erreur (RFC 9457) : voir la section « Erreurs ».
@@ -2975,6 +2873,9 @@ x-topics:
       et la recherche de territoire `/v3.6/external-campaign/territories`. Elles
       sont documentées dans la rubrique
       [Campagnes d'incitation](/group/endpoint-campagnes-d-incitation).
+
+      Elle retire les routes de géocodage et de calcul d'itinéraire : `GET /v3.6/geo/route`,
+      `GET /v3.6/geo/point/by_address` et `GET /v3.6/geo/point/by_insee`.
 
       ### Résumé des changements
 
