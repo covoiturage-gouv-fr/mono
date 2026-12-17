@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 import { DatabaseException } from "#/pdc/providers/carpool/exceptions/DatabaseException.ts";
@@ -9,13 +9,13 @@ const log = taggedLogger("[geo]");
 
 export class CarpoolGeoRepository {
   static readonly ilos = provider();
-  static readonly inject = [LegacyPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   readonly table = "carpool_v2.geo";
   readonly carpoolTable = "carpool_v2.carpools";
 
-  constructor(connection: LegacyPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
@@ -76,12 +76,12 @@ export class CarpoolGeoRepository {
       carpool_id: r._id,
       start_datetime: r.start_datetime,
       start: {
-        lat: parseFloat(r.start_lat),
-        lon: parseFloat(r.start_lon),
+        lat: Number(r.start_lat),
+        lon: Number(r.start_lon),
       },
       end: {
-        lat: parseFloat(r.end_lat),
-        lon: parseFloat(r.end_lon),
+        lat: Number(r.end_lat),
+        lon: Number(r.end_lon),
       },
     }));
   }

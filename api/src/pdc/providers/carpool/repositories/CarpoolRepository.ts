@@ -1,5 +1,5 @@
 import { NotFoundException, provider } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { bulk, join, raw } from "#/lib/pg/sql.ts";
 import { serializePayments } from "../helpers/serializePayments.ts";
 import { DatabaseException } from "../exceptions/DatabaseException.ts";
@@ -14,13 +14,13 @@ import type {
 
 export class CarpoolRepository {
   static readonly ilos = provider();
-  static readonly inject = [LegacyPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   readonly table = "carpool_v2.carpools";
   readonly incentiveTable = "carpool_v2.operator_incentives";
 
-  constructor(connection: LegacyPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 

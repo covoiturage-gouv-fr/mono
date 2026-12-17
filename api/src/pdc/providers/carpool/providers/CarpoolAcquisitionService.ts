@@ -1,5 +1,5 @@
 import { ConflictException, NotFoundException, provider } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { env_or_false } from "#/lib/env/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { addMinutes, differenceInHours, endOfDay, startOfDay } from "#/pdc/helpers/dates.helper.ts";
@@ -33,7 +33,7 @@ const log = taggedLogger("[geo]");
 export class CarpoolAcquisitionService {
   static readonly ilos = provider();
   static readonly inject = [
-    LegacyPostgresConnection,
+    PostgresConnection,
     CarpoolStatusRepository,
     CarpoolRequestRepository,
     CarpoolLookupRepository,
@@ -42,7 +42,7 @@ export class CarpoolAcquisitionService {
     GeoProvider,
   ] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   protected statusRepository: CarpoolStatusRepository;
   protected requestRepository: CarpoolRequestRepository;
   protected lookupRepository: CarpoolLookupRepository;
@@ -50,7 +50,7 @@ export class CarpoolAcquisitionService {
   protected geoRepository: CarpoolGeoRepository;
   protected geoService: GeoProvider;
   constructor(
-    connection: LegacyPostgresConnection,
+    connection: PostgresConnection,
     statusRepository: CarpoolStatusRepository,
     requestRepository: CarpoolRequestRepository,
     lookupRepository: CarpoolLookupRepository,

@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/meta.ts";
-import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { NotFoundException } from "../../../../ilos/common/index.ts";
 import type { AnomalyErrorDetails } from "#/pdc/services/acquisition/contracts/status.contract.ts";
 import { castToStatusEnum } from "../helpers/castStatus.ts";
@@ -29,13 +29,13 @@ type FindByResult = Array<{ operator_journey_id: string }>;
 
 export class CarpoolStatusService {
   static readonly ilos = provider();
-  static readonly inject = [LegacyPostgresConnection, CarpoolStatusRepository, CarpoolLabelRepository] as const;
+  static readonly inject = [PostgresConnection, CarpoolStatusRepository, CarpoolLabelRepository] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   protected statusRepository: CarpoolStatusRepository;
   protected labelRepository: CarpoolLabelRepository;
   constructor(
-    connection: LegacyPostgresConnection,
+    connection: PostgresConnection,
     statusRepository: CarpoolStatusRepository,
     labelRepository: CarpoolLabelRepository,
   ) {

@@ -1,19 +1,19 @@
 import { provider } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import type { SelectableCarpool, SelectableCarpoolStatus } from "../interfaces/database/lookup.ts";
 import type { Id, Uuid } from "../interfaces/index.ts";
 
 export class CarpoolLookupRepository {
   static readonly ilos = provider();
-  static readonly inject = [LegacyPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   readonly table = "carpool_v2.carpools";
   readonly statusTable = "carpool_v2.status";
   readonly incentiveTable = "carpool_v2.operator_incentives";
 
-  constructor(connection: LegacyPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
@@ -91,8 +91,8 @@ export class CarpoolLookupRepository {
       ${join(filters, " AND ")}
     `;
 
-    const result = await cl.query<{ count: string }>(sqlQuery);
-    return parseInt(result.rows.pop()?.count || "0", 10);
+    const result = await cl.query<{ count: number }>(sqlQuery);
+    return result.rows.pop()?.count ?? 0;
   }
 
   public async findOneStatus(

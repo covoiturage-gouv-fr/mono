@@ -6,7 +6,7 @@ import {
   CarpoolAnomalyStatusEnum,
   CarpoolFraudStatusEnum,
 } from "#/pdc/providers/carpool/interfaces/common.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { insertableAcquisitionStatus } from "../mocks/database/status.ts";
@@ -16,10 +16,10 @@ import { CarpoolStatusRepository } from "./CarpoolStatusRepository.ts";
 describe("CarpoolStatusRepository", () => {
   let repository: CarpoolStatusRepository;
   let carpoolRepository: CarpoolRepository;
-  let db: LegacyDbContext;
+  let db: DbContext;
   let carpool_id: Id;
 
-  const { before, after } = makeLegacyDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();

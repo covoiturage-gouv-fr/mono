@@ -1,19 +1,19 @@
 import { provider } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 import type { CarpoolLabel } from "../interfaces/database/label.ts";
 
 export class CarpoolLabelRepository {
   static readonly ilos = provider();
-  static readonly inject = [LegacyPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   readonly carpoolTable = "carpool_v2.carpools";
   readonly fraudTable = "fraudcheck.labels";
   readonly anomalyTable = "anomaly.labels";
   readonly termsTable = "carpool_v2.terms_violation_error_labels";
 
-  constructor(connection: LegacyPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
