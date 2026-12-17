@@ -1,7 +1,6 @@
 "use client";
-import { Config } from "@/config";
 import { features } from "@/config/features";
-import { activeScopeLabel, labelRole, switchableScopes } from "@/helpers/auth";
+import { activeScopeLabel, labelRole, postAuthLogout, switchableScopes } from "@/helpers/auth";
 import { useAuth } from "@/providers/AuthProvider";
 import { fr } from "@codegouvfr/react-dsfr";
 import Link from "next/link";
@@ -18,10 +17,15 @@ export function UserMenu() {
   const scopeLabel = activeScopeLabel(user);
   const territories = switchableScopes(user, features.multiSiret);
 
-  const authLogout = () => {
-    logout();
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- URL absolue de l'API, rechargement complet voulu
-    window.location.href = `${Config.get<string>("auth.domain")}/auth/logout`;
+  const authLogout = async () => {
+    try {
+      const { redirect_url } = await postAuthLogout();
+      logout();
+      window.location.href = redirect_url;
+    } catch {
+      // Session déjà perdue ou API indisponible : le rechargement réaligne l'affichage sur la session serveur.
+      window.location.reload();
+    }
   };
 
   return (
@@ -92,7 +96,7 @@ export function UserMenu() {
               <button
                 type="button"
                 className={fr.cx("fr-nav__link", "fr-icon-logout-box-r-line", "fr-link--icon-left")}
-                onClick={authLogout}
+                onClick={() => void authLogout()}
               >
                 Déconnexion
               </button>
