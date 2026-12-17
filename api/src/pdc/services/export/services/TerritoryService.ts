@@ -14,7 +14,7 @@ export type ResolveParams =
 export type ResolveResults = TerritorySelectorsInterface | null;
 
 export abstract class TerritoryServiceInterfaceResolver {
-  public geoStringToObject(_geo: string[]): TerritorySelectorsInterface {
+  public geoStringToObject(_geo: string[]): TerritorySelectorsInterface | null {
     throw new Error("Not implemented");
   }
   public async resolve(_params: ResolveParams): Promise<ResolveResults> {
