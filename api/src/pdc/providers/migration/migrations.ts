@@ -1,10 +1,10 @@
-import { pgTlsOptions } from "@/ilos/connection-postgres/pgTlsOptions.ts";
+import { pgConnectionConfig } from "@/ilos/connection-postgres/pgConnectionConfig.ts";
 import { env_or_false } from "@/lib/env/index.ts";
 import { readTextFile } from "@/lib/file/index.ts";
 import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
 import { extname, join } from "@/lib/path/index.ts";
 import { readdir } from "dep:fs-promises";
-import { Client as PgClient, Pool as PgPool } from "dep:postgres";
+import pg from "dep:pg";
 
 const log = taggedLogger("[migrator]", { maxLength: 512 });
 
@@ -14,15 +14,15 @@ export async function migrateSQL(connectionString: string, path: string, verbose
     return;
   }
 
-  const options = pgTlsOptions(connectionString);
-  const pool = new PgPool(options, 20);
-  const conn = await pool.connect();
+  const config = pgConnectionConfig(connectionString);
+  const client = new pg.Client(config);
+  await client.connect();
 
   try {
-    await createMigrationTable(conn);
+    await createMigrationTable(client);
 
     const possible = await getPossibleMigrationsFilePath(path);
-    const done = await getDoneMigrations(conn);
+    const done = await getDoneMigrations(client);
     const todo = [...new Set(possible.keys()).difference(done).values()].sort();
 
     for (const td of todo) {
@@ -32,40 +32,34 @@ export async function migrateSQL(connectionString: string, path: string, verbose
       }
 
       const statements: string = await readTextFile(filepath);
-      // Connexion dédiée par migration : une migration en échec avortée laisse la
-      // connexion dans un état corrompu (deno-postgres) qui casse les migrations
-      // suivantes sur la connexion partagée. On isole donc chaque migration.
-      const migClient = new PgClient(options);
+
+      // Connexion dédiée : une migration peut modifier la session (search_path…) et polluer les suivantes.
+      const migClient = new pg.Client(config);
       await migClient.connect();
-      const transaction = migClient.createTransaction(`migration-${td.substring(1)}`);
-      await transaction.begin();
 
       try {
         verbose && log.info("migrate", { file: td });
-        await transaction.queryArray(statements);
-        await transaction.queryArray`INSERT INTO public.migrations (name, run_on) VALUES (${td}, NOW())`;
-        await transaction.commit();
+        await migClient.query("BEGIN");
+        await migClient.query(statements);
+        await migClient.query("INSERT INTO public.migrations (name, run_on) VALUES ($1, NOW())", [td]);
+        await migClient.query("COMMIT");
       } catch (e) {
-        log.error("migration failed", { file: td, error: errorCode(e), message: migrationErrorMessage(e) });
+        log.error("migration failed", { file: td, error: errorCode(e), message: errorMessage(e) });
         throw e;
       } finally {
         await migClient.end();
       }
     }
   } catch (e) {
-    log.error("migrate sql failed", { error: errorCode(e), message: migrationErrorMessage(e) });
+    log.error("migrate sql failed", { error: errorCode(e), message: errorMessage(e) });
     throw e;
   } finally {
-    conn.release();
-    await pool.end();
+    await client.end();
   }
 }
 
-// deno-postgres masque l'erreur SQL derrière « transaction has been aborted » : le détail est dans cause.
-function migrationErrorMessage(e: unknown): string {
-  if (!(e instanceof Error)) return "An unknown error occurred";
-  const cause = e.cause instanceof Error ? e.cause.message : undefined;
-  return cause ? `${e.message} — ${cause}` : e.message;
+function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : "An unknown error occurred";
 }
 
 async function getPossibleMigrationsFilePath(path: string): Promise<Map<string, string>> {
@@ -79,14 +73,14 @@ async function getPossibleMigrationsFilePath(path: string): Promise<Map<string, 
   );
 }
 
-async function createMigrationTable(client: PgClient) {
-  await client.queryArray`
+async function createMigrationTable(client: pg.Client) {
+  await client.query(`
     CREATE TABLE IF NOT EXISTS migrations
     (id serial PRIMARY KEY, name varchar NOT NULL, run_on TIMESTAMP NOT NULL)
-  `;
+  `);
 }
 
-async function getDoneMigrations(client: PgClient): Promise<Set<string>> {
-  const result = await client.queryObject<{ name: string }>`SELECT name FROM migrations`;
+async function getDoneMigrations(client: pg.Client): Promise<Set<string>> {
+  const result = await client.query<{ name: string }>("SELECT name FROM migrations");
   return new Set(result.rows.map((r) => r.name));
 }
