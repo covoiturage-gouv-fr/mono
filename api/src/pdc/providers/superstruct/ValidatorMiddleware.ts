@@ -11,6 +11,10 @@ import { validate } from "#/lib/superstruct/index.ts";
 import type { NextFunction } from "#/ilos/common/index.ts";
 import { Struct } from "superstruct";
 
+// superstruct cite la valeur reçue : bornée pour ne pas renvoyer un corps entier au client.
+const MAX_MESSAGE = 256;
+const truncate = (m: string) => m.length > MAX_MESSAGE ? `${m.slice(0, MAX_MESSAGE - 1)}…` : m;
+
 export class ValidatorMiddleware implements MiddlewareInterface {
   static readonly ilos = middleware();
 
@@ -27,7 +31,7 @@ export class ValidatorMiddleware implements MiddlewareInterface {
     let data: unknown;
     try {
       const [err, value] = validate(params, schema, { coerce: true });
-      failures = err?.failures().map((f) => `${f.path} : ${f.message}`);
+      failures = err?.failures().map((f) => truncate(`${f.path} : ${f.message}`));
       data = value;
     } catch {
       // Coercer ou affichage de la valeur en échec : entrée client, jamais une erreur serveur.

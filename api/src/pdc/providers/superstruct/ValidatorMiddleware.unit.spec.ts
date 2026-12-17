@@ -120,6 +120,14 @@ describe("Validator Middleware v2", () => {
       }
     });
 
+    it("le message ne renvoie pas une valeur reçue démesurée", async () => {
+      const err = await assertRejects<Exception>(
+        () => middleware.process({ name: "x".repeat(10_000) , id: "y".repeat(10_000) } as never, {} as never, next as never, Params),
+        InvalidParamsException,
+      );
+      for (const message of err.rpcError?.data as string[]) assert(message.length <= 300, `${message.length} caractères`);
+    });
+
     it("valeurs valides inchangées", async () => {
       const out = await middleware.process({ id: "12", flag: "true" } as never, {} as never, next as never, Params);
       assert.deepStrictEqual(out, { id: 12, flag: true });
