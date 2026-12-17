@@ -64,7 +64,7 @@ src/
 ### Imports portables Deno/Node
 
 - Code interne : `import { x } from "#/lib/..."` (`#/` = `./src/`, déclaré dans `deno.jsonc` et `package.json`).
-- Dépendances : nom réel du package (`"pg"`, `"date-fns/locale"`, `"node:fs"`), versions exactes dans `deno.jsonc`. Seuls les alias de test (`dep:assert`, `dep:expect`, `dep:testing-bdd`, `dep:testing-mock`) subsistent.
+- Dépendances : nom réel du package (`"pg"`, `"date-fns/locale"`, `"node:fs"`), versions exactes dans `deno.jsonc`. Plus aucun alias `dep:`.
 - Après un rebase : `deno run -A api/scripts/codemods/portable-imports.ts` (ou `node`), `--check` pour vérifier.
 
 ### Exécution sous Node (préparation)

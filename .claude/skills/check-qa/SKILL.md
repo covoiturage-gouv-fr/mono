@@ -71,7 +71,7 @@ cd api && deno fmt --check
 - [ ] **No over-engineering**: Simple solutions preferred (per CLAUDE.md)
 
 ### 8. Deno 2.x Best Practices
-- [ ] **Import maps**: Use `#/` and bare package names from deno.jsonc (no `dep:` except test libs)
+- [ ] **Import maps**: Use `#/` and bare package names from deno.jsonc (no `dep:`)
 - [ ] **Standard library**: Prefer `jsr:@std/*` packages
 - [ ] **Node compatibility**: Use `node:` prefix for Node.js APIs
 - [ ] **Permission-aware**: Consider minimal permission requirements

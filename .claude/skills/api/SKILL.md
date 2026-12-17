@@ -124,7 +124,7 @@ Run `just add-hosts` to add domain aliases to /etc/hosts.
 
 `api/deno.jsonc`:
 - Import map: `#/` maps to `./src/` (Node equivalent: `imports` in `api/package.json`, `#/*` -> `./src/*`)
-- Third-party imports use the real package name (`import pg from "pg"`, `"date-fns/locale"`, `"node:fs"`), never `dep:` aliases. Exception: test libs (`dep:assert`, `dep:expect`, `dep:testing-bdd`, `dep:testing-mock`), pending replacement
+- Third-party imports use the real package name (`import pg from "pg"`, `"date-fns/locale"`, `"node:fs"`), never `dep:` aliases
 - New dependency: add the bare package name to the import map with an exact version (`"pg": "npm:pg@8.23.1"`)
 - After a rebase, re-run the codemod: `deno run -A api/scripts/codemods/portable-imports.ts` (`--check` to verify)
 - Legacy decorators enabled for Inversify
