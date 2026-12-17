@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   middleware,
   type MiddlewareInterface,
+  type NextFunction,
   type ParamsType,
   type ResultType,
 } from "#/ilos/common/index.ts";
@@ -18,7 +19,7 @@ export class ChannelServiceBlacklistMiddleware implements MiddlewareInterface<Ch
   async process(
     params: ParamsType,
     context: ContextType,
-    next: Function,
+    next: NextFunction,
     config: ChannelServiceBlacklistMiddlewareParams,
   ): Promise<ResultType> {
     const service = get(context, "channel.service", "") as string;

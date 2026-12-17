@@ -1,4 +1,5 @@
 import type { KeywordDefinition } from "#/pdc/providers/validator/index.ts";
+import type { ValidateFunction } from "ajv";
 import filterXSS, { type IFilterXSSOptions } from "xss";
 
 export type SanitizeInterface = boolean | IFilterXSSOptions;
@@ -17,13 +18,14 @@ export const sanitizeKeyword: KeywordDefinition = {
       stripIgnoreTagBody: ["script"], // the script tag is a special case, we need
     };
 
-    return (data: string, dataCtx: any): boolean => {
+    return (data: string, dataCtx: Parameters<ValidateFunction>[1]): boolean => {
       // bypassing is fine
       if (!opt) return true;
 
       // replace the value by the filtered one
-      if ("parentData" in dataCtx && "parentDataProperty" in dataCtx) {
-        dataCtx.parentData[dataCtx.parentDataProperty] = filterXSS(
+      const ctx = dataCtx!;
+      if ("parentData" in ctx && "parentDataProperty" in ctx) {
+        (ctx.parentData as Record<string | number, unknown>)[ctx.parentDataProperty] = filterXSS(
           data,
           options,
         );

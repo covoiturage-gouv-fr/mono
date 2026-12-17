@@ -24,9 +24,9 @@ function toTzStringParis(d: Date): string {
 
 it("marginals", () => {
   assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", undefined), undefined);
-  // @ts-expect-error
+  // @ts-expect-error -- invalid input on purpose
   assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", null), undefined);
-  // @ts-expect-error
+  // @ts-expect-error -- invalid input on purpose
   assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", "kjahdkjhsad"), undefined);
 });
 

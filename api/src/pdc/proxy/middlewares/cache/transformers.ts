@@ -6,7 +6,7 @@ import type { CacheKey, GlobalCacheConfig, RouteCacheConfig } from "./types.ts";
 
 export async function getKey(
   req: Request,
-  res: Response,
+  _res: Response,
   globalConfig: GlobalCacheConfig,
   routeConfig: RouteCacheConfig,
 ): Promise<CacheKey> {

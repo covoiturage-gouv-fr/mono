@@ -1,4 +1,4 @@
-export function jwtMacro(): any {
+export function jwtMacro(): Record<string, unknown> {
   return {
     type: "string",
     pattern: "^ey[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+$",

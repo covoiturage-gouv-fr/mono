@@ -5,7 +5,7 @@ import { castContext } from "./castContext.ts";
 export function injectContext(
   doc: RPCSingleCallType,
   user?: Partial<UserInterface>,
-  metadata?: any,
+  metadata?: unknown,
 ): RPCSingleCallType {
   return {
     id: doc.id,

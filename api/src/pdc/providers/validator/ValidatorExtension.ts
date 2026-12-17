@@ -35,15 +35,15 @@ export class ValidatorExtension implements RegisterHookInterface, InitHookInterf
     override: true,
   });
 
-  protected validators: [string, any][] = [];
-  protected keywords: any[] = [];
+  protected validators: [string, unknown][] = [];
+  protected keywords: unknown[] = [];
 
   constructor(
     config:
-      | [string, any][]
+      | [string, unknown][]
       | {
-        validators?: [string, any][];
-        keywords?: any[];
+        validators?: [string, unknown][];
+        keywords?: unknown[];
       },
   ) {
     if (Array.isArray(config)) {

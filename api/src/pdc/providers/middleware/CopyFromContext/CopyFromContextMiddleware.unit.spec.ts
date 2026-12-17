@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import { assertObjectMatch } from "#/lib/test/assert.ts";
-import type { ContextType, ParamsType, ResultType } from "#/ilos/common/index.ts";
+import type { ContextType, NextFunction, ParamsType, ResultType } from "#/ilos/common/index.ts";
 import { CopyFromContextMiddleware } from "./CopyFromContextMiddleware.ts";
 
 const middleware = new CopyFromContextMiddleware();
@@ -29,7 +29,7 @@ const callFactory = (): {
   result: null,
 });
 
-const nextReturnNewParams: Function = (newParams: any) => {
+const nextReturnNewParams: NextFunction = async (newParams: ParamsType) => {
   return newParams;
 };
 

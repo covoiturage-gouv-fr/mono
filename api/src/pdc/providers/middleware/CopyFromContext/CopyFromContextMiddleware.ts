@@ -2,6 +2,7 @@ import {
   type ContextType,
   middleware,
   type MiddlewareInterface,
+  type NextFunction,
   type ParamsType,
   type ResultType,
 } from "#/ilos/common/index.ts";
@@ -17,7 +18,7 @@ export class CopyFromContextMiddleware implements MiddlewareInterface<CopyFromCo
   async process(
     params: ParamsType,
     context: ContextType,
-    next: Function,
+    next: NextFunction,
     mappings: CopyFromContextMiddlewareParams,
   ): Promise<ResultType> {
     const newParams = params ?? {};

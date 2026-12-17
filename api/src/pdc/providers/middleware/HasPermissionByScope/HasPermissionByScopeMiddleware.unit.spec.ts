@@ -74,7 +74,7 @@ describe("has permission by scope middleware", () => {
   };
 
   const middleware = new HasPermissionByScopeMiddleware();
-  const contextFactory = (params: any): ContextType => {
+  const contextFactory = (params: Record<string, unknown>): ContextType => {
     return {
       call: {
         user: {

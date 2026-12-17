@@ -35,11 +35,11 @@ it("fails string", () => {
 });
 
 it("fails null", () => {
-  assertThrows(() => dateCast()(null as any));
+  assertThrows(() => dateCast()(null as unknown as string));
 });
 
 it("fails undefined", () => {
   assertThrows(
-    () => dateCast()(undefined as any),
+    () => dateCast()(undefined as unknown as string),
   );
 });

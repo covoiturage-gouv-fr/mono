@@ -2,6 +2,7 @@ import {
   type ContextType,
   middleware,
   type MiddlewareInterface,
+  type NextFunction,
   type ParamsType,
   type ResultType,
 } from "#/ilos/common/index.ts";
@@ -17,7 +18,7 @@ export class ContentBlacklistMiddleware implements MiddlewareInterface<ContentBl
   async process(
     params: ParamsType,
     context: ContextType,
-    next: Function,
+    next: NextFunction,
     config: ContentBlacklistMiddlewareParams,
   ): Promise<ResultType> {
     const result = await next(params, context);
@@ -40,23 +41,26 @@ export class ContentBlacklistMiddleware implements MiddlewareInterface<ContentBl
     return isArray ? data : data[0];
   }
 
-  protected blacklist(model: any[] | any, keys: Record<string, any>): any[] | any {
+  protected blacklist(model: unknown, keys: KeyTree): unknown {
     if (Array.isArray(model)) {
       return model.map((m) => this.blacklist(m, keys));
     }
 
-    const result: Record<string, any> = {};
-    (Reflect.ownKeys(model) as string[]).map((key) => {
+    const source = model as KeyTree;
+    const result: KeyTree = {};
+    (Reflect.ownKeys(source) as string[]).map((key) => {
       const keyValue = keys[key];
       if (!keyValue) {
-        result[key] = model[key];
+        result[key] = source[key];
       } else if (typeof keyValue === "object" && "*" in keyValue) {
-        result[key] = this.blacklist(model[key], keyValue["*"]);
+        result[key] = this.blacklist(source[key], (keyValue as KeyTree)["*"] as KeyTree);
       }
     });
     return result;
   }
 }
+
+type KeyTree = Record<string, unknown>;
 
 export type ContentBlacklistMiddlewareParams = string[];
 

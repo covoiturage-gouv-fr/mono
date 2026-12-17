@@ -21,7 +21,7 @@ export class AjvValidator implements ValidatorInterface {
 
   protected config: ConfigInterfaceResolver;
   protected ajv: Ajv | null = null;
-  protected bindings: Map<any, ValidateFunction> = new Map();
+  protected bindings: Map<unknown, ValidateFunction> = new Map();
   protected validationErrors: ErrorObject[] = [];
 
   get errors(): ErrorObject[] {
@@ -53,8 +53,8 @@ export class AjvValidator implements ValidatorInterface {
   }
 
   registerValidator(
-    definition: { [k: string]: any },
-    target?: NewableType<any> | string,
+    definition: { [k: string]: unknown },
+    target?: NewableType<unknown> | string,
   ): ValidatorInterface {
     return this.addSchema(definition, target);
   }
@@ -78,15 +78,15 @@ export class AjvValidator implements ValidatorInterface {
     }
   }
 
-  protected validateSchema(schema: { [k: string]: any }): void {
+  protected validateSchema(schema: { [k: string]: unknown }): void {
     if (!this.ajv?.validateSchema(schema)) {
       throw new Error(this.ajv?.errorsText(this.ajv.errors));
     }
   }
 
   protected addSchema(
-    schema: { [k: string]: any },
-    target?: NewableType<any> | string,
+    schema: { [k: string]: unknown },
+    target?: NewableType<unknown> | string,
   ): ValidatorInterface {
     try {
       this.validateSchema(schema);
@@ -102,7 +102,7 @@ export class AjvValidator implements ValidatorInterface {
       return this;
     } catch (e) {
       log.error("schema registration failed", {
-        schema: schema.$id,
+        schema: schema.$id as string | undefined,
         target: typeof target === "function" ? target.name : target,
         error: (e as Error).message,
       });

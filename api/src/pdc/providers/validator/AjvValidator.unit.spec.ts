@@ -8,7 +8,7 @@ import { AjvValidator } from "./AjvValidator.ts";
 
 describe("AjvValidator", () => {
   class FakeObject {
-    constructor(data: Record<string, any>) {
+    constructor(data: Record<string, unknown>) {
       Reflect.ownKeys(data).forEach((key) => {
         // @ts-ignore untypable
         this[key] = data[key];

@@ -47,15 +47,16 @@ describe("CarpoolAcquisitionService", () => {
     sinonSB.restore();
   });
 
-  function getService(overrides: any): CarpoolAcquisitionService {
+  function getService(overrides: Record<string, unknown> = {}): CarpoolAcquisitionService {
+    const pick = <T>(override: unknown, fallback: T): T => (override ?? fallback) as T;
     return new CarpoolAcquisitionService(
       db.connection,
-      overrides.statusRepository ?? statusRepository,
-      overrides.requestRepository ?? requestRepository,
-      overrides.lookupRepository ?? lookupRepository,
-      overrides.carpoolRepository ?? carpoolRepository,
-      overrides.geoRepository ?? geoRepository,
-      overrides.geoService ?? geoService,
+      pick(overrides.statusRepository, statusRepository),
+      pick(overrides.requestRepository, requestRepository),
+      pick(overrides.lookupRepository, lookupRepository),
+      pick(overrides.carpoolRepository, carpoolRepository),
+      pick(overrides.geoRepository, geoRepository),
+      pick(overrides.geoService, geoService),
     );
   }
 
@@ -82,7 +83,7 @@ describe("CarpoolAcquisitionService", () => {
       data.operator_journey_id,
     );
 
-    const { _id, uuid, created_at, updated_at, ...carpool } = r || {};
+    const { _id, uuid: _uuid, created_at: _created_at, updated_at: _updated_at, ...carpool } = r || {};
 
     assertObjectMatch(carpool, {
       ...data,
@@ -122,7 +123,7 @@ describe("CarpoolAcquisitionService", () => {
       data.operator_journey_id,
     );
 
-    const { _id, uuid, created_at, updated_at, ...carpool } = r || {};
+    const { _id, uuid: _uuid, created_at: _created_at, updated_at: _updated_at, ...carpool } = r || {};
 
     assertObjectMatch(carpool, {
       ...data,
@@ -159,7 +160,7 @@ describe("CarpoolAcquisitionService", () => {
       insertableCarpool.operator_journey_id,
     );
 
-    const { _id, uuid, created_at, updated_at, ...carpool } = r || {};
+    const { _id, uuid: _uuid, created_at: _created_at, updated_at: _updated_at, ...carpool } = r || {};
 
     assertObjectMatch(carpool, {
       ...insertableCarpool,
@@ -198,7 +199,7 @@ describe("CarpoolAcquisitionService", () => {
       insertableCarpool.operator_journey_id,
     );
 
-    const { _id, uuid, created_at, updated_at, ...carpool } = await r || {};
+    const { _id, uuid: _uuid, created_at: _created_at, updated_at: _updated_at, ...carpool } = await r || {};
 
     assertObjectMatch(carpool, {
       ...insertableCarpool,
@@ -279,7 +280,7 @@ describe("CarpoolAcquisitionService", () => {
     const errors = await service.verifyTermsViolation({ ...data, distance: 100 });
     assert.deepStrictEqual(errors, [{ label: "distance_too_short" }]);
     assert.deepStrictEqual(
-      carpoolL.countJourneyBy.getCalls().map((c: any) => c.args),
+      carpoolL.countJourneyBy.getCalls().map((c) => c.args),
       [
         [
           {
@@ -347,7 +348,7 @@ describe("CarpoolAcquisitionService", () => {
     const errors = await service.verifyTermsViolation(data);
     assert.deepStrictEqual(errors, [{ label: "expired" }]);
     assert.deepStrictEqual(
-      carpoolL.countJourneyBy.getCalls().map((c: any) => c.args),
+      carpoolL.countJourneyBy.getCalls().map((c) => c.args),
       [
         [
           {

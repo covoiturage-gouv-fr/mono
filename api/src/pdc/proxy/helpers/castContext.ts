@@ -3,7 +3,7 @@ import type { UserInterface } from "../types/UserInterface.ts";
 
 export function castContext(
   user?: Partial<UserInterface>,
-  metadata?: any,
+  metadata?: unknown,
 ): ContextType {
   const call = { user, metadata };
 

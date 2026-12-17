@@ -4,7 +4,7 @@ import { it } from "node:test";
 import { phoneCustomFormat } from "./phoneCustomFormat.ts";
 
 const test = (input: string, result: boolean) => {
-  return () => assert.deepStrictEqual((phoneCustomFormat as any)(input), result);
+  return () => assert.deepStrictEqual((phoneCustomFormat as (data: string) => boolean)(input), result);
 };
 
 it("01", test("01 23 45 67 89", true));

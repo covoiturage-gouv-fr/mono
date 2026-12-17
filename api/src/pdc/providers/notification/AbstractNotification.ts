@@ -1,7 +1,7 @@
 import type { StaticTemplateInterface } from "#/pdc/providers/template/index.ts";
 import type { MailRecipient, MailTemplateNotificationInterface } from "./interfaces/index.ts";
 
-export abstract class AbstractMailNotification<Data = any> implements MailTemplateNotificationInterface<Data> {
+export abstract class AbstractMailNotification<Data = unknown> implements MailTemplateNotificationInterface<Data> {
   static readonly templateText: StaticTemplateInterface;
   static readonly templateMJML: StaticTemplateInterface;
   static readonly subject: string;

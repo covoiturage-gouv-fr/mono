@@ -1,4 +1,5 @@
 import type { KeywordDefinition } from "#/pdc/providers/validator/index.ts";
+import type { ValidateFunction } from "ajv";
 
 import { dateCast } from "./cast/dateCast.ts";
 import { phoneCast } from "./cast/phoneCast.ts";
@@ -16,7 +17,7 @@ export const castKeyword: KeywordDefinition = {
   type: "string",
   modifying: true,
   errors: false,
-  compile: (castKeyword: string) => (data: any, dataCtx: any): boolean => {
+  compile: (castKeyword: string) => (data: string, dataCtx: Parameters<ValidateFunction>[1]): boolean => {
     if (castKeyword in castStore) {
       try {
         /**
@@ -24,9 +25,10 @@ export const castKeyword: KeywordDefinition = {
          * that modify the validated data.
          * (modifying option MUST be used in keyword definition in this case).
          */
-        dataCtx.parentData[dataCtx.parentDataProperty] = castStore[castKeyword as keyof typeof castStore](
-          data,
-        );
+        (dataCtx!.parentData as Record<string | number, unknown>)[dataCtx!.parentDataProperty] = castStore
+          [castKeyword as keyof typeof castStore](
+            data,
+          );
       } catch {
         return false;
       }

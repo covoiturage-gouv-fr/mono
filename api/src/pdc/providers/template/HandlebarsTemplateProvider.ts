@@ -35,7 +35,7 @@ export class HandlebarsTemplateProvider implements TemplateProviderInterface, In
     }
   }
 
-  render<T = any>(template: TemplateInterface<T>): string {
+  render<T>(template: TemplateInterface<T>): string {
     try {
       const templateCtor = template.constructor as StaticTemplateInterface;
       if (!this.templateMap.has(templateCtor)) {

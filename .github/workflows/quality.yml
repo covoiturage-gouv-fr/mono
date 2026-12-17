@@ -96,8 +96,6 @@ jobs:
       - name: Audit dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Type-check
-        # Blocking once the code is erasable (no enum, parameter property or decorator)
-        continue-on-error: true
         run: node_modules/.bin/tsc -p tsconfig.json
 
   api-node-image:

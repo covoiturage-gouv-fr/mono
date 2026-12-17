@@ -1,4 +1,4 @@
-export function uuidMacro(): any {
+export function uuidMacro(): Record<string, unknown> {
   return {
     type: "string",
     format: "uuid",

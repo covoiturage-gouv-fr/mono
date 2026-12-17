@@ -1,6 +1,6 @@
 import type { TemplateInterface } from "./interfaces/index.ts";
 
-export abstract class AbstractTemplate<Data = any> implements TemplateInterface<Data> {
+export abstract class AbstractTemplate<Data = unknown> implements TemplateInterface<Data> {
   static readonly template: string;
 
   public readonly data: Data;

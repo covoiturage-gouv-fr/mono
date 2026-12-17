@@ -10,7 +10,6 @@ describe("Carpool Label Repository", () => {
   let repository: CarpoolRepository;
   let labelRepository: CarpoolLabelRepository;
   let db: LegacyDbContext;
-  let carpool_id: number;
 
   // anomaly
   const anomaly_label_1 = "temporal_overlap_anomaly";
@@ -19,8 +18,6 @@ describe("Carpool Label Repository", () => {
   const terms_label_1 = "distance_too_short";
 
   // frauds
-  const fraud_label_1_V3 = "interoperator_fraud";
-
   const fraud_label_1_V3_1 = "interoperator_overlap_trip";
   const fraud_label_2_V3_1 = "interoperator_too_many_trips_by_day";
 

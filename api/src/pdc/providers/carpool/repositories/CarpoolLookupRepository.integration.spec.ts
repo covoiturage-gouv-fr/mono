@@ -57,7 +57,7 @@ describe("CarpoolGeoRepository", () => {
       data.operator_id,
       data.operator_journey_id,
     );
-    const { _id, uuid, created_at, updated_at, ...carpool } = r || {};
+    const { _id, uuid: _uuid, created_at: _created_at, updated_at: _updated_at, ...carpool } = r || {};
     assertObjectMatch(carpool, {
       ...data,
       fraud_status: "pending",
