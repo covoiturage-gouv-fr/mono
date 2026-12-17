@@ -49,7 +49,7 @@ export async function assertSuccessHandler<P = unknown, R = unknown>(
     callContext,
   );
 
-  assertEquals(result, response);
+  assert.deepStrictEqual(result, response);
 }
 
 export async function assertErrorHandler<P = unknown, R = unknown>(

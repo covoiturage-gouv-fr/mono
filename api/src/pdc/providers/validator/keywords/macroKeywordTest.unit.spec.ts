@@ -1,5 +1,6 @@
-import { assert, assertRejects } from "dep:assert";
-import { beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { Extensions } from "@/ilos/core/index.ts";
 import { AjvValidator } from "@/pdc/providers/validator/index.ts";
 
@@ -17,7 +18,7 @@ describe("macrokeyword", () => {
   const config = new Extensions.ConfigStore({});
   const validator = new AjvValidator(config);
 
-  beforeAll(() => {
+  before(() => {
     validator.boot();
     validator.registerCustomKeyword({
       type: "keyword",

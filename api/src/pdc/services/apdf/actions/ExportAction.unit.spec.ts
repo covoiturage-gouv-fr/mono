@@ -1,6 +1,6 @@
 import sinon from "dep:sinon";
-import { assertEquals } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import { KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import { BucketName, S3StorageProvider } from "@/pdc/providers/storage/index.ts";
 import { uuid } from "@/pdc/providers/test/index.ts";
@@ -111,14 +111,14 @@ describe("Application Service", () => {
       "Europe/Paris",
     );
 
-    assertEquals(result, [filename]);
+    assert.deepStrictEqual(result, [filename]);
     sinon.assert.calledOnceWithMatch(checkCampaignStub!, campaign._id);
     sinon.assert.called(s3StorageProviderStub!);
-    assertEquals(
+    assert.deepStrictEqual(
       new Date(checkCampaignStub!.args[0][1]),
       startDate,
     );
-    assertEquals(new Date(checkCampaignStub!.args[0][2]), endDate);
+    assert.deepStrictEqual(new Date(checkCampaignStub!.args[0][2]), endDate);
   });
 
   it("ExportAction: should create 1 xlsx file if date range provided and 1 campaign id", async () => {
@@ -176,7 +176,7 @@ describe("Application Service", () => {
       START_DATE,
       END_DATE,
     );
-    assertEquals(result, [s3_key]);
+    assert.deepStrictEqual(result, [s3_key]);
   });
 
   it("ExportAction: should create 4 xlsx file if date range provided and 2 campaigns with 2 operators each", async () => {
@@ -233,9 +233,9 @@ describe("Application Service", () => {
       START_DATE,
       END_DATE,
     );
-    assertEquals(result.sort(), expectedFiles.sort());
-    assertEquals(checkCampaignStub!.args[0][0], campaign1._id);
-    assertEquals(checkCampaignStub!.args[1][0], campaign2._id);
+    assert.deepStrictEqual(result.sort(), expectedFiles.sort());
+    assert.deepStrictEqual(checkCampaignStub!.args[0][0], campaign1._id);
+    assert.deepStrictEqual(checkCampaignStub!.args[1][0], campaign2._id);
   });
 
   it("ExportAction: should send error and process other if 1 export failed", async () => {
@@ -290,7 +290,7 @@ describe("Application Service", () => {
       START_DATE,
       END_DATE,
     );
-    assertEquals(
+    assert.deepStrictEqual(
       result.sort(),
       [
         filename,
@@ -299,7 +299,7 @@ describe("Application Service", () => {
         filename,
       ].sort(),
     );
-    assertEquals(checkCampaignStub!.args[0][0], campaign1._id);
-    assertEquals(checkCampaignStub!.args[1][0], campaign2._id);
+    assert.deepStrictEqual(checkCampaignStub!.args[0][0], campaign1._id);
+    assert.deepStrictEqual(checkCampaignStub!.args[1][0], campaign2._id);
   });
 });

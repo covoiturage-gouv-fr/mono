@@ -55,6 +55,6 @@ describe("Helpers: compose", () => {
       { channel: { service: "test" } },
       last,
     );
-    assertEquals(result, "Hello Arya Stark, welcome !!!");
+    assert.deepStrictEqual(result, "Hello Arya Stark, welcome !!!");
   });
 });

@@ -50,23 +50,26 @@ describe("synthetic / carpools", () => {
   const carpools = generateCarpools(profile, reference, communes);
 
   it("lists the full months before the reference date", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       monthsBefore(reference, 3).map((d) => d.toISOString().slice(0, 10)),
       ["2025-12-01", "2026-01-01", "2026-02-01"],
     );
-    assertEquals(monthsBefore(new Date("2026-01-01T00:00:00Z"), 1)[0].toISOString().slice(0, 10), "2025-12-01");
+    assert.deepStrictEqual(
+      monthsBefore(new Date("2026-01-01T00:00:00Z"), 1)[0].toISOString().slice(0, 10),
+      "2025-12-01",
+    );
   });
 
   it("maps statuses to the three status columns", () => {
-    assertEquals(statusColumns("ok"), {
+    assert.deepStrictEqual(statusColumns("ok"), {
       acquisition_status: "processed",
       fraud_status: "passed",
       anomaly_status: "passed",
     });
-    assertEquals(statusColumns("fraud_error").fraud_status, "failed");
-    assertEquals(statusColumns("anomaly_error").anomaly_status, "failed");
-    assertEquals(statusColumns("expired").acquisition_status, "expired");
-    assertEquals(statusColumns("canceled").acquisition_status, "canceled");
+    assert.deepStrictEqual(statusColumns("fraud_error").fraud_status, "failed");
+    assert.deepStrictEqual(statusColumns("anomaly_error").anomaly_status, "failed");
+    assert.deepStrictEqual(statusColumns("expired").acquisition_status, "expired");
+    assert.deepStrictEqual(statusColumns("canceled").acquisition_status, "canceled");
   });
 
   it("measures distances", () => {
@@ -76,8 +79,8 @@ describe("synthetic / carpools", () => {
   });
 
   it("is reproducible", () => {
-    assertEquals(carpools, generateCarpools(profile, reference, communes));
-    assertNotEquals(carpools, generateCarpools({ ...profile, seed: "other" }, reference, communes));
+    assert.deepStrictEqual(carpools, generateCarpools(profile, reference, communes));
+    assert.notDeepStrictEqual(carpools, generateCarpools({ ...profile, seed: "other" }, reference, communes));
   });
 
   it("keeps existing trips when the volume grows", () => {
@@ -92,14 +95,17 @@ describe("synthetic / carpools", () => {
       communes,
     );
     const byId = new Map(large.map((c) => [c.operator_journey_id, c]));
-    assertEquals(small.length, 2 * 3 * 50);
+    assert.deepStrictEqual(small.length, 2 * 3 * 50);
     assert(small.every((c) => JSON.stringify(byId.get(c.operator_journey_id)) === JSON.stringify(c)));
   });
 
   it("generates the expected volume with unique keys", () => {
-    assertEquals(carpools.length, 2 * 3 * 200);
-    assertEquals(new Set(carpools.map((c) => `${c.operator}/${c.operator_journey_id}`)).size, carpools.length);
-    assertEquals(new Set(carpools.map((c) => c.uuid)).size, carpools.length);
+    assert.deepStrictEqual(carpools.length, 2 * 3 * 200);
+    assert.deepStrictEqual(
+      new Set(carpools.map((c) => `${c.operator}/${c.operator_journey_id}`)).size,
+      carpools.length,
+    );
+    assert.deepStrictEqual(new Set(carpools.map((c) => c.uuid)).size, carpools.length);
   });
 
   it("stays inside the period, the territory and its operators", () => {
@@ -125,21 +131,21 @@ describe("synthetic / carpools", () => {
       assert(c.distance >= 800 && c.distance < 100_000, String(c.distance));
       assert(kmh > 10 && kmh <= 71, String(kmh));
       assert(c.passenger_contribution >= 0 && c.driver_revenue === c.passenger_contribution);
-      assertNotEquals(c.driver.identity_key, c.passenger.identity_key);
+      assert.notDeepStrictEqual(c.driver.identity_key, c.passenger.identity_key);
       assert(["A", "B", "C"].includes(c.operator_class));
     }
   });
 
   it("mixes statuses and flags every anomaly as an error", () => {
     const statuses = new Set(carpools.map((c) => c.status));
-    assertEquals([...statuses].sort(), ["anomaly_error", "canceled", "expired", "fraud_error", "ok"]);
+    assert.deepStrictEqual([...statuses].sort(), ["anomaly_error", "canceled", "expired", "fraud_error", "ok"]);
     assert(carpools.filter((c) => c.status === "ok").length > carpools.length * 0.6);
 
     const anomalies = carpools.filter((c) => c.anomaly !== null);
     assert(anomalies.length > 0 && anomalies.length < carpools.length * 0.2);
-    assertEquals(new Set(anomalies.map((c) => c.anomaly)).size, 3);
+    assert.deepStrictEqual(new Set(anomalies.map((c) => c.anomaly)).size, 3);
     for (const c of anomalies) {
-      assertEquals(c.status, c.anomaly === "duplicate" ? "anomaly_error" : "fraud_error");
+      assert.deepStrictEqual(c.status, c.anomaly === "duplicate" ? "anomaly_error" : "fraud_error");
     }
   });
 
@@ -147,10 +153,10 @@ describe("synthetic / carpools", () => {
     for (const [index, c] of carpools.entries()) {
       const seconds = (Date.parse(c.end_datetime) - Date.parse(c.start_datetime)) / 1000;
       if (c.anomaly === "too_fast") assert((c.distance / seconds) * 3.6 > 150 || seconds === 60);
-      if (c.anomaly === "same_identity") assertEquals(c.driver, c.passenger);
+      if (c.anomaly === "same_identity") assert.deepStrictEqual(c.driver, c.passenger);
       if (c.anomaly === "duplicate") {
         const previous = carpools[index - 1];
-        assertEquals(
+        assert.deepStrictEqual(
           [c.operator, c.start_datetime, c.driver, c.passenger, c.start_geo_code, c.end_geo_code],
           [
             previous.operator,
@@ -161,18 +167,18 @@ describe("synthetic / carpools", () => {
             previous.end_geo_code,
           ],
         );
-        assertNotEquals(c.operator_journey_id, previous.operator_journey_id);
+        assert.notDeepStrictEqual(c.operator_journey_id, previous.operator_journey_id);
       }
     }
   });
 
   it("builds fictitious identities", () => {
     const identity = makeIdentity("unit", "one", 7, 1);
-    assertEquals(identity, makeIdentity("unit", "one", 7, 1));
-    assertEquals(identity.phone, "+33639981007");
-    assertEquals(identity.phone_trunc, "+336399810");
-    assertEquals(identity.identity_key.length, 64);
-    assertNotEquals(identity.identity_key, makeIdentity("unit", "two", 7, 1).identity_key);
+    assert.deepStrictEqual(identity, makeIdentity("unit", "one", 7, 1));
+    assert.deepStrictEqual(identity.phone, "+33639981007");
+    assert.deepStrictEqual(identity.phone_trunc, "+336399810");
+    assert.deepStrictEqual(identity.identity_key.length, 64);
+    assert.notDeepStrictEqual(identity.identity_key, makeIdentity("unit", "two", 7, 1).identity_key);
   });
 
   it("fails without communes", () => {

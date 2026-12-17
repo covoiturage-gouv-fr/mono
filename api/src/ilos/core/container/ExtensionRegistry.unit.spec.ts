@@ -1,5 +1,5 @@
-import { assert, assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import {
   extension,
   type ExtensionInterface,
@@ -81,7 +81,7 @@ describe("ExtensionRegistry", () => {
     ], {});
     const extensions = extensionRegistry.all();
     assert(Array.isArray(extensions));
-    assertEquals(extensions.length, 2);
+    assert.deepStrictEqual(extensions.length, 2);
   });
 
   it("override extension", async () => {
@@ -102,8 +102,8 @@ describe("ExtensionRegistry", () => {
     ], {});
     const extensions = extensionRegistry.all();
     assert(Array.isArray(extensions));
-    assertEquals(extensions.length, 1);
-    assertEquals(extensions[0].autoload, true);
+    assert.deepStrictEqual(extensions.length, 1);
+    assert.deepStrictEqual(extensions[0].autoload, true);
   });
 
   it("get appliable", async () => {
@@ -132,10 +132,10 @@ describe("ExtensionRegistry", () => {
 
     const extensions = extensionRegistry.get();
     assert(Array.isArray(extensions));
-    assertEquals(extensions.length, 2);
+    assert.deepStrictEqual(extensions.length, 2);
 
     const filtered = extensions.find((cfg) => cfg.name === "world");
-    assertEquals(filtered?.autoload, true);
+    assert.deepStrictEqual(filtered?.autoload, true);
   });
 
   it("get ordered", async () => {
@@ -165,9 +165,9 @@ describe("ExtensionRegistry", () => {
 
     const extensions = extensionRegistry.get();
     assert(Array.isArray(extensions));
-    assertEquals(extensions.length, 2);
-    assertEquals(extensions[0].name, "hello");
-    assertEquals(extensions[1].name, "world");
+    assert.deepStrictEqual(extensions.length, 2);
+    assert.deepStrictEqual(extensions[0].name, "hello");
+    assert.deepStrictEqual(extensions[1].name, "world");
   });
 
   it("get complex ordered", async () => {
@@ -215,8 +215,8 @@ describe("ExtensionRegistry", () => {
 
     const extensions = extensionRegistry.get();
     assert(Array.isArray(extensions));
-    assertEquals(extensions.length, 6);
-    assertEquals(
+    assert.deepStrictEqual(extensions.length, 6);
+    assert.deepStrictEqual(
       extensions.map((e) => e.name) as string[],
       ["six", "five", "one", "two", "four", "three"],
     );
@@ -252,10 +252,10 @@ describe("ExtensionRegistry", () => {
     await serviceProvider.init();
     const registry = [...serviceProvider.get<any>("registry").db];
     assert(Array.isArray(registry));
-    assertEquals(registry.length, 2);
-    assertEquals(registry[0].config.name, "hello");
-    assertEquals(registry[0].data, true);
-    assertEquals(registry[1].config.name, "world");
-    assertEquals(registry[1].data, undefined);
+    assert.deepStrictEqual(registry.length, 2);
+    assert.deepStrictEqual(registry[0].config.name, "hello");
+    assert.deepStrictEqual(registry[0].data, true);
+    assert.deepStrictEqual(registry[1].config.name, "world");
+    assert.deepStrictEqual(registry[1].data, undefined);
   });
 });

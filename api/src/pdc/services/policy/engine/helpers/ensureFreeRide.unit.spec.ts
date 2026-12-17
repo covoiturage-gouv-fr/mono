@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
@@ -12,11 +12,11 @@ function setup(driver_revenue: number) {
 it("should be equal to difference", async () => {
   const ctx = setup(100);
   const res = ensureFreeRide(ctx, 20);
-  assertEquals(res, 80);
+  assert.deepStrictEqual(res, 80);
 });
 
 it("should be null", async () => {
   const ctx = setup(100);
   const res = ensureFreeRide(ctx, 120);
-  assertEquals(res, 0);
+  assert.deepStrictEqual(res, 0);
 });

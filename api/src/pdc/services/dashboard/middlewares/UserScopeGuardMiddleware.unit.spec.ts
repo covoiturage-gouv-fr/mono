@@ -17,10 +17,10 @@ describe("UserScopeGuardMiddleware", () => {
   const operatorAdmin = { role: "operator.admin", permissions: ["operator.user.create"], operator_id: 1 };
 
   it("roleRank: registry.admin outranks territory.admin outranks territory.user", () => {
-    assertEquals(roleRank("registry.admin") > roleRank("territory.admin"), true);
-    assertEquals(roleRank("territory.admin") > roleRank("territory.user"), true);
-    assertEquals(roleRank("registry.user") > roleRank("territory.admin"), true);
-    assertEquals(roleRank("unknown"), 0);
+    assert.deepStrictEqual(roleRank("registry.admin") > roleRank("territory.admin"), true);
+    assert.deepStrictEqual(roleRank("territory.admin") > roleRank("territory.user"), true);
+    assert.deepStrictEqual(roleRank("registry.user") > roleRank("territory.admin"), true);
+    assert.deepStrictEqual(roleRank("unknown"), 0);
   });
 
   it("403 when territory.admin assigns role registry.admin (hierarchy)", async () => {
@@ -38,14 +38,14 @@ describe("UserScopeGuardMiddleware", () => {
   });
 
   it("OK when territory.admin assigns a peer territory.admin", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process({ role: "territory.admin" }, ctx(territoryAdmin), next, undefined),
       "next() called",
     );
   });
 
   it("OK when registry.admin creates a registry.admin peer", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process({ role: "registry.admin" }, ctx(registryAdmin), next, undefined),
       "next() called",
     );
@@ -93,7 +93,7 @@ describe("UserScopeGuardMiddleware", () => {
   });
 
   it("OK when territory.admin sends no scopes at all (formulaire courant)", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process(
         { role: "territory.user", territory_id: 1 },
         ctx(territoryAdmin),
@@ -105,7 +105,7 @@ describe("UserScopeGuardMiddleware", () => {
   });
 
   it("OK when registry.admin provides login_siret + scopes", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process(
         { role: "registry.admin", login_siret: "12345678900012", scopes: [{ territory_id: 1 }, { territory_id: 2 }] },
         ctx(registryAdmin),
@@ -116,9 +116,9 @@ describe("UserScopeGuardMiddleware", () => {
     );
   });
   it("roleFamily: préfixe du rôle", () => {
-    assertEquals(roleFamily("territory.admin"), "territory");
-    assertEquals(roleFamily("operator.user"), "operator");
-    assertEquals(roleFamily(""), "");
+    assert.deepStrictEqual(roleFamily("territory.admin"), "territory");
+    assert.deepStrictEqual(roleFamily("operator.user"), "operator");
+    assert.deepStrictEqual(roleFamily(""), "");
   });
 
   it("403 when territory.admin assigns role operator.admin (famille)", async () => {
@@ -136,14 +136,14 @@ describe("UserScopeGuardMiddleware", () => {
   });
 
   it("OK when operator.admin assigns role operator.user (même famille)", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process({ role: "operator.user" }, ctx(operatorAdmin), next, undefined),
       "next() called",
     );
   });
 
   it("OK when registry.admin assigns role operator.admin (franchit les familles)", async () => {
-    assertEquals(
+    assert.deepStrictEqual(
       await middleware.process({ role: "operator.admin" }, ctx(registryAdmin), next, undefined),
       "next() called",
     );

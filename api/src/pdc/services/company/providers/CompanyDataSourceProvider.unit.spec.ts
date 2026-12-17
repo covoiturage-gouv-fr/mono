@@ -22,30 +22,30 @@ describe("CompanyDataSourceProvider (fetch simulé)", () => {
       }));
     const start = Date.now();
     await assertRejects(() => provider().find("20003038500013"), ServiceUnavailableException);
-    assertEquals(Date.now() - start < 1000, true);
+    assert.deepStrictEqual(Date.now() - start < 1000, true);
   });
 
   it("échoue explicitement sans clé d'API, sans appel réseau", async () => {
     fetchStub = stub(globalThis, "fetch", () => Promise.reject(new Error("unexpected call")));
     await assertRejects(() => provider("").find("20003038500013"), UnexpectedException);
-    assertEquals(fetchStub.calls.length, 0);
+    assert.deepStrictEqual(fetchStub.calls.length, 0);
   });
 
   for (const status of [401, 429, 500, 502]) {
     it(`${status} amont -> ServiceUnavailableException sans détail amont`, async () => {
       fetchStub = stub(globalThis, "fetch", () => Promise.resolve(new Response("{}", { status })));
       const err = await assertRejects(() => provider().find("20003038500013"), ServiceUnavailableException);
-      assertEquals(err.rpcError?.data, undefined);
-      assertEquals(err.message.includes(String(status)), false);
+      assert.deepStrictEqual(err.rpcError?.data, undefined);
+      assert.deepStrictEqual(err.message.includes(String(status)), false);
     });
   }
 
   it("message amont d'une réponse 200 : 404 au message fixe", async () => {
     fetchStub = stub(globalThis, "fetch", () => Promise.resolve(Response.json({ message: "upstream detail" })));
     const err = await assertRejects(() => provider().find("20003038500013"), NotFoundException);
-    assertEquals(JSON.stringify(err.rpcError).includes("upstream"), false);
-    assertEquals(JSON.stringify(err.rpcError).includes("20003038500013"), false);
-    assertEquals(err.rpcError?.data, "Entreprise introuvable");
+    assert.deepStrictEqual(JSON.stringify(err.rpcError).includes("upstream"), false);
+    assert.deepStrictEqual(JSON.stringify(err.rpcError).includes("20003038500013"), false);
+    assert.deepStrictEqual(err.rpcError?.data, "Entreprise introuvable");
   });
 
   it("404 -> NotFoundException", async () => {

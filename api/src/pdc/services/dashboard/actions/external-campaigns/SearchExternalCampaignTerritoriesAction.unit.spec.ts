@@ -21,19 +21,19 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
   it("tous les types, 20 résultats, depuis le début par défaut", async () => {
     const { action, calls } = fake();
     const result = await action.handle({ q: "saint" });
-    assertEquals(calls, [{
+    assert.deepStrictEqual(calls, [{
       q: "saint",
       types: ["com", "epci", "aom", "dep", "reg", "country", "custom"],
       limit: 20,
       offset: 0,
     }]);
-    assertEquals(result[0].territory_code, "42218");
+    assert.deepStrictEqual(result[0].territory_code, "42218");
   });
 
   it("transmet les types sans doublon, la limite et le décalage", async () => {
     const { action, calls } = fake();
     await action.handle({ q: "saint", type: ["com", "epci", "com"], limit: 5, offset: 10 });
-    assertEquals(calls, [{ q: "saint", types: ["com", "epci"], limit: 5, offset: 10 }]);
+    assert.deepStrictEqual(calls, [{ q: "saint", types: ["com", "epci"], limit: 5, offset: 10 }]);
   });
 
   describe("accès", () => {
@@ -62,15 +62,15 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
     });
 
     it("le drapeau et la version de la clé d'API passent d'abord, comme les autres actions", () => {
-      assertEquals(middlewares()[0][0], "dashboard.external_campaigns_feature");
-      assertEquals(middlewares()[1][0], "validate");
+      assert.deepStrictEqual(middlewares()[0][0], "dashboard.external_campaigns_feature");
+      assert.deepStrictEqual(middlewares()[1][0], "validate");
     });
 
     it("mêmes rôles que la création, permission dédiée", () => {
       const names = middlewares().map(([, config]) => String(JSON.stringify(config)));
-      assertEquals(names.some((n) => n.includes("operator.external_campaign.territories")), true);
-      assertEquals(names.some((n) => n.includes("territory.external_campaign.territories")), true);
-      assertEquals(names.some((n) => n.includes("registry.external_campaign.territories")), true);
+      assert.deepStrictEqual(names.some((n) => n.includes("operator.external_campaign.territories")), true);
+      assert.deepStrictEqual(names.some((n) => n.includes("territory.external_campaign.territories")), true);
+      assert.deepStrictEqual(names.some((n) => n.includes("registry.external_campaign.territories")), true);
     });
   });
 });

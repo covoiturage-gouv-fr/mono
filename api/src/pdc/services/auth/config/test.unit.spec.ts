@@ -36,10 +36,10 @@ describe("auth test config", () => {
   it("accounts() builds the map from env", () => {
     setRequired();
     const map = accounts();
-    assertEquals(map.get("a@x.test"), "pa");
-    assertEquals(map.get("o@x.test"), "po");
-    assertEquals(map.get("t@x.test"), "pt");
-    assertEquals(map.size, 3);
+    assert.deepStrictEqual(map.get("a@x.test"), "pa");
+    assert.deepStrictEqual(map.get("o@x.test"), "po");
+    assert.deepStrictEqual(map.get("t@x.test"), "pt");
+    assert.deepStrictEqual(map.size, 3);
   });
 
   it("accounts() ajoute le compte multi-périmètre quand il est configuré", () => {
@@ -47,8 +47,8 @@ describe("auth test config", () => {
     process.env["APIE2E_AUTH_MULTI_EMAIL"] = "m@x.test";
     process.env["APIE2E_AUTH_MULTI_PASSWORD"] = "pm";
     const map = accounts();
-    assertEquals(map.get("m@x.test"), "pm");
-    assertEquals(map.size, 4);
+    assert.deepStrictEqual(map.get("m@x.test"), "pm");
+    assert.deepStrictEqual(map.size, 4);
   });
 
   it("accounts() ignore un compte multi-périmètre incomplet", () => {

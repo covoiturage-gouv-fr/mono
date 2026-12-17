@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { ServiceUnavailableException } from "@/ilos/common/index.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 
@@ -33,30 +34,30 @@ describe("DatalakeClient", () => {
     await client.getByDay(7, { from: "2026-09-30", to: "2026-11-30", operatorId: 9 });
 
     const url = new URL(calls[0].url);
-    assertEquals(url.origin + url.pathname, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-day");
-    assertEquals(url.searchParams.get("from"), "2026-09-30");
-    assertEquals(url.searchParams.get("to"), "2026-11-30");
-    assertEquals(url.searchParams.get("operator_id"), "9");
-    assertEquals((calls[0].init.headers as Record<string, string>).Authorization, `Bearer ${KEY}`);
-    assertEquals(calls[0].init.signal instanceof AbortSignal, true);
+    assert.deepStrictEqual(url.origin + url.pathname, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-day");
+    assert.deepStrictEqual(url.searchParams.get("from"), "2026-09-30");
+    assert.deepStrictEqual(url.searchParams.get("to"), "2026-11-30");
+    assert.deepStrictEqual(url.searchParams.get("operator_id"), "9");
+    assert.deepStrictEqual((calls[0].init.headers as Record<string, string>).Authorization, `Bearer ${KEY}`);
+    assert.deepStrictEqual(calls[0].init.signal instanceof AbortSignal, true);
   });
 
   it("by-month : sans paramètre, pas de query", async () => {
     stub([]);
     await client.getByMonth(7, {});
-    assertEquals(calls[0].url, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-month");
+    assert.deepStrictEqual(calls[0].url, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-month");
   });
 
   it("by-month : year et operator_id", async () => {
     stub([]);
     await client.getByMonth(7, { year: 2026, operatorId: 3 });
-    assertEquals(new URL(calls[0].url).search, "?year=2026&operator_id=3");
+    assert.deepStrictEqual(new URL(calls[0].url).search, "?year=2026&operator_id=3");
   });
 
   it("renvoie le JSON de la réponse", async () => {
     const rows = [{ year: 2026, month: 10, operator_id: 1, journeys: 1, incented_journeys: 1, incentive_amount: 5 }];
     stub(rows);
-    assertEquals(await client.getByMonth(7, {}), rows);
+    assert.deepStrictEqual(await client.getByMonth(7, {}), rows);
   });
 
   const missing = [["URL", { "datalake.url": "", "datalake.key": KEY }], ["clé", {
@@ -71,8 +72,8 @@ describe("DatalakeClient", () => {
       );
       unset.init();
       const err = await assertRejects(() => unset.getByMonth(7, {}), ServiceUnavailableException);
-      assertEquals(err.httpCode, 503);
-      assertEquals(calls.length, 0);
+      assert.deepStrictEqual(err.httpCode, 503);
+      assert.deepStrictEqual(calls.length, 0);
     });
   }
 
@@ -80,8 +81,8 @@ describe("DatalakeClient", () => {
     it(`${status} donne un 503 sans fuite de la clé`, async () => {
       stub({ detail: `Bearer ${KEY}` }, status);
       const err = await assertRejects(() => client.getByMonth(7, {}), ServiceUnavailableException);
-      assertEquals(err.httpCode, 503);
-      assertEquals(String(err.message).includes(KEY), false);
+      assert.deepStrictEqual(err.httpCode, 503);
+      assert.deepStrictEqual(String(err.message).includes(KEY), false);
     });
   }
 
@@ -93,8 +94,8 @@ describe("DatalakeClient", () => {
     it(`erreur ${name} donne un 503 sans fuite de la clé`, async () => {
       globalThis.fetch = (() => Promise.reject(error)) as unknown as typeof fetch;
       const err = await assertRejects(() => client.getByMonth(7, {}), ServiceUnavailableException);
-      assertEquals(err.httpCode, 503);
-      assertEquals(String(err.message).includes(KEY), false);
+      assert.deepStrictEqual(err.httpCode, 503);
+      assert.deepStrictEqual(String(err.message).includes(KEY), false);
     });
   }
 });

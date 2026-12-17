@@ -1,5 +1,6 @@
-import { assertEquals, assertStringIncludes } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertStringIncludes } from "@/lib/test/assert.ts";
 import { KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import type { Cursor } from "@/ilos/connection-postgres/index.ts";
 import { APDFNameProvider } from "@/pdc/providers/storage/index.ts";
@@ -176,8 +177,8 @@ describe("BuildExcel", () => {
     );
     sinon.assert.calledOnce(policyStatsStub!);
     sinon.assert.calledOnce(slicesWorkbookWriterStub!);
-    assertEquals(filename, fn);
-    assertEquals(filepath, fp);
+    assert.deepStrictEqual(filename, fn);
+    assert.deepStrictEqual(filepath, fp);
   });
 
   it("BuildExcel: should call stream data and return filepath even if create slice error occurs", async () => {
@@ -248,8 +249,8 @@ describe("BuildExcel", () => {
     );
     sinon.assert.calledOnce(policyStatsStub!);
     sinon.assert.calledOnce(slicesWorkbookWriterStub!);
-    assertEquals(filename, fn);
-    assertEquals(filepath, fp);
+    assert.deepStrictEqual(filename, fn);
+    assert.deepStrictEqual(filepath, fp);
   });
 
   it("BuildExcel: should call stream data and return excel filepath without slices", async () => {
@@ -315,8 +316,8 @@ describe("BuildExcel", () => {
     );
     sinon.assert.calledOnce(policyStatsStub!);
     sinon.assert.notCalled(slicesWorkbookWriterStub!);
-    assertEquals(filename, fn);
-    assertEquals(filepath, fp);
+    assert.deepStrictEqual(filename, fn);
+    assert.deepStrictEqual(filepath, fp);
   });
 
   it("BuildExcel: should reject instead of hanging when the file cannot be opened", async () => {

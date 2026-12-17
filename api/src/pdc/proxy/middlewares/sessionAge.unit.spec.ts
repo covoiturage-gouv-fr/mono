@@ -24,27 +24,27 @@ describe("enforceSessionAge", () => {
   it("accepte une session récente", async () => {
     const { req, state } = fakeReq({ user: { _id: 1 }, logged_in_at: NOW - DAY + 1000 });
     await enforceSessionAge(req, DAY, NOW);
-    assertEquals(state.destroyed, false);
+    assert.deepStrictEqual(state.destroyed, false);
   });
 
   it("détruit une session plus vieille que le plafond", async () => {
     const { req, state } = fakeReq({ user: { _id: 1 }, logged_in_at: NOW - DAY });
     await enforceSessionAge(req, DAY, NOW);
-    assertEquals(state.destroyed, true);
-    assertEquals(req.session?.user, undefined);
+    assert.deepStrictEqual(state.destroyed, true);
+    assert.deepStrictEqual(req.session?.user, undefined);
   });
 
   it("détruit une session authentifiée sans heure de connexion", async () => {
     const { req, state } = fakeReq({ user: { _id: 1 } });
     await enforceSessionAge(req, DAY, NOW);
-    assertEquals(state.destroyed, true);
-    assertEquals(req.session?.user, undefined);
+    assert.deepStrictEqual(state.destroyed, true);
+    assert.deepStrictEqual(req.session?.user, undefined);
   });
 
   it("laisse intacte la session de connexion en cours (sans utilisateur)", async () => {
     const { req, state } = fakeReq({ auth: { state: "s", nonce: "n" } });
     await enforceSessionAge(req, DAY, NOW);
-    assertEquals(state.destroyed, false);
+    assert.deepStrictEqual(state.destroyed, false);
   });
 
   it("ignore une requête sans session", async () => {

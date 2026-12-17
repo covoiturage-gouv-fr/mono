@@ -29,17 +29,17 @@ describe("EtalabAPIGeoProvider (fetch simulé)", () => {
   describe("positionToInsee", () => {
     it("envoie lon/lat/fields/format et retourne le code", async () => {
       stubFetch(() => json(geoApi.positionToInsee));
-      assertEquals(await provider.positionToInsee(insee.position), insee.code);
+      assert.deepStrictEqual(await provider.positionToInsee(insee.position), insee.code);
 
       const url = calledUrl();
-      assertEquals(url.origin + url.pathname, "https://geo.api.gouv.fr/communes");
-      assertEquals(Object.fromEntries(url.searchParams), {
+      assert.deepStrictEqual(url.origin + url.pathname, "https://geo.api.gouv.fr/communes");
+      assert.deepStrictEqual(Object.fromEntries(url.searchParams), {
         lon: "2.26188",
         lat: "48.721505",
         fields: "code",
         format: "json",
       });
-      assertEquals(fetchStub.calls[0].args[1]?.method, "GET");
+      assert.deepStrictEqual(fetchStub.calls[0].args[1]?.method, "GET");
     });
 
     it("NotFound si liste vide", async () => {
@@ -81,11 +81,11 @@ describe("EtalabAPIGeoProvider (fetch simulé)", () => {
   describe("inseeToPosition", () => {
     it("envoie code/fields/format et retourne lon/lat", async () => {
       stubFetch(() => json(geoApi.inseeToPosition));
-      assertEquals(await provider.inseeToPosition(inseeGeo.code), inseeGeo.position);
+      assert.deepStrictEqual(await provider.inseeToPosition(inseeGeo.code), inseeGeo.position);
 
       const url = calledUrl();
-      assertEquals(url.origin + url.pathname, "https://geo.api.gouv.fr/communes");
-      assertEquals(Object.fromEntries(url.searchParams), {
+      assert.deepStrictEqual(url.origin + url.pathname, "https://geo.api.gouv.fr/communes");
+      assert.deepStrictEqual(Object.fromEntries(url.searchParams), {
         code: "91377",
         fields: "centre",
         format: "json",

@@ -63,7 +63,7 @@ describe("config des services utilisant SessionRepository", () => {
           ? await import("./config/index.ts")
           : await import("../dashboard/config/index.ts");
         const { ConfigStore } = await import("@/ilos/core/extensions/Config.ts");
-        assertEquals(typeof new ConfigStore(config).get("connections.redis"), "object");
+        assert.deepStrictEqual(typeof new ConfigStore(config).get("connections.redis"), "object");
       } finally {
         for (const [key, value] of previous) value === undefined ? delete process.env[key] : process.env[key] = value;
       }

@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import {
   type ContextType,
   ForbiddenException,
@@ -44,14 +45,14 @@ describe("export: exports actifs par utilisateur", () => {
     const { action, created } = setup(maxActivePerUser - 1);
     // deno-lint-ignore no-explicit-any
     await (action as any).handle(params, context);
-    assertEquals(created.length, 1);
+    assert.deepStrictEqual(created.length, 1);
   });
 
   it("refuse l'export une fois la borne atteinte", async () => {
     const { action, created } = setup(maxActivePerUser);
     // deno-lint-ignore no-explicit-any
     await assertRejects(() => (action as any).handle(params, context), TooManyRequestsException);
-    assertEquals(created.length, 0);
+    assert.deepStrictEqual(created.length, 0);
   });
 });
 
@@ -60,7 +61,7 @@ describe("export: auteur", () => {
     const { action, created } = setup(0);
     // deno-lint-ignore no-explicit-any
     await (action as any).handle({ ...params, created_by: 7 }, context);
-    assertEquals((created[0] as { created_by: number }).created_by, 42);
+    assert.deepStrictEqual((created[0] as { created_by: number }).created_by, 42);
   });
 
   it("refuse un appel sans session utilisateur", async () => {
@@ -71,7 +72,7 @@ describe("export: auteur", () => {
     };
     // deno-lint-ignore no-explicit-any
     await assertRejects(() => (action as any).handle({ ...params, created_by: 7 }, bearer), ForbiddenException);
-    assertEquals(created.length, 0);
+    assert.deepStrictEqual(created.length, 0);
   });
 });
 
@@ -87,8 +88,8 @@ describe("export: périmètre géographique", () => {
       // deno-lint-ignore no-explicit-any
       await (action as any).handle({ ...params, territory_id: [5], geo_selector }, territoryContext);
       const geo = resolved[0] as { geo_selector?: unknown; territory_id: number[] };
-      assertEquals(geo.geo_selector, undefined);
-      assertEquals(geo.territory_id, [5]);
+      assert.deepStrictEqual(geo.geo_selector, undefined);
+      assert.deepStrictEqual(geo.territory_id, [5]);
     }
   });
 
@@ -97,7 +98,7 @@ describe("export: périmètre géographique", () => {
     const geo_selector = { com: ["75056"] };
     // deno-lint-ignore no-explicit-any
     await (action as any).handle({ ...params, geo_selector }, context);
-    assertEquals((resolved[0] as { geo_selector: unknown }).geo_selector, geo_selector);
+    assert.deepStrictEqual((resolved[0] as { geo_selector: unknown }).geo_selector, geo_selector);
   });
 });
 
@@ -110,8 +111,8 @@ describe("export: dates stockées", () => {
       context,
     );
     const stored = JSON.parse(JSON.stringify((created[0] as { params: ExportParams }).params.get()));
-    assertEquals(stored.start_at, "2026-01-02T19:00:00.000Z");
-    assertEquals(stored.end_at, "2026-01-03T19:00:00.000Z");
+    assert.deepStrictEqual(stored.start_at, "2026-01-02T19:00:00.000Z");
+    assert.deepStrictEqual(stored.end_at, "2026-01-03T19:00:00.000Z");
   });
 });
 
@@ -129,7 +130,7 @@ describe("export: périmètre résolu vide", () => {
         () => (action as any).handle({ ...params, territory_id: [5] }, territoryContext),
         ForbiddenException,
       );
-      assertEquals(created.length, 0);
+      assert.deepStrictEqual(created.length, 0);
     }
   });
 });
@@ -140,33 +141,33 @@ describe("export: borne de fin", () => {
 
   it("hiver, 00:30 à Paris (23:30Z la veille) : J est le jour de Paris", () => {
     // J = 2026-01-15 : fin acceptée jusqu'au 2026-01-11T23:59:59Z, refusée dès le 2026-01-12T00:00Z
-    assertEquals(limitIso("2026-01-14T23:30:00Z"), "2026-01-12T00:00:00.000Z");
+    assert.deepStrictEqual(limitIso("2026-01-14T23:30:00Z"), "2026-01-12T00:00:00.000Z");
   });
 
   it("été, 00:30 à Paris (22:30Z la veille) : J est le jour de Paris", () => {
     // J = 2026-07-15
-    assertEquals(limitIso("2026-07-14T22:30:00Z"), "2026-07-12T00:00:00.000Z");
+    assert.deepStrictEqual(limitIso("2026-07-14T22:30:00Z"), "2026-07-12T00:00:00.000Z");
   });
 
   it("milieu de journée : même borne", () => {
-    assertEquals(limitIso("2026-01-15T12:00:00Z"), "2026-01-12T00:00:00.000Z");
-    assertEquals(limitIso("2026-07-15T12:00:00Z"), "2026-07-12T00:00:00.000Z");
+    assert.deepStrictEqual(limitIso("2026-01-15T12:00:00Z"), "2026-01-12T00:00:00.000Z");
+    assert.deepStrictEqual(limitIso("2026-07-15T12:00:00Z"), "2026-07-12T00:00:00.000Z");
   });
 
   it("juste avant minuit à Paris : toujours le jour courant de Paris", () => {
-    assertEquals(limitIso("2026-01-15T22:59:59Z"), "2026-01-12T00:00:00.000Z");
-    assertEquals(limitIso("2026-01-15T23:00:00Z"), "2026-01-13T00:00:00.000Z");
+    assert.deepStrictEqual(limitIso("2026-01-15T22:59:59Z"), "2026-01-12T00:00:00.000Z");
+    assert.deepStrictEqual(limitIso("2026-01-15T23:00:00Z"), "2026-01-13T00:00:00.000Z");
   });
 
   it("400 sur un fuseau que le calcul ne sait pas traiter, sans écriture", async () => {
     const { action, created } = setup(0);
     // deno-lint-ignore no-explicit-any
     await assertRejects(() => (action as any).handle({ ...params, tz: "localtime" }, context), InvalidParamsException);
-    assertEquals(created.length, 0);
+    assert.deepStrictEqual(created.length, 0);
   });
 
   it("suit le fuseau de la requête", () => {
-    assertEquals(limitIso("2026-01-15T23:30:00Z", "UTC"), "2026-01-12T00:00:00.000Z");
+    assert.deepStrictEqual(limitIso("2026-01-15T23:30:00Z", "UTC"), "2026-01-12T00:00:00.000Z");
   });
 
   it("refuse une fin au-delà de la borne et accepte la dernière valeur de l'interface", async () => {

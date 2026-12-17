@@ -29,6 +29,6 @@ describe("TripRepositoryProvider", () => {
     ) {
       batches.push(rows);
     }
-    assertEquals(batches, []);
+    assert.deepStrictEqual(batches, []);
   });
 });

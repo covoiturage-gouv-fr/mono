@@ -121,11 +121,11 @@ describe("DenoPostgresConnection - query helpers", () => {
   const connection = new DenoPostgresConnection();
   const query = sql`SELECT * FROM generate_series(1, 10)`;
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.down();
   });
 
@@ -158,12 +158,12 @@ describe("DenoPostgresConnection - transaction", () => {
 
   const connection = new DenoPostgresConnection();
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
     await connection.query(sql`CREATE TABLE IF NOT EXISTS test_transaction (id SERIAL PRIMARY KEY)`);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.query(sql`DROP TABLE IF EXISTS test_transaction`);
     await connection.down();
   });
@@ -212,14 +212,14 @@ describe("DenoPostgresConnection - cursor", () => {
   setEnv("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection();
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
     await connection.query(sql`CREATE TABLE IF NOT EXISTS test_cursor (id SERIAL PRIMARY KEY)`);
     await connection.query(sql`TRUNCATE TABLE test_cursor`);
     await connection.query(sql`INSERT INTO test_cursor (id) SELECT generate_series AS id FROM generate_series(1, 100)`);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.query(sql`DROP TABLE IF EXISTS test_cursor`);
     await connection.down();
   });
@@ -257,11 +257,11 @@ describe("DenoPostgresConnection - int8 decoder", () => {
   setEnv("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection();
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.down();
   });
 

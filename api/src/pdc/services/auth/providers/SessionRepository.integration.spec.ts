@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { env_or_default } from "@/lib/env/index.ts";
 import { SESSION_KEY_PREFIX } from "@/pdc/proxy/middlewares/sessionMiddleware.ts";
 import { Redis } from "dep:redis";
@@ -15,7 +15,7 @@ describe("SessionRepository.destroyByUser", () => {
 
   const key = (sid: string) => `${SESSION_KEY_PREFIX}${sid}`;
 
-  beforeAll(async () => {
+  before(async () => {
     client = new Redis(redisUrl);
     repository = new SessionRepository(config);
     await client.set(key("sid-a"), JSON.stringify({ cookie: {}, user: { _id: 4242 } }));
@@ -23,7 +23,7 @@ describe("SessionRepository.destroyByUser", () => {
     await client.set(key("sid-c"), JSON.stringify({ cookie: {}, user: { _id: 9999 } }));
   });
 
-  afterAll(async () => {
+  after(async () => {
     await client.del(key("sid-a"), key("sid-b"), key("sid-c"));
     await client.quit();
     await repository.close();
@@ -32,9 +32,9 @@ describe("SessionRepository.destroyByUser", () => {
   it("destroys every session of the target user, keeps others", async () => {
     await repository.destroyByUser(4242);
 
-    assertEquals(await client.exists(key("sid-a")), 0);
-    assertEquals(await client.exists(key("sid-b")), 0);
-    assertEquals(await client.exists(key("sid-c")), 1); // autre user intact
+    assert.deepStrictEqual(await client.exists(key("sid-a")), 0);
+    assert.deepStrictEqual(await client.exists(key("sid-b")), 0);
+    assert.deepStrictEqual(await client.exists(key("sid-c")), 1); // autre user intact
   });
 
   it("destroyByUsers supprime les sessions de plusieurs users en un passage, garde les autres", async () => {
@@ -45,15 +45,15 @@ describe("SessionRepository.destroyByUser", () => {
 
     const destroyed = await repository.destroyByUsers([5001, 5002]);
 
-    assertEquals(destroyed, 3);
-    assertEquals(await client.exists(key("sid-d"), key("sid-e"), key("sid-f")), 0);
-    assertEquals(await client.exists(key("sid-c")), 1);
-    assertEquals(await client.exists(key("sid-bad")), 1);
+    assert.deepStrictEqual(destroyed, 3);
+    assert.deepStrictEqual(await client.exists(key("sid-d"), key("sid-e"), key("sid-f")), 0);
+    assert.deepStrictEqual(await client.exists(key("sid-c")), 1);
+    assert.deepStrictEqual(await client.exists(key("sid-bad")), 1);
     await client.del(key("sid-bad"));
   });
 
   it("destroyByUsers avec liste vide ne supprime rien", async () => {
-    assertEquals(await repository.destroyByUsers([]), 0);
-    assertEquals(await client.exists(key("sid-c")), 1);
+    assert.deepStrictEqual(await repository.destroyByUsers([]), 0);
+    assert.deepStrictEqual(await client.exists(key("sid-c")), 1);
   });
 });

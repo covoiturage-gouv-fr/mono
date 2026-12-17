@@ -33,10 +33,10 @@ describe("InMemoryIncentiveRepository", () => {
     await repo.createOrUpdateMany([incentive("a", "2026-01-02T10:00:00Z", 0)]);
 
     const [row] = repo.all();
-    assertEquals(repo.all().length, 1);
-    assertEquals(row._id, 1);
-    assertEquals(row.datetime, new Date("2026-01-01T10:00:00Z"));
-    assertEquals([row.statelessAmount, row.state], [0, IncentiveStateEnum.Null]);
+    assert.deepStrictEqual(repo.all().length, 1);
+    assert.deepStrictEqual(row._id, 1);
+    assert.deepStrictEqual(row.datetime, new Date("2026-01-01T10:00:00Z"));
+    assert.deepStrictEqual([row.statelessAmount, row.state], [0, IncentiveStateEnum.Null]);
   });
 
   it("lists drafts by datetime within [from, to) in batches, as copies", async () => {
@@ -49,10 +49,10 @@ describe("InMemoryIncentiveRepository", () => {
     ]);
 
     const rows = await drafts(repo, "2026-01-01T12:00:00Z", "2026-01-01T09:00:00Z");
-    assertEquals(rows.map((r) => r.operator_journey_id), ["b"]);
+    assert.deepStrictEqual(rows.map((r) => r.operator_journey_id), ["b"]);
 
     rows[0].statefulAmount = 999;
-    assertEquals(repo.all().find((r) => r.operator_journey_id === "b")?.statefulAmount, 1);
+    assert.deepStrictEqual(repo.all().find((r) => r.operator_journey_id === "b")?.statefulAmount, 1);
   });
 
   it("follows the finalize transitions draft -> pending -> validated", async () => {
@@ -67,13 +67,17 @@ describe("InMemoryIncentiveRepository", () => {
     await repo.setStatus(new Date("2026-01-01T06:00:00Z"), new Date("2026-01-01T12:00:00Z"));
 
     const [a, b] = repo.all();
-    assertEquals([a.status, a.statefulAmount, a.state], [IncentiveStatusEnum.Validated, 0, IncentiveStateEnum.Null]);
-    assertEquals([b.status, b.statefulAmount, b.state], [
+    assert.deepStrictEqual([a.status, a.statefulAmount, a.state], [
+      IncentiveStatusEnum.Validated,
+      0,
+      IncentiveStateEnum.Null,
+    ]);
+    assert.deepStrictEqual([b.status, b.statefulAmount, b.state], [
       IncentiveStatusEnum.Validated,
       100,
       IncentiveStateEnum.Regular,
     ]);
-    assertEquals(await drafts(repo, "2026-01-02T00:00:00Z"), []);
+    assert.deepStrictEqual(await drafts(repo, "2026-01-02T00:00:00Z"), []);
   });
 
   it("unlocks pending incentives back to draft on failure", async () => {
@@ -82,7 +86,7 @@ describe("InMemoryIncentiveRepository", () => {
     const rows = await drafts(repo, "2026-01-02T00:00:00Z");
     await repo.updateStatefulAmount(rows, IncentiveStatusEnum.Pending);
     await repo.setStatus(new Date("2026-01-01T00:00:00Z"), new Date("2026-01-02T00:00:00Z"), true);
-    assertEquals(repo.all()[0].status, IncentiveStatusEnum.Draft);
+    assert.deepStrictEqual(repo.all()[0].status, IncentiveStatusEnum.Draft);
   });
 
   it("disables incentives of excluded carpools in the window only", async () => {
@@ -96,9 +100,12 @@ describe("InMemoryIncentiveRepository", () => {
     await repo.disableOnExcludedCarpool(new Date("2026-01-01T06:00:00Z"), new Date("2026-01-01T12:00:00Z"));
 
     const [a, b, late] = repo.all();
-    assertEquals([a.status, a.state], [IncentiveStatusEnum.Error, IncentiveStateEnum.Disabled]);
-    assertEquals(b.status, IncentiveStatusEnum.Draft);
-    assertEquals(late.status, IncentiveStatusEnum.Draft);
-    assertEquals((await drafts(repo, "2026-01-02T00:00:00Z")).map((r) => r.operator_journey_id), ["b", "late"]);
+    assert.deepStrictEqual([a.status, a.state], [IncentiveStatusEnum.Error, IncentiveStateEnum.Disabled]);
+    assert.deepStrictEqual(b.status, IncentiveStatusEnum.Draft);
+    assert.deepStrictEqual(late.status, IncentiveStatusEnum.Draft);
+    assert.deepStrictEqual((await drafts(repo, "2026-01-02T00:00:00Z")).map((r) => r.operator_journey_id), [
+      "b",
+      "late",
+    ]);
   });
 });

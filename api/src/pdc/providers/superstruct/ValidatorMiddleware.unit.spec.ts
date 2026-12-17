@@ -57,7 +57,7 @@ describe("Validator Middleware v2", () => {
   }
 
   const kernel = new Kernel();
-  beforeAll(async () => {
+  before(async () => {
     await kernel.bootstrap();
   });
 
@@ -71,7 +71,7 @@ describe("Validator Middleware v2", () => {
       async () => await kernel.call("test:testA", { id: 1, name: 1 }, { channel: { service: "test" } }),
       Exception,
     );
-    assertEquals(err.rpcError?.data, [
+    assert.deepStrictEqual(err.rpcError?.data, [
       "name : Expected a string, but received: 1",
     ]);
   });
@@ -81,6 +81,6 @@ describe("Validator Middleware v2", () => {
       async () => await kernel.call("test:testB", { id: 1, name: "toto" }, { channel: { service: "test" } }),
       Exception,
     );
-    assertEquals(err.rpcError?.data, "Validator has not been properly configured : {}");
+    assert.deepStrictEqual(err.rpcError?.data, "Validator has not been properly configured : {}");
   });
 });

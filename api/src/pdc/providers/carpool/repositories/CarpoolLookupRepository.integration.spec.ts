@@ -75,7 +75,7 @@ describe("CarpoolGeoRepository", () => {
         max: new Date(data.start_datetime.valueOf() + 1000),
       },
     });
-    assertEquals(count, 1);
+    assert.deepStrictEqual(count, 1);
 
     const count2 = await repository.countJourneyBy({
       operator_id: data.operator_id,
@@ -91,6 +91,6 @@ describe("CarpoolGeoRepository", () => {
       },
       operator_trip_id: `${data.operator_trip_id}-diff`,
     });
-    assertEquals(count2, 1);
+    assert.deepStrictEqual(count2, 1);
   });
 });

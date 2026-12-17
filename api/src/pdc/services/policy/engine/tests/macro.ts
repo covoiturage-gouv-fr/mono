@@ -1,4 +1,4 @@
-import { assertEquals } from "dep:assert";
+import assert from "node:assert/strict";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
 import {
   type CarpoolInterface,
@@ -106,13 +106,13 @@ export const makeProcessHelper = (cp?: CarpoolInterface) => {
       incentives.push(statefulIncentive.export());
     }
 
-    assertEquals(
+    assert.deepStrictEqual(
       incentives.map((i) => i.statefulAmount),
       expected.incentive,
     );
 
     if (expected.meta) {
-      assertEquals(
+      assert.deepStrictEqual(
         (await store.store(input.lifetime || MetadataLifetime.Day))
           .map((m) => ({ key: m.key, value: m.value })),
         expected.meta.map((m) => ({ key: m.key, value: m.value })),

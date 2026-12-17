@@ -1,5 +1,5 @@
-import { assert, assertEquals, assertNotEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
 import { type DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/index.ts";
 
@@ -59,16 +59,16 @@ describe("PolicyRepositoryProvider", () => {
       SELECT * FROM ${raw(repository.table)} WHERE _id = ${policyL._id}
     `);
 
-    assertEquals(rows.length, 1);
-    assertEquals(rows[0].name, policyData.name);
-    assertEquals(rows[0].status, "draft");
+    assert.deepStrictEqual(rows.length, 1);
+    assert.deepStrictEqual(rows[0].name, policyData.name);
+    assert.deepStrictEqual(rows[0].status, "draft");
     policy._id = policyL._id;
   });
 
   it("Should find policy", async () => {
     const policyL = await repository.find(policy._id);
-    assertEquals(policyL?.name, policy.name);
-    assertEquals(policyL?.status, policy.status);
+    assert.deepStrictEqual(policyL?.name, policy.name);
+    assert.deepStrictEqual(policyL?.status, policy.status);
   });
 
   it("Should find policy by territory", async () => {
@@ -76,8 +76,8 @@ describe("PolicyRepositoryProvider", () => {
       policy._id,
       territory_id,
     );
-    assertEquals(policyL?.name, policy.name);
-    assertEquals(policyL?.status, policy.status);
+    assert.deepStrictEqual(policyL?.name, policy.name);
+    assert.deepStrictEqual(policyL?.status, policy.status);
   });
 
   it("Should find policy where territory", async () => {
@@ -85,15 +85,15 @@ describe("PolicyRepositoryProvider", () => {
       territory_id: territory_id,
     });
     assert(Array.isArray(policies));
-    assertEquals(policies.length, 1);
+    assert.deepStrictEqual(policies.length, 1);
     const policyL = policies.pop();
-    assertEquals(policyL?.name, policy.name);
-    assertEquals(policyL?.status, policy.status);
+    assert.deepStrictEqual(policyL?.name, policy.name);
+    assert.deepStrictEqual(policyL?.status, policy.status);
   });
 
   it("Should not find policy by territory", async () => {
     const policyL = await repository.find(policy._id, 2);
-    assertEquals(policyL, undefined);
+    assert.deepStrictEqual(policyL, undefined);
   });
 
   it("Should patch policy", async () => {
@@ -107,10 +107,10 @@ describe("PolicyRepositoryProvider", () => {
       SELECT * FROM ${raw(repository.table)} WHERE _id = ${policyL._id}
     `);
 
-    assertNotEquals(policy.name, policyL.name);
-    assertEquals(policyL.name, name);
-    assertEquals(rows.length, 1);
-    assertEquals(rows[0].name, name);
+    assert.notDeepStrictEqual(policy.name, policyL.name);
+    assert.deepStrictEqual(policyL.name, name);
+    assert.deepStrictEqual(rows.length, 1);
+    assert.deepStrictEqual(rows[0].name, name);
     policy.name = name;
   });
 
@@ -121,7 +121,7 @@ describe("PolicyRepositoryProvider", () => {
       SELECT deleted_at FROM ${raw(repository.table)} WHERE _id = ${policy._id}
     `);
 
-    assertEquals(rows.length, 1);
-    assertNotEquals(rows[0].deleted_at, null);
+    assert.deepStrictEqual(rows.length, 1);
+    assert.notDeepStrictEqual(rows[0].deleted_at, null);
   });
 });

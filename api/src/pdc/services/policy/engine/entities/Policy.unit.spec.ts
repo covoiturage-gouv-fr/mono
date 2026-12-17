@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
 import type {
   CarpoolInterface,
@@ -312,7 +313,7 @@ it("should report why a carpool is rejected or out of scope", async () => {
   );
   await policy.processStateless(generateCarpool(), (r) => reasons.push(r));
 
-  assertEquals([rejected.get(), outOfDates.get()], [0, 0]);
-  assertEquals(reasons.length, 2);
-  assertEquals(reasons[1], "out of policy dates or perimeter");
+  assert.deepStrictEqual([rejected.get(), outOfDates.get()], [0, 0]);
+  assert.deepStrictEqual(reasons.length, 2);
+  assert.deepStrictEqual(reasons[1], "out of policy dates or perimeter");
 });

@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 import { meRoute } from "./me.ts";
 
@@ -64,9 +64,9 @@ describe("GET /auth/me (meRoute)", () => {
   it("401 when no session user, without hitting the DB", async () => {
     const repo = new StubUserRepository([7]);
     const res = await invoke(repo, { session: mockSession(undefined) });
-    assertEquals(res.statusCode, 401);
-    assertEquals(res.body, unauthorized);
-    assertEquals(repo.calls, []);
+    assert.deepStrictEqual(res.statusCode, 401);
+    assert.deepStrictEqual(res.body, unauthorized);
+    assert.deepStrictEqual(repo.calls, []);
   });
 
   it("returns the session user as is when the account still exists", async () => {
@@ -74,19 +74,19 @@ describe("GET /auth/me (meRoute)", () => {
     const user = { _id: 7, role: "territory.admin", territory_id: 200 };
     const session = mockSession(user);
     const res = await invoke(repo, { session });
-    assertEquals(res.statusCode, 200);
-    assertEquals(res.body, user);
-    assertEquals(repo.calls, [7]);
-    assertEquals(session.destroyed, false);
+    assert.deepStrictEqual(res.statusCode, 200);
+    assert.deepStrictEqual(res.body, user);
+    assert.deepStrictEqual(repo.calls, [7]);
+    assert.deepStrictEqual(session.destroyed, false);
   });
 
   it("401, session destroyed and cookie cleared when the account was deleted", async () => {
     const repo = new StubUserRepository([]);
     const session = mockSession({ _id: 7, role: "territory.admin" });
     const res = await invoke(repo, { session });
-    assertEquals(res.statusCode, 401);
-    assertEquals(res.body, unauthorized);
-    assertEquals(session.destroyed, true);
-    assertEquals(res.cleared, ["pdc-session"]);
+    assert.deepStrictEqual(res.statusCode, 401);
+    assert.deepStrictEqual(res.body, unauthorized);
+    assert.deepStrictEqual(session.destroyed, true);
+    assert.deepStrictEqual(res.cleared, ["pdc-session"]);
   });
 });

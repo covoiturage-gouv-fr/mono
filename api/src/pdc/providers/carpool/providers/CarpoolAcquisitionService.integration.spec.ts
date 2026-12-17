@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertObjectMatch, assertRejects } from "dep:assert";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, afterEach, before as beforeAll, beforeEach, describe, it } from "node:test";
+import { assertObjectMatch, assertRejects } from "@/lib/test/assert.ts";
 import { ConflictException } from "@/ilos/common/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { GeoProvider } from "@/pdc/providers/geo/index.ts";
@@ -109,7 +110,7 @@ describe("CarpoolAcquisitionService", () => {
       () => service.registerRequest({ ...data, api_version: "3" }),
       ConflictException,
     );
-    assertEquals(duplicate.problem?.type, "journey-already-exists");
+    assert.deepStrictEqual(duplicate.problem?.type, "journey-already-exists");
 
     // Assert
     assert(carpoolRepositoryL.register.calledOnce);
@@ -219,9 +220,9 @@ describe("CarpoolAcquisitionService", () => {
         }, { rejectCanceled: true }),
       ConflictException,
     );
-    assertEquals(canceled.problem?.type, "journey-canceled");
+    assert.deepStrictEqual(canceled.problem?.type, "journey-canceled");
     const r = await lookupRepository.findOne(insertableCarpool.operator_id, insertableCarpool.operator_journey_id);
-    assertEquals(r?.acquisition_status, "canceled");
+    assert.deepStrictEqual(r?.acquisition_status, "canceled");
   });
 
   it("Should rollback if something fails", async () => {
@@ -254,7 +255,7 @@ describe("CarpoolAcquisitionService", () => {
           raw(carpoolRepository.table)
         } WHERE operator_id = ${data.operator_id} AND operator_journey_id = ${data.operator_journey_id}`,
       );
-    assertEquals(result.rows, []);
+    assert.deepStrictEqual(result.rows, []);
   });
 
   it("Should raise error if distance too short terms is violated", async () => {
@@ -276,8 +277,8 @@ describe("CarpoolAcquisitionService", () => {
     };
 
     const errors = await service.verifyTermsViolation({ ...data, distance: 100 });
-    assertEquals(errors, [{ label: "distance_too_short" }]);
-    assertEquals(
+    assert.deepStrictEqual(errors, [{ label: "distance_too_short" }]);
+    assert.deepStrictEqual(
       carpoolL.countJourneyBy.getCalls().map((c: any) => c.args),
       [
         [
@@ -344,8 +345,8 @@ describe("CarpoolAcquisitionService", () => {
     };
 
     const errors = await service.verifyTermsViolation(data);
-    assertEquals(errors, [{ label: "expired" }]);
-    assertEquals(
+    assert.deepStrictEqual(errors, [{ label: "expired" }]);
+    assert.deepStrictEqual(
       carpoolL.countJourneyBy.getCalls().map((c: any) => c.args),
       [
         [
@@ -492,7 +493,7 @@ describe("CarpoolAcquisitionService", () => {
 
       const detail = res.terms_violation_error_details.find((d) => d.label === "too_many_trips_by_day");
       assert(detail && "metas" in detail);
-      assertEquals(detail.metas, { driver: 5, passenger: 0, limit: 4 });
+      assert.deepStrictEqual(detail.metas, { driver: 5, passenger: 0, limit: 4 });
     });
   });
 
@@ -512,7 +513,7 @@ describe("CarpoolAcquisitionService", () => {
       data.operator_id,
       data.operator_journey_id,
     );
-    assertEquals(before?.acquisition_status, "terms_violation_error");
+    assert.deepStrictEqual(before?.acquisition_status, "terms_violation_error");
 
     // The geo batch must geocode the carpool WITHOUT downgrading its status.
     await service.processGeo({
@@ -526,7 +527,7 @@ describe("CarpoolAcquisitionService", () => {
       data.operator_id,
       data.operator_journey_id,
     );
-    assertEquals(after?.acquisition_status, "terms_violation_error");
+    assert.deepStrictEqual(after?.acquisition_status, "terms_violation_error");
   });
 
   it("Should move a received carpool to processed when geo batch runs", async () => {
@@ -540,13 +541,13 @@ describe("CarpoolAcquisitionService", () => {
     };
 
     const res = await service.registerRequest({ ...data, api_version: "3" });
-    assertEquals(res.terms_violation_error_labels, []);
+    assert.deepStrictEqual(res.terms_violation_error_labels, []);
 
     const before = await statusRepository.getStatusByOperatorJourneyId(
       data.operator_id,
       data.operator_journey_id,
     );
-    assertEquals(before?.acquisition_status, "received");
+    assert.deepStrictEqual(before?.acquisition_status, "received");
 
     await service.processGeo({
       batchSize: 1000,
@@ -559,7 +560,7 @@ describe("CarpoolAcquisitionService", () => {
       data.operator_id,
       data.operator_journey_id,
     );
-    assertEquals(after?.acquisition_status, "processed");
+    assert.deepStrictEqual(after?.acquisition_status, "processed");
   });
 
   it("Should not process the same permanently failing carpools again when given the cursor", async () => {
@@ -590,9 +591,9 @@ describe("CarpoolAcquisitionService", () => {
     const third = await service.processGeo({ ...params, after: second.cursor });
     const last = await service.processGeo({ ...params, after: third.cursor });
 
-    assertEquals([first.failed, second.failed, third.failed], [1, 1, 1]);
-    assertEquals(new Set([first.cursor?._id, second.cursor?._id, third.cursor?._id]).size, 3);
-    assertEquals(third.cursor?.start_datetime, start_datetime);
-    assertEquals(last.count, 0);
+    assert.deepStrictEqual([first.failed, second.failed, third.failed], [1, 1, 1]);
+    assert.deepStrictEqual(new Set([first.cursor?._id, second.cursor?._id, third.cursor?._id]).size, 3);
+    assert.deepStrictEqual(third.cursor?.start_datetime, start_datetime);
+    assert.deepStrictEqual(last.count, 0);
   });
 });

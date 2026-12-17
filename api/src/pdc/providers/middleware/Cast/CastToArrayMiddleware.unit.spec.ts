@@ -34,7 +34,7 @@ describe("CastToArrayMiddleware", () => {
         nextMock,
         helperArgs,
       );
-      assertEquals(result, expected);
+      assert.deepStrictEqual(result, expected);
   }
 
   // test cases

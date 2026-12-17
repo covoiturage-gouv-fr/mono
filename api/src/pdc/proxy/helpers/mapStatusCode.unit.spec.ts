@@ -1,10 +1,10 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { mapStatusCode } from "./mapStatusCode.ts";
 
 describe("mapStatusCode", () => {
   it("RPC/HTTP status codes mapping: regular -> 200", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -15,11 +15,11 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: notification -> 204", () => {
-    assertEquals(mapStatusCode(), 204);
+    assert.deepStrictEqual(mapStatusCode(), 204);
   });
 
   it("RPC/HTTP status codes mapping: Parse error -> 422", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -30,7 +30,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Invalid Request -> 400", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -41,7 +41,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Invalid Params -> 400", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -52,7 +52,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Method not found -> 405", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -63,7 +63,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Internal error -> 500", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -74,7 +74,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Server error 32000 -> 500", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -85,7 +85,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Server error 32099 -> 500", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -96,7 +96,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Unauthorized -> 401", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -107,7 +107,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Forbidden -> 403", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -118,7 +118,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: Conflict -> 409", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode({
         id: 1,
         jsonrpc: "2.0",
@@ -129,7 +129,7 @@ describe("mapStatusCode", () => {
   });
 
   it("RPC/HTTP status codes mapping: handles array response", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       mapStatusCode([{
         id: 1,
         error: { data: "email conflict", code: -32509, message: "Conflict" },

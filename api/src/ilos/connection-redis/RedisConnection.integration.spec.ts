@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { env_or_default } from "@/lib/env/index.ts";
 import { RedisConnection } from "./RedisConnection.ts";
 
@@ -7,7 +7,7 @@ describe("RedisConnection", () => {
   let connection: RedisConnection | null = null;
   let timeout: number | null = null;
 
-  beforeAll(() => {
+  before(() => {
     // lazyConnect is disabled and creating a new RedisConnection instance
     // connects automatically to the Redis server.
     connection = new RedisConnection(
@@ -15,7 +15,7 @@ describe("RedisConnection", () => {
     );
   });
 
-  afterAll(async () => {
+  after(async () => {
     timeout && clearTimeout(timeout);
     await connection?.down();
   });
@@ -34,6 +34,6 @@ describe("RedisConnection", () => {
       }, 1000);
     }));
 
-    assertEquals(res, "ready");
+    assert.deepStrictEqual(res, "ready");
   });
 });

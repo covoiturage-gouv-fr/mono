@@ -27,5 +27,5 @@ it("should pass if start OR end in perimeter", async () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
   );
   const res = startsOrEndsAtOrThrow(ctx, { aom: ["217500016"] });
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });

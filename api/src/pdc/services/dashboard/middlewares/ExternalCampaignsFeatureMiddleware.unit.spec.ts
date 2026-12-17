@@ -41,7 +41,7 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
     it("passe en v3.6", async () => {
       process.env[KEY] = "true";
       for (const v of ["3.6", "3.6.0", "v3.6"]) {
-        assertEquals(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
+        assert.deepStrictEqual(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
       }
     });
 

@@ -1,6 +1,7 @@
-import { assertEquals, assertMatch, assertRejects, assertStringIncludes } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
-import { stub } from "dep:testing-mock";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects, assertStringIncludes } from "@/lib/test/assert.ts";
+import { stub } from "@/lib/test/mock.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { ConflictException } from "@/ilos/common/index.ts";
 import { DexClient, MAX_KEYS_PER_OPERATOR } from "./DexClient.ts";
@@ -76,13 +77,13 @@ describe("DexClient", () => {
   it("revokes a key before deleting it, expires the mark after", async () => {
     const { calls, client } = setup(passwords);
     await client.deleteByOperator(7, "k2", audit);
-    assertEquals(calls, ["revoke:k2", "delete:k2", "meta-delete:k2", "expire:k2"]);
+    assert.deepStrictEqual(calls, ["revoke:k2", "delete:k2", "meta-delete:k2", "expire:k2"]);
   });
 
   it("deletes every key of an operator, and only those", async () => {
     const { calls, client } = setup(passwords);
     await client.deleteAllByOperator(7, audit);
-    assertEquals(calls, [
+    assert.deepStrictEqual(calls, [
       "revoke:k1,k2",
       "delete:k1",
       "meta-delete:k1",
@@ -96,27 +97,27 @@ describe("DexClient", () => {
   it("keeps a permanent revocation when Dex fails", async () => {
     const { calls, client } = setup(passwords, true);
     await assertRejects(() => client.deleteAllByOperator(7, audit), Error, "dex down");
-    assertEquals(calls, ["revoke:k1,k2"]);
+    assert.deepStrictEqual(calls, ["revoke:k1,k2"]);
   });
 
   it("goes on when the metadata row cannot be deleted", async () => {
     const { calls, client } = setup(passwords, false, false, true);
     await client.deleteByOperator(7, "k2", audit);
-    assertEquals(calls, ["revoke:k2", "delete:k2", "expire:k2"]);
+    assert.deepStrictEqual(calls, ["revoke:k2", "delete:k2", "expire:k2"]);
   });
 
   it("stores the metadata row before creating the key in Dex", async () => {
     const { calls, client } = setup(passwords);
     await client.createForOperator(7, { label: "Prod", created_by: 1 });
-    assertEquals(calls, ["meta-create:uuid", "create:36"]);
+    assert.deepStrictEqual(calls, ["meta-create:uuid", "create:36"]);
   });
 
   it("removes the metadata row and rethrows when Dex creation fails", async () => {
     const { calls, client } = setup(passwords, false, false, false, true);
     await assertRejects(() => client.createForOperator(7), Error, "dex down");
-    assertEquals(calls.length, 2);
-    assertEquals(calls[0], "meta-create:uuid");
-    assertEquals(calls[1].startsWith("meta-delete:"), true);
+    assert.deepStrictEqual(calls.length, 2);
+    assert.deepStrictEqual(calls[0], "meta-create:uuid");
+    assert.deepStrictEqual(calls[1].startsWith("meta-delete:"), true);
   });
 
   it("merges stored metadata into the key list", async () => {
@@ -133,11 +134,11 @@ describe("DexClient", () => {
 
     const [k1, k2] = await client.readWithMeta(7);
 
-    assertEquals(k1.label, "Prod");
-    assertEquals(k1.created_at, "2026-12-01T10:00:00.000Z");
-    assertEquals(k1.last_used_at, null);
-    assertEquals(k1.created_by, { firstname: "Ada", lastname: "Lovelace", rpc_team: false });
-    assertEquals([k2.label, k2.created_at, k2.created_by], [null, null, null]);
+    assert.deepStrictEqual(k1.label, "Prod");
+    assert.deepStrictEqual(k1.created_at, "2026-12-01T10:00:00.000Z");
+    assert.deepStrictEqual(k1.last_used_at, null);
+    assert.deepStrictEqual(k1.created_by, { firstname: "Ada", lastname: "Lovelace", rpc_team: false });
+    assert.deepStrictEqual([k2.label, k2.created_at, k2.created_by], [null, null, null]);
   });
 
   it("masque le nom d'un créateur du registre et signale l'équipe RPC", async () => {
@@ -155,13 +156,13 @@ describe("DexClient", () => {
 
     const [k1] = await client.readWithMeta(7);
 
-    assertEquals(k1.created_by, { firstname: null, lastname: null, rpc_team: true });
+    assert.deepStrictEqual(k1.created_by, { firstname: null, lastname: null, rpc_team: true });
   });
 
   it("goes on when the mark cannot be expired once the key is gone", async () => {
     const { calls, client } = setup(passwords, false, true);
     await client.deleteAllByOperator(7, audit);
-    assertEquals(calls, ["revoke:k1,k2", "delete:k1", "meta-delete:k1", "delete:k2", "meta-delete:k2"]);
+    assert.deepStrictEqual(calls, ["revoke:k1,k2", "delete:k1", "meta-delete:k1", "delete:k2", "meta-delete:k2"]);
   });
 });
 
@@ -172,19 +173,19 @@ describe("DexClient: clés par opérateur", () => {
   it("crée une clé sous la borne", async () => {
     const { calls, client } = setup([...keys(MAX_KEYS_PER_OPERATOR - 1), ...keys(5, 8)]);
     await client.createForOperator(7);
-    assertEquals(calls, ["meta-create:uuid", "create:36"]);
+    assert.deepStrictEqual(calls, ["meta-create:uuid", "create:36"]);
   });
 
   it("refuse une clé de plus une fois la borne atteinte", async () => {
     const { calls, client } = setup(keys(MAX_KEYS_PER_OPERATOR));
     await assertRejects(() => client.createForOperator(7), ConflictException);
-    assertEquals(calls, []);
+    assert.deepStrictEqual(calls, []);
   });
 
   it("ne compte que les clés de l'opérateur", async () => {
     const { calls, client } = setup(keys(MAX_KEYS_PER_OPERATOR, 8));
     await client.createForOperator(7);
-    assertEquals(calls.length, 2);
+    assert.deepStrictEqual(calls.length, 2);
   });
 });
 
@@ -195,13 +196,13 @@ describe("DexClient: journal d'audit", () => {
     const lines = await auditLines(async () => {
       ({ access_key } = await client.createForOperator(7, { label: "Secret label", created_by: 9 }, audit.actor));
     });
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       `[credentials] event action=create outcome=success operator_id=7 key=${
         access_key.slice(0, 8)
       } user_id=9 role=operator.admin`,
     ]);
-    assertEquals(lines.join().includes("Secret"), false);
-    assertEquals(lines.join().includes(access_key), false);
+    assert.deepStrictEqual(lines.join().includes("Secret"), false);
+    assert.deepStrictEqual(lines.join().includes(access_key), false);
   });
 
   it("journalise le refus du plafond sans clé", async () => {
@@ -211,7 +212,7 @@ describe("DexClient: journal d'audit", () => {
     }));
     const { client } = setup(full);
     const lines = await auditLines(() => client.createForOperator(7, { label: null, created_by: 9 }, audit.actor));
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "[credentials] event action=create outcome=failure operator_id=7 user_id=9 role=operator.admin error=ConflictException:-32509",
     ]);
   });
@@ -219,8 +220,8 @@ describe("DexClient: journal d'audit", () => {
   it("journalise l'échec de Dex à la création avec la clé", async () => {
     const { client } = setup(passwords, false, false, false, true);
     const lines = await auditLines(() => client.createForOperator(7, { label: null, created_by: 9 }, audit.actor));
-    assertEquals(lines.length, 1);
-    assertMatch(
+    assert.deepStrictEqual(lines.length, 1);
+    assert.match(
       lines[0],
       /^\[credentials\] event action=create outcome=failure operator_id=7 key=[0-9a-f]{8} user_id=9 role=operator\.admin error=Error$/,
     );
@@ -233,7 +234,7 @@ describe("DexClient: journal d'audit", () => {
       throw new Error("pg down");
     };
     const lines = await auditLines(() => client.createForOperator(7, { label: null, created_by: 9 }, audit.actor));
-    assertEquals(lines.length, 1);
+    assert.deepStrictEqual(lines.length, 1);
     assertStringIncludes(lines[0], "outcome=failure");
   });
 
@@ -242,7 +243,7 @@ describe("DexClient: journal d'audit", () => {
     const lines = await auditLines(() =>
       client.deleteAllByOperator(7, { actor: { role: "registry.admin" }, reason: "operator_deleted" })
     );
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "[credentials] event action=delete outcome=success operator_id=7 key=k1 role=registry.admin reason=operator_deleted",
       "[credentials] event action=delete outcome=success operator_id=7 key=k2 role=registry.admin reason=operator_deleted",
     ]);
@@ -251,7 +252,7 @@ describe("DexClient: journal d'audit", () => {
   it("journalise une suppression par l'utilisateur", async () => {
     const { client } = setup(passwords);
     const lines = await auditLines(() => client.deleteByOperator(7, "k2", audit));
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "[credentials] event action=delete outcome=success operator_id=7 key=k2 user_id=9 role=operator.admin reason=user",
     ]);
   });
@@ -259,7 +260,7 @@ describe("DexClient: journal d'audit", () => {
   it("journalise l'échec de Dex à la suppression avec le nombre de clés restantes", async () => {
     const { client } = setup(passwords, true);
     const lines = await auditLines(() => client.deleteAllByOperator(7, audit));
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "[credentials] event action=delete outcome=failure operator_id=7 key=k1 user_id=9 role=operator.admin reason=user error=Error remaining=2",
     ]);
   });
@@ -267,7 +268,7 @@ describe("DexClient: journal d'audit", () => {
   it("journalise une clé inconnue de l'opérateur", async () => {
     const { client } = setup(passwords);
     const lines = await auditLines(() => client.deleteByOperator(7, "k3", audit));
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "[credentials] event action=delete outcome=failure operator_id=7 key=k3 user_id=9 role=operator.admin reason=user error=NotFoundException:-32504",
     ]);
   });

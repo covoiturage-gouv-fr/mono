@@ -1,5 +1,6 @@
-import { assertEquals, assertInstanceOf, assertStrictEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertInstanceOf, assertThrows } from "@/lib/test/assert.ts";
 import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
 import { errors } from "dep:jose";
 import { DexOIDCProvider, parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
@@ -28,39 +29,39 @@ describe("DexOIDCProvider.toVerificationError", () => {
     it(`maps ${label} to a 401 UnauthorizedException`, () => {
       const out = toVerificationError(error);
       assertInstanceOf(out, UnauthorizedException);
-      assertEquals(out.httpCode, 401);
+      assert.deepStrictEqual(out.httpCode, 401);
     });
   }
 
   it("ne relaie pas le message de la bibliothèque de vérification", () => {
     const out = toVerificationError(new JWTClaimValidationFailed('unexpected "iss" claim value', {}));
     assertInstanceOf(out, UnauthorizedException);
-    assertEquals(out.rpcError?.data, "Jeton invalide");
+    assert.deepStrictEqual(out.rpcError?.data, "Jeton invalide");
   });
 
   it("maps a JWKS timeout to a 503 ServiceUnavailableException (our auth backend is down)", () => {
     const out = toVerificationError(new JWKSTimeout());
     assertInstanceOf(out, ServiceUnavailableException);
-    assertEquals(out.httpCode, 503);
+    assert.deepStrictEqual(out.httpCode, 503);
   });
 
   it("rethrows non-jose errors untouched", () => {
     const original = new TypeError("fetch failed");
-    assertStrictEquals(toVerificationError(original), original);
+    assert.strictEqual(toVerificationError(original), original);
   });
 });
 
 describe("DexOIDCProvider.parseTokenSubject", () => {
   it("parses a well-formed operator subject", () => {
-    assertEquals(parseTokenSubject("operator.admin:1"), { role: "operator.admin", operator_id: 1 });
+    assert.deepStrictEqual(parseTokenSubject("operator.admin:1"), { role: "operator.admin", operator_id: 1 });
   });
 
   it("parses the legacy application role", () => {
-    assertEquals(parseTokenSubject("application:42"), { role: "application", operator_id: 42 });
+    assert.deepStrictEqual(parseTokenSubject("application:42"), { role: "application", operator_id: 42 });
   });
 
   it("accepts operator_id 0 (e.g. registry.admin:0)", () => {
-    assertEquals(parseTokenSubject("registry.admin:0"), { role: "registry.admin", operator_id: 0 });
+    assert.deepStrictEqual(parseTokenSubject("registry.admin:0"), { role: "registry.admin", operator_id: 0 });
   });
 
   const malformed = {
@@ -106,14 +107,14 @@ describe("DexOIDCProvider.recordUse", () => {
     const { provider, touched } = setup(async () => "OK");
     provider.use("key-1", 7);
     await flush();
-    assertEquals(touched, ["key-1:7"]);
+    assert.deepStrictEqual(touched, ["key-1:7"]);
   });
 
   it("does not touch the key when already marked this hour", async () => {
     const { provider, touched } = setup(async () => null);
     provider.use("key-1", 7);
     await flush();
-    assertEquals(touched, []);
+    assert.deepStrictEqual(touched, []);
   });
 
   it("never throws when Redis or Postgres fail", async () => {

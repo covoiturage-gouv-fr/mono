@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
@@ -22,5 +23,5 @@ it("should throw if not an adult", async () => {
 it("should return true if adult", async () => {
   const ctx = setup(true);
   const res = isAdultOrThrow(ctx);
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });

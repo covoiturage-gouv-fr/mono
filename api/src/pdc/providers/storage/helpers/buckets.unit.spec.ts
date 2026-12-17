@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { setEnv } from "@/lib/env/index.ts";
 import { BucketName } from "../interfaces/BucketName.ts";
 import {
@@ -13,16 +14,16 @@ import {
 
 it("[getBucketPrefix] returns AWS_BUCKET_PREFIX or empty", () => {
   setEnv("AWS_BUCKET_PREFIX", "");
-  assertEquals(getBucketPrefix(), "");
+  assert.deepStrictEqual(getBucketPrefix(), "");
 
   setEnv("AWS_BUCKET_PREFIX", "test");
-  assertEquals(getBucketPrefix(), "test");
+  assert.deepStrictEqual(getBucketPrefix(), "test");
 });
 
 it("[getBucketEndpoint] no var, no prefix", () => {
   setEnv("AWS_BUCKET_PREFIX");
   setEnv("AWS_BUCKET_EXPORT_ENDPOINT");
-  assertEquals(
+  assert.deepStrictEqual(
     getBucketEndpoint("https://s3.test", BucketName.Export),
     "https://s3.test",
   );
@@ -31,7 +32,7 @@ it("[getBucketEndpoint] no var, no prefix", () => {
 it("[getBucketEndpoint] no var, with prefix", () => {
   setEnv("AWS_BUCKET_PREFIX", "url-prefix");
   setEnv("AWS_BUCKET_EXPORT_ENDPOINT");
-  assertEquals(
+  assert.deepStrictEqual(
     getBucketEndpoint("https://s3.test", BucketName.Export),
     "https://s3.test",
   );
@@ -40,7 +41,7 @@ it("[getBucketEndpoint] no var, with prefix", () => {
 it("[getBucketEndpoint] var override, no prefix", () => {
   setEnv("AWS_BUCKET_PREFIX");
   setEnv("AWS_BUCKET_EXPORT_ENDPOINT", "https://override-export.s3.test");
-  assertEquals(
+  assert.deepStrictEqual(
     getBucketEndpoint("https://s3.test", BucketName.Export),
     "https://override-export.s3.test",
   );
@@ -48,17 +49,17 @@ it("[getBucketEndpoint] var override, no prefix", () => {
 
 it("[getBucketName] no prefix", () => {
   setEnv("AWS_BUCKET_PREFIX");
-  assertEquals(getBucketName(BucketName.Export), "export");
+  assert.deepStrictEqual(getBucketName(BucketName.Export), "export");
 });
 
 it("[getBucketName] prefix", () => {
   setEnv("AWS_BUCKET_PREFIX", "name-prefix");
-  assertEquals(getBucketName(BucketName.Export), "name-prefix-export");
+  assert.deepStrictEqual(getBucketName(BucketName.Export), "name-prefix-export");
 });
 
 it("[getBucketEnvKey] replaces every dash", () => {
-  assertEquals(getBucketEnvKey(BucketName.APDF), "APPELS_DE_FONDS");
-  assertEquals(getBucketEnvKey(BucketName.Export), "EXPORT");
+  assert.deepStrictEqual(getBucketEnvKey(BucketName.APDF), "APPELS_DE_FONDS");
+  assert.deepStrictEqual(getBucketEnvKey(BucketName.Export), "EXPORT");
 });
 
 const credEnv = [
@@ -75,7 +76,7 @@ it("[getBucketCredentials] complete bucket pair", () => {
   setEnv("AWS_SECRET_ACCESS_KEY", "common-secret");
   setEnv("AWS_BUCKET_APPELS_DE_FONDS_ACCESS_KEY_ID", "bucket-id");
   setEnv("AWS_BUCKET_APPELS_DE_FONDS_SECRET_ACCESS_KEY", "bucket-secret");
-  assertEquals(getBucketCredentials(BucketName.APDF), {
+  assert.deepStrictEqual(getBucketCredentials(BucketName.APDF), {
     accessKey: "bucket-id",
     secretKey: "bucket-secret",
     source: "bucket",
@@ -88,7 +89,7 @@ it("[getBucketCredentials] incomplete bucket pair falls back to common pair", ()
   setEnv("AWS_ACCESS_KEY_ID", "common-id");
   setEnv("AWS_SECRET_ACCESS_KEY", "common-secret");
   setEnv("AWS_BUCKET_APPELS_DE_FONDS_ACCESS_KEY_ID", "bucket-id");
-  assertEquals(getBucketCredentials(BucketName.APDF), {
+  assert.deepStrictEqual(getBucketCredentials(BucketName.APDF), {
     accessKey: "common-id",
     secretKey: "common-secret",
     source: "commun",
@@ -101,7 +102,7 @@ it("[getBucketCredentials] no complete pair throws without leaking values", () =
   setEnv("AWS_ACCESS_KEY_ID", "common-id");
   setEnv("AWS_BUCKET_APPELS_DE_FONDS_SECRET_ACCESS_KEY", "bucket-secret");
   const e = assertThrows(() => getBucketCredentials(BucketName.APDF), Error, BucketName.APDF);
-  assertEquals(e.message.includes("common-id") || e.message.includes("bucket-secret"), false);
+  assert.deepStrictEqual(e.message.includes("common-id") || e.message.includes("bucket-secret"), false);
   resetCredEnv();
 });
 

@@ -60,7 +60,7 @@ describe("CompleteAction", () => {
     else c.bind(token).toConstantValue(value);
   }
 
-  beforeAll(async () => {
+  before(async () => {
     db = await denoDbBefore();
     kc = await kernelBefore();
     await kc.kernel.getContainer().get(DenoPostgresConnection).down();
@@ -83,7 +83,7 @@ describe("CompleteAction", () => {
     });
   });
 
-  afterAll(async () => {
+  after(async () => {
     await kernelAfter(kc);
     await denoDbAfter(db);
   });
@@ -97,15 +97,15 @@ describe("CompleteAction", () => {
       handlerConfig,
       { uuid, file_size: 4096 },
       async (response: ResultInterface) => {
-        assertEquals(response.status, "success");
+        assert.deepStrictEqual(response.status, "success");
 
         const row = await fetchByUuid(uuid);
-        assertEquals(row.status, "success");
-        assertEquals(row.filename, `${uuid}.csv.zip`);
-        assertEquals(Number(row.file_size), 4096);
+        assert.deepStrictEqual(row.status, "success");
+        assert.deepStrictEqual(row.filename, `${uuid}.csv.zip`);
+        assert.deepStrictEqual(Number(row.file_size), 4096);
 
-        assertEquals(successCalls.length, 1);
-        assertEquals(successCalls[0].exp.uuid, uuid);
+        assert.deepStrictEqual(successCalls.length, 1);
+        assert.deepStrictEqual(successCalls[0].exp.uuid, uuid);
       },
     );
 
@@ -116,8 +116,8 @@ describe("CompleteAction", () => {
       handlerConfig,
       { uuid, file_size: 4096 },
       async (response: ResultInterface) => {
-        assertEquals(response.status, "success");
-        assertEquals(successCalls.length, 1);
+        assert.deepStrictEqual(response.status, "success");
+        assert.deepStrictEqual(successCalls.length, 1);
       },
     );
   });
@@ -137,10 +137,10 @@ describe("CompleteAction", () => {
       handlerConfig,
       { uuid, file_size: 4096 },
       async (response: ResultInterface) => {
-        assertEquals(response.status, "failure"); // stays failure, not resurrected
+        assert.deepStrictEqual(response.status, "failure"); // stays failure, not resurrected
         const row = await fetchByUuid(uuid);
-        assertEquals(row.status, "failure");
-        assertEquals(successCalls.length, emailsBefore); // no download-link email
+        assert.deepStrictEqual(row.status, "failure");
+        assert.deepStrictEqual(successCalls.length, emailsBefore); // no download-link email
       },
     );
   });

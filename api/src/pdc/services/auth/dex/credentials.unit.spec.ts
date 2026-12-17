@@ -15,12 +15,12 @@ function tmp(content: string): string {
 
 describe("dexCredentialsSpec", () => {
   it("is insecure by default", () => {
-    assertEquals(dexCredentialsSpec({}), { tls: false });
-    assertEquals(dexCredentialsSpec({ tls: false, ca: PEM }), { tls: false });
+    assert.deepStrictEqual(dexCredentialsSpec({}), { tls: false });
+    assert.deepStrictEqual(dexCredentialsSpec({ tls: false, ca: PEM }), { tls: false });
   });
 
   it("uses an inline CA", () => {
-    assertEquals(dexCredentialsSpec({ tls: true, ca: PEM }), {
+    assert.deepStrictEqual(dexCredentialsSpec({ tls: true, ca: PEM }), {
       tls: true,
       ca: Buffer.from(PEM),
       cert: undefined,
@@ -29,18 +29,18 @@ describe("dexCredentialsSpec", () => {
   });
 
   it("uses system roots without CA", () => {
-    assertEquals(dexCredentialsSpec({ tls: true }).tls, true);
-    assertEquals((dexCredentialsSpec({ tls: true }) as { ca?: Buffer }).ca, undefined);
+    assert.deepStrictEqual(dexCredentialsSpec({ tls: true }).tls, true);
+    assert.deepStrictEqual((dexCredentialsSpec({ tls: true }) as { ca?: Buffer }).ca, undefined);
   });
 
   it("reads the CA from a file, the file wins over inline", () => {
     const spec = dexCredentialsSpec({ tls: true, ca: "inline", ca_path: tmp(PEM) });
-    assertEquals((spec as { ca?: Buffer }).ca, Buffer.from(PEM));
+    assert.deepStrictEqual((spec as { ca?: Buffer }).ca, Buffer.from(PEM));
   });
 
   it("enables mTLS with cert and key", () => {
     const spec = dexCredentialsSpec({ tls: true, cert: "c", key_path: tmp("k") });
-    assertEquals(spec, { tls: true, ca: undefined, cert: Buffer.from("c"), key: Buffer.from("k") });
+    assert.deepStrictEqual(spec, { tls: true, ca: undefined, cert: Buffer.from("c"), key: Buffer.from("k") });
   });
 
   it("rejects a cert without key and a key without cert", () => {
@@ -59,7 +59,7 @@ describe("dexCredentialsSpec", () => {
 
 describe("dexCredentials", () => {
   it("builds insecure and secure channel credentials", () => {
-    assertEquals(dexCredentials({})._isSecure(), false);
-    assertEquals(dexCredentials({ tls: true })._isSecure(), true);
+    assert.deepStrictEqual(dexCredentials({})._isSecure(), false);
+    assert.deepStrictEqual(dexCredentials({ tls: true })._isSecure(), true);
   });
 });

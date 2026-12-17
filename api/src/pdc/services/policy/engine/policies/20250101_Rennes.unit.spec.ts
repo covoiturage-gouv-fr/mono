@@ -1,4 +1,4 @@
-import { it } from "dep:testing-bdd";
+import { it } from "node:test";
 import { v4 as uuidV4 } from "../../../../../lib/uuid/index.ts";
 import { type CarpoolInterface, OperatorsEnum, type TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";

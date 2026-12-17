@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "@/lib/pg/sql.ts";
 import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
@@ -53,12 +53,12 @@ describe("CompanyRepositoryProvider", () => {
 
   it("findBySiret returns undefined when no company matches", async () => {
     const result = await repository.findBySiret("00000000000000");
-    assertEquals(result, undefined);
+    assert.deepStrictEqual(result, undefined);
   });
 
   it("findById returns undefined when no company matches", async () => {
     const result = await repository.findById(987654321);
-    assertEquals(result, undefined);
+    assert.deepStrictEqual(result, undefined);
   });
 
   it("updateOrCreate inserts a new company and findBySiret round-trips every column", async () => {
@@ -66,23 +66,23 @@ describe("CompanyRepositoryProvider", () => {
     await repository.updateOrCreate(data);
 
     const found = await repository.findBySiret("11111111111111");
-    assertEquals(found.siret, data.siret);
-    assertEquals(found.siren, data.siren);
-    assertEquals(found.nic, data.nic);
-    assertEquals(found.legal_name, data.legal_name);
-    assertEquals(found.company_naf_code, data.company_naf_code);
-    assertEquals(found.establishment_naf_code, data.establishment_naf_code);
-    assertEquals(found.legal_nature_code, data.legal_nature_code);
-    assertEquals(found.legal_nature_label, data.legal_nature_label);
-    assertEquals(found.intra_vat, data.intra_vat);
-    assertEquals(found.headquarter, data.headquarter);
-    assertEquals(found.nonprofit_code, data.nonprofit_code);
-    assertEquals(found.address, data.address);
-    assertEquals(found.address_street, data.address_street);
-    assertEquals(found.address_postcode, data.address_postcode);
-    assertEquals(found.address_cedex, data.address_cedex);
-    assertEquals(found.address_city, data.address_city);
-    assertEquals(typeof found._id, "number");
+    assert.deepStrictEqual(found.siret, data.siret);
+    assert.deepStrictEqual(found.siren, data.siren);
+    assert.deepStrictEqual(found.nic, data.nic);
+    assert.deepStrictEqual(found.legal_name, data.legal_name);
+    assert.deepStrictEqual(found.company_naf_code, data.company_naf_code);
+    assert.deepStrictEqual(found.establishment_naf_code, data.establishment_naf_code);
+    assert.deepStrictEqual(found.legal_nature_code, data.legal_nature_code);
+    assert.deepStrictEqual(found.legal_nature_label, data.legal_nature_label);
+    assert.deepStrictEqual(found.intra_vat, data.intra_vat);
+    assert.deepStrictEqual(found.headquarter, data.headquarter);
+    assert.deepStrictEqual(found.nonprofit_code, data.nonprofit_code);
+    assert.deepStrictEqual(found.address, data.address);
+    assert.deepStrictEqual(found.address_street, data.address_street);
+    assert.deepStrictEqual(found.address_postcode, data.address_postcode);
+    assert.deepStrictEqual(found.address_cedex, data.address_cedex);
+    assert.deepStrictEqual(found.address_city, data.address_city);
+    assert.deepStrictEqual(typeof found._id, "number");
   });
 
   it("updateOrCreate upserts the same siret in place (no unique-key crash)", async () => {
@@ -93,8 +93,8 @@ describe("CompanyRepositoryProvider", () => {
     await repository.updateOrCreate(sample({ siret, siren: "222222222", legal_name: "RENAMED" }));
     const after = await repository.findBySiret(siret);
 
-    assertEquals(after._id, before._id);
-    assertEquals(after.legal_name, "RENAMED");
+    assert.deepStrictEqual(after._id, before._id);
+    assert.deepStrictEqual(after.legal_name, "RENAMED");
   });
 
   it("updateOrCreate stores POINT(lon lat) and findBySiret reads lon/lat back via ST_X/ST_Y", async () => {
@@ -107,12 +107,12 @@ describe("CompanyRepositoryProvider", () => {
     await repository.updateOrCreate(data);
 
     const found = await repository.findBySiret("33333333333333");
-    assertEquals(typeof found.lon, "number");
-    assertEquals(typeof found.lat, "number");
+    assert.deepStrictEqual(typeof found.lon, "number");
+    assert.deepStrictEqual(typeof found.lat, "number");
     if (typeof found.lon !== "number" || typeof found.lat !== "number") return;
     // ST_Point round-trip is lossy past 6 decimals; pin to ~1m precision (5dp).
-    assertEquals(Math.round(found.lon * 1e5) / 1e5, 2.32088);
-    assertEquals(Math.round(found.lat * 1e5) / 1e5, 48.85463);
+    assert.deepStrictEqual(Math.round(found.lon * 1e5) / 1e5, 2.32088);
+    assert.deepStrictEqual(Math.round(found.lat * 1e5) / 1e5, 48.85463);
   });
 
   it("updateOrCreate stores geo as NULL when lon is undefined", async () => {
@@ -122,8 +122,8 @@ describe("CompanyRepositoryProvider", () => {
     await repository.updateOrCreate(data);
 
     const found = await repository.findBySiret("44444444444444");
-    assertEquals(found.lon, null);
-    assertEquals(found.lat, null);
+    assert.deepStrictEqual(found.lon, null);
+    assert.deepStrictEqual(found.lat, null);
   });
 
   it("findById returns the row inserted by updateOrCreate", async () => {
@@ -132,8 +132,8 @@ describe("CompanyRepositoryProvider", () => {
     const bySiret = await repository.findBySiret(siret);
 
     const byId = await repository.findById(bySiret._id);
-    assertEquals(byId.siret, siret);
-    assertEquals(byId._id, bySiret._id);
+    assert.deepStrictEqual(byId.siret, siret);
+    assert.deepStrictEqual(byId._id, bySiret._id);
   });
 
   it("updateOrCreate followed by an upsert with a different siret does not collide", async () => {
@@ -142,8 +142,8 @@ describe("CompanyRepositoryProvider", () => {
 
     const a = await repository.findBySiret("66666666666666");
     const b = await repository.findBySiret("77777777777777");
-    assertEquals(a.siret, "66666666666666");
-    assertEquals(b.siret, "77777777777777");
-    assertEquals(a._id !== b._id, true);
+    assert.deepStrictEqual(a.siret, "66666666666666");
+    assert.deepStrictEqual(b.siret, "77777777777777");
+    assert.deepStrictEqual(a._id !== b._id, true);
   });
 });

@@ -33,7 +33,7 @@ describe("TerritoryRepository: custom territories", () => {
       new Date("2026-02-01T00:00:00Z"),
       new Date("2026-03-01T00:00:00Z"),
     );
-    assertEquals(arr, ["91471", "91477"]);
+    assert.deepStrictEqual(arr, ["91471", "91477"]);
   });
 
   it("returns null for a territory without perimeter version", async () => {
@@ -42,11 +42,11 @@ describe("TerritoryRepository: custom territories", () => {
       new Date("2026-02-01T00:00:00Z"),
       new Date("2026-03-01T00:00:00Z"),
     );
-    assertEquals(arr, null);
+    assert.deepStrictEqual(arr, null);
   });
 
   it("names territory groups", async () => {
-    assertEquals(await repository.getTerritoryGroupNames([custom_id, SEEDED_TERRITORY]), [
+    assert.deepStrictEqual(await repository.getTerritoryGroupNames([custom_id, SEEDED_TERRITORY]), [
       "Custom export",
       "Ile-De-France-Mobilité",
     ]);

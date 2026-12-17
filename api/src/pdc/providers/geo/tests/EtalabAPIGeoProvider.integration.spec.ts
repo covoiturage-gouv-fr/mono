@@ -13,7 +13,7 @@ describe({
   const provider = new EtalabAPIGeoProvider();
 
   it("EtalabAPIGeoProvider: positionToInsee", async () => {
-    assertEquals(await provider.positionToInsee(insee.position), insee.code);
+    assert.deepStrictEqual(await provider.positionToInsee(insee.position), insee.code);
   });
 
   it("EtalabAPIGeoProvider: positionToInsee not found", async () => {
@@ -22,8 +22,8 @@ describe({
 
   it("EtalabAPIGeoProvider: inseeToPosition", async () => {
     const { lat, lon } = await provider.inseeToPosition(inseeGeo.code);
-    assertEquals(lon, inseeGeo.position.lon);
-    assertEquals(lat, inseeGeo.position.lat);
+    assert.deepStrictEqual(lon, inseeGeo.position.lon);
+    assert.deepStrictEqual(lat, inseeGeo.position.lat);
   });
 
   it("EtalabAPIGeoProvider: inseeToPosition error", async () => {

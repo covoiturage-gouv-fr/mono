@@ -131,8 +131,8 @@ describe("Foundation: Kernel", () => {
      * response should not be an array
      * response should match the expected object
      */
-    assertNotEquals(response, undefined);
-    assertNotEquals(Array.isArray(response), true);
+    assert.notDeepStrictEqual(response, undefined);
+    assert.notDeepStrictEqual(Array.isArray(response), true);
     response && assertObjectMatch(response, {
       jsonrpc: "2.0",
       id: 1,
@@ -166,9 +166,9 @@ describe("Foundation: Kernel", () => {
      * response should be an array
      * response should match the expected array
      */
-    assertNotEquals(response, undefined);
-    assertEquals(Array.isArray(response), true);
-    response && assertEquals(response, [
+    assert.notDeepStrictEqual(response, undefined);
+    assert.deepStrictEqual(Array.isArray(response), true);
+    response && assert.deepStrictEqual(response, [
       {
         jsonrpc: "2.0",
         id: 1,
@@ -198,8 +198,8 @@ describe("Foundation: Kernel", () => {
      * response should not be an array
      * response should match the expected object
      */
-    assertNotEquals(response, undefined);
-    assertNotEquals(Array.isArray(response), true);
+    assert.notDeepStrictEqual(response, undefined);
+    assert.notDeepStrictEqual(Array.isArray(response), true);
     response && assertObjectMatch(response, {
       jsonrpc: "2.0",
       id: 1,
@@ -225,8 +225,8 @@ describe("Foundation: Kernel", () => {
      * response should not be an array
      * response should match the expected object
      */
-    assertNotEquals(response, undefined);
-    assertNotEquals(Array.isArray(response), true);
+    assert.notDeepStrictEqual(response, undefined);
+    assert.notDeepStrictEqual(Array.isArray(response), true);
     response && assertObjectMatch(response, {
       jsonrpc: "2.0",
       id: 1,
@@ -262,8 +262,8 @@ describe("Foundation: Kernel", () => {
       },
     });
 
-    assertNotEquals(response, undefined);
-    assertNotEquals(Array.isArray(response), true);
+    assert.notDeepStrictEqual(response, undefined);
+    assert.notDeepStrictEqual(Array.isArray(response), true);
     response && assertObjectMatch(response, {
       jsonrpc: "2.0",
       id: 1,
@@ -294,6 +294,6 @@ describe("Foundation: Kernel", () => {
       },
     });
 
-    assertEquals(response, undefined);
+    assert.deepStrictEqual(response, undefined);
   });
 });

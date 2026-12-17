@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
@@ -75,7 +75,7 @@ describe("Carpool Label Repository", () => {
       insertableCarpool.operator_id,
       insertableCarpool.operator_journey_id,
     );
-    assertEquals(result, [{
+    assert.deepStrictEqual(result, [{
       label: anomaly_label_1,
       metas: {
         conflicting_operator_journey_id: null,
@@ -90,7 +90,7 @@ describe("Carpool Label Repository", () => {
       insertableCarpool.operator_id,
       insertableCarpool.operator_journey_id,
     );
-    assertEquals(result, [{
+    assert.deepStrictEqual(result, [{
       label: terms_label_1,
     }]);
   });
@@ -108,7 +108,7 @@ describe("Carpool Label Repository", () => {
     );
 
     // Assert
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 
   // fraud V3.1
@@ -118,7 +118,7 @@ describe("Carpool Label Repository", () => {
       insertableCarpool.operator_id,
       insertableCarpool.operator_journey_id,
     );
-    assertEquals(result, [
+    assert.deepStrictEqual(result, [
       { label: fraud_label_1_V3_1 },
       { label: fraud_label_2_V3_1 },
     ]);
@@ -136,6 +136,6 @@ describe("Carpool Label Repository", () => {
     );
 
     // Assert
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 });

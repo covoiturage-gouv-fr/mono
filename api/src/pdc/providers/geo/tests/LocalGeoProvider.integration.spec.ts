@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 
 import { NotFoundException } from "@/ilos/common/index.ts";
 import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
@@ -22,7 +23,7 @@ describe("LocalGeoProvider", () => {
 
   it("positionToInsee returns the commune INSEE for a point inside a seeded polygon", async () => {
     const arr = await provider.positionToInsee({ lat: 48.721505, lon: 2.26188 });
-    assertEquals(arr, "91377");
+    assert.deepStrictEqual(arr, "91377");
   });
 
   it("positionToInsee throws NotFoundException when no polygon nor closest-com fixture matches", async () => {

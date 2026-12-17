@@ -1,5 +1,5 @@
-import { assert, assertEquals, assertNotEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { sessionSecretGenerator } from "./sessionSecretGenerator.ts";
 
 describe("sessionSecretGenerator", () => {
@@ -11,18 +11,18 @@ describe("sessionSecretGenerator", () => {
 
   it("returns a string of 36 characters", () => {
     const secret = sessionSecretGenerator();
-    assertEquals(secret.length, 36);
+    assert.deepStrictEqual(secret.length, 36);
   });
 
   it("generates unique values on each call", () => {
     const secrets = new Set(Array.from({ length: 100 }, () => sessionSecretGenerator()));
-    assertEquals(secrets.size, 100, "Expected 100 unique secrets");
+    assert.deepStrictEqual(secrets.size, 100, "Expected 100 unique secrets");
   });
 
   it("does not use predictable Math.random() output", () => {
     // Seed Math.random deterministically would not affect crypto.randomUUID
     const secret = sessionSecretGenerator();
-    assertNotEquals(secret, "", "Secret must not be empty");
+    assert.notDeepStrictEqual(secret, "", "Secret must not be empty");
     assert(secret.includes("-"), "Expected UUID format with dashes");
   });
 });

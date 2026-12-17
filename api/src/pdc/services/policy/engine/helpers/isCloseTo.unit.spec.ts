@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
@@ -30,11 +30,11 @@ function setup(lat: number, lon: number) {
 it("should return true if in range", async () => {
   const ctx = setup(point2.lat, point2.lon);
   const res = isCloseTo(ctx, { position: point1, radius: 500 });
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });
 
 it("should return false if not in range", async () => {
   const ctx = setup(point3.lat, point3.lon);
   const res = isCloseTo(ctx, { position: point1, radius: 500 });
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });

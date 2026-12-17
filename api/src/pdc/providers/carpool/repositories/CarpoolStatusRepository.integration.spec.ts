@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import {
   CarpoolAcquisitionStatusEnum,
@@ -45,7 +45,7 @@ describe("CarpoolStatusRepository", () => {
       WHERE carpool_id = ${carpool_id}
     `);
 
-    assertEquals(result.rows.pop()?.acquisition_status, data.status);
+    assert.deepStrictEqual(result.rows.pop()?.acquisition_status, data.status);
   });
 
   it("Should create acquisition term violation error", async () => {
@@ -57,13 +57,13 @@ describe("CarpoolStatusRepository", () => {
       SELECT * FROM ${raw(repository.termsViolationErrorLabelTable)}
       WHERE carpool_id = ${carpool_id}
     `);
-    assertEquals(result.rows.pop()?.labels, ["test", "test2"]);
+    assert.deepStrictEqual(result.rows.pop()?.labels, ["test", "test2"]);
     await repository.setTermsViolationErrorLabels(carpool_id, []);
     const result2 = await db.connection.getClient().query(sql`
       SELECT * FROM ${raw(repository.termsViolationErrorLabelTable)}
       WHERE carpool_id = ${carpool_id}
     `);
-    assertEquals(result2.rows.pop()?.labels, []);
+    assert.deepStrictEqual(result2.rows.pop()?.labels, []);
   });
 
   it("Should get status", async () => {
@@ -95,7 +95,7 @@ describe("CarpoolStatusRepository", () => {
         },
       ],
     });
-    assertEquals(result, [{
+    assert.deepStrictEqual(result, [{
       operator_journey_id: insertableCarpool.operator_journey_id,
     }]);
   });
@@ -120,7 +120,7 @@ describe("CarpoolStatusRepository", () => {
         offset,
         status: [{ acquisition_status: CarpoolAcquisitionStatusEnum.Canceled }],
       });
-    assertEquals([...(await page(0)), ...(await page(2))], [
+    assert.deepStrictEqual([...(await page(0)), ...(await page(2))], [
       { operator_journey_id: "journey_order_1" },
       { operator_journey_id: "journey_order_2" },
       { operator_journey_id: "journey_order_3" },

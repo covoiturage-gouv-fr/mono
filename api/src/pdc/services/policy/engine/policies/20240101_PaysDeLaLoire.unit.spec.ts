@@ -1,5 +1,5 @@
 import sinon from "dep:sinon";
-import { describe, it } from "dep:testing-bdd";
+import { describe, it } from "node:test";
 import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
 import { OperatorsEnum, type TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";

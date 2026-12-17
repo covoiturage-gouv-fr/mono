@@ -1,8 +1,9 @@
 import type { ContextType } from "@/ilos/common/index.ts";
 import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
 import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
-import { assertEquals, assertRejects, assertThrows } from "dep:assert";
-import { beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+import { assertRejects, assertThrows } from "@/lib/test/assert.ts";
 import { v3_5alias, v3_5binding, v3alias, v3binding } from "../contracts/create.schema.ts";
 import { CreateJourneyAction } from "./CreateJourneyAction.ts";
 
@@ -45,7 +46,7 @@ const removedIdentityFields: Record<string, unknown> = {
 describe("CreateJourneyAction schemas", () => {
   let validator: AjvValidator;
 
-  beforeAll(async () => {
+  before(async () => {
     validator = new AjvValidator({ get: () => ({}) } as never);
     validator.boot();
     const ext = new ValidatorExtension([v3binding, v3_5binding] as [string, unknown][]);
@@ -53,16 +54,16 @@ describe("CreateJourneyAction schemas", () => {
   });
 
   it("v3.3/v3.4 schema still accepts legacy fields", async () => {
-    assertEquals(await validator.validate(structuredClone(legacy), v3alias), true);
+    assert.deepStrictEqual(await validator.validate(structuredClone(legacy), v3alias), true);
   });
 
   it("v3.5 accepts the minimal payload", async () => {
-    assertEquals(await validator.validate(structuredClone(base), v3_5alias), true);
+    assert.deepStrictEqual(await validator.validate(structuredClone(base), v3_5alias), true);
   });
 
   // operator_id est injecté par le middleware de groupe avant la validation.
   it("v3.5 accepts the operator_id injected from the context", async () => {
-    assertEquals(await validator.validate({ ...structuredClone(base), operator_id: 1 }, v3_5alias), true);
+    assert.deepStrictEqual(await validator.validate({ ...structuredClone(base), operator_id: 1 }, v3_5alias), true);
   });
 
   const removed: [string, object][] = [
@@ -119,18 +120,18 @@ describe("CreateJourneyAction schemas", () => {
       });
     }
     it("v3.4 keeps accepting free-form operator_journey_id, without rewriting in v3.5", async () => {
-      assertEquals(await validator.validate(withId("operator_journey_id", "ABC/é"), v3alias), true);
+      assert.deepStrictEqual(await validator.validate(withId("operator_journey_id", "ABC/é"), v3alias), true);
     });
     for (const field of ["operator_journey_id", "operator_trip_id", "operator_user_id"]) {
       it(`v3.5 accepts a UUID or a base64url ${field}`, async () => {
         for (const id of ["cb82956e-3a43-4925-9891-47d9b2ba0186", "Ab_9-xY", "0"]) {
-          assertEquals(await validator.validate(withId(field, id), v3_5alias), true, id);
+          assert.deepStrictEqual(await validator.validate(withId(field, id), v3_5alias), true, id);
         }
         await assertRejects(() => validator.validate(withId(field, "-1+2"), v3_5alias));
       });
     }
     it("v3.5 accepts a 256 character operator_journey_id", async () => {
-      assertEquals(await validator.validate(withId("operator_journey_id", "a".repeat(256)), v3_5alias), true);
+      assert.deepStrictEqual(await validator.validate(withId("operator_journey_id", "a".repeat(256)), v3_5alias), true);
     });
 
     for (const field of ["operator_journey_id", "operator_trip_id", "operator_user_id"]) {
@@ -147,11 +148,11 @@ describe("CreateJourneyAction schemas", () => {
         await assertRejects(() => validator.validate(withId(field, "a\u007fb"), v3_5alias));
       });
       it(`v3.4 still accepts a newline in ${field}`, async () => {
-        assertEquals(await validator.validate(withId(field, "a\nb"), v3alias), true);
+        assert.deepStrictEqual(await validator.validate(withId(field, "a\nb"), v3alias), true);
       });
       it(`v3.5 refuses a free-form ${field}, v3.4 keeps it`, async () => {
         await assertRejects(() => validator.validate(withId(field, "Jean Dupont é@x.fr"), v3_5alias));
-        assertEquals(await validator.validate(withId(field, "Jean Dupont é@x.fr"), v3alias), true);
+        assert.deepStrictEqual(await validator.validate(withId(field, "Jean Dupont é@x.fr"), v3alias), true);
       });
     }
 
@@ -160,7 +161,7 @@ describe("CreateJourneyAction schemas", () => {
       await assertRejects(() => validator.validate(structuredClone(p), v3alias));
       await assertRejects(() => validator.validate(structuredClone(p), v3_5alias));
       p.incentives[0].amount = 2;
-      assertEquals(await validator.validate(structuredClone(p), v3_5alias), true);
+      assert.deepStrictEqual(await validator.validate(structuredClone(p), v3_5alias), true);
     });
     it("incentives indexes must be unique (v3.4 and v3.5)", async () => {
       const i = { index: 0, siret: "13002526500013", amount: 1 };
@@ -168,7 +169,7 @@ describe("CreateJourneyAction schemas", () => {
       await assertRejects(() => validator.validate(structuredClone(p), v3alias));
       await assertRejects(() => validator.validate(structuredClone(p), v3_5alias));
       p.incentives[1].index = 1;
-      assertEquals(await validator.validate(structuredClone(p), v3_5alias), true);
+      assert.deepStrictEqual(await validator.validate(structuredClone(p), v3_5alias), true);
     });
 
     it("identity_key: [] gives 400 in v3.4 and v3.5", async () => {
@@ -177,7 +178,7 @@ describe("CreateJourneyAction schemas", () => {
     });
     for (const value of [null, 0, true, {}]) {
       it(`identity_key ${JSON.stringify(value)}: accepted in v3.4, refused in v3.5`, async () => {
-        assertEquals(await validator.validate(withIdentityKey(value), v3alias), true);
+        assert.deepStrictEqual(await validator.validate(withIdentityKey(value), v3alias), true);
         await assertRejects(() => validator.validate(withIdentityKey(value), v3_5alias));
       });
     }
@@ -188,19 +189,19 @@ describe("CreateJourneyAction schemas", () => {
         payload.driver.identity.phone_trunc = "\uff0b336010203";
         return payload;
       };
-      assertEquals(await validator.validate(p(), v3alias), true);
+      assert.deepStrictEqual(await validator.validate(p(), v3alias), true);
       await assertRejects(() => validator.validate(p(), v3_5alias));
     });
 
     for (const value of ["2024-01-01 09:00:00Z", "2024-01-01 09:00:00+01:00"]) {
       it(`date ${JSON.stringify(value)}: accepted in v3.4, refused in v3.5`, async () => {
-        assertEquals(await validator.validate(withDate(value), v3alias), true);
+        assert.deepStrictEqual(await validator.validate(withDate(value), v3alias), true);
         await assertRejects(() => validator.validate(withDate(value), v3_5alias));
       });
     }
     for (const value of ["2024-01-01T09:00:00Z", "2024-01-01T09:00:00.123Z", "2024-01-01T09:00:00+01:00"]) {
       it(`v3.5 accepts date ${value}`, async () => {
-        assertEquals(await validator.validate(withDate(value), v3_5alias), true);
+        assert.deepStrictEqual(await validator.validate(withDate(value), v3_5alias), true);
       });
     }
 
@@ -216,7 +217,7 @@ describe("CreateJourneyAction schemas", () => {
         driver: { identity: { ...identity, operator_user_id: "d2e8a6c4-9e3a-4b6f" }, revenue: 5 },
         passenger: { identity: { ...identity }, contribution: 2, seats: 1 },
       };
-      assertEquals(await validator.validate(example, v3_5alias), true);
+      assert.deepStrictEqual(await validator.validate(example, v3_5alias), true);
     });
   });
 
@@ -229,13 +230,13 @@ describe("CreateJourneyAction schemas", () => {
     const action = new TestAction(undefined as never, undefined as never);
 
     it("/v3.5 and /v3.6 use the v3.5 schema", () => {
-      assertEquals(action.alias(">=3.6.0 <3.7.0"), v3_5alias);
-      assertEquals(action.alias(">=3.5.0 <3.6.0"), v3_5alias);
-      assertEquals(action.alias("3.5.0"), v3_5alias);
-      assertEquals(action.alias(">=3.4.0 <3.5.0"), v3alias);
-      assertEquals(action.alias(">=3.3.0 <3.4.0"), v3alias);
-      assertEquals(action.alias(">=3.0.0 <4.0.0"), v3alias);
-      assertEquals(action.alias(undefined), v3alias);
+      assert.deepStrictEqual(action.alias(">=3.6.0 <3.7.0"), v3_5alias);
+      assert.deepStrictEqual(action.alias(">=3.5.0 <3.6.0"), v3_5alias);
+      assert.deepStrictEqual(action.alias("3.5.0"), v3_5alias);
+      assert.deepStrictEqual(action.alias(">=3.4.0 <3.5.0"), v3alias);
+      assert.deepStrictEqual(action.alias(">=3.3.0 <3.4.0"), v3alias);
+      assert.deepStrictEqual(action.alias(">=3.0.0 <4.0.0"), v3alias);
+      assert.deepStrictEqual(action.alias(undefined), v3alias);
     });
   });
 });
@@ -250,8 +251,8 @@ describe("CreateJourneyAction refus 422", () => {
 
   it("départ trop ancien : type journey-expired, motifs conservés", () => {
     const e = assertThrows(() => action.validateResults({}, result(["expired"])));
-    assertEquals((e as { problem: { type: string } }).problem.type, "journey-expired");
-    assertEquals(
+    assert.deepStrictEqual((e as { problem: { type: string } }).problem.type, "journey-expired");
+    assert.deepStrictEqual(
       (e as { rpcError: { data: { terms_violation_labels: string[] } } }).rpcError.data.terms_violation_labels,
       [
         "expired",
@@ -261,6 +262,6 @@ describe("CreateJourneyAction refus 422", () => {
 
   it("autre motif : pas de type dédié (terms-violation par défaut)", () => {
     const e = assertThrows(() => action.validateResults({}, result(["distance_too_short"])));
-    assertEquals((e as { problem?: unknown }).problem, undefined);
+    assert.deepStrictEqual((e as { problem?: unknown }).problem, undefined);
   });
 });

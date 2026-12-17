@@ -11,7 +11,7 @@ describe("crypto:sha256sum", () => {
   it("should return the correct hash from ReadableStream", async () => {
     const bytes = new TextEncoder().encode(str);
     const stream = ReadableStream.from<Uint8Array>([bytes]);
-    assertEquals(await sha256sum(stream), sha);
+    assert.deepStrictEqual(await sha256sum(stream), sha);
   });
 
   it("should return the correct hash from filepath", async () => {

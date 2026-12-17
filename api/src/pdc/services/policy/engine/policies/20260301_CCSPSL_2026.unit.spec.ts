@@ -1,4 +1,4 @@
-import { describe, it } from "dep:testing-bdd";
+import { describe, it } from "node:test";
 import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
 import { OperatorsEnum } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
@@ -155,7 +155,7 @@ describe("CCSPSL 2026 - Incentives par tranche de distance", () => {
     await process({
       policy: { handler: Handler.id },
       carpool: [
-        { distance: 5_000, seats: 2 },  // 100 * 2 = 200
+        { distance: 5_000, seats: 2 }, // 100 * 2 = 200
         { distance: 20_000, seats: 3 }, // 150 * 3 = 450
         { distance: 45_000, seats: 2 }, // 200 * 2 = 400
         { distance: 65_000, seats: 2 }, // 150 * 2 = 300

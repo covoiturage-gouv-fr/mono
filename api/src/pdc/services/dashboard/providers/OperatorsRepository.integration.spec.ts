@@ -1,5 +1,5 @@
-import { assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { NotFoundException } from "@/ilos/common/index.ts";
 import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { OperatorsRepository } from "./OperatorsRepository.ts";

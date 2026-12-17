@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects, assertStringIncludes, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects, assertStringIncludes, assertThrows } from "@/lib/test/assert.ts";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { NotificationTransporterInterfaceResolver } from "@/pdc/providers/notification/index.ts";
 import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
@@ -117,7 +118,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(sent, [{ name: "Dupont, autre@example.com B", address: "u1@example.com" }]);
+    assert.deepStrictEqual(sent, [{ name: "Dupont, autre@example.com B", address: "u1@example.com" }]);
   });
 
   it("sans --app-url, le lien de reconnexion vient de la config (app_url)", async () => {
@@ -133,7 +134,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(hrefs, [appUrl]);
+    assert.deepStrictEqual(hrefs, [appUrl]);
   });
 
   it("--app-url prime sur la config", async () => {
@@ -149,7 +150,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call({ ...options, appUrl: "https://autre.example.com" });
 
-    assertEquals(hrefs, ["https://autre.example.com"]);
+    assert.deepStrictEqual(hrefs, ["https://autre.example.com"]);
   });
 
   it("avertit puis marque, puis supprime (ordre send -> mark -> delete)", async () => {
@@ -168,9 +169,9 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(sent.length, 2);
-    assertEquals(marked, [1, 2]);
-    assertEquals(deleted, [42]);
+    assert.deepStrictEqual(sent.length, 2);
+    assert.deepStrictEqual(marked, [1, 2]);
+    assert.deepStrictEqual(deleted, [42]);
   });
 
   it("isole l'échec d'envoi : l'utilisateur en échec n'est jamais marqué, la boucle continue", async () => {
@@ -189,8 +190,8 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(sent, [{ name: "u2@example.com", address: "u2@example.com" }]);
-    assertEquals(marked, [2]);
+    assert.deepStrictEqual(sent, [{ name: "u2@example.com", address: "u2@example.com" }]);
+    assert.deepStrictEqual(marked, [2]);
   });
 
   it("dry-run n'envoie, ne marque, ni ne supprime rien (aperçu via findUsersToDelete, jamais deleteInactiveUsers)", async () => {
@@ -208,11 +209,11 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call({ ...options, dryRun: true });
 
-    assertEquals(sent.length, 0);
-    assertEquals(marked.length, 0);
-    assertEquals(deleted.length, 0);
-    assertEquals(calls.includes("findUsersToDelete"), true);
-    assertEquals(calls.includes("deleteInactiveUsers"), false);
+    assert.deepStrictEqual(sent.length, 0);
+    assert.deepStrictEqual(marked.length, 0);
+    assert.deepStrictEqual(deleted.length, 0);
+    assert.deepStrictEqual(calls.includes("findUsersToDelete"), true);
+    assert.deepStrictEqual(calls.includes("deleteInactiveUsers"), false);
   });
 
   it("run réel : suppression atomique via deleteInactiveUsers (jamais SELECT+deleteUser, anti-course)", async () => {
@@ -227,11 +228,11 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(deleted, [42, 43]);
-    assertEquals(calls.includes("deleteInactiveUsers"), true);
+    assert.deepStrictEqual(deleted, [42, 43]);
+    assert.deepStrictEqual(calls.includes("deleteInactiveUsers"), true);
     // pas de fenêtre SELECT->DELETE : ni findUsersToDelete ni deleteUser en run réel
-    assertEquals(calls.includes("findUsersToDelete"), false);
-    assertEquals(calls.includes("deleteUser"), false);
+    assert.deepStrictEqual(calls.includes("findUsersToDelete"), false);
+    assert.deepStrictEqual(calls.includes("deleteUser"), false);
   });
 
   it("purge les sessions des comptes supprimés en un seul appel, puis ferme Redis", async () => {
@@ -247,8 +248,8 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     const result = await command.call(options);
 
-    assertEquals(calls, [[42, 43, 44]]);
-    assertEquals(closed(), 1);
+    assert.deepStrictEqual(calls, [[42, 43, 44]]);
+    assert.deepStrictEqual(closed(), 1);
     assertStringIncludes(result, "sessions=6");
   });
 
@@ -265,8 +266,8 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call(options);
 
-    assertEquals(calls, [[]]);
-    assertEquals(closed(), 1);
+    assert.deepStrictEqual(calls, [[]]);
+    assert.deepStrictEqual(closed(), 1);
   });
 
   it("une erreur Redis n'empêche ni le done ni la fermeture", async () => {
@@ -284,7 +285,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     assertStringIncludes(result, "deleted=1");
     assertStringIncludes(result, "sessions=0");
-    assertEquals(closed(), 1);
+    assert.deepStrictEqual(closed(), 1);
   });
 
   it("dry-run ne ferme aucune session", async () => {
@@ -300,8 +301,8 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await command.call({ ...options, dryRun: true });
 
-    assertEquals(calls, []);
-    assertEquals(closed(), 0);
+    assert.deepStrictEqual(calls, []);
+    assert.deepStrictEqual(closed(), 0);
   });
 
   it("le garde-fou stoppe avant tout traitement quand SMTP absent", async () => {
@@ -314,7 +315,7 @@ describe("PurgeInactiveUsersCommand.call", () => {
 
     await assertRejects(() => command.call(options));
 
-    assertEquals(repoCalls.length, 0);
-    assertEquals(emailerCalls.length, 0);
+    assert.deepStrictEqual(repoCalls.length, 0);
+    assert.deepStrictEqual(emailerCalls.length, 0);
   });
 });

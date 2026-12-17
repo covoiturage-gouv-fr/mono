@@ -95,7 +95,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigUserCreate,
     );
 
-    assertEquals(result, "next() called");
+    assert.deepStrictEqual(result, "next() called");
   });
 
   it("Middleware Scopetoself: has permission to create territory user", async () => {
@@ -109,7 +109,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigUserCreate,
     );
 
-    assertEquals(result, "next() called");
+    assert.deepStrictEqual(result, "next() called");
   });
 
   it("Middleware Scopetoself: territory admin - has no permission to create territory user", async () => {
@@ -148,7 +148,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assertEquals(result, "next() called");
+    assert.deepStrictEqual(result, "next() called");
   });
 
   it("Middleware Scopetoself: super-admin can trip.stats with town filter", async () => {
@@ -159,7 +159,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assertEquals(result, "next() called");
+    assert.deepStrictEqual(result, "next() called");
   });
 
   it("Middleware Scopetoself: territory-admin can trip.stats", async () => {
@@ -178,7 +178,7 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assertEquals(result, "next() called");
+    assert.deepStrictEqual(result, "next() called");
   });
 
   // Fail-closed : « rien à comparer » ne doit jamais valoir « correspondance ».
@@ -236,6 +236,6 @@ describe("has permission by scope middleware", () => {
       middlewareConfigTripStats,
     );
 
-    assertEquals(result, "next() called");
+    assert.deepStrictEqual(result, "next() called");
   });
 });

@@ -12,21 +12,22 @@ describe({
 }, () => {
   const provider = new EtalabBaseAdresseNationaleProvider();
 
-  it("EtalabBaseAdresseNationaleProvider: positionToInsee", async () => {
-    assertEquals(await provider.positionToInsee(insee.position), insee.code);
-  });
+    it("EtalabBaseAdresseNationaleProvider: positionToInsee", async () => {
+      assert.deepStrictEqual(await provider.positionToInsee(insee.position), insee.code);
+    });
 
-  it("EtalabBaseAdresseNationaleProvider: positionToInsee not found", async () => {
-    await assertRejects(async () => provider.positionToInsee(inseeError.position));
-  });
+    it("EtalabBaseAdresseNationaleProvider: positionToInsee not found", async () => {
+      await assertRejects(async () => provider.positionToInsee(inseeError.position));
+    });
 
-  it("EtalabBaseAdresseNationaleProvider: literalToPosition", async () => {
-    const { lat, lon } = await provider.literalToPosition(geo.literal);
-    assertEquals(lon, geo.position.lon);
-    assertEquals(lat, geo.position.lat);
-  });
+    it("EtalabBaseAdresseNationaleProvider: literalToPosition", async () => {
+      const { lat, lon } = await provider.literalToPosition(geo.literal);
+      assert.deepStrictEqual(lon, geo.position.lon);
+      assert.deepStrictEqual(lat, geo.position.lat);
+    });
 
-  it("EtalabBaseAdresseNationaleProvider: literalToPosition error", async () => {
-    await assertRejects(async () => provider.literalToPosition(geoError.literal));
-  });
-});
+    it("EtalabBaseAdresseNationaleProvider: literalToPosition error", async () => {
+      await assertRejects(async () => provider.literalToPosition(geoError.literal));
+    });
+  },
+);

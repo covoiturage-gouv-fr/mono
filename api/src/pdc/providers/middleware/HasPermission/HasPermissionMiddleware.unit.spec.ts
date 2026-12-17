@@ -33,7 +33,7 @@ const callFactory = (
 it("Permission middleware: matching 1 permission", async () => {
   const permissions = ["test.ok"];
   const { params, context } = callFactory(permissions);
-  assertEquals(
+  assert.deepStrictEqual(
     await middleware.process(params, context, () => {}, permissions),
     undefined,
   );

@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { OperatorsEnum } from "../../interfaces/index.ts";
 import { getOperatorsAt, type TimestampedOperators } from "./getOperatorsAt.ts";
 
@@ -27,21 +27,21 @@ describe("getOperatorsAt", () => {
 
   it("missing operators returns empty array", () => {
     // @ts-expect-error
-    assertEquals(getOperatorsAt(undefined), []);
+    assert.deepStrictEqual(getOperatorsAt(undefined), []);
   });
 
   it("missing operators property returns empty array", () => {
     // @ts-expect-error
-    assertEquals(getOperatorsAt([{ date: new Date() }]), []);
+    assert.deepStrictEqual(getOperatorsAt([{ date: new Date() }]), []);
   });
 
   it("missing date property returns empty array", () => {
     // @ts-expect-error
-    assertEquals(getOperatorsAt([{ operators: [] }]), []);
+    assert.deepStrictEqual(getOperatorsAt([{ operators: [] }]), []);
   });
 
   it("should return the last operators if no datetime is provided", () => {
-    assertEquals(getOperatorsAt(list), [
+    assert.deepStrictEqual(getOperatorsAt(list), [
       OperatorsEnum.KAROS,
       OperatorsEnum.MOBICOOP,
       OperatorsEnum.BLABLACAR_DAILY,
@@ -50,20 +50,20 @@ describe("getOperatorsAt", () => {
   });
 
   it("should return Karos only if datetime is before 16/10/2023", () => {
-    assertEquals(getOperatorsAt(list, new Date("2023-10-15")), [
+    assert.deepStrictEqual(getOperatorsAt(list, new Date("2023-10-15")), [
       OperatorsEnum.KAROS,
     ]);
   });
 
   it("should return Karos and Mobicoop if datetime is after 16/10/2023", () => {
-    assertEquals(getOperatorsAt(list, new Date("2023-10-17")), [
+    assert.deepStrictEqual(getOperatorsAt(list, new Date("2023-10-17")), [
       OperatorsEnum.KAROS,
       OperatorsEnum.MOBICOOP,
     ]);
   });
 
   it("should return all operators if datetime is after 22/12/2023", () => {
-    assertEquals(getOperatorsAt(list, new Date("2023-12-23")), [
+    assert.deepStrictEqual(getOperatorsAt(list, new Date("2023-12-23")), [
       OperatorsEnum.KAROS,
       OperatorsEnum.MOBICOOP,
       OperatorsEnum.BLABLACAR_DAILY,
@@ -88,7 +88,7 @@ describe("getOperatorsAt", () => {
     ];
 
     const sorted = getOperatorsAt(list);
-    assertEquals([OperatorsEnum.BLABLACAR_DAILY], sorted);
+    assert.deepStrictEqual([OperatorsEnum.BLABLACAR_DAILY], sorted);
   });
 
   it("should sort operators in chronological order: reverse", () => {
@@ -108,7 +108,7 @@ describe("getOperatorsAt", () => {
     ];
 
     const sorted = getOperatorsAt(list);
-    assertEquals([OperatorsEnum.BLABLACAR_DAILY], sorted);
+    assert.deepStrictEqual([OperatorsEnum.BLABLACAR_DAILY], sorted);
   });
 
   it("should sort operators in chronological order: random", () => {
@@ -132,6 +132,6 @@ describe("getOperatorsAt", () => {
     ];
 
     const sorted = getOperatorsAt(list);
-    assertEquals([OperatorsEnum.BLABLACAR_DAILY], sorted);
+    assert.deepStrictEqual([OperatorsEnum.BLABLACAR_DAILY], sorted);
   });
 });

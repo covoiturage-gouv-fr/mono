@@ -11,7 +11,7 @@ const ctx = (user: Record<string, unknown>): ContextType => ({
 
 describe("export: propriétaire obligatoire", () => {
   it("renvoie l'identifiant d'une session utilisateur", () => {
-    assertEquals(requireUserId(ctx({ _id: 42, role: "territory.admin" })), 42);
+    assert.deepStrictEqual(requireUserId(ctx({ _id: 42, role: "territory.admin" })), 42);
   });
 
   // Jeton Bearer (credentials opérateur) : rôle et opérateur, mais pas d'identifiant utilisateur.
@@ -63,8 +63,8 @@ describe("export: liste", () => {
     // deno-lint-ignore no-explicit-any
     const { data } = await (action as any).handle({}, ctx({ _id: 42 }));
 
-    assertEquals(lookups.length, 2);
-    assertEquals(data.map((d: { geo_selector: string[] }) => d.geo_selector), [
+    assert.deepStrictEqual(lookups.length, 2);
+    assert.deepStrictEqual(data.map((d: { geo_selector: string[] }) => d.geo_selector), [
       ['{"aom":["217500016"]}'],
       ['{"aom":["217500016"]}'],
       ['{"com":["75056"]}'],

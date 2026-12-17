@@ -16,7 +16,7 @@ function test(
     const ctx = { parentData: { foo: input }, parentDataProperty: "foo" };
     xss(input, ctx);
 
-    assertEquals((ctx.parentData as any)[ctx.parentDataProperty], expected);
+    assert.deepStrictEqual((ctx.parentData as any)[ctx.parentDataProperty], expected);
   };
 }
 

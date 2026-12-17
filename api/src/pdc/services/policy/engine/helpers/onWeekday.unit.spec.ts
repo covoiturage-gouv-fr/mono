@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
@@ -12,12 +12,12 @@ function setup(datetime: Date) {
 it("should return false if not in list", async () => {
   const ctx = setup(new Date("2022-01-01"));
   const res = onWeekday(ctx, { days: [] });
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });
 
 it("should return true if in list", async () => {
   const date = new Date("2022-01-01");
   const ctx = setup(date);
   const res = onWeekday(ctx, { days: [date.getDay()] });
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });

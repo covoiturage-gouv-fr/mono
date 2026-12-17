@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import {
   type ContextType,
   handler as handlerDecorator,

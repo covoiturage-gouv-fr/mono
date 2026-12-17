@@ -1,5 +1,5 @@
-import { assert, assertEquals } from "dep:assert";
-import { beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
 import { Extensions } from "@/ilos/core/index.ts";
 import { HandlebarsTemplateProvider } from "@/pdc/providers/template/index.ts";
 import mailer, { type Mail } from "dep:nodemailer";
@@ -59,8 +59,8 @@ describe("default notification", () => {
     await transporter.send(notification);
     assert(stub.sendMail.calledOnce);
     const { text, html, subject, to } = stub.sendMail.getCall(0).args[0];
-    assertEquals(subject, notificationCtor.subject);
-    assertEquals(to, sendTo);
+    assert.deepStrictEqual(subject, notificationCtor.subject);
+    assert.deepStrictEqual(to, sendTo);
     assert((text as string).search(sendMessage) > -1);
     assert((html as string).search(sendMessage) > -1);
 
@@ -80,7 +80,7 @@ describe("default notification", () => {
     await transporter.send(new DefaultNotification(to, { message_text: "Tout va bien." }));
 
     const info = await sendMail.firstCall.returnValue;
-    assertEquals(info.envelope.to, ["compte@example.com"]);
+    assert.deepStrictEqual(info.envelope.to, ["compte@example.com"]);
   });
 
   it("should work with overriding", async () => {
@@ -100,9 +100,9 @@ describe("default notification", () => {
     await transporter.send(notification);
     assert(stub.sendMail.calledOnce);
     const { text, html, subject, to } = stub.sendMail.getCall(0).args[0];
-    assertEquals(subject, notificationCtor.subject);
+    assert.deepStrictEqual(subject, notificationCtor.subject);
 
-    assertEquals(to, sendTo);
+    assert.deepStrictEqual(to, sendTo);
 
     assert((text as string).search(sendMessage) > -1);
     assert((html as string).search(sendMessage) > -1);

@@ -1,5 +1,5 @@
-import { assertEquals, assertExists } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "@/lib/pg/sql.ts";
 import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
@@ -35,13 +35,13 @@ describe("CredentialsRepository", () => {
 
     const meta = (await repository.findByTokenIds(["t-create", "t-unknown"])).get("t-create");
 
-    assertExists(meta);
-    assertEquals(meta.label, "Prod");
-    assertEquals(meta.created_by_firstname, "Ada");
-    assertEquals(meta.created_by_lastname, "Lovelace");
-    assertEquals(meta.created_by_role, "operator.admin");
-    assertExists(meta.created_at);
-    assertEquals(meta.last_used_at, null);
+    assert.ok(meta != null);
+    assert.deepStrictEqual(meta.label, "Prod");
+    assert.deepStrictEqual(meta.created_by_firstname, "Ada");
+    assert.deepStrictEqual(meta.created_by_lastname, "Lovelace");
+    assert.deepStrictEqual(meta.created_by_role, "operator.admin");
+    assert.ok(meta.created_at != null);
+    assert.deepStrictEqual(meta.last_used_at, null);
   });
 
   it("exposes the creator role so a registry agent can be told apart", async () => {
@@ -50,12 +50,12 @@ describe("CredentialsRepository", () => {
 
     const meta = (await repository.findByTokenIds(["t-registry"])).get("t-registry");
 
-    assertEquals(meta?.created_by_role, "registry.admin");
+    assert.deepStrictEqual(meta?.created_by_role, "registry.admin");
   });
 
   it("returns an empty map for no ids and omits unknown keys", async () => {
-    assertEquals((await repository.findByTokenIds([])).size, 0);
-    assertEquals((await repository.findByTokenIds(["nope"])).size, 0);
+    assert.deepStrictEqual((await repository.findByTokenIds([])).size, 0);
+    assert.deepStrictEqual((await repository.findByTokenIds(["nope"])).size, 0);
   });
 
   it("keeps the row with a null creator when the user is deleted", async () => {
@@ -65,8 +65,8 @@ describe("CredentialsRepository", () => {
 
     const meta = (await repository.findByTokenIds(["t-orphan"])).get("t-orphan");
 
-    assertExists(meta);
-    assertEquals(meta.created_by_firstname, null);
+    assert.ok(meta != null);
+    assert.deepStrictEqual(meta.created_by_firstname, null);
   });
 
   it("touch updates last_used_at of an existing row, created_at untouched", async () => {
@@ -76,9 +76,9 @@ describe("CredentialsRepository", () => {
     await repository.touch("t-touch", 1);
     const meta = (await repository.findByTokenIds(["t-touch"])).get("t-touch");
 
-    assertExists(meta?.last_used_at);
-    assertEquals(meta.created_at, before?.created_at);
-    assertEquals(meta.label, "L");
+    assert.ok(meta?.last_used_at != null);
+    assert.deepStrictEqual(meta.created_at, before?.created_at);
+    assert.deepStrictEqual(meta.label, "L");
   });
 
   it("touch creates a row without created_at for a key seen only at use", async () => {
@@ -86,9 +86,9 @@ describe("CredentialsRepository", () => {
 
     const meta = (await repository.findByTokenIds(["t-legacy"])).get("t-legacy");
 
-    assertExists(meta?.last_used_at);
-    assertEquals(meta.created_at, null);
-    assertEquals(meta.label, null);
+    assert.ok(meta?.last_used_at != null);
+    assert.deepStrictEqual(meta.created_at, null);
+    assert.deepStrictEqual(meta.label, null);
   });
 
   it("deletes the given rows only", async () => {
@@ -99,6 +99,6 @@ describe("CredentialsRepository", () => {
     await repository.delete([]);
 
     const found = await repository.findByTokenIds(["t-del-1", "t-del-2"]);
-    assertEquals([...found.keys()], ["t-del-2"]);
+    assert.deepStrictEqual([...found.keys()], ["t-del-2"]);
   });
 });

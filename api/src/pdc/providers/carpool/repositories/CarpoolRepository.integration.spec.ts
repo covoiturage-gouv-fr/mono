@@ -100,6 +100,6 @@ describe("Carpool Repository", () => {
       text: `SELECT passenger_payments IS NULL AS is_sql_null FROM ${repository.table} WHERE _id = $1`,
       values: [carpool._id],
     });
-    assertEquals(result.rows[0].is_sql_null, true);
+    assert.deepStrictEqual(result.rows[0].is_sql_null, true);
   });
 });

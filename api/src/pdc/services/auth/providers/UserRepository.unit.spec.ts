@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { UserRepository } from "./UserRepository.ts";
 
 type Query = { text: string; values: unknown[] };
@@ -23,8 +23,8 @@ describe("UserRepository.authenticateByEmail", () => {
     await repository.authenticateByEmail("Jean@Example.COM");
 
     const update = queries.find((q) => q.text.includes("UPDATE"))!;
-    assertEquals(update.text.includes("WHERE _id ="), true);
-    assertEquals(update.values.includes(42), true);
-    assertEquals(update.values.includes("Jean@Example.COM"), false);
+    assert.deepStrictEqual(update.text.includes("WHERE _id ="), true);
+    assert.deepStrictEqual(update.values.includes(42), true);
+    assert.deepStrictEqual(update.values.includes("Jean@Example.COM"), false);
   });
 });
