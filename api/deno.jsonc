@@ -51,11 +51,11 @@
     "dep:collections": "jsr:@std/collections@^1.4",
     "dep:crypto": "jsr:@std/crypto@^1.1",
     "dep:encoding": "jsr:@std/encoding@^1",
-    "dep:openid-client": "jsr:@panva/openid-client@6.9.0",
+    "dep:openid-client": "npm:openid-client@6.9.1",
     "dep:log": "jsr:@std/log@^0", // will be removed in favour of OpenTelemetry
     "dep:s3-lite-client": "jsr:@bradenmacdonald/s3-lite-client@^1.0",
     "dep:postgres": "jsr:@db/postgres@0.19.5",
-    "dep:jose": "https://deno.land/x/jose@v5.6.3/index.ts",
+    "dep:jose": "npm:jose@6.3.1",
     "dep:path": "jsr:@std/path@^1/posix",
     "dep:bcrypt": "https://deno.land/x/bcrypt@v0.4.1/mod.ts", // replace with @felix/bcrypt
     // worker.ts must be listed to be listed in deno.lock and cached
