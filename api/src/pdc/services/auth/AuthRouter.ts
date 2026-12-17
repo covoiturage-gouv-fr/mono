@@ -14,7 +14,7 @@ import { authRateLimiter, loginRateLimiter } from "../../proxy/middlewares/rateL
 import { sessionMiddleware } from "../../proxy/middlewares/sessionMiddleware.ts";
 import { contextRoute } from "./context.ts";
 import { loginRoute } from "./login.ts";
-import { logoutRoute } from "./logout.ts";
+import { logoutCallbackRoute, logoutRoute } from "./logout.ts";
 import { meRoute } from "./me.ts";
 import { testCallbackRoute } from "./test/callback.ts";
 import { isTestAuthEnabled } from "./test/enabled.ts";
@@ -166,20 +166,7 @@ export class AuthRouter {
 
     this.app.post("/auth/logout", authGuard(this.kernel), logoutRoute(this.proConnectOIDCProvider, session.name));
 
-    this.app.get(
-      "/auth/logout/callback",
-      asyncHandler(async (req: Request, res: Response) => {
-        proconnectLog.info("logout callback");
-        // Session is already destroyed by /auth/logout; state cannot be checked here
-        req.session.destroy((err: Error) => {
-          if (err) {
-            proconnectLog.error("logout callback session destroy failed", { error: errorCode(err) });
-          }
-          res.clearCookie(session.name);
-          res.redirect(this.config.get("app_url"));
-        });
-      }),
-    );
+    this.app.get("/auth/logout/callback", logoutCallbackRoute(this.config.get("app_url")));
 
     // Session courante, compte relu en base (un utilisateur supprimé est déconnecté), cf. me.ts.
     this.app.get("/auth/me", sessionMiddleware(this.kernel), meRoute(this.userRepository, session.name));

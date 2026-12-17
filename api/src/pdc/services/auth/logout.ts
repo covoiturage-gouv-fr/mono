@@ -23,3 +23,11 @@ export function logoutRoute(provider: Pick<ProConnectOIDCProvider, "getLogoutUrl
     });
   });
 }
+
+// Retour de ProConnect : la session a déjà été détruite par POST /auth/logout, on redirige seulement.
+export function logoutCallbackRoute(appUrl: string) {
+  return (_req: Request, res: Response) => {
+    proconnectLog.info("logout callback");
+    res.redirect(appUrl);
+  };
+}
