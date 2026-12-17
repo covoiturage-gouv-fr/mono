@@ -14,15 +14,17 @@ describe("UsersRepository (e-mail)", () => {
   const scopes: Array<[number, number, boolean]> = [];
 
   const connection = {
-    query: (q: Query) => {
-      queries.push(q);
-      if (q.text.includes("lower(email)")) return Promise.resolve(taken ? [{ _id: 99 }] : []);
-      if (q.text.includes("INSERT INTO") || q.text.includes("UPDATE")) {
-        if (insertError) return Promise.reject(insertError);
-        return Promise.resolve([{ _id: 7 }]);
-      }
-      return Promise.resolve([]);
-    },
+    getClient: () => ({
+      query: (q: Query) => {
+        queries.push(q);
+        if (q.text.includes("lower(email)")) return Promise.resolve({ rows: taken ? [{ _id: 99 }] : [] });
+        if (q.text.includes("INSERT INTO") || q.text.includes("UPDATE")) {
+          if (insertError) return Promise.reject(insertError);
+          return Promise.resolve({ rows: [{ _id: 7 }] });
+        }
+        return Promise.resolve({ rows: [] });
+      },
+    }),
   };
   const userScopeRepository = {
     addTerritory: async (userId: number, territoryId: number, isDefault: boolean) => {

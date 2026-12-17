@@ -4,7 +4,7 @@ import { assertRejects, assertStringIncludes } from "#/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import { foldText } from "#/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { LIMITS } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import type {
   ExternalCampaignActor,
@@ -13,11 +13,11 @@ import type {
 import { ExternalCampaignsRepository } from "./ExternalCampaignsRepository.ts";
 
 describe("ExternalCampaignsRepository", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: ExternalCampaignsRepository;
   let op1: number;
   let op2: number;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   // Auteurs : un opérateur (avec ou sans utilisateur, une clé d'API n'en a pas), un territoire, l'équipe RPC.
   const by = (operator_id: number, user_id: number | null = null): ExternalCampaignActor => ({
@@ -67,10 +67,10 @@ describe("ExternalCampaignsRepository", () => {
     db = await before();
     repository = new ExternalCampaignsRepository(db.connection);
     // Le jeu de données de test insère des opérateurs avec des _id explicites : on recale la séquence.
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       SELECT setval(pg_get_serial_sequence('operator.operators', '_id'), (SELECT max(_id) FROM operator.operators))
     `);
-    const ops = await db.connection.query<{ _id: number }>(sql`
+    const { rows: ops } = await db.connection.getClient().query<{ _id: number }>(sql`
       INSERT INTO operator.operators (name, siret)
       VALUES ('Opérateur 1', '11111111100011'), ('Opérateur 2', '22222222200022')
       RETURNING _id
@@ -228,15 +228,15 @@ describe("ExternalCampaignsRepository", () => {
     let customGroup: number;
 
     beforeAll(async () => {
-      const groups = await db.connection.query<{ _id: number }>(sql`
+      const { rows: groups } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('AOM test'), ('Custom test') RETURNING _id
       `);
       [aomGroup, customGroup] = groups.map((g) => g._id);
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         INSERT INTO territory.territory_group_selector (territory_group_id, selector_type, selector_value)
         VALUES (${aomGroup}, 'aom', '200046977'), (${customGroup}, 'epci', '200067999'), (${customGroup}, 'epci', '200069730')
       `);
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         INSERT INTO territory.territory_perimeters (territory_id, version, arr, valid_from)
         VALUES (${customGroup}, 1, ARRAY['69123']::varchar[], '2026-01-01')
       `);
@@ -280,9 +280,9 @@ describe("ExternalCampaignsRepository", () => {
     const nth = (i: number) => campaign({ territory_code: String(100000 + i), operator_ids: [op3] });
 
     beforeAll(async () => {
-      [{ _id: op3 }] = await db.connection.query<{ _id: number }>(sql`
+      ({ rows: [{ _id: op3 }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO operator.operators (name, siret) VALUES ('Opérateur 3', '33333333300033') RETURNING _id
-      `);
+      `));
       for (let i = 0; i < max; i++) await repository.create(nth(i), author());
     });
 
@@ -327,12 +327,12 @@ describe("ExternalCampaignsRepository", () => {
       (await assertRejects(run, ConflictException)).rpcError?.data as string;
 
     beforeAll(async () => {
-      [{ _id: op4 }] = await db.connection.query<{ _id: number }>(sql`
+      ({ rows: [{ _id: op4 }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO operator.operators (name, siret) VALUES ('Opérateur 4', '44444444400044') RETURNING _id
-      `);
-      [{ _id: rpcUser }] = await db.connection.query<{ _id: number }>(sql`
+      `));
+      ({ rows: [{ _id: rpcUser }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO auth.users (email, firstname, lastname, role) VALUES ('rpc@example.org', 'R', 'P', 'registry.admin') RETURNING _id
-      `);
+      `));
     });
 
     it("refuse un brouillon avec un motif, visible en lecture, puis l'auteur corrige et resoumet", async () => {
@@ -453,17 +453,17 @@ describe("ExternalCampaignsRepository", () => {
     let user: number;
     let user2: number;
     const row = async (uuid: string) =>
-      (await db.connection.query<Record<string, number | boolean | null>>(sql`
+      (await db.connection.getClient().query<Record<string, number | boolean | null>>(sql`
         SELECT created_by_user_id, created_by_operator_id, updated_by_user_id, updated_by_operator_id, updated_by_territory_id,
           deleted_by_user_id, deleted_by_operator_id, deleted_by_territory_id, deleted_at IS NOT NULL AS deleted
         FROM policy.external WHERE uuid = ${uuid}
-      `))[0];
+      `)).rows[0];
 
     beforeAll(async () => {
-      [{ _id: user }, { _id: user2 }] = await db.connection.query<{ _id: number }>(sql`
+      ({ rows: [{ _id: user }, { _id: user2 }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO auth.users (email, firstname, lastname, role)
         VALUES ('a@example.org', 'A', 'A', 'operator.admin'), ('b@example.org', 'B', 'B', 'operator.admin') RETURNING _id
-      `);
+      `));
     });
 
     it("retrouve l'auteur de la création, de chaque modification et de la suppression logique", async () => {
@@ -512,7 +512,7 @@ describe("ExternalCampaignsRepository", () => {
     });
 
     it("retrouve l'auteur d'une suppression par un territoire", async () => {
-      const [{ _id: group }] = await db.connection.query<{ _id: number }>(sql`
+      const { rows: [{ _id: group }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('Territoire traçabilité') RETURNING _id
       `);
       const { uuid } = await repository.create(
@@ -529,7 +529,7 @@ describe("ExternalCampaignsRepository", () => {
         RPC,
       );
       await assertRejects(() =>
-        db.connection.query(sql`UPDATE policy.external SET rejection_reason = 'x' WHERE uuid = ${uuid}`)
+        db.connection.getClient().query(sql`UPDATE policy.external SET rejection_reason = 'x' WHERE uuid = ${uuid}`)
       );
       await repository.delete(uuid, RPC, true);
     });
@@ -537,7 +537,7 @@ describe("ExternalCampaignsRepository", () => {
 
   describe("références", () => {
     beforeAll(async () => {
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         INSERT INTO geo.perimeters
         SELECT (jsonb_populate_record(p, jsonb_build_object(
           'id', (SELECT MAX(id) + 1 FROM geo.perimeters), 'com', '99001', 'epci', '299999999', 'l_epci', 'CC Test',
@@ -563,7 +563,7 @@ describe("ExternalCampaignsRepository", () => {
     });
 
     it("déduit le nom du territoire RPC pour custom, sans tenir compte d'un territoire supprimé", async () => {
-      const [{ _id: live }, { _id: gone }] = await db.connection.query<{ _id: number }>(sql`
+      const { rows: [{ _id: live }, { _id: gone }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name, deleted_at) VALUES ('Territoire RPC', NULL), ('Supprimé', now()) RETURNING _id
       `);
       assert.deepStrictEqual(await repository.territoryLabel("custom", String(live)), "Territoire RPC");
@@ -572,7 +572,7 @@ describe("ExternalCampaignsRepository", () => {
     });
 
     it("liste les opérateurs inconnus ou supprimés", async () => {
-      const [{ _id: removed }] = await db.connection.query<{ _id: number }>(sql`
+      const { rows: [{ _id: removed }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO operator.operators (name, siret, deleted_at) VALUES ('Supprimé', '55555555500055', now()) RETURNING _id
       `);
       assert.deepStrictEqual(await repository.unknownOperatorIds([op1, op2]), []);
@@ -587,7 +587,7 @@ describe("ExternalCampaignsRepository", () => {
   describe("recherche de territoires", () => {
     // Libellés « Zorb… » : aucune collision avec le jeu de données de test.
     const perimeter = (columns: Record<string, string | null>, yearOffset = 0) =>
-      db.connection.query(sql`
+      db.connection.getClient().query(sql`
         INSERT INTO geo.perimeters
         SELECT (jsonb_populate_record(p, ${
         JSON.stringify({
@@ -641,12 +641,12 @@ describe("ExternalCampaignsRepository", () => {
       await perimeter({ com: "99211", l_com: "Zorqstraße" });
       await perimeter({ com: "99212", l_com: "Łodz-Zorq" });
       await perimeter({ country: "99100", l_country: "Zorqfrance" });
-      await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
+      await db.connection.getClient().query(sql`SELECT geo.refresh_territory_search()`);
       // Après le rafraîchissement : les territoires RPC passent par le déclencheur.
-      [{ _id: groupId }] = await db.connection.query<{ _id: number }>(sql`
+      ({ rows: [{ _id: groupId }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('Zorbaterritoire') RETURNING _id
-      `);
-      await db.connection.query(
+      `));
+      await db.connection.getClient().query(
         sql`INSERT INTO territory.territory_group (name, deleted_at) VALUES ('Zorbasupprimé', now())`,
       );
     });
@@ -763,7 +763,7 @@ describe("ExternalCampaignsRepository", () => {
           "ÇA",
         ]
       ) {
-        const [row] = await db.connection.query<{ folded: string }>(
+        const { rows: [row] } = await db.connection.getClient().query<{ folded: string }>(
           sql`SELECT geo.fold_label(${label}::text) AS folded`,
         );
         assert.deepStrictEqual(row.folded, foldText(label), label);
@@ -771,32 +771,38 @@ describe("ExternalCampaignsRepository", () => {
     });
 
     it("la table contient un libellé par type et code, 99100 et codes refusés exclus", async () => {
-      const rows = await db.connection.query<{ type: string; code: string }>(sql`
+      const { rows } = await db.connection.getClient().query<{ type: string; code: string }>(sql`
         SELECT type, code FROM geo.territory_search WHERE label ILIKE '%zorq%' OR label ILIKE '%invalide%'
       `);
       assert.deepStrictEqual(rows.map((r) => `${r.type}:${r.code}`).sort(), ["com:99210", "com:99211", "com:99212"]);
-      const [dup] = await db.connection.query<{ count: number }>(sql`
+      const { rows: [dup] } = await db.connection.getClient().query<{ count: number }>(sql`
         SELECT count(*)::int AS count FROM (SELECT 1 FROM geo.territory_search GROUP BY type, code HAVING count(*) > 1) d
       `);
       assert.deepStrictEqual(dup.count, 0);
     });
 
     it("territoires RPC : création, renommage, suppression logique et physique suivent la table", async () => {
-      const [{ _id }] = await db.connection.query<{ _id: number }>(sql`
+      const { rows: [{ _id }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO territory.territory_group (name) VALUES ('Zorbasync') RETURNING _id
       `);
       assert.deepStrictEqual(codes(await search("zorbasync")), [`custom:${_id}`]);
 
-      await db.connection.query(sql`UPDATE territory.territory_group SET name = 'Zorbarenomme' WHERE _id = ${_id}`);
+      await db.connection.getClient().query(
+        sql`UPDATE territory.territory_group SET name = 'Zorbarenomme' WHERE _id = ${_id}`,
+      );
       assert.deepStrictEqual(codes(await search("zorbasync")), []);
       assert.deepStrictEqual(codes(await search("zorbarenomme")), [`custom:${_id}`]);
 
-      await db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = now() WHERE _id = ${_id}`);
+      await db.connection.getClient().query(
+        sql`UPDATE territory.territory_group SET deleted_at = now() WHERE _id = ${_id}`,
+      );
       assert.deepStrictEqual(codes(await search("zorbarenomme")), []);
 
-      await db.connection.query(sql`UPDATE territory.territory_group SET deleted_at = NULL WHERE _id = ${_id}`);
+      await db.connection.getClient().query(
+        sql`UPDATE territory.territory_group SET deleted_at = NULL WHERE _id = ${_id}`,
+      );
       assert.deepStrictEqual(codes(await search("zorbarenomme")), [`custom:${_id}`]);
-      await db.connection.query(sql`DELETE FROM territory.territory_group WHERE _id = ${_id}`);
+      await db.connection.getClient().query(sql`DELETE FROM territory.territory_group WHERE _id = ${_id}`);
       assert.deepStrictEqual(codes(await search("zorbarenomme")), []);
     });
 
@@ -804,13 +810,13 @@ describe("ExternalCampaignsRepository", () => {
       await perimeter({ com: "99301", l_com: "Zorbnouveau" }, -1);
       try {
         assert.deepStrictEqual(codes(await search("zorbnouveau", ["com"])), []);
-        await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
+        await db.connection.getClient().query(sql`SELECT geo.refresh_territory_search()`);
         assert.deepStrictEqual(codes(await search("zorbnouveau", ["com"])), ["com:99301"]);
         assert.deepStrictEqual(codes(await search("zorbe", ["com"])), []);
         assert.deepStrictEqual(await repository.territoryLabel("com", "99301"), "Zorbnouveau");
       } finally {
-        await db.connection.query(sql`DELETE FROM geo.perimeters WHERE com = '99301'`);
-        await db.connection.query(sql`SELECT geo.refresh_territory_search()`);
+        await db.connection.getClient().query(sql`DELETE FROM geo.perimeters WHERE com = '99301'`);
+        await db.connection.getClient().query(sql`SELECT geo.refresh_territory_search()`);
       }
       assert.deepStrictEqual(codes(await search("zorbe", ["com"])).includes("com:99208"), true);
     });

@@ -3,14 +3,14 @@ import { after as afterAll, before as beforeAll, describe, it } from "node:test"
 import { assertRejects } from "#/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
 describe("UsersRepository", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: UsersRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   let createdUserId: number;
 
@@ -184,12 +184,12 @@ describe("UsersRepository", () => {
 });
 
 describe("UsersRepository multi-scope (pivot)", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: UsersRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   async function ensureTerritory(id: number): Promise<void> {
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO territory.territory_group (_id, company_id, name)
       VALUES (${id}::int, 1::int, ${`Test territoire ${id}`}::varchar)
       ON CONFLICT DO NOTHING
@@ -222,7 +222,7 @@ describe("UsersRepository multi-scope (pivot)", () => {
     assert.deepStrictEqual(created.data.length, 1);
     const uid = created.data[0].id;
 
-    const scopeRows = await db.connection.query<{ n: number; d: number }>(sql`
+    const { rows: scopeRows } = await db.connection.getClient().query<{ n: number; d: number }>(sql`
       SELECT count(*)::int AS n, count(*) FILTER (WHERE is_default)::int AS d
       FROM auth.user_scopes WHERE user_id = ${uid}
     `);
@@ -339,7 +339,7 @@ describe("UsersRepository multi-scope (pivot)", () => {
     const result = await repository.deleteUser({ id: uid, territory_id: 311 });
     assert.deepStrictEqual(result.outcome, "scope_released");
 
-    const scopeRows = await db.connection.query<{ territory_id: number }>(sql`
+    const { rows: scopeRows } = await db.connection.getClient().query<{ territory_id: number }>(sql`
       SELECT territory_id FROM auth.user_scopes WHERE user_id = ${uid}
     `);
     assert.deepStrictEqual(scopeRows.length, 1);
@@ -364,7 +364,7 @@ describe("UsersRepository multi-scope (pivot)", () => {
     const result = await repository.deleteUser({ id: uid, territory_id: 310 });
     assert.deepStrictEqual(result.outcome, "scope_released");
 
-    const rows = await db.connection.query<{ territory_id: number; is_default: boolean }>(sql`
+    const { rows } = await db.connection.getClient().query<{ territory_id: number; is_default: boolean }>(sql`
       SELECT territory_id, is_default FROM auth.user_scopes WHERE user_id = ${uid}
     `);
     assert.deepStrictEqual(rows.length, 1);
@@ -379,7 +379,7 @@ describe("UsersRepository multi-scope (pivot)", () => {
     const result = await repository.deleteUser({ id: uid, territory_id: 310 });
     assert.deepStrictEqual(result.outcome, "user_deleted");
 
-    const scopeRows = await db.connection.query<{ n: number }>(sql`
+    const { rows: scopeRows } = await db.connection.getClient().query<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM auth.user_scopes WHERE user_id = ${uid}
     `);
     assert.deepStrictEqual(scopeRows[0].n, 0);
@@ -404,9 +404,9 @@ describe("UsersRepository multi-scope (pivot)", () => {
 });
 
 describe("UsersRepository : accès et e-mail", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: UsersRepository;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   const base = { role: "territory.admin" as const, operator_id: null, territory_id: 310 };
   const idOf = async (email: string) => (await repository.getUsers({ search: email })).data[0].id;
@@ -415,7 +415,7 @@ describe("UsersRepository : accès et e-mail", () => {
     db = await before();
     repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
     for (const id of [310, 311]) {
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         INSERT INTO territory.territory_group (_id, company_id, name)
         VALUES (${id}::int, 1::int, ${`Test territoire ${id}`}::varchar)
         ON CONFLICT DO NOTHING

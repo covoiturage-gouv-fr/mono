@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import {
   type CallerScope,
@@ -21,11 +21,11 @@ export class DatalakeJourneysRepository implements JourneysRepositoryInterface {
   static readonly ilos = provider({
     identifier: JourneysRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection, DatalakeClient] as const;
+  static readonly inject = [PostgresConnection, DatalakeClient] as const;
 
-  private pgConnection: DenoPostgresConnection;
+  private pgConnection: PostgresConnection;
   private datalake: DatalakeClient;
-  constructor(pgConnection: DenoPostgresConnection, datalake: DatalakeClient) {
+  constructor(pgConnection: PostgresConnection, datalake: DatalakeClient) {
     this.pgConnection = pgConnection;
     this.datalake = datalake;
   }
@@ -130,7 +130,7 @@ export class DatalakeJourneysRepository implements JourneysRepositoryInterface {
   private async operatorNames(ids: number[]): Promise<Map<number, string>> {
     const unique = [...new Set(ids)];
     if (!unique.length) return new Map();
-    const rows = await this.pgConnection.query<{ _id: number; name: string }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number; name: string }>(sql`
       SELECT _id, name FROM operator.operators WHERE _id = ANY(${unique}::int[])
     `);
     return new Map(rows.map((r) => [r._id, r.name]));

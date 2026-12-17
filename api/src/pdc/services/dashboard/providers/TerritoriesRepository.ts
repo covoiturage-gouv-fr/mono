@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 import {
   type TerritoriesRepositoryInterface,
@@ -11,13 +11,13 @@ export class TerritoriesRepository implements TerritoriesRepositoryInterface {
   static readonly ilos = provider({
     identifier: TerritoriesRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  private pgConnection: DenoPostgresConnection;
+  private pgConnection: PostgresConnection;
   private readonly table = "territory.territory_group";
   private readonly companyTable = "company.companies";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
@@ -31,7 +31,7 @@ export class TerritoriesRepository implements TerritoriesRepositoryInterface {
       LEFT JOIN ${raw(this.companyTable)} c ON c._id = tg.company_id
       WHERE tg._id = ${id} AND tg.deleted_at IS NULL
     `;
-    const rows = await this.pgConnection.query<TerritoryWithSiret>(query);
+    const { rows } = await this.pgConnection.getClient().query<TerritoryWithSiret>(query);
     return rows.length > 0 ? rows[0] : null;
   }
 }

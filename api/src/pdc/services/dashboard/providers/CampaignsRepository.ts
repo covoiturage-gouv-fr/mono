@@ -1,6 +1,6 @@
 import type { CampaignResult } from "../actions/CampaignsAction.ts";
 import { NotFoundException, provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import {
@@ -25,9 +25,9 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
   static readonly ilos = provider({
     identifier: CampaignsRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection, S3StorageProvider, APDFNameProvider] as const;
+  static readonly inject = [PostgresConnection, S3StorageProvider, APDFNameProvider] as const;
 
-  private pgConnection: DenoPostgresConnection;
+  private pgConnection: PostgresConnection;
   private s3StorageProvider: S3StorageProvider;
   private APDFNameProvider: APDFNameProvider;
   private readonly table = "policy.policies";
@@ -36,7 +36,7 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
   private bucket: BucketName = BucketName.APDF;
 
   constructor(
-    pgConnection: DenoPostgresConnection,
+    pgConnection: PostgresConnection,
     s3StorageProvider: S3StorageProvider,
     APDFNameProvider: APDFNameProvider,
   ) {
@@ -82,7 +82,7 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
       ORDER BY 9, 2 desc
       LIMIT ${limit} OFFSET ${offset} 
     `;
-    const rows = await this.pgConnection.query<CampaignResult>(query);
+    const { rows } = await this.pgConnection.getClient().query<CampaignResult>(query);
     const countQuery = sql`
       SELECT ${params.operator_id ? sql`COUNT(DISTINCT a._id) as total` : sql`COUNT(*) as total`}
       FROM ${raw(this.table)} a
@@ -90,8 +90,8 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
       ${params.operator_id ? sql`LEFT JOIN ${raw(this.tableIncentives)} c on a._id = c.policy_id` : sql``}
       ${filters.length > 0 ? sql`WHERE ${join(filters, ` AND `)}` : sql``}
     `;
-    const countResponse = await this.pgConnection.query<{ total: number }>(countQuery);
-    const total = countResponse[0].total;
+    const countResponse = await this.pgConnection.getClient().query<{ total: number }>(countQuery);
+    const total = countResponse.rows[0].total;
     return {
       meta: {
         total,
@@ -144,7 +144,7 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
   private async assertCampaignInScope(params: ScopedCampaignApdfParams): Promise<void> {
     if (!params.territory_id) return;
 
-    const rows = await this.pgConnection.query<{ one: number }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ one: number }>(sql`
       SELECT 1 AS one
       FROM ${raw(this.table)}
       WHERE _id = ${params.campaign_id} AND territory_id = ${params.territory_id}
