@@ -14,7 +14,6 @@ const mask = (response: unknown, status: number) =>
 
 const internal = { id: 1, jsonrpc: "2.0", error: { code: -32603, data: 'relation "x" does not exist', message: "pg" } };
 const forbidden = { id: 2, jsonrpc: "2.0", error: { code: -32503, data: "Forbidden", message: "Forbidden Error" } };
-const ok = { id: 3, jsonrpc: "2.0", result: { a: 1 } };
 
 describe("HttpTransport.maskInternalError", () => {
   it("masque une erreur interne unitaire", () => {
@@ -25,15 +24,7 @@ describe("HttpTransport.maskInternalError", () => {
     });
   });
 
-  it("masque les erreurs internes d'un lot (statut global 200), pas les autres réponses", () => {
-    const out = mask([internal, forbidden, ok], 200);
-    assert.deepStrictEqual(out[0].error.message, "Internal Server Error");
-    assert.deepStrictEqual(out[0].error.data, "Error");
-    assert.deepStrictEqual(out[1], forbidden);
-    assert.deepStrictEqual(out[2], ok);
-  });
-
-  it("masque un lot d'un seul élément en erreur interne", () => {
-    assert.deepStrictEqual(mask([internal], 500)[0].error.message, "Internal Server Error");
+  it("laisse intacte une erreur client", () => {
+    assert.deepStrictEqual(mask(forbidden, 403), forbidden);
   });
 });

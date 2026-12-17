@@ -141,48 +141,6 @@ describe("Foundation: Kernel", () => {
     });
   });
 
-  it("should work with a batch", async () => {
-    const { kernel } = await setup();
-    const response = await kernel.handle([
-      {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "math:add",
-        params: {
-          add: [1, 2],
-        },
-      },
-      {
-        jsonrpc: "2.0",
-        id: 2,
-        method: "math:add",
-        params: {
-          add: [1, 5],
-        },
-      },
-    ]);
-
-    /**
-     * response should not be 'void'
-     * response should be an array
-     * response should match the expected array
-     */
-    assert.notDeepStrictEqual(response, undefined);
-    assert.deepStrictEqual(Array.isArray(response), true);
-    response && assert.deepStrictEqual(response, [
-      {
-        jsonrpc: "2.0",
-        id: 1,
-        result: "Hello 3",
-      },
-      {
-        jsonrpc: "2.0",
-        id: 2,
-        result: "Hi 6",
-      },
-    ]);
-  });
-
   it("should return an error if service is unknown", async () => {
     const { kernel } = await setup();
     const response = await kernel.handle({

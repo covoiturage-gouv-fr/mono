@@ -1,23 +1,7 @@
-import type { RPCResponseType, RPCSingleResponseType } from "#/ilos/common/index.ts";
+import type { RPCSingleResponseType } from "#/ilos/common/index.ts";
 
 // https://www.jsonrpc.org/historical/json-rpc-over-http.html#response-codes
-export function mapStatusCode(results: RPCResponseType): number {
-  // Notifications have no results and must return a 204 No Content
-  if (!results) {
-    return 204;
-  }
-
-  // BATCH requests
-  if (Array.isArray(results)) {
-    if (results.length === 1) {
-      results = results[0] as RPCSingleResponseType;
-    } else {
-      // TODO - spec is not very clear here
-      return 200;
-    }
-  }
-
-  // ONE SHOT requests
+export function mapStatusCode(results: RPCSingleResponseType): number {
   // 422 -32700            Parse error.
   // 400 -32600            Invalid Request.
   // 404 -32601            Method not found.

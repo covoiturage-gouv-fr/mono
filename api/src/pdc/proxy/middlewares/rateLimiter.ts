@@ -82,13 +82,6 @@ export function preAuthRateLimiter(
   return rateLimiter({ windowMs: 1 * minute, max: 30_000, keyGenerator: ipRateLimitKey, ...opts }, "rl-preauth");
 }
 
-// shortcut for api routes
-export function apiRateLimiter(
-  opts: Partial<RateLimiterOptions> = {},
-): RateLimitRequestHandler {
-  return rateLimiter({ windowMs: 5 * minute, max: 2000, ...opts }, "rl-api");
-}
-
 // shortcut for /monitoring/honor route
 export function monHonorCertificateRateLimiter(
   opts: Partial<RateLimiterOptions> = {},

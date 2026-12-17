@@ -10,13 +10,10 @@ import {
   MethodNotFoundException,
   type ParamsType,
   type ResultType,
-  type RPCCallType,
-  type RPCResponseType,
   type RPCSingleCallType,
   type RPCSingleResponseType,
 } from "#/ilos/common/index.ts";
 import { promiseTimeout } from "../helpers/index.ts";
-import { hasMultipleCall } from "../helpers/types/hasMultipleCall.ts";
 import { isAnRPCException } from "../helpers/types/isAnRPCException.ts";
 import { ServiceProvider } from "./ServiceProvider.ts";
 
@@ -240,28 +237,17 @@ export abstract class Kernel extends ServiceProvider implements KernelInterface 
   }
 
   /**
-   * Handle an RPC Call
-   * @param {RPCCallType} call
-   * @returns {Promise<RPCResponseType>}
+   * Handle a single RPC call
+   * @param {RPCSingleCallType} call
+   * @returns {Promise<RPCSingleResponseType | void>}
    * @memberof Kernel
    */
-  async handle(call: RPCCallType): Promise<RPCResponseType> {
-    if (!Array.isArray(call) && typeof call !== "object") {
+  async handle(call: RPCSingleCallType): Promise<RPCSingleResponseType | void> {
+    if (typeof call !== "object") {
       throw new InvalidRequestException();
     }
 
-    if (!hasMultipleCall(call)) {
-      return this.resolve(call);
-    }
-
-    const promises: Promise<RPCSingleResponseType>[] = [];
-
-    call.forEach((c) => {
-      promises.push(this.resolve(c));
-    });
-
-    const responses = await Promise.all(promises);
-    return responses;
+    return this.resolve(call);
   }
 
   /**

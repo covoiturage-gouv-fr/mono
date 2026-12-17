@@ -14,10 +14,6 @@ describe("mapStatusCode", () => {
     );
   });
 
-  it("RPC/HTTP status codes mapping: notification -> 204", () => {
-    assert.deepStrictEqual(mapStatusCode(), 204);
-  });
-
   it("RPC/HTTP status codes mapping: Parse error -> 422", () => {
     assert.deepStrictEqual(
       mapStatusCode({
@@ -124,17 +120,6 @@ describe("mapStatusCode", () => {
         jsonrpc: "2.0",
         error: { code: -32509, message: "Conflict" },
       }),
-      409,
-    );
-  });
-
-  it("RPC/HTTP status codes mapping: handles array response", () => {
-    assert.deepStrictEqual(
-      mapStatusCode([{
-        id: 1,
-        error: { data: "email conflict", code: -32509, message: "Conflict" },
-        jsonrpc: "2.0",
-      }]),
       409,
     );
   });

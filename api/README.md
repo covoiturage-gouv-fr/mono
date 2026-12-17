@@ -1,6 +1,6 @@
 # API - Documentation Technique
 
-Backend du Registre de Preuve de Covoiturage. API REST/RPC fournissant les services d'authentification, gestion des utilisateurs, territoires, opérateurs et exports.
+Backend du Registre de Preuve de Covoiturage. API REST fournissant les services d'authentification, gestion des utilisateurs, territoires, opérateurs et exports.
 
 Versions déployées : releases stables en demo et production, préreleases `-rc.N` (branche `next`) en demo seulement. Voir [Versions](../README.md#versions).
 
@@ -244,7 +244,7 @@ Sondes (`src/pdc/proxy/helpers/healthServer.ts`) : serveur HTTP nu sur `HEALTH_P
 
 | Variable | Requis | Défaut | Description |
 | --- | --- | --- | --- |
-| `APP_API_URL` | Non | `http://localhost:8080` | URL du backend REST/RPC |
+| `APP_API_URL` | Non | `http://localhost:8080` | URL du backend |
 | `APP_APP_URL` | Non | `http://localhost:4200` | URL du frontend. Utilisée pour le CORS et les redirections |
 | `APP_CERT_URL` | Non | `http://localhost:4200` | URL du générateur d'attestations d'honneur. Utilisée pour le CORS sur `/honor` |
 
@@ -253,7 +253,6 @@ Sondes (`src/pdc/proxy/helpers/healthServer.ts`) : serveur HTTP nu sur `HEALTH_P
 | Variable | Requis | Défaut | Description |
 | --- | --- | --- | --- |
 | `APP_RATE_LIMIT_MAX_FACTOR` | Non | `1` | Multiplicateur des limites de requêtes. `0` = désactivé. Sans effet sur les limiteurs d'authentification en `production` et `demo` |
-| `APP_ENABLE_RPC_ENDPOINT` | Non | `false` | Force l'ouverture du canal `/rpc`. Ouvert d'office en `local`, `test` et `ci` ; fermé partout ailleurs |
 | `APP_SENTRY_DSN` | Non | `""` | DSN privé Sentry pour le reporting d'erreurs. Vide = Sentry désactivé |
 | `APP_SENTRY_ENV` | Non | `${NODE_ENV}` | Environnement Sentry pour filtrer les erreurs |
 
@@ -394,15 +393,6 @@ Login de test (`/auth/test/callback`) : opt-in via `APP_ENABLE_TEST_AUTH`, jamai
 ```
 GET  /v3/dashboard/users
 POST /v3/dashboard/user
-```
-
-**RPC (interne)** : `POST /rpc`
-
-```json
-{
-  "method": "dashboard:createUser",
-  "params": { ... }
-}
 ```
 
 ## Sécurité

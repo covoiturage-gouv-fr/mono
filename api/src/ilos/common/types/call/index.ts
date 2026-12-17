@@ -4,8 +4,6 @@ export type { IdType } from "./IdType.ts";
 export type { ParamsType } from "./ParamsType.ts";
 export type { ParamsWithContextType } from "./ParamsWithContextType.ts";
 export type { ResultType } from "./ResultType.ts";
-export type { RPCCallType } from "./RPCCallType.ts";
 export type { RPCErrorType } from "./RPCErrorType.ts";
-export type { RPCResponseType } from "./RPCResponseType.ts";
 export type { RPCSingleCallType } from "./RPCSingleCallType.ts";
 export type { RPCSingleResponseType } from "./RPCSingleResponseType.ts";
