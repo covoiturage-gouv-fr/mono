@@ -3,9 +3,6 @@
   "specifiers": {
     "jsr:@bradenmacdonald/s3-lite-client@1": "1.0.1",
     "jsr:@db/postgres@0.19.5": "0.19.5",
-    "jsr:@panva/jose@^6.2.15": "6.2.17",
-    "jsr:@panva/oauth4webapi@^3.8.8": "3.8.8",
-    "jsr:@panva/openid-client@6.9.0": "6.9.0",
     "jsr:@std/assert@^1.0.12": "1.0.19",
     "jsr:@std/assert@^1.0.19": "1.0.19",
     "jsr:@std/bytes@^1.0.5": "1.0.6",
@@ -57,9 +54,11 @@
     "npm:ibantools@^4.5.0": "4.5.4",
     "npm:inversify@6.2.2": "6.2.2_reflect-metadata@0.2.2",
     "npm:ioredis@^5.11.0": "5.11.1",
+    "npm:jose@6.3.1": "6.3.1",
     "npm:libphonenumber-js@^1.13.0": "1.13.16",
     "npm:mjml@^5.4.1": "5.4.1",
     "npm:nodemailer@^10.6.7": "10.6.7",
+    "npm:openid-client@6.9.1": "6.9.1",
     "npm:pg@^8.23.0": "8.23.1",
     "npm:rate-limit-redis@6": "6.0.2_express-rate-limit@8.7.4_express@4.22.3",
     "npm:reflect-metadata@0.2.2": "0.2.2",
@@ -78,19 +77,6 @@
         "jsr:@std/encoding@^1.0.9",
         "jsr:@std/fmt@^1.0.6",
         "jsr:@std/path@^1.0.8"
-      ]
-    },
-    "@panva/jose@6.2.17": {
-      "integrity": "1410fc825917a8fe47556cd10545685e20c4a6d44ba8a02436e927974a5f7cd9"
-    },
-    "@panva/oauth4webapi@3.8.8": {
-      "integrity": "0d119480343e3a4198a63846831b92655702036d5d823c8d81bab478a10646ba"
-    },
-    "@panva/openid-client@6.9.0": {
-      "integrity": "77cb918c1775b98586505e6dc41f999ed3d2e4e5ed8fab67bb36ab6cfe2ae789",
-      "dependencies": [
-        "jsr:@panva/jose",
-        "jsr:@panva/oauth4webapi"
       ]
     },
     "@std/assert@1.0.19": {
@@ -1618,7 +1604,8 @@
         "minimatch@10.2.6",
         "minipass",
         "path-scurry"
-      ]
+      ],
+      "deprecated": true
     },
     "glob@7.2.3": {
       "integrity": "sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==",
@@ -1816,6 +1803,9 @@
     },
     "isarray@1.0.0": {
       "integrity": "sha512-VLghIWNM6ELQzo7zwmcg0NmTVyWKYjvIeM83yjp0wRDTmUnrM678fQbcKBo6n2CJEF0szoG//ytg+TKla89ALQ=="
+    },
+    "jose@6.3.1": {
+      "integrity": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="
     },
     "js-beautify@2.0.3": {
       "integrity": "sha512-cyFbh3tkPhknnTD/0bLf0T0yy2ZIbqL05mttzbt4y1Zfr7NxqXQZ62dkBLKs3oHH/lpjmDRAnciJiSUyOy8XwQ==",
@@ -2362,6 +2352,9 @@
         "boolbase"
       ]
     },
+    "oauth4webapi@3.8.9": {
+      "integrity": "sha512-gyn4jpaxyYFm1epl3mwqc1sFShLjT9eq/63JW+Nvk286Lz6FC72pVv/SyhJHxo+sQiHEcjIHs4TtFKX/+Md07A=="
+    },
     "object-assign@4.1.1": {
       "integrity": "sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg=="
     },
@@ -2381,6 +2374,13 @@
       "integrity": "sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==",
       "dependencies": [
         "wrappy"
+      ]
+    },
+    "openid-client@6.9.1": {
+      "integrity": "sha512-wysSRjtNRRpu1S/HCVaQ7LRPSNc42lhS1szB1SihVTcA2kAarpzKyvAd+sjFX41ky7iDblGerORC8ASwpt3zqA==",
+      "dependencies": [
+        "jose",
+        "oauth4webapi"
       ]
     },
     "pako@1.0.11": {
@@ -3356,91 +3356,12 @@
     "https://deno.land/x/grpc_basic@0.4.7/http2/util.ts": "7e888b00bac606aa81f8e27737f96c6d0309fa41c4a46760ddc73a3d0102763b",
     "https://deno.land/x/grpc_basic@0.4.7/proto.ts": "6ca84ac8e15063498cdaa915695414afe07b7834fbd91e76a5708f3c8363bcb9",
     "https://deno.land/x/grpc_basic@0.4.7/vendor/protobuf@v6.10.2.js": "8eaefbf219f39998148c27018b88816e3218426517dc497f7ea6802ca3172def",
-    "https://deno.land/x/jose@v5.6.3/index.ts": "fa165e577e778713d000c3e04b456d950e3c30f057b9319aaa7549feaeb04aa5",
-    "https://deno.land/x/jose@v5.6.3/jwe/compact/decrypt.ts": "2d32f0b41e1cc4f428b6dcae1c8931fae9756d7ece45d9e870c558ed1ab27bc8",
-    "https://deno.land/x/jose@v5.6.3/jwe/compact/encrypt.ts": "6d925600f9a8da1a91cbccf0f0bb9e8f26f1b5238566d4033d2e34b8336a7c3c",
-    "https://deno.land/x/jose@v5.6.3/jwe/flattened/decrypt.ts": "3393ab6561e532c8a3d472c5174c7b7c630cc36f06560cc71d6b7a0b69371825",
-    "https://deno.land/x/jose@v5.6.3/jwe/flattened/encrypt.ts": "09d67ab759fce6d66432728e8df024f83bca3fc62e7b6674fd0df7673ce8a5ad",
-    "https://deno.land/x/jose@v5.6.3/jwe/general/decrypt.ts": "f9c702cbc7d380b8f314bd001f5ac339b1505754c0d22348135fe05ff98306bf",
-    "https://deno.land/x/jose@v5.6.3/jwe/general/encrypt.ts": "7803a43ef70b4c17d685bbb91843b5d79e1951a6aae93e73261aa7ac65d2e07c",
-    "https://deno.land/x/jose@v5.6.3/jwk/embedded.ts": "eaa14282f8e0cf757ed3d26a2d278e1bc15a178954e86fc601719be8f32abd74",
-    "https://deno.land/x/jose@v5.6.3/jwk/thumbprint.ts": "dddb12cfccb323b1d49e56ac8250bcaa3740d632376dc58ebb16491e3e574e3d",
-    "https://deno.land/x/jose@v5.6.3/jwks/local.ts": "eb4a3492d8a7f16bfb3bd52fd588faa5fb24fa719cea7e5470fed26170e1e0de",
-    "https://deno.land/x/jose@v5.6.3/jwks/remote.ts": "7d988ec4c9cdebbab7b49e103372983527e79e9d5ccfab933427ba2b16fa1c90",
-    "https://deno.land/x/jose@v5.6.3/jws/compact/sign.ts": "b6289a7eb93768e0ecd85e9fa2547713f3aa0da6c78810fd7e3205254b8f1caf",
-    "https://deno.land/x/jose@v5.6.3/jws/compact/verify.ts": "ec53206a9b8732117a93b928acb134a13abdd7803dd09835b597867678107426",
-    "https://deno.land/x/jose@v5.6.3/jws/flattened/sign.ts": "1c0483d66d3b645a855d0ab602506ea57aadbf399c3457b392463faf8dbe1cde",
-    "https://deno.land/x/jose@v5.6.3/jws/flattened/verify.ts": "cdd8ede7d302cd0411983305fa5186f76119b6dd50a85fcfac19a0e1a9ec1796",
-    "https://deno.land/x/jose@v5.6.3/jws/general/sign.ts": "b40b40ce59f12dc58d30a553cb865821d8c2487513c144f608163e847d5a5375",
-    "https://deno.land/x/jose@v5.6.3/jws/general/verify.ts": "46043b2c4e2829e88d889a434f4dd3cab4d9865b324abc3b02a61cb738e59d74",
-    "https://deno.land/x/jose@v5.6.3/jwt/decrypt.ts": "0658fc0a3fa3c5f9be8b9348459345b11cc576a2aa3da4f143bcce2519a34c6d",
-    "https://deno.land/x/jose@v5.6.3/jwt/encrypt.ts": "b0e1da5c84222bbfdeb38a08cb95203dbcf6715792e15b7c327f93e2cabda2d5",
-    "https://deno.land/x/jose@v5.6.3/jwt/produce.ts": "4ec3e3966f6d1ce057159c0569a00aacfc2189b4a3c1c395ff992f673942b92c",
-    "https://deno.land/x/jose@v5.6.3/jwt/sign.ts": "d9cd227b864359921ad3250f1e98584ff9dadaabcf9828bd07730098ea7aa581",
-    "https://deno.land/x/jose@v5.6.3/jwt/unsecured.ts": "6d930c64c05477b1e9c95219f766816698b9a099213270f6d8059af414767aca",
-    "https://deno.land/x/jose@v5.6.3/jwt/verify.ts": "905cb1f2ca01157a9f38e5dfd3495306e348b9ca84e70c359d4731afcec19a64",
-    "https://deno.land/x/jose@v5.6.3/key/export.ts": "5addf06a10ce16bb24e630a8f0e5473eff2cbc1ac549ba29fd8ecf0610778edc",
-    "https://deno.land/x/jose@v5.6.3/key/generate_key_pair.ts": "6ef50b33427eab5c895189774b562e61c7195609d5701a8e5b0357181a8062e4",
-    "https://deno.land/x/jose@v5.6.3/key/generate_secret.ts": "3f87f5df76b8d05613e134660297285bece39a40b10640b7cf66417cfcaee32f",
-    "https://deno.land/x/jose@v5.6.3/key/import.ts": "697efbc4621f1707784bbba6e204145c6756536bdad13851226faff6f40a155c",
-    "https://deno.land/x/jose@v5.6.3/lib/aesgcmkw.ts": "6d307f6710b2879fdde07c8e39688ece9019f02170334aa216db4878fc7a6ac8",
-    "https://deno.land/x/jose@v5.6.3/lib/buffer_utils.ts": "0b64941bf694bc810b2c917b61474be46c54854da76bb42b20f1642102542ff1",
-    "https://deno.land/x/jose@v5.6.3/lib/cek.ts": "a474becfe1c2d86fbcf3a24cdcd96274beb8d61bd17926e5f345001f39df922b",
-    "https://deno.land/x/jose@v5.6.3/lib/check_iv_length.ts": "118eb531167126c8421d71a21f2cfdc10a658c933e178b33395ef3e962c54f80",
-    "https://deno.land/x/jose@v5.6.3/lib/check_key_type.ts": "af25447724229ebab346f62bc9557e2811045628d0e350610a739d4ad73384d0",
-    "https://deno.land/x/jose@v5.6.3/lib/check_p2s.ts": "2f5549e121c43019ac85a3bb3fe8cb98a397122dcaa80f3cd8bf5fcf314e1f67",
-    "https://deno.land/x/jose@v5.6.3/lib/crypto_key.ts": "b75ba81390a90ea741cf174117d96e7851b221ebd9b0dfb806061175c24aed4f",
-    "https://deno.land/x/jose@v5.6.3/lib/decrypt_key_management.ts": "1996df67cfa015131cbf83dd1374852c78de9ee615a10e08fe7a0f9ec3d63811",
-    "https://deno.land/x/jose@v5.6.3/lib/encrypt_key_management.ts": "e79354c3c2bdfeff07dd61e925de0aa1027f8d21e454c774d08c778e09edc269",
-    "https://deno.land/x/jose@v5.6.3/lib/epoch.ts": "cd608f73f6c100e8156c6020ec2bce6757e01759793f0d6aab23908d3d2ea933",
-    "https://deno.land/x/jose@v5.6.3/lib/format_pem.ts": "b5230682e7a89609238015b77f33afd248f3e0f69bcb5895eece2f86d83100f6",
-    "https://deno.land/x/jose@v5.6.3/lib/invalid_key_input.ts": "55cebdd0eaf3f2bc3c9a2a814bef94e7fc72ed58faafaad8d6c2e4b759139427",
-    "https://deno.land/x/jose@v5.6.3/lib/is_disjoint.ts": "b5ea1cb260899f5cfb04f032029956e637067714a275d13be429fc53287a4b17",
-    "https://deno.land/x/jose@v5.6.3/lib/is_object.ts": "43549ddc51a3b3d4c22b953b191a961fbb61fb5081e8efb88ad075afa1f4d214",
-    "https://deno.land/x/jose@v5.6.3/lib/iv.ts": "4766d9ad87b478bb7344094f38c8561181b72f8678edd1b5226d1e0f9ab677fc",
-    "https://deno.land/x/jose@v5.6.3/lib/jwt_claims_set.ts": "ea4995a4af83bfa57e6b7d375bd19da001b0b4a1127043f8de644556c85d4ad9",
-    "https://deno.land/x/jose@v5.6.3/lib/secs.ts": "40e09916007b3a393f20265ea84dc1df43974e86ec796ce0e5e6724f5917a2b8",
-    "https://deno.land/x/jose@v5.6.3/lib/validate_algorithms.ts": "6b20f4b5f6935cd9edcd6eb2128226144ba792eaa7c47966c666a51baf1682eb",
-    "https://deno.land/x/jose@v5.6.3/lib/validate_crit.ts": "b1214ae1413c969efdca2392c6feea9c3b92c531fc7e137c23397e0430421b86",
-    "https://deno.land/x/jose@v5.6.3/runtime/aeskw.ts": "a9bd412c6d07b2606520972671a545cdb205f79f0a2e9ec0fb145fb2147319e1",
-    "https://deno.land/x/jose@v5.6.3/runtime/asn1.ts": "013a633b824c18663c8c7f7ec8691bfe3dfef82ee58650de0c6d8ee26154bb6a",
-    "https://deno.land/x/jose@v5.6.3/runtime/base64url.ts": "74ecb18b90de56bcc4424b6c911cfe49b56dd4a316978f5c8ee9a23560069636",
-    "https://deno.land/x/jose@v5.6.3/runtime/bogus.ts": "4f1c967b0d9b4e7105e16ad8c173da55708f377ee5e201d8ee5fc613f3417f08",
-    "https://deno.land/x/jose@v5.6.3/runtime/check_cek_length.ts": "2ee093fcb273602449ed7863ab6bd4dd2a7aeff99507e0573e3cd4b8d8099e5d",
-    "https://deno.land/x/jose@v5.6.3/runtime/check_key_length.ts": "5656870cc4460602775134280bf46f17e27100b237bdb5c687aceabeffc8f2a2",
-    "https://deno.land/x/jose@v5.6.3/runtime/decrypt.ts": "c53c80b90892b45f39d58e75a46f53032b131f2d9f5b6b74ddd215c79ca3ed8b",
-    "https://deno.land/x/jose@v5.6.3/runtime/digest.ts": "cee73fad56ce596ffedc56811d174ab413e7981eb847eb67c0e77f213cc2ac2d",
-    "https://deno.land/x/jose@v5.6.3/runtime/ecdhes.ts": "74a6f43dde87736179d814312b010087bea0c834f51adc9a93f79664f78cb75f",
-    "https://deno.land/x/jose@v5.6.3/runtime/encrypt.ts": "a5a89b21010d3dda51544020fe4b2ab0d5d91e10044490fccc1af3d5104e8547",
-    "https://deno.land/x/jose@v5.6.3/runtime/fetch_jwks.ts": "34b71aa6bbd51984d1009792499ea17133dcb11bf2f2d8fba60e8090d900fc20",
-    "https://deno.land/x/jose@v5.6.3/runtime/generate.ts": "12473775d22140aa6ec9697a5b83cfb63581831f435b005577613b0ecaf33774",
-    "https://deno.land/x/jose@v5.6.3/runtime/get_sign_verify_key.ts": "4d3beca86e5ad55ccabc1862b2030d7389876b4b27df0ac4ec370d973938a81e",
-    "https://deno.land/x/jose@v5.6.3/runtime/is_key_like.ts": "2380270e1ff76c2b481f50d8057a10bcc1f33962c0f5ab35dc90e236f036731d",
-    "https://deno.land/x/jose@v5.6.3/runtime/jwk_to_key.ts": "26010577668e266041a8af02afb435836df319c57443f4adcc7863f3ba812b16",
-    "https://deno.land/x/jose@v5.6.3/runtime/key_to_jwk.ts": "2af6f52abbe59316fa96771da48538c8f718b6fdd8703d185f8a87ef44c0f064",
-    "https://deno.land/x/jose@v5.6.3/runtime/normalize_key.ts": "424d6e7a1b6a6678444d6d4e0a83c94a332d307191b88fc79e9bb3dc1f0fc0ae",
-    "https://deno.land/x/jose@v5.6.3/runtime/pbes2kw.ts": "ad084eb8dd144df8fd5d7e0b824806e35475398be0d3871c2016c3c467e24b19",
-    "https://deno.land/x/jose@v5.6.3/runtime/random.ts": "3e9c8d08208e5dc186ae659535f0018303ff3b56615335bf0dfb5904fe36aab7",
-    "https://deno.land/x/jose@v5.6.3/runtime/rsaes.ts": "124b6e87d8569b39d6f550b371303c79e9eb28aa0d9b14025eeaffe50282c987",
-    "https://deno.land/x/jose@v5.6.3/runtime/runtime.ts": "d748ecb0c1b57020d6f6c41b4458cce74b4d15ab919c38a0ec32d12cee7f5976",
-    "https://deno.land/x/jose@v5.6.3/runtime/sign.ts": "1524f8855538ca5fd607cd681f804ba421b0ec58f562118f3c635324ba053f90",
-    "https://deno.land/x/jose@v5.6.3/runtime/subtle_dsa.ts": "bab28945afd1aac19d3142a70f0c44c4b283b581d33cf8e1234889b58338e80d",
-    "https://deno.land/x/jose@v5.6.3/runtime/subtle_rsaes.ts": "26147da83932ebf7266d69ddd408f269395de05ddde64ba4e1585571bb61bd93",
-    "https://deno.land/x/jose@v5.6.3/runtime/timing_safe_equal.ts": "fc5b3f4132cec56630eac4677fef2b519707a9c6a257f8ae86515b0d86ff5f6b",
-    "https://deno.land/x/jose@v5.6.3/runtime/verify.ts": "d391e2286b47485247b475016c66999f5146a1cf8331115385a9ba629251c15e",
-    "https://deno.land/x/jose@v5.6.3/runtime/webcrypto.ts": "3365b7d62eaa7e6befe5e2f4f67aa7859805c41b87064433b6e70f94501aa36e",
-    "https://deno.land/x/jose@v5.6.3/util/base64url.ts": "d2567042684de8bf1e4f1ad67be40ab343ee192ddf1cf12ff1d940d6c1fa2bcb",
-    "https://deno.land/x/jose@v5.6.3/util/decode_jwt.ts": "a7ea5eaf0a2fb99252eda082e9d25bc47181962fb42806b28a12723197bc7814",
-    "https://deno.land/x/jose@v5.6.3/util/decode_protected_header.ts": "21cddd8c2d3ead3d151ea46852dea9644829086b98600604667d4291dc32cf7d",
-    "https://deno.land/x/jose@v5.6.3/util/errors.ts": "5b57f5e40b3e7302634d4f31d848b23e58cc2322a547dbd35e75c792c4b3164c",
-    "https://deno.land/x/jose@v5.6.3/util/runtime.ts": "088cae7df0d285065f141d880c5c21a572234997082337d1125d7f1603059642",
     "https://deno.land/x/prohazko@1.3.5/hex.ts": "07b5172c4174a60e8e0b3b709ea12016b5673a55a3d1d0f21f44feccea44ef2e"
   },
   "workspace": {
     "dependencies": [
       "jsr:@bradenmacdonald/s3-lite-client@1",
       "jsr:@db/postgres@0.19.5",
-      "jsr:@panva/openid-client@6.9.0",
       "jsr:@std/assert@^1.0.12",
       "jsr:@std/collections@^1.4.0",
       "jsr:@std/crypto@^1.1.0",
@@ -3480,9 +3401,11 @@
       "npm:ibantools@^4.5.0",
       "npm:inversify@6.2.2",
       "npm:ioredis@^5.11.0",
+      "npm:jose@6.3.1",
       "npm:libphonenumber-js@^1.13.0",
       "npm:mjml@^5.4.1",
       "npm:nodemailer@^10.6.7",
+      "npm:openid-client@6.9.1",
       "npm:pg@^8.23.0",
       "npm:rate-limit-redis@6",
       "npm:reflect-metadata@0.2.2",
