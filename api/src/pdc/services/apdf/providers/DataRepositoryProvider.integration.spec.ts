@@ -2,15 +2,15 @@ import type { UnboundedSlices } from "#/pdc/services/policy/contracts/common/int
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 
 import type { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 import { DataRepositoryProvider } from "./DataRepositoryProvider.ts";
 
 describe("DataRepositoryProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: DataRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   const params = {
     campaign_id: 9_999,
