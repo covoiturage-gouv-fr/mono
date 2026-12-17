@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -205,6 +206,14 @@ MEDIA_ROOT = BASE_DIR / "medias"
 # Médias sur S3 : mêmes variables que l'image amont de Sites Conformes.
 if os.getenv("S3_HOST"):
     s3_protocol = os.getenv("S3_PROTOCOL", "https")
+    if s3_protocol not in ("http", "https") or (s3_protocol == "http" and not DEBUG):
+        raise ImproperlyConfigured("S3_PROTOCOL doit valoir « https » (« http » n'est admis qu'en DEBUG).")
+    for s3_name, s3_pattern in (
+        ("S3_HOST", r"[A-Za-z0-9.-]+(:\d+)?"),
+        ("S3_BUCKET_NAME", r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]"),
+    ):
+        if not re.fullmatch(s3_pattern, os.environ[s3_name]):
+            raise ImproperlyConfigured(f"{s3_name} invalide : valeur non conforme au format attendu.")
     s3_endpoint = f"{s3_protocol}://{os.environ['S3_HOST']}"
     s3_addressing_style = os.getenv("S3_ADDRESSING_STYLE", "virtual")
     if s3_addressing_style not in ("path", "virtual"):

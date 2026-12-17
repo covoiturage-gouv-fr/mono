@@ -45,7 +45,7 @@ class MediaStorageTest(SimpleTestCase):
         self.assertIn("ImproperlyConfigured", stderr)
 
     def test_production_with_s3_or_database_storage_starts(self):
-        s3 = {"S3_HOST": "s3.example.test", "S3_BUCKET_NAME": "b", "S3_KEY_ID": "k", "S3_KEY_SECRET": "s"}
+        s3 = {"S3_HOST": "s3.example.test", "S3_BUCKET_NAME": "bkt", "S3_KEY_ID": "k", "S3_KEY_SECRET": "s"}
         self.assertIsNotNone(run_settings(["STORAGES"], **self.prod, **s3)[0])
         self.assertIsNotNone(run_settings(["STORAGES"], **self.prod, SF_USE_DB_STORAGE="true")[0])
 
@@ -93,6 +93,33 @@ class S3AddressingTest(SimpleTestCase):
 
         self.assertIsNone(values)
         self.assertIn("S3_ADDRESSING_STYLE", stderr)
+
+
+    def test_invalid_values_refuse_to_start(self):
+        cases = [
+            ("S3_BUCKET_NAME", "a b;c"),
+            ("S3_BUCKET_NAME", "B_ucket"),
+            ("S3_HOST", "s3.example.test; img-src *"),
+            ("S3_HOST", "s3.example.test/path"),
+            ("S3_PROTOCOL", "ftp"),
+        ]
+        for name, value in cases:
+            with self.subTest(name=name, value=value):
+                values, stderr = self.load(**{name: value})
+
+                self.assertIsNone(values)
+                self.assertIn(name, stderr)
+
+    def test_http_is_refused_outside_debug(self):
+        values, stderr = self.load(DEBUG="false", HOST_PROTO="http", S3_PROTOCOL="http")
+
+        self.assertIsNone(values)
+        self.assertIn("S3_PROTOCOL", stderr)
+
+    def test_valid_host_with_port_is_accepted(self):
+        values, _ = self.load(S3_HOST="minio.local:9000", S3_PROTOCOL="http")
+
+        self.assertIsNotNone(values)
 
 
 class DatabaseTlsTest(SimpleTestCase):
