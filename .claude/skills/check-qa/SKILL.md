@@ -1,15 +1,15 @@
 ---
 name: check-qa
-description: Quality code review enforcing Deno standards and project conventions
+description: Quality code review enforcing Node/TypeScript-native standards and project conventions
 disable-model-invocation: true
 context: fork
 agent: Explore
-allowed-tools: Bash(git diff*), Bash(git show*), Bash(deno lint*), Bash(deno fmt*), Read, Grep, Glob
+allowed-tools: Bash(git diff*), Bash(git show*), Bash(deno lint*), Bash(deno fmt*), Bash(just node-typecheck*), Bash(just check-erasable*), Bash(just check-pins*), Bash(just node-audit*), Read, Grep, Glob
 ---
 
 # Quality Assurance Code Review
 
-Review code for quality, consistency with project conventions, and Deno best practices.
+Review code for quality, consistency with project conventions, and Node native TypeScript standards.
 
 ## Scope
 
@@ -19,9 +19,14 @@ Review changes from: `!git diff --name-only HEAD~1` or files specified in $ARGUM
 
 Run automated checks first:
 ```bash
+cd api && just node-typecheck
+cd api && just check-erasable
+cd api && just check-pins
 cd api && deno lint
 cd api && deno fmt --check
 ```
+
+`just node-audit` when `package.json` or `package-lock.json` changed.
 
 ## Quality Checklist
 
@@ -41,10 +46,10 @@ cd api && deno fmt --check
 
 ### 3. ILOS Framework Conventions
 - [ ] **Action structure**: Actions extend `Action` class with proper `handle` method
-- [ ] **Handler decorator**: Correct `@handler()` configuration
+- [ ] **Handler config**: Correct `static readonly ilos = handler({...})` (no decorators)
 - [ ] **Service signatures**: Format `service:method` for RPC calls
 - [ ] **Repository pattern**: SQL via `sql` template literal, no string concatenation
-- [ ] **Dependency injection**: Use Inversify decorators properly
+- [ ] **Dependency injection**: `static readonly inject = [...] as const` matches the constructor parameters (order and count)
 
 ### 4. Error Handling
 - [ ] **Specific exceptions**: Use typed exceptions (NotFoundException, etc.)
@@ -55,6 +60,7 @@ cd api && deno fmt --check
 ### 5. Testing
 - [ ] **Test coverage**: New logic has corresponding tests
 - [ ] **Test naming**: `.unit.spec.ts` or `.integration.spec.ts` suffix
+- [ ] **Test framework**: `node:test` + `node:assert/strict`, helpers from `#/lib/test/` (no `@std/*`)
 - [ ] **Edge cases**: Tests cover boundary conditions
 - [ ] **Test isolation**: Tests don't depend on each other
 
@@ -70,11 +76,14 @@ cd api && deno fmt --check
 - [ ] **Configuration**: Use `env_or_*` helpers for environment variables
 - [ ] **No over-engineering**: Simple solutions preferred (per CLAUDE.md)
 
-### 8. Deno 2.x Best Practices
-- [ ] **Import maps**: Use `#/` and bare package names from deno.jsonc (no `dep:`)
-- [ ] **Standard library**: Prefer `jsr:@std/*` packages
-- [ ] **Node compatibility**: Use `node:` prefix for Node.js APIs
-- [ ] **Permission-aware**: Consider minimal permission requirements
+### 8. Node / TypeScript-native Standards
+- [ ] **Erasable syntax only**: no `enum` (use `as const` objects), no parameter properties, no decorators, no value namespaces (`just check-erasable` passes)
+- [ ] **`import type`**: type-only imports use `import type` / `type` modifier (`verbatimModuleSyntax`); `.ts` extension kept
+- [ ] **Imports**: `#/` for internal code (no `@/`, no `dep:`), bare package names, `node:` prefix for built-ins, no `jsr:` or URL imports
+- [ ] **No new dependency without justification**: prefer a Node built-in or small in-house code; exact pin in `package.json` and `package-lock.json`, mirrored in `deno.jsonc` while Deno still runs (`just check-pins`)
+- [ ] **`.npmrc` hardening untouched**: `ignore-scripts`, `save-exact`, `allow-git=none`, `min-release-age`
+- [ ] **Audit**: `just node-audit` clean for production dependencies
+- [ ] **Type check**: `just node-typecheck` (tsc `--noEmit`) passes
 
 ## Output Format
 
@@ -83,7 +92,7 @@ cd api && deno fmt --check
 
 **Quality Score**: [A | B | C | D | F]
 **Files Reviewed**: X files
-**Lint Issues**: X errors, Y warnings
+**Lint / Type Issues**: X errors, Y warnings
 
 ### Code Issues
 
@@ -105,7 +114,7 @@ cd api && deno fmt --check
 ### Required Actions
 - [ ] Fix all ERROR level issues
 - [ ] Address WARNING level issues
-- [ ] Run `deno fmt` before commit
+- [ ] Run `deno fmt` (and `just node-typecheck`, `just check-erasable`) before commit
 ```
 
 ## Invocation
