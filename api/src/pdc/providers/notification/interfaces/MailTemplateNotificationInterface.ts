@@ -7,7 +7,7 @@ export interface MailTemplateNotificationInterface<Data = unknown> {
   readonly to: MailRecipient;
 }
 
-// deno-lint-ignore no-explicit-any -- ctor param is contravariant: unknown would reject concrete notification classes
+// deno-lint-ignore no-explicit-any -- le paramètre du constructeur est contravariant : unknown rejetterait les classes de notification concrètes
 export interface StaticMailTemplateNotificationInterface<Data = any> {
   readonly subject: string;
   readonly templateMJML?: StaticTemplateInterface<Data>;
