@@ -1,4 +1,5 @@
-export function asyncHandler(fn: Function): any {
-  return (req, res, next): Promise<any> =>
-    Promise.resolve(fn(req, res, next)).catch(next);
+import type { NextFunction, Request, RequestHandler, Response } from "express";
+
+export function asyncHandler(fn: (req: Request, res: Response, next: NextFunction) => unknown): RequestHandler {
+  return (req, res, next): Promise<unknown> => Promise.resolve(fn(req, res, next)).catch(next);
 }

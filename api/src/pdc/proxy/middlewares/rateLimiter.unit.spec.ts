@@ -131,7 +131,7 @@ describe("rateLimiter 429", () => {
     try {
       await (await fetch(`http://127.0.0.1:${port}${path}`)).text();
       const res = await fetch(`http://127.0.0.1:${port}${path}`);
-      return { status: res.status, type: res.headers.get("content-type"), body: await res.json() };
+      return { status: res.status, type: res.headers.get("content-type"), body: await res.json() as { type: string; status: number } };
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -196,7 +196,7 @@ describe("preAuthRateLimiter", () => {
     await serve(async (port) => {
       const get = async (path: string, ip: string) => {
         const res = await fetch(`http://127.0.0.1:${port}${path}`, { headers: { "x-forwarded-for": ip } });
-        return { status: res.status, type: res.headers.get("content-type"), body: await res.json().catch(() => null) };
+        return { status: res.status, type: res.headers.get("content-type"), body: await res.json().catch(() => null) as { type: string } };
       };
       await get("/v3.5/journeys", "203.0.113.1");
       const v35 = await get("/v3.5/journeys", "203.0.113.1");

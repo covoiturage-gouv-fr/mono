@@ -96,7 +96,7 @@ async function resolveAll() {
   let routers = 0;
   const visit = (sp: ServiceContainerInterface) => {
     const container = sp.getContainer();
-    for (const h of meta(sp.constructor, "handlers") ?? []) {
+    for (const h of (meta(sp.constructor, "handlers") ?? []) as NewableType<unknown>[]) {
       assert(container.get(h), h.name);
       for (const m of middlewaresOf(h)) {
         assert(container.get(typeof m === "string" ? m : m[0]), `${h.name} middleware ${m}`);

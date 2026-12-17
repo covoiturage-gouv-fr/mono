@@ -106,7 +106,7 @@ export function cacheMiddleware(
         // return the cached value
         if (buf) {
           res.setHeader("X-Route-Cache", "HIT");
-          res.setHeader("X-Route-Cache-TTL", ttl);
+          res.setHeader("X-Route-Cache-TTL", ttl as number);
 
           const acceptGzip = (req.header("accept-encoding") || "").includes(
             "gzip",
@@ -163,7 +163,7 @@ export function cacheMiddleware(
     async flush(prefix: CachePrefix = "*"): Promise<CacheFlushResponse> {
       const userPrefix = prefix === "*" ? "*" : `${prefix}:*`;
       const pattern = `${globalConfig.prefix}:${userPrefix}`;
-      const keys = await store.scan(pattern);
+      const keys = await store.scan(pattern) as Set<string>;
       if (keys && keys.size) await store.del(keys);
 
       log.debug("flush", { pattern, keys: keys.size });
