@@ -1,7 +1,7 @@
-import { ForbiddenException, NotFoundException, UnauthorizedException } from "@/ilos/common/index.ts";
+import { ForbiddenException, NotFoundException, UnauthorizedException } from "#/ilos/common/index.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertObjectMatch, assertRejects } from "@/lib/test/assert.ts";
+import { assertObjectMatch, assertRejects } from "#/lib/test/assert.ts";
 import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,

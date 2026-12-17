@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { assertInstanceOf, assertRejects, assertThrows } from "@/lib/test/assert.ts";
+import { assertInstanceOf, assertRejects, assertThrows } from "#/lib/test/assert.ts";
 import { setEnv } from "../../lib/env/index.ts";
 import sql, { raw } from "../../lib/pg/sql.ts";
 import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";

@@ -1,5 +1,5 @@
-import type { ContextType } from "@/ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import type { ContextType } from "#/ilos/common/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import type {
   ExternalCampaignActor,
   ExternalCampaignStatus,

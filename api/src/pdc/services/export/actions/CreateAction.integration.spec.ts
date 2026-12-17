@@ -19,17 +19,17 @@
  */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import {
   type ContextType,
   ForbiddenException,
   InvalidParamsException,
   TooManyRequestsException,
-} from "@/ilos/common/index.ts";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { set } from "@/lib/object/index.ts";
-import sql from "@/lib/pg/sql.ts";
-import { type User, users } from "@/pdc/providers/migration/seeds/users.ts";
+} from "#/ilos/common/index.ts";
+import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { set } from "#/lib/object/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { type User, users } from "#/pdc/providers/migration/seeds/users.ts";
 import {
   type AJVParamsInterface,
   assertHandler,

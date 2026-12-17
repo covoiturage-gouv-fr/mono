@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import {
   type ContextType,
   ForbiddenException,
   KernelInterfaceResolver,
   NotFoundException,
-} from "@/ilos/common/index.ts";
-import sinon, { type SinonStub } from "dep:sinon";
+} from "#/ilos/common/index.ts";
+import sinon, { type SinonStub } from "sinon";
 import type { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
 import type { ParamsInterface, ResultInterface } from "../contracts/find.contract.ts";

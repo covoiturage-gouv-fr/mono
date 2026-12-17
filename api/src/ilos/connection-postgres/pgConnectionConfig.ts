@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { PoolConfig } from "dep:pg";
+import type { PoolConfig } from "pg";
 import { env_or_default, env_or_false } from "../../lib/env/index.ts";
 import { stripIpv6Brackets } from "../../lib/net/index.ts";
 

@@ -1,5 +1,5 @@
-import { type ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
+import { type ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
 import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/claim.contract.ts";
 import { alias } from "../contracts/claim.schema.ts";

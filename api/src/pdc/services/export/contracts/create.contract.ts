@@ -1,6 +1,6 @@
-import type { Timezone } from "@/pdc/providers/validator/types.ts";
-import { ExportStatus, ExportTarget } from "@/pdc/services/export/models/Export.ts";
-import type { TerritorySelectorsInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
+import type { Timezone } from "#/pdc/providers/validator/types.ts";
+import { ExportStatus, ExportTarget } from "#/pdc/services/export/models/Export.ts";
+import type { TerritorySelectorsInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 
 // `custom` : territory_id of custom territories, resolved to their arrondissements on creation.
 export type ExportGeoSelectorInterface = TerritorySelectorsInterface & { custom?: string[] };

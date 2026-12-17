@@ -1,9 +1,9 @@
-import type { ContextType } from "@/ilos/common/index.ts";
-import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
-import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
+import type { ContextType } from "#/ilos/common/index.ts";
+import { AjvValidator } from "#/pdc/providers/validator/AjvValidator.ts";
+import { ValidatorExtension } from "#/pdc/providers/validator/ValidatorExtension.ts";
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { assertRejects, assertThrows } from "@/lib/test/assert.ts";
+import { assertRejects, assertThrows } from "#/lib/test/assert.ts";
 import { v3_5alias, v3_5binding, v3alias, v3binding } from "../contracts/create.schema.ts";
 import { CreateJourneyAction } from "./CreateJourneyAction.ts";
 

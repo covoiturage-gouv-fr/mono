@@ -1,7 +1,7 @@
-import { ConfigInterfaceResolver, type ContextType, handler, InvalidParamsException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { ConfigInterfaceResolver, type ContextType, handler, InvalidParamsException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import {
   MANAGE_SCOPES_PERMISSION,
   roleFamily,

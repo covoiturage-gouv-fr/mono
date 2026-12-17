@@ -1,4 +1,4 @@
-import type { Timezone } from "@/pdc/providers/validator/types.ts";
+import type { Timezone } from "#/pdc/providers/validator/types.ts";
 
 export function getTzFromLon(lon: number): Timezone {
   switch (true) {

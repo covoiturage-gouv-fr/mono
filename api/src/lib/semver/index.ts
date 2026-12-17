@@ -1,5 +1,5 @@
 // @ts-types="npm:@types/semver@7.8.0"
-import { Range, SemVer } from "dep:semver";
+import { Range, SemVer } from "semver";
 
 export type Version = SemVer;
 export type VersionRange = Range;

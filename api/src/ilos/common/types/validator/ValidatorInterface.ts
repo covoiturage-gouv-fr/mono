@@ -1,4 +1,4 @@
-import type { ErrorObject } from "dep:ajv";
+import type { ErrorObject } from "ajv";
 import type { ProviderInterface } from "../core/index.ts";
 import type { NewableType } from "../shared/index.ts";
 

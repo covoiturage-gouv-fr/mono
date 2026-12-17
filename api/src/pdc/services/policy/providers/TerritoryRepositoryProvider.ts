@@ -9,7 +9,7 @@ import {
   TerritoryRepositoryProviderInterfaceResolver,
   type TerritorySelectorsInterface,
 } from "../interfaces/index.ts";
-import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 
 const log = taggedLogger("[campaign]");
 

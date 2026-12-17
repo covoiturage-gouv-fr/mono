@@ -9,8 +9,8 @@ import {
 import {
   ExternalCampaignsRepositoryInterfaceResolver,
   type TerritorySearchResult,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
-import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "#/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
 export class SearchExternalCampaignTerritoriesAction extends AbstractAction {
   static readonly ilos = handler({

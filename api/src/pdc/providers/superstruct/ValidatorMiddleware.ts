@@ -6,10 +6,10 @@ import {
   type ParamsType,
   type ResultType,
   UnexpectedException,
-} from "@/ilos/common/index.ts";
-import { validate } from "@/lib/superstruct/index.ts";
-import type { NextFunction } from "dep:express";
-import { type Struct, StructError } from "dep:superstruct";
+} from "#/ilos/common/index.ts";
+import { validate } from "#/lib/superstruct/index.ts";
+import type { NextFunction } from "express";
+import { type Struct, StructError } from "superstruct";
 
 export class ValidatorMiddleware implements MiddlewareInterface {
   static readonly ilos = middleware();

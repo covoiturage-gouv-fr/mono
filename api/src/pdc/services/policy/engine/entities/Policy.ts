@@ -1,4 +1,4 @@
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import type { Timezone } from "../../../../providers/validator/index.ts";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
 import type {
@@ -18,8 +18,8 @@ import type {
 import { NotEligibleTargetException } from "../exceptions/NotEligibleTargetException.ts";
 import { UnknownHandlerException } from "../exceptions/UnknownHandlerException.ts";
 import { UnknownTerritoryException } from "../exceptions/UnknownTerritoryException.ts";
-import { findVersionAt } from "@/pdc/services/territory/helpers/perimeters.ts";
-import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import { findVersionAt } from "#/pdc/services/territory/helpers/perimeters.ts";
+import type { TerritoryPerimeterInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { isSelected } from "../helpers/index.ts";
 import { policies } from "../policies/index.ts";
 import { StatefulContext, StatelessContext } from "./Context.ts";

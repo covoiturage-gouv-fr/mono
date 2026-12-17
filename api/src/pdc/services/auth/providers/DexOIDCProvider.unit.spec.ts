@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertInstanceOf, assertThrows } from "@/lib/test/assert.ts";
-import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
-import { errors } from "dep:jose";
+import { assertInstanceOf, assertThrows } from "#/lib/test/assert.ts";
+import { ServiceUnavailableException, UnauthorizedException } from "#/ilos/common/index.ts";
+import { errors } from "jose";
 import { DexOIDCProvider, parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
 
 const {

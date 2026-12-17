@@ -1,5 +1,5 @@
-import type { NextFunction, Request, Response } from "dep:express";
-import type { Redis } from "dep:redis";
+import type { NextFunction, Request, Response } from "express";
+import type { Redis } from "ioredis";
 
 export type CacheEnabled = boolean;
 export type CompressionEnabled = boolean;

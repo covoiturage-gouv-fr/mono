@@ -1,6 +1,6 @@
-import { provider } from "@/ilos/common/meta.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/meta.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 
 export class CampaignRepository {
   static readonly ilos = provider();

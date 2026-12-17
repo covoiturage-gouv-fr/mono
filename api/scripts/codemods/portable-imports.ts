@@ -88,7 +88,7 @@ const CONTEXTS: RegExp[] = [
   /(\/\/\/\s*<reference\s+[^>]*?\b(?:types|path)\s*=\s*)(["'])([^"'\n]+)\2/g,
 ];
 
-const SKIP_DIRS = new Set(["node_modules", ".git"]);
+const SKIP_DIRS = new Set(["node_modules", ".git", ".cache"]);
 const CODEMODS_DIR = "scripts/codemods";
 const EXT = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 

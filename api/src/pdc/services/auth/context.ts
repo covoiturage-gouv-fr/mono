@@ -1,8 +1,8 @@
-import { auditLog } from "@/pdc/proxy/audit.ts";
-import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
-import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
-import { type UserScope, UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import type { Request, Response } from "dep:express";
+import { auditLog } from "#/pdc/proxy/audit.ts";
+import { asyncHandler } from "#/pdc/proxy/helpers/asyncHandler.ts";
+import { sessionRef } from "#/pdc/proxy/helpers/sessionRef.ts";
+import { type UserScope, UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
+import type { Request, Response } from "express";
 
 // Réponse d'erreur au format JSON-RPC (même forme que /auth/me).
 function jsonRpcError(res: Response, code: number, message: string) {

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertStringIncludes } from "@/lib/test/assert.ts";
-import { KernelInterfaceResolver } from "@/ilos/common/index.ts";
-import type { Cursor } from "@/ilos/connection-postgres/index.ts";
-import { APDFNameProvider } from "@/pdc/providers/storage/index.ts";
-import excel from "dep:excel";
-import sinon from "dep:sinon";
+import { assertStringIncludes } from "#/lib/test/assert.ts";
+import { KernelInterfaceResolver } from "#/ilos/common/index.ts";
+import type { Cursor } from "#/ilos/connection-postgres/index.ts";
+import { APDFNameProvider } from "#/pdc/providers/storage/index.ts";
+import excel from "exceljs";
+import sinon from "sinon";
 import { PolicyStatusEnum } from "../../../policy/contracts/common/interfaces/PolicyInterface.ts";
 import type { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
 import type { PolicyStatsInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";

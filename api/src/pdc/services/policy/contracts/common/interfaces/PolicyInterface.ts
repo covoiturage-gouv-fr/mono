@@ -1,4 +1,4 @@
-import type { Timezone } from "@/pdc/providers/validator/types.ts";
+import type { Timezone } from "#/pdc/providers/validator/types.ts";
 import type { BoundedSlices, UnboundedSlices } from "./Slices.ts";
 
 export const PolicyStatusEnum = {

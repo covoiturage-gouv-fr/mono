@@ -1,10 +1,10 @@
-import { ConfigInterfaceResolver, provider } from "@/ilos/common/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { exit } from "@/lib/process/index.ts";
-import { type TemplateInterface, TemplateProviderInterfaceResolver } from "@/pdc/providers/template/index.ts";
-import Handlebars from "dep:handlebars";
-import mjml2html from "dep:mjml";
-import mailer, { type SendMailOptions, type Transporter } from "dep:nodemailer";
+import { ConfigInterfaceResolver, provider } from "#/ilos/common/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { exit } from "#/lib/process/index.ts";
+import { type TemplateInterface, TemplateProviderInterfaceResolver } from "#/pdc/providers/template/index.ts";
+import Handlebars from "handlebars";
+import mjml2html from "mjml";
+import mailer, { type SendMailOptions, type Transporter } from "nodemailer";
 import {
   type MailTemplateNotificationInterface,
   type NotificationTransporterInterface,

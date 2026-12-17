@@ -1,5 +1,5 @@
 import process from "node:process";
-import pg from "dep:pg";
+import pg from "pg";
 
 // Get connection string from environment variable
 const connectionString = process.argv[2] || process.env.APP_POSTGRES_URL;

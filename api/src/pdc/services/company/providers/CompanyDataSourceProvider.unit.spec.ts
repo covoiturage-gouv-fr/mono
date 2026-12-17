@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { type Stub, stub } from "@/lib/test/mock.ts";
-import { NotFoundException, ServiceUnavailableException, UnexpectedException } from "@/ilos/common/index.ts";
-import { Extensions } from "@/ilos/core/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { type Stub, stub } from "#/lib/test/mock.ts";
+import { NotFoundException, ServiceUnavailableException, UnexpectedException } from "#/ilos/common/index.ts";
+import { Extensions } from "#/ilos/core/index.ts";
 
 import { CompanyDataSourceProvider } from "./CompanyDataSourceProvider.ts";
 

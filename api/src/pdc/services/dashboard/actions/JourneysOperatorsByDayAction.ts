@@ -1,9 +1,9 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyFromContextMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
-import { JourneysByDay } from "@/pdc/services/dashboard/dto/Journeys.ts";
-import type { CallerScope } from "@/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
-import { JourneysRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyFromContextMiddleware, hasPermissionMiddleware } from "#/pdc/providers/middleware/middlewares.ts";
+import { JourneysByDay } from "#/pdc/services/dashboard/dto/Journeys.ts";
+import type { CallerScope } from "#/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
+import { JourneysRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/JourneysRepositoryInterface.ts";
 export type ResultInterface = {
   start_date: string;
   campaign_id: number;

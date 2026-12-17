@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
-import type { BoundedSlices, UnboundedSlices } from "@/pdc/services/policy/contracts/common/interfaces/Slices.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
+import type { BoundedSlices, UnboundedSlices } from "#/pdc/services/policy/contracts/common/interfaces/Slices.ts";
 import { findBoundary, toBoundedSlices, wrapSlices as wrap } from "./wrapSlicesHelper.ts";
 
 it("[wrap] No valid slices returns empty array", () => {

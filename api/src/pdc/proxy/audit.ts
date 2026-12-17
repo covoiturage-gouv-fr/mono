@@ -1,6 +1,6 @@
-import type { CallType, ContextType } from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
-import { errorCode, formatTaggedLine, safeValue, type TaggedFields, taggedLogger } from "@/lib/logger/tagged.ts";
+import type { CallType, ContextType } from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
+import { errorCode, formatTaggedLine, safeValue, type TaggedFields, taggedLogger } from "#/lib/logger/tagged.ts";
 
 // L'acquisition est exclue : déjà historisée dans carpool_v2.requests, et à fort volume.
 const EXCLUDED_SERVICES = new Set(["acquisition"]);

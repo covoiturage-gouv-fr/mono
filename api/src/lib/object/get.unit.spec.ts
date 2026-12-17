@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { get } from "@/lib/object/index.ts";
+import { get } from "#/lib/object/index.ts";
 
 describe("get object helper", () => {
   it("should get value from object", () => {

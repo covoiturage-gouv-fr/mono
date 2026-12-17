@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { type ContextType, InvalidParamsException } from "@/ilos/common/index.ts";
-import type { SendWelcomeEmailParams } from "@/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { type ContextType, InvalidParamsException } from "#/ilos/common/index.ts";
+import type { SendWelcomeEmailParams } from "#/pdc/services/dashboard/interfaces/BrevoProviderInterface.ts";
 import { CreateUserAction } from "./CreateUserAction.ts";
 
 describe("CreateUserAction", () => {

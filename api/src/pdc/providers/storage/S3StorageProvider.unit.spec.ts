@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import sinon from "dep:sinon";
+import { assertRejects } from "#/lib/test/assert.ts";
+import sinon from "sinon";
 import { createHash, createHmac } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { setEnv } from "@/lib/env/index.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { setEnv } from "#/lib/env/index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
 import { S3StorageProvider } from "./S3StorageProvider.ts";
 

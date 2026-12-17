@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import { assertObjectMatch, assertThrows } from "@/lib/test/assert.ts";
+import { assertObjectMatch, assertThrows } from "#/lib/test/assert.ts";
 import { ConfigStore } from "./Config.ts";
 
 describe("Config provider", () => {

@@ -1,6 +1,6 @@
-import { support } from "@/config/contacts.ts";
-import { provider } from "@/ilos/common/meta.ts";
-import { ConfigInterfaceResolver, type ContextType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
+import { support } from "#/config/contacts.ts";
+import { provider } from "#/ilos/common/meta.ts";
+import { ConfigInterfaceResolver, type ContextType, KernelInterfaceResolver } from "#/ilos/common/index.ts";
 import {
   type MailTemplateNotificationInterface,
   NotificationTransporterInterfaceResolver,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CacheTTL } from "@/pdc/proxy/middlewares/cache/types.ts";
-import { BucketName } from "@/pdc/providers/storage/interfaces/BucketName.ts";
+import { CacheTTL } from "#/pdc/proxy/middlewares/cache/types.ts";
+import { BucketName } from "#/pdc/providers/storage/interfaces/BucketName.ts";
 import {
   CarpoolAcquisitionStatusEnum,
   CarpoolAnomalyStatusEnum,
@@ -9,20 +9,20 @@ import {
   CarpoolStatusEnum,
   IncentiveCounterpartTarget,
   OperatorClass,
-} from "@/pdc/providers/carpool/interfaces/common.ts";
-import { MetadataLifetime } from "@/pdc/services/policy/interfaces/engine/MetadataInterface.ts";
-import { OperatorsEnum } from "@/pdc/services/policy/interfaces/engine/OperatorsEnum.ts";
-import { IncentiveStateEnum, IncentiveStatusEnum } from "@/pdc/services/policy/interfaces/engine/IncentiveInterface.ts";
-import { TerritoryCodeEnum as SeedTerritoryCodeEnum } from "@/pdc/providers/migration/seeds/territories.ts";
+} from "#/pdc/providers/carpool/interfaces/common.ts";
+import { MetadataLifetime } from "#/pdc/services/policy/interfaces/engine/MetadataInterface.ts";
+import { OperatorsEnum } from "#/pdc/services/policy/interfaces/engine/OperatorsEnum.ts";
+import { IncentiveStateEnum, IncentiveStatusEnum } from "#/pdc/services/policy/interfaces/engine/IncentiveInterface.ts";
+import { TerritoryCodeEnum as SeedTerritoryCodeEnum } from "#/pdc/providers/migration/seeds/territories.ts";
 import {
   PolicyStatusEnum,
   policyStatusValues,
-} from "@/pdc/services/policy/contracts/common/interfaces/PolicyInterface.ts";
-import { TerritoryCodeEnum } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
-import { LogLevels } from "@/pdc/services/export/services/LogService.ts";
-import { ExportStatus, ExportTarget } from "@/pdc/services/export/models/Export.ts";
-import { ExportLogEvent } from "@/pdc/services/export/models/ExportLog.ts";
-import { LimitCounterTypeEnum, LimitTargetEnum } from "@/pdc/services/policy/engine/helpers/limits.ts";
+} from "#/pdc/services/policy/contracts/common/interfaces/PolicyInterface.ts";
+import { TerritoryCodeEnum } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
+import { LogLevels } from "#/pdc/services/export/services/LogService.ts";
+import { ExportStatus, ExportTarget } from "#/pdc/services/export/models/Export.ts";
+import { ExportLogEvent } from "#/pdc/services/export/models/ExportLog.ts";
+import { LimitCounterTypeEnum, LimitTargetEnum } from "#/pdc/services/policy/engine/helpers/limits.ts";
 
 // Numeric TS enums also expose reverse keys; only the declared members matter.
 const members = (e: object) => Object.fromEntries(Object.entries(e).filter(([k]) => Number.isNaN(Number(k))));

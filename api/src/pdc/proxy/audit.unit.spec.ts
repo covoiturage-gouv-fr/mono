@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects, assertStringIncludes } from "@/lib/test/assert.ts";
-import { stub } from "@/lib/test/mock.ts";
-import { ForbiddenException } from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
+import { assertRejects, assertStringIncludes } from "#/lib/test/assert.ts";
+import { stub } from "#/lib/test/mock.ts";
+import { ForbiddenException } from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
 import { audited, formatAuditLine, isAudited } from "./audit.ts";
 
 const httpContext = {

@@ -1,8 +1,8 @@
-import { type ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { UpdateOperator } from "@/pdc/services/dashboard/dto/Operators.ts";
-import { OperatorsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
+import { type ContextType, ForbiddenException, handler, NotFoundException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { UpdateOperator } from "#/pdc/services/dashboard/dto/Operators.ts";
+import { OperatorsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
 export type ResultInterface = {
   success: boolean;
   message: string;

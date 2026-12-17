@@ -1,8 +1,8 @@
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import { getPermissions } from "../config/permissions.ts";
 import { errorCode } from "./proconnectLog.ts";
 import {

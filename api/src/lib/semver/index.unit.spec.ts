@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import { compare, formatRange, parse, satisfies, tryParseRange } from "./index.ts";
 
 const VERSIONS = ["3.3.0", "3.4.0", "3.5.0", "3.6.0", "3.5.1", "3.5.0-rc.1"];

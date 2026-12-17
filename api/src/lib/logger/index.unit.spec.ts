@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import { type LevelName, logger, setupLogger } from "./index.ts";
 
 describe("setupLogger", () => {

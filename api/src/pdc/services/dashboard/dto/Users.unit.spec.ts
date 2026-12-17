@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validate } from "@/lib/superstruct/index.ts";
+import { validate } from "#/lib/superstruct/index.ts";
 import { CreateUser, UpdateUser } from "./Users.ts";
 
 // Contrat du formulaire utilisateur du dashboard : ce que le front sérialise doit passer.

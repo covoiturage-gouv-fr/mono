@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects, assertStringIncludes, assertThrows } from "@/lib/test/assert.ts";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { NotificationTransporterInterfaceResolver } from "@/pdc/providers/notification/index.ts";
-import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
+import { assertRejects, assertStringIncludes, assertThrows } from "#/lib/test/assert.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { NotificationTransporterInterfaceResolver } from "#/pdc/providers/notification/index.ts";
+import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
 import {
   type InactiveUserToWarn,
   UsersRepositoryInterfaceResolver,

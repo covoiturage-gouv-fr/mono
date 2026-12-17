@@ -6,8 +6,8 @@ import {
   handlerConfig,
   type ParamsInterface,
   type ResultInterface,
-} from "@/pdc/services/geo/contracts/getPointByCode.contract.ts";
-import { alias } from "@/pdc/services/geo/contracts/getPointByCode.schema.ts";
+} from "#/pdc/services/geo/contracts/getPointByCode.contract.ts";
+import { alias } from "#/pdc/services/geo/contracts/getPointByCode.schema.ts";
 
 export class GetPointByCodeAction extends AbstractAction {
   static readonly ilos = handler({

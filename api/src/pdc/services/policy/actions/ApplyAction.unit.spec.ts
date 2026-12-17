@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import sinon from "dep:sinon";
+import { assertRejects } from "#/lib/test/assert.ts";
+import sinon from "sinon";
 import { Policy } from "../engine/entities/Policy.ts";
 import { generateCarpool } from "../engine/tests/helpers.ts";
 import {

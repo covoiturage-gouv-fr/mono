@@ -1,10 +1,10 @@
 import { problem, sendProblem, wantsProblem } from "./helpers/problemDetails.ts";
-import bodyParser from "dep:body-parser";
-import cors from "dep:cors";
-import express, { type NextFunction, type Request, type Response } from "dep:express";
-import helmet from "dep:helmet";
-import type { Server } from "dep:http";
-import { Redis } from "dep:redis";
+import bodyParser from "body-parser";
+import cors from "cors";
+import express, { type NextFunction, type Request, type Response } from "express";
+import helmet from "helmet";
+import type { Server } from "node:http";
+import { Redis } from "ioredis";
 import {
   children,
   type ConfigInterface,

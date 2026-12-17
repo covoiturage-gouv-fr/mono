@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
-import sql, { raw } from "@/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 
 import { IncentiveStateEnum, IncentiveStatusEnum } from "../interfaces/index.ts";
 import { IncentiveRepositoryProvider } from "./IncentiveRepositoryProvider.ts";

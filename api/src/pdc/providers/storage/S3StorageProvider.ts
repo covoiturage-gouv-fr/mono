@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { ConfigInterfaceResolver, provider, type ProviderInterface } from "../../../ilos/common/index.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { filenameFromPath, getBucketCredentials, getBucketName, isPlainHttpRemote } from "./helpers/buckets.ts";
 import { sha256File } from "./helpers/sha256File.ts";
 import type { S3ObjectList } from "./index.ts";

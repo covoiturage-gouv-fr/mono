@@ -13,7 +13,7 @@ import {
   type NewableType,
   type ParamsType,
   type ResultType,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { HandlerRegistry } from "./HandlerRegistry.ts";
 
 type Binding = {

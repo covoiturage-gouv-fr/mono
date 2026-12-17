@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
 import { WelcomeUserNotification } from "../notifications/WelcomeUserNotification.ts";
 import { BrevoProvider } from "./BrevoProvider.ts";
 

@@ -1,10 +1,10 @@
-import { provider } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 import type {
   ParamsInterface as FindBySirenParamsInterface,
   ResultInterface as FindBySirenResultInterface,
-} from "@/pdc/services/territory/contracts/findGeoBySiren.contract.ts";
+} from "#/pdc/services/territory/contracts/findGeoBySiren.contract.ts";
 import type { FindBySiretRawResultInterface } from "../interfaces/FindBySiretRawResultInterface.ts";
 import {
   type GeoRepositoryProviderInterface,

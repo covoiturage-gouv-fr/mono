@@ -1,13 +1,13 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { GeoProviderInterfaceResolver } from "@/pdc/providers/geo/index.ts";
-import { hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { GeoProviderInterfaceResolver } from "#/pdc/providers/geo/index.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 import {
   handlerConfig,
   type ParamsInterface,
   type ResultInterface,
-} from "@/pdc/services/geo/contracts/getRouteMeta.contract.ts";
-import { alias } from "@/pdc/services/geo/contracts/getRouteMeta.schema.ts";
+} from "#/pdc/services/geo/contracts/getRouteMeta.contract.ts";
+import { alias } from "#/pdc/services/geo/contracts/getRouteMeta.schema.ts";
 
 export class GetRouteMetaAction extends AbstractAction {
   static readonly ilos = handler({

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import type { ContextType, ParamsType, ResultType } from "@/ilos/common/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import type { ContextType, ParamsType, ResultType } from "#/ilos/common/index.ts";
 
 import { HasPermissionMiddleware } from "./HasPermissionMiddleware.ts";
 

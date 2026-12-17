@@ -1,6 +1,6 @@
-import { provider } from "@/ilos/common/meta.ts";
-import { remove } from "@/lib/file/index.ts";
-import { BucketName, type S3ObjectList, S3StorageProvider } from "@/pdc/providers/storage/index.ts";
+import { provider } from "#/ilos/common/meta.ts";
+import { remove } from "#/lib/file/index.ts";
+import { BucketName, type S3ObjectList, S3StorageProvider } from "#/pdc/providers/storage/index.ts";
 
 export abstract class StorageServiceInterfaceResolver {
   public async init(): Promise<void> {

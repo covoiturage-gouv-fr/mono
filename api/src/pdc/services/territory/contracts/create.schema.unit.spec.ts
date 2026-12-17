@@ -1,8 +1,8 @@
-import { AjvValidator } from "@/pdc/providers/validator/AjvValidator.ts";
-import { ValidatorExtension } from "@/pdc/providers/validator/ValidatorExtension.ts";
+import { AjvValidator } from "#/pdc/providers/validator/AjvValidator.ts";
+import { ValidatorExtension } from "#/pdc/providers/validator/ValidatorExtension.ts";
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import { alias, create } from "./create.schema.ts";
 
 describe("territory create schema", () => {

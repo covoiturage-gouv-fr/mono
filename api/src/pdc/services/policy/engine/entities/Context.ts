@@ -9,7 +9,7 @@ import type {
   StatelessContextInterface,
   StatelessIncentiveInterface,
 } from "../../interfaces/index.ts";
-import type { Timezone } from "@/pdc/providers/validator/types.ts";
+import type { Timezone } from "#/pdc/providers/validator/types.ts";
 import { Incentive } from "./Incentive.ts";
 import { MetadataRegistry } from "./MetadataRegistry.ts";
 

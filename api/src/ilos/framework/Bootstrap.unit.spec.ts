@@ -6,8 +6,8 @@ import {
   type KernelInterface,
   type NewableType,
   serviceProvider,
-} from "@/ilos/common/index.ts";
-import { ServiceProvider } from "@/ilos/core/index.ts";
+} from "#/ilos/common/index.ts";
+import { ServiceProvider } from "#/ilos/core/index.ts";
 import { Bootstrap } from "./Bootstrap.ts";
 import { Kernel } from "./Kernel.ts";
 

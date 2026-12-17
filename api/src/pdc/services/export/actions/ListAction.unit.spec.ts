@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { type ContextType, ForbiddenException } from "@/ilos/common/index.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
+import { type ContextType, ForbiddenException } from "#/ilos/common/index.ts";
 import { ExportParams } from "../models/ExportParams.ts";
 import { listAction, requireUserId } from "./ListAction.ts";
 

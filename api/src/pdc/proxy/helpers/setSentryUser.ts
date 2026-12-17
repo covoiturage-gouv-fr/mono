@@ -1,4 +1,4 @@
-import type { Request } from "dep:express";
+import type { Request } from "express";
 
 import { get, pick } from "#/lib/object/index.ts";
 

@@ -1,5 +1,5 @@
 import { command, type CommandInterface, type ResultType } from "../../../../ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { MetadataCompactionProvider } from "../providers/MetadataCompactionProvider.ts";
 
 const log = taggedLogger("[campaign]", { maxLength: 512 });

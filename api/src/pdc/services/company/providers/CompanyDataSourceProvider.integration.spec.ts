@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 
 import { Extensions } from "#/ilos/core/index.ts";
 import { env } from "#/lib/env/index.ts";

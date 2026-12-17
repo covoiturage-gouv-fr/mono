@@ -6,8 +6,8 @@ import {
   handlerConfig,
   type ParamsInterface,
   type ResultInterface,
-} from "@/pdc/services/territory/contracts/create.contract.ts";
-import { alias } from "@/pdc/services/territory/contracts/create.schema.ts";
+} from "#/pdc/services/territory/contracts/create.contract.ts";
+import { alias } from "#/pdc/services/territory/contracts/create.schema.ts";
 import { TerritoryRepositoryProviderInterfaceResolver } from "../../interfaces/TerritoryRepositoryProviderInterface.ts";
 
 export class CreateTerritoryAction extends AbstractAction {

@@ -1,8 +1,8 @@
-import { command } from "@/ilos/common/meta.ts";
-import { type CommandInterface, ValidatorInterfaceResolver } from "@/ilos/common/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { CompanyDataSourceProviderInterfaceResolver } from "@/pdc/services/company/interfaces/CompanyDataSourceProviderInterface.ts";
-import { CompanyRepositoryProviderInterfaceResolver } from "@/pdc/services/company/interfaces/CompanyRepositoryProviderInterface.ts";
+import { command } from "#/ilos/common/meta.ts";
+import { type CommandInterface, ValidatorInterfaceResolver } from "#/ilos/common/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { CompanyDataSourceProviderInterfaceResolver } from "#/pdc/services/company/interfaces/CompanyDataSourceProviderInterface.ts";
+import { CompanyRepositoryProviderInterfaceResolver } from "#/pdc/services/company/interfaces/CompanyRepositoryProviderInterface.ts";
 import { aliasCommand } from "../contracts/fetch.schema.ts";
 
 const log = taggedLogger("[company]", { maxLength: 512 });

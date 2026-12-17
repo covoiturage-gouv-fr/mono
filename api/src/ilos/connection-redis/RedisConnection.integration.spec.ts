@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { env_or_default } from "@/lib/env/index.ts";
+import { env_or_default } from "#/lib/env/index.ts";
 import { RedisConnection } from "./RedisConnection.ts";
 
 describe("RedisConnection", () => {

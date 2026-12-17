@@ -1,5 +1,5 @@
-import type { RPCSingleResponseType } from "@/ilos/common/index.ts";
-import expressMung from "dep:express-mung";
+import type { RPCSingleResponseType } from "#/ilos/common/index.ts";
+import expressMung from "express-mung";
 
 /**
  * Wrap the { results: ... } from JSON RPC

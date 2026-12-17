@@ -1,4 +1,4 @@
-import { env_or_default } from "@/lib/env/index.ts";
+import { env_or_default } from "#/lib/env/index.ts";
 import { chmodSync, createReadStream, type Stats, writeFileSync } from "node:fs";
 import { chmod, readFile as fsReadFile, stat as fsStat, unlink, writeFile } from "node:fs/promises";
 

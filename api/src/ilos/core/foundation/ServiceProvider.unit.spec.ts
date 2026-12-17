@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { NextFunction } from "dep:express";
+import type { NextFunction } from "express";
 import {
   children,
   ConfigInterfaceResolver,

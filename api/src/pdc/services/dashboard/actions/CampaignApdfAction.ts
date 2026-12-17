@@ -5,7 +5,7 @@ import { CampaignApdf } from "#/pdc/services/dashboard/dto/CampaignApdf.ts";
 import {
   CampaignsRepositoryInterfaceResolver,
   type ScopedCampaignApdfParams,
-} from "@/pdc/services/dashboard/interfaces/CampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/CampaignsRepositoryInterface.ts";
 
 export type ResultInterface = {
   signed_url: string;

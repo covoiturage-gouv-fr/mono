@@ -1,10 +1,10 @@
-import { defaultTimezone } from "@/config/time.ts";
-import { ConfigInterfaceResolver, handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { env_or_false } from "@/lib/env/index.ts";
-import { getPerformanceTimer } from "@/lib/logger/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
-import { internalOnlyMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { defaultTimezone } from "#/config/time.ts";
+import { ConfigInterfaceResolver, handler, KernelInterfaceResolver } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { env_or_false } from "#/lib/env/index.ts";
+import { getPerformanceTimer } from "#/lib/logger/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
+import { internalOnlyMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/finalize.contract.ts";
 import { alias } from "../contracts/finalize.schema.ts";
 import { signature as syncincentivesumSignature } from "../contracts/syncIncentiveSum.contract.ts";

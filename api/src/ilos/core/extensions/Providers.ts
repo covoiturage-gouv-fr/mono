@@ -5,7 +5,7 @@ import {
   readIlos,
   type RegisterHookInterface,
   type ServiceContainerInterface,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 
 export class Providers implements RegisterHookInterface {
   static readonly ilos = extension({

@@ -1,4 +1,4 @@
-import { env_or_default } from "@/lib/env/index.ts";
+import { env_or_default } from "#/lib/env/index.ts";
 
 const LEVELS = { NOTSET: 0, DEBUG: 10, INFO: 20, WARN: 30, ERROR: 40, CRITICAL: 50 } as const;
 export type LevelName = keyof typeof LEVELS;

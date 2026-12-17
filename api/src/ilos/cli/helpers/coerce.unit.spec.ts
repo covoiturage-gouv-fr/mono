@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { InvalidArgumentError } from "dep:commander";
+import { assertThrows } from "#/lib/test/assert.ts";
+import { InvalidArgumentError } from "commander";
 import { coerceDate, coerceInt, coerceIntList } from "./coerce.ts";
 
 describe("coerce integer", () => {

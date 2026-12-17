@@ -1,6 +1,6 @@
-import { command, type CommandInterface, ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { errorCode, formatTaggedLine, taggedLogger } from "@/lib/logger/tagged.ts";
-import { auditLog } from "@/pdc/proxy/audit.ts";
+import { command, type CommandInterface, ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { errorCode, formatTaggedLine, taggedLogger } from "#/lib/logger/tagged.ts";
+import { auditLog } from "#/pdc/proxy/audit.ts";
 import {
   type MailTemplateNotificationInterface,
   NotificationTransporterInterfaceResolver,

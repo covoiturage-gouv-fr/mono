@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertStringIncludes } from "@/lib/test/assert.ts";
-import { Sql } from "@/lib/pg/sql.ts";
+import { assertStringIncludes } from "#/lib/test/assert.ts";
+import { Sql } from "#/lib/pg/sql.ts";
 import { CampaignsRepository } from "./CampaignsRepository.ts";
 
 function setup() {

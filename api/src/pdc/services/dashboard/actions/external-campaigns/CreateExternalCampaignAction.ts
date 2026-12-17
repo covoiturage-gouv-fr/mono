@@ -1,9 +1,9 @@
-import { type ContextType, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { CreateExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
-import { actorOf, assertCanCreate, callerOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
-import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
+import { type ContextType, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { CreateExternalCampaign } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { actorOf, assertCanCreate, callerOf } from "#/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { logExternalCampaignEvent } from "#/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
 import {
   assertOperatorsExist,
   resolveDeclaredTerritory,

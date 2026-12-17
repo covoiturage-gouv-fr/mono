@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
 import {
   type ContextType,
   handler,
@@ -9,7 +9,7 @@ import {
   type ProviderInterface,
   type ResultType,
   serviceProvider,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { Action } from "./Action.ts";
 import { Kernel } from "./Kernel.ts";
 import { ServiceProvider } from "./ServiceProvider.ts";

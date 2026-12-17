@@ -1,4 +1,4 @@
-import type { Format } from "@/pdc/providers/validator/index.ts";
+import type { Format } from "#/pdc/providers/validator/index.ts";
 
 export const postcodeCustomFormat: Format = (data: string): boolean => {
   try {

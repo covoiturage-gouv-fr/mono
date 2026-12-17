@@ -1,9 +1,9 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { hasPermissionMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
-import type { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
-import { Operators } from "@/pdc/services/dashboard/dto/Operators.ts";
-import { OperatorsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { hasPermissionMiddleware } from "#/pdc/providers/middleware/middlewares.ts";
+import type { OperatorResult } from "#/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
+import { Operators } from "#/pdc/services/dashboard/dto/Operators.ts";
+import { OperatorsRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/OperatorsRepositoryInterface.ts";
 export type ResultInterface = {
   meta: {
     page: number;

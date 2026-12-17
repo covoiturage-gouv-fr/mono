@@ -1,4 +1,4 @@
-import type { ContextType } from "@/ilos/common/index.ts";
+import type { ContextType } from "#/ilos/common/index.ts";
 import { ExportParams } from "./ExportParams.ts";
 
 export const ExportStatus = {

@@ -1,9 +1,9 @@
-import { type ContextType, ForbiddenException, handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { ExternalCampaigns, LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
-import { type Caller, callerOf, viewedAs } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
-import { withCallerTerritory } from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
+import { type ContextType, ForbiddenException, handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { ExternalCampaigns, LIMITS } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { type Caller, callerOf, viewedAs } from "#/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { withCallerTerritory } from "#/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
   type ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,

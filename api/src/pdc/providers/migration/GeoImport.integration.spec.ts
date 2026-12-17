@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import { readFile } from "node:fs/promises";
-import { env_or_fail } from "@/lib/env/index.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 import { DenoMigrator } from "./DenoMigrator.ts";
 
 // Seeds : 17 périmètres, millésime 2021, dans geo.perimeters.

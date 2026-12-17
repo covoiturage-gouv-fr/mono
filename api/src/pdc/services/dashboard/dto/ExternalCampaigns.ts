@@ -1,4 +1,4 @@
-import { any, coerce, type Infer, nullable, optional, refine, string } from "@/lib/superstruct/index.ts";
+import { any, coerce, type Infer, nullable, optional, refine, string } from "#/lib/superstruct/index.ts";
 import {
   frArray,
   frBoolean,

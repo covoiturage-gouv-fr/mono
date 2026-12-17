@@ -12,9 +12,9 @@ import {
   keyRef,
   REVOCATION_TTL_SECONDS,
   RevokedCredentialsRepository,
-} from "@/pdc/services/auth/providers/RevokedCredentialsRepository.ts";
+} from "#/pdc/services/auth/providers/RevokedCredentialsRepository.ts";
 import { Buffer } from "node:buffer";
-import { createRemoteJWKSet, errors, jwtVerify } from "dep:jose";
+import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 
 const dexLog = taggedLogger("[dex]");
 

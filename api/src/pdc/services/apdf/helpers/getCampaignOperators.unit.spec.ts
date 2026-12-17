@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
-import sinon from "dep:sinon";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { KernelInterfaceResolver, NotFoundException } from "#/ilos/common/index.ts";
+import sinon from "sinon";
 import type {
   ParamsInterface as FindByUuidParams,
   ResultInterface as FindByUuidResult,

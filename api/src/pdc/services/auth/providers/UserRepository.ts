@@ -1,7 +1,7 @@
-import { provider } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { fromObject, raw, type RawValue } from "@/lib/pg/sql.ts";
-import { type UserScope, UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { fromObject, raw, type RawValue } from "#/lib/pg/sql.ts";
+import { type UserScope, UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 
 export type LocalSiretUser = {
   email: string;

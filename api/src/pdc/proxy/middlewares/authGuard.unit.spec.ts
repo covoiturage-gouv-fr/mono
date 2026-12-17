@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { NextFunction, Request as ExpressRequest, Response } from "dep:express";
+import type { NextFunction, Request as ExpressRequest, Response } from "express";
 import { requireUser } from "./authGuard.ts";
 
 function mockRes() {

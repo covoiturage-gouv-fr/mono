@@ -1,8 +1,8 @@
 import process from "node:process";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { EnvNotFoundException } from "@/lib/env/index.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
+import { EnvNotFoundException } from "#/lib/env/index.ts";
 import { accounts } from "./test.ts";
 
 const KEYS = [

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 import {
   CarpoolAcquisitionStatusEnum,
   CarpoolAnomalyStatusEnum,
   CarpoolFraudStatusEnum,
-} from "@/pdc/providers/carpool/interfaces/common.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+} from "#/pdc/providers/carpool/interfaces/common.ts";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import type { Id } from "../interfaces/index.ts";
 import { insertableCarpool } from "../mocks/database/carpool.ts";
 import { insertableAcquisitionStatus } from "../mocks/database/status.ts";

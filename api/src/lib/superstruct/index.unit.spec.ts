@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertInstanceOf } from "@/lib/test/assert.ts";
+import { assertInstanceOf } from "#/lib/test/assert.ts";
 import * as s from "./index.ts";
 
 // Messages repris tels quels dans les réponses 4xx (`${path} : ${message}`).

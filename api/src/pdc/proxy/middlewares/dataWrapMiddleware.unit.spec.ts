@@ -1,5 +1,5 @@
 import { it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
 
 import { mapResults } from "./dataWrapMiddleware.ts";
 

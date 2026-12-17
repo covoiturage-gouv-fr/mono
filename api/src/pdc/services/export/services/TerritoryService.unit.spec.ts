@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import { NotFoundException } from "@/ilos/common/index.ts";
-import { TerritoryRepositoryInterfaceResolver } from "@/pdc/services/export/repositories/TerritoryRepository.ts";
-import type { TerritorySelectorsInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import { NotFoundException } from "#/ilos/common/index.ts";
+import { TerritoryRepositoryInterfaceResolver } from "#/pdc/services/export/repositories/TerritoryRepository.ts";
+import type { TerritorySelectorsInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 import { TerritoryService } from "./TerritoryService.ts";
 
 const period = { start_at: new Date("2026-01-01"), end_at: new Date("2026-02-01") };

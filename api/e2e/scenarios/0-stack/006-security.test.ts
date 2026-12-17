@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { assertObjectMatch } from "@/lib/test/assert.ts";
+import { assertObjectMatch } from "#/lib/test/assert.ts";
 import { OPERATOR_EMAIL, OPERATOR_PASSWORD, TERRITORY_EMAIL, TERRITORY_PASSWORD } from "../../config.ts";
 import { API } from "../../lib/API.ts";
 

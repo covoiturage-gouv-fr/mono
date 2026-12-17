@@ -1,8 +1,8 @@
-import pg from "dep:pg";
-import { ConflictException, NotFoundException, provider, ServiceUnavailableException } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw, type Sql } from "@/lib/pg/sql.ts";
-import { LIMITS } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import pg from "pg";
+import { ConflictException, NotFoundException, provider, ServiceUnavailableException } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { join, raw, type Sql } from "#/lib/pg/sql.ts";
+import { LIMITS } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   type TerritoryGroupShape,
   toCampaignTerritory,
@@ -24,7 +24,7 @@ import {
   type ExternalCampaignStatus,
   type ResolvedTerritory,
   type TerritorySearchResult,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 
 const COLUMNS = [
   "territory_type",

@@ -1,10 +1,10 @@
-import { type ExtensionInterface, type NewableType, serviceProvider } from "@/ilos/common/index.ts";
-import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
-import { GeoProvider } from "@/pdc/providers/geo/index.ts";
-import { defaultMiddlewareBindings } from "@/pdc/providers/middleware/index.ts";
-import { ValidatorExtension, ValidatorMiddleware } from "@/pdc/providers/validator/index.ts";
+import { type ExtensionInterface, type NewableType, serviceProvider } from "#/ilos/common/index.ts";
+import { ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
+import { CarpoolStatusService } from "#/pdc/providers/carpool/providers/CarpoolStatusService.ts";
+import { GeoProvider } from "#/pdc/providers/geo/index.ts";
+import { defaultMiddlewareBindings } from "#/pdc/providers/middleware/index.ts";
+import { ValidatorExtension, ValidatorMiddleware } from "#/pdc/providers/validator/index.ts";
 import { CancelJourneyAction } from "./actions/CancelJourneyAction.ts";
 import { CreateJourneyAction } from "./actions/CreateJourneyAction.ts";
 import { ListJourneyAction } from "./actions/ListJourneyAction.ts";

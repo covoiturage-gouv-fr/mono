@@ -1,1 +1,1 @@
-export * from "dep:superstruct";
+export * from "superstruct";

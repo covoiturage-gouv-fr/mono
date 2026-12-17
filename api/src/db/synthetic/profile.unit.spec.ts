@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { policies } from "@/pdc/services/policy/engine/policies/index.ts";
-import { parseTerritoryCodes } from "@/pdc/services/territory/helpers/perimeters.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
+import { policies } from "#/pdc/services/policy/engine/policies/index.ts";
+import { parseTerritoryCodes } from "#/pdc/services/territory/helpers/perimeters.ts";
 import { parseReferenceDate, profileErrors } from "./profile.ts";
 import { getProfile, profiles } from "./profiles/index.ts";
 import type { SyntheticProfile } from "./types.ts";

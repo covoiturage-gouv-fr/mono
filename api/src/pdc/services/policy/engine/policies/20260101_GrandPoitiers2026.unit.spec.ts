@@ -1,5 +1,5 @@
 import { it } from "node:test";
-import { v4 as uuidV4 } from "@/lib/uuid/index.ts";
+import { v4 as uuidV4 } from "#/lib/uuid/index.ts";
 import { OperatorsEnum } from "../../interfaces/index.ts";
 import { generatePartialCarpools } from "../tests/helpers.ts";
 import { makeProcessHelper } from "../tests/macro.ts";

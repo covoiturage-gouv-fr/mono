@@ -4,13 +4,13 @@ import {
   InvalidRequestException,
   UnprocessableRequestException,
   ValidatorInterfaceResolver,
-} from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { get } from "@/lib/object/index.ts";
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
-import type { RegisterRequest, RegisterResponse } from "@/pdc/providers/carpool/interfaces/acquisition.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
+} from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { get } from "#/lib/object/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
+import type { RegisterRequest, RegisterResponse } from "#/pdc/providers/carpool/interfaces/acquisition.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import {
   handlerConfig,
   type ParamsInterface,

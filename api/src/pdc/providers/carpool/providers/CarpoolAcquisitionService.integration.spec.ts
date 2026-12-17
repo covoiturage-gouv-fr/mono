@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { after as afterAll, afterEach, before as beforeAll, beforeEach, describe, it } from "node:test";
-import { assertObjectMatch, assertRejects } from "@/lib/test/assert.ts";
-import { ConflictException } from "@/ilos/common/index.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
-import { GeoProvider } from "@/pdc/providers/geo/index.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import sinon, { type SinonSandbox } from "dep:sinon";
+import { assertObjectMatch, assertRejects } from "#/lib/test/assert.ts";
+import { ConflictException } from "#/ilos/common/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
+import { GeoProvider } from "#/pdc/providers/geo/index.ts";
+import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import sinon, { type SinonSandbox } from "sinon";
 import { insertableCarpool, updatableCarpool } from "../mocks/database/carpool.ts";
 import { CarpoolGeoRepository } from "../repositories/CarpoolGeoRepository.ts";
 import { CarpoolLookupRepository } from "../repositories/CarpoolLookupRepository.ts";

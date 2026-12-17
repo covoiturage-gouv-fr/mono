@@ -1,4 +1,4 @@
-import { command, type CommandInterface, KernelInterfaceResolver, type ResultType } from "@/ilos/common/index.ts";
+import { command, type CommandInterface, KernelInterfaceResolver, type ResultType } from "#/ilos/common/index.ts";
 import { handlerConfig, signature as handlerSignature } from "../contracts/stats.contract.ts";
 
 export class StatsCommand implements CommandInterface {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bcrypt_compare, bcrypt_hash } from "@/lib/crypto/index.ts";
+import { bcrypt_compare, bcrypt_hash } from "#/lib/crypto/index.ts";
 
 // Hashes produced by the previous implementation (deno.land/x/bcrypt, cost 10)
 const LEGACY_HASHES: [string, string][] = [

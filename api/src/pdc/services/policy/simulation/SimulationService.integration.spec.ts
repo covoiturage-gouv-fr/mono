@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
-import sql from "@/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
-import { PerimeterRepositoryProvider } from "@/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
+import sql from "#/lib/pg/sql.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { ApplyAction } from "../actions/ApplyAction.ts";
 import { FinalizeAction } from "../actions/FinalizeAction.ts";
 import { IncentiveRepositoryProvider } from "../providers/IncentiveRepositoryProvider.ts";

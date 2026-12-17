@@ -1,4 +1,4 @@
-import type { StaticTemplateInterface } from "@/pdc/providers/template/index.ts";
+import type { StaticTemplateInterface } from "#/pdc/providers/template/index.ts";
 import type { MailRecipient, MailTemplateNotificationInterface } from "./interfaces/index.ts";
 
 export abstract class AbstractMailNotification<Data = any> implements MailTemplateNotificationInterface<Data> {

@@ -1,7 +1,7 @@
 import process from "node:process";
-import { confirm } from "@/lib/cli/index.ts";
-import { command, type CommandInterface, type ResultType } from "@/ilos/common/index.ts";
-import { castUserStringToUTC, toTzString } from "@/pdc/helpers/dates.helper.ts";
+import { confirm } from "#/lib/cli/index.ts";
+import { command, type CommandInterface, type ResultType } from "#/ilos/common/index.ts";
+import { castUserStringToUTC, toTzString } from "#/pdc/helpers/dates.helper.ts";
 import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import {
   applyOperation,

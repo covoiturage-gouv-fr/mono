@@ -1,8 +1,8 @@
-import { handler } from "@/ilos/common/meta.ts";
-import { NotFoundException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
-import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
+import { handler } from "#/ilos/common/meta.ts";
+import { NotFoundException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "#/pdc/providers/middleware/middlewares.ts";
+import { DexClient } from "#/pdc/services/auth/providers/DexClient.ts";
 import { ReadCredentialsParams, ReadCredentialsResult } from "../dto/Credentials.ts";
 import { OperatorRepository } from "../providers/OperatorRepository.ts";
 

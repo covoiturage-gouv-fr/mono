@@ -1,8 +1,8 @@
-import { NotFoundException, provider } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw } from "@/lib/pg/sql.ts";
-import { likeContains } from "@/lib/pg/likeContains.ts";
-import type { OperatorResult } from "@/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
+import { NotFoundException, provider } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { join, raw } from "#/lib/pg/sql.ts";
+import { likeContains } from "#/lib/pg/likeContains.ts";
+import type { OperatorResult } from "#/pdc/services/dashboard/actions/operators/OperatorsAction.ts";
 import {
   type CreateOperatorDataInterface,
   type CreateOperatorResultInterface,

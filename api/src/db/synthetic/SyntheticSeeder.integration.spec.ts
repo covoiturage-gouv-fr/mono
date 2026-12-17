@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
-import sql from "@/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
+import sql from "#/lib/pg/sql.ts";
+import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { luhnKey } from "./siret.ts";
 import { type SeedReport, SyntheticSeeder } from "./SyntheticSeeder.ts";
 import type { SyntheticProfile } from "./types.ts";

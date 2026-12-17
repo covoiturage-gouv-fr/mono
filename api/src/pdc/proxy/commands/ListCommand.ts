@@ -3,9 +3,9 @@ import {
   type CommandInterface,
   type HandlerConfigType,
   KernelInterfaceResolver,
-} from "@/ilos/common/index.ts";
-import { handlerListIdentifier } from "@/ilos/core/constants.ts";
-import { logger } from "@/lib/logger/index.ts";
+} from "#/ilos/common/index.ts";
+import { handlerListIdentifier } from "#/ilos/core/constants.ts";
+import { logger } from "#/lib/logger/index.ts";
 
 export class ListCommand implements CommandInterface {
   static readonly ilos = command({

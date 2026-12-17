@@ -1,4 +1,4 @@
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import type { MetadataAccessorInterface, SerializedAccessibleMetadataInterface } from "../../interfaces/index.ts";
 import { UnknownMetaException } from "../exceptions/UnknownMetaException.ts";
 

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects, assertStringIncludes } from "@/lib/test/assert.ts";
-import { stub } from "@/lib/test/mock.ts";
-import { logger } from "@/lib/logger/index.ts";
-import { ConflictException } from "@/ilos/common/index.ts";
+import { assertRejects, assertStringIncludes } from "#/lib/test/assert.ts";
+import { stub } from "#/lib/test/mock.ts";
+import { logger } from "#/lib/logger/index.ts";
+import { ConflictException } from "#/ilos/common/index.ts";
 import { DexClient, MAX_KEYS_PER_OPERATOR } from "./DexClient.ts";
 import { ConfigStore } from "#/ilos/core/extensions/Config.ts";
 

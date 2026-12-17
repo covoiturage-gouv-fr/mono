@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertInstanceOf } from "@/lib/test/assert.ts";
-import { type KernelInterface, UnauthorizedException } from "@/ilos/common/index.ts";
-import type { NextFunction, Request as ExpressRequest, Response } from "dep:express";
+import { assertInstanceOf } from "#/lib/test/assert.ts";
+import { type KernelInterface, UnauthorizedException } from "#/ilos/common/index.ts";
+import type { NextFunction, Request as ExpressRequest, Response } from "express";
 import { accessTokenMiddleware } from "./accessTokenMiddleware.ts";
 
 type VerifyFn = (token: string) => Promise<unknown>;

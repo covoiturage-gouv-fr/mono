@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { Request } from "dep:express";
+import type { Request } from "express";
 import { enforceSessionAge } from "./sessionAge.ts";
 
 const DAY = 24 * 3600 * 1000;

@@ -2,9 +2,9 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import * as client from "dep:openid-client";
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
+import * as client from "openid-client";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import {
   MFA_ACR_VALUES,
   mfaClaimsParameter,

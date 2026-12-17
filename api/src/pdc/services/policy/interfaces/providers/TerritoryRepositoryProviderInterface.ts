@@ -1,5 +1,5 @@
 import type { TerritoryCodeInterface, TerritorySelectorsInterface } from "../index.ts";
-import type { TerritoryPerimeterInterface } from "@/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
+import type { TerritoryPerimeterInterface } from "#/pdc/services/territory/contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 export interface TerritoryRepositoryProviderInterface {
   findByPoint(
     { lon, lat }: { lon: number; lat: number },

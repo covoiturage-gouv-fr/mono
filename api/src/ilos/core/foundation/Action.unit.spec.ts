@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertRejects } from "@/lib/test/assert.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import {
   type ContextType,
   type FunctionalHandlerInterface,
@@ -12,8 +12,8 @@ import {
   type ParamsType,
   type ResultType,
   serviceProvider,
-} from "@/ilos/common/index.ts";
-import type { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import type { NextFunction } from "express";
 import { Action } from "./Action.ts";
 import { Kernel as AbstractKernel } from "./Kernel.ts";
 

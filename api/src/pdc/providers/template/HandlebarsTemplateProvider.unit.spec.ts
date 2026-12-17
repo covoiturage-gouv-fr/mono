@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { assertThrows } from "@/lib/test/assert.ts";
-import { injectable } from "@/ilos/common/index.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
+import { injectable } from "#/ilos/common/index.ts";
 import { AbstractTemplate, HandlebarsTemplateProvider } from "./index.ts";
 
 interface TestTemplateData {

@@ -7,7 +7,7 @@ import {
   CompanyRepositoryProviderInterfaceResolver,
 } from "../interfaces/CompanyRepositoryProviderInterface.ts";
 
-import type { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
+import type { CompanyInterface } from "#/shared/common/interfaces/CompanyInterface2.ts";
 
 export class CompanyRepositoryProvider implements CompanyRepositoryProviderInterface {
   static readonly ilos = provider({
