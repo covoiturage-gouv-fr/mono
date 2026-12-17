@@ -1921,9 +1921,10 @@ components:
             - updated_at
         - $ref: "#/components/schemas/external_campaign_payload"
     offset:
-      description: Nombre de résultats à sauter avant de commencer à retourner des résultats.
+      description: Nombre de résultats à sauter avant de commencer à retourner des résultats (0 à 10 000).
       type: number
       minimum: 0
+      maximum: 10000
       multipleOf: 1
     total:
       description: Nombre total de résultats disponibles.
