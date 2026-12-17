@@ -16,7 +16,7 @@ export type Phone = string;
 export type Name = string;
 export type Siret = string;
 export type GeoCode = string;
-export type SerializableError = Error;
+export type SerializableError = Error | string;
 
 export const OperatorClass = {
   A: "A",

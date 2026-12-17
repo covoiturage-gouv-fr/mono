@@ -1,7 +1,4 @@
-import Handlebars, {
-  type HbsHelperDelegate as HelperDelegate,
-  type HbsTemplateDelegate as TemplateDelegate,
-} from "handlebars";
+import Handlebars, { type HelperDelegate, type TemplateDelegate } from "handlebars";
 
 import { type InitHookInterface, provider } from "#/ilos/common/index.ts";
 
@@ -25,7 +22,7 @@ export class HandlebarsTemplateProvider implements TemplateProviderInterface, In
   ]]);
 
   protected templateMap: Map<StaticTemplateInterface, TemplateDelegate> = new Map();
-  protected hbs: typeof Handlebars;
+  protected hbs!: typeof Handlebars;
 
   init() {
     this.hbs = Handlebars.create();
@@ -44,7 +41,7 @@ export class HandlebarsTemplateProvider implements TemplateProviderInterface, In
       if (!this.templateMap.has(templateCtor)) {
         this.cache(templateCtor);
       }
-      return this.templateMap.get(templateCtor)(template.data);
+      return this.templateMap.get(templateCtor)!(template.data);
     } catch (e) {
       throw new TemplateRenderingException((e as Error).message);
     }

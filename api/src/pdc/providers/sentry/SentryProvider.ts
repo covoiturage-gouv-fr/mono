@@ -29,7 +29,7 @@ export class SentryProvider implements ProviderInterface {
 
           // add method name to event subtitle
           if (event.transaction === "POST|/rpc") {
-            const data = JSON.parse(get(event, "request.data", "[]"));
+            const data = JSON.parse(get(event, "request.data", "[]") as string);
             if (Array.isArray(data)) {
               event.transaction = `POST|/rpc ${get(data[0], "method", "")}`
                 .trim();
@@ -39,8 +39,8 @@ export class SentryProvider implements ProviderInterface {
           // filter out 401 errors on RPC route only, keep on REST routes
           if (
             "originalException" in hint &&
-            event.transaction.indexOf("/rpc") > -1 &&
-            hint.originalException.toString().indexOf("Unauthorized") > -1
+            (event.transaction as string).indexOf("/rpc") > -1 &&
+            (hint.originalException as object).toString().indexOf("Unauthorized") > -1
           ) {
             return null;
           }

@@ -32,7 +32,7 @@ describe("Permission", () => {
       params: ParamsInterface,
       context: ContextType,
     ): Promise<ResultInterface> {
-      return get(context, params || "", []);
+      return get(context, params || "", []) as ResultInterface;
     }
   }
 

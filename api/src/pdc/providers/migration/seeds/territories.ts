@@ -20,7 +20,7 @@ export interface TerritoryGroupInterface {
   company_id: number;
   name: string;
   shortname: string;
-  contacts;
+  contacts: object;
   address: {
     street: string;
     postcode: string;

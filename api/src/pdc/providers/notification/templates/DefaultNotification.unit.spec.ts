@@ -47,7 +47,7 @@ describe("default notification", () => {
       templateProvider,
     );
     await transporter.init();
-    stub = sinon.stub(transporter.transporter);
+    stub = sinon.stub(transporter.transporter!);
   });
 
   it("should work", async () => {
@@ -79,7 +79,7 @@ describe("default notification", () => {
     const to = { name: "Dupont, jean@example.com", address: "compte@example.com" };
     await transporter.send(new DefaultNotification(to, { message_text: "Tout va bien." }));
 
-    const info = await sendMail.firstCall.returnValue;
+    const info = (await sendMail.firstCall.returnValue) as unknown as { envelope: { to: string[] } };
     assert.deepStrictEqual(info.envelope.to, ["compte@example.com"]);
   });
 
