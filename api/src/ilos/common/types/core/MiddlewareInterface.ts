@@ -6,7 +6,7 @@ export interface MiddlewareInterface<T = unknown> {
   process(
     params: ParamsType,
     context: ContextType,
-    next?: NextFunction,
-    options?: T,
+    next: NextFunction,
+    options: T,
   ): Promise<ResultType>;
 }

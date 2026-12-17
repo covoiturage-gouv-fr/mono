@@ -15,7 +15,7 @@ export function compose(
     throw new TypeError("Middleware stack must be an array!");
   }
 
-  const middlewares: MiddlewareStackType[] = [];
+  const middlewares: ((params: ParamsType, context: ContextType, next: NextFunction) => Promise<ResultType>)[] = [];
 
   for (const middlewareInstanceWithOptions of middlewareInstancesWithOptions) {
     let options: any;
@@ -30,7 +30,7 @@ export function compose(
     middlewares.push((
       params: ParamsType,
       context: ContextType,
-      next?: NextFunction,
+      next: NextFunction,
     ) => middlewareInstance.process(params, context, next, options));
   }
 

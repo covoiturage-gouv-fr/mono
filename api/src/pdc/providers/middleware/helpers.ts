@@ -7,6 +7,7 @@ import {
   type CopyFromContextMiddlewareParams,
   hasPermissionByScopeMiddleware,
   type HasPermissionByScopeMiddlewareParams,
+  type ScopeAndPermission,
 } from "./middlewares.ts";
 
 function buildPathWithPrefix(
@@ -21,7 +22,7 @@ function buildPathWithPrefix(
 
 export function copyGroupIdFromContextMiddlewares(
   groups = ["territory_id", "operator_id"],
-  targetPathPrefix: string = null,
+  targetPathPrefix: string | null = null,
   preserve = false,
 ): ListOfConfiguredMiddlewares<CopyFromContextMiddlewareParams> {
   const middlewareParameters = [];
@@ -45,9 +46,9 @@ export function groupPermissionMiddlewares(
     operator?: string;
     registry?: string;
   },
-  targetPathPrefix: string = null,
+  targetPathPrefix: string | null = null,
 ): ListOfConfiguredMiddlewares<HasPermissionByScopeMiddlewareParams> {
-  const middlewareParameters = [];
+  const middlewareParameters: ScopeAndPermission[] = [];
 
   const {
     user: userPermission,
@@ -92,7 +93,7 @@ export function copyGroupIdAndApplyGroupPermissionMiddlewares(
     operator?: string;
     registry?: string;
   },
-  targetPathPrefix: string = null,
+  targetPathPrefix: string | null = null,
 ): ListOfConfiguredMiddlewares {
   const copyGroupsParam = [];
 

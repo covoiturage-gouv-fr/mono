@@ -24,7 +24,7 @@ export class ChannelServiceWhitelistMiddleware implements MiddlewareInterface<Ch
     next: Function,
     config: ChannelServiceWhitelistMiddlewareParams,
   ): Promise<ResultType> {
-    const service = get(context, "channel.service", "");
+    const service = get(context, "channel.service", "") as string;
     if (config.indexOf(service) < 0) {
       log.warn("service refused", { service });
       throw new ForbiddenException(`Service is not reachable from ${service}`);

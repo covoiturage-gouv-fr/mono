@@ -27,7 +27,7 @@ export class HasPermissionMiddleware implements MiddlewareInterface<HasPermissio
       throw new InvalidParamsException("No permissions defined");
     }
 
-    const permissions = get(context, "call.user.permissions", []);
+    const permissions = get<ContextType, string[]>(context, "call.user.permissions", []) as string[];
 
     if (permissions.length === 0) {
       throw new ForbiddenException("Invalid permissions");

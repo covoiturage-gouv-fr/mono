@@ -40,13 +40,13 @@ export class ContentWhitelistMiddleware implements MiddlewareInterface<ContentWh
     return isArray ? data : data[0];
   }
 
-  protected whitelist(model: any[] | any, keys: object): any[] | any {
+  protected whitelist(model: any[] | any, keys: Record<string, any>): any[] | any {
     if (Array.isArray(model)) {
       return model.map((m) => this.whitelist(m, keys));
     }
 
-    let result = {};
-    Reflect.ownKeys(keys).map((key: string) => {
+    let result: Record<string, any> = {};
+    (Reflect.ownKeys(keys) as string[]).map((key) => {
       const keyValue = keys[key];
       if (keyValue === true) {
         if (key === "*") {

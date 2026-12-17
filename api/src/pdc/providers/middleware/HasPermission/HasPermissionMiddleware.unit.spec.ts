@@ -35,7 +35,7 @@ it("Permission middleware: matching 1 permission", async () => {
   const permissions = ["test.ok"];
   const { params, context } = callFactory(permissions);
   assert.deepStrictEqual(
-    await middleware.process(params, context, () => {}, permissions),
+    await middleware.process(params, context, async () => undefined, permissions),
     undefined,
   );
 });
@@ -43,22 +43,22 @@ it("Permission middleware: matching 1 permission", async () => {
 it("Permission middleware: no method permissions", async () => {
   const permissions = ["test.ok"];
   const { params, context } = callFactory(permissions);
-  await assertRejects(async () => middleware.process(params, context, () => {}, []));
+  await assertRejects(async () => middleware.process(params, context, async () => undefined, []));
 });
 
 it("Permission middleware: no user permissions", async () => {
   const { params, context } = callFactory([]);
-  await assertRejects(async () => middleware.process(params, context, () => {}, ["not-ok"]));
+  await assertRejects(async () => middleware.process(params, context, async () => undefined, ["not-ok"]));
 });
 
 it("Permission middleware: different permission", async () => {
   const permissions: string[] = ["test.ok"];
   const { params, context } = callFactory(permissions);
-  await assertRejects(async () => middleware.process(params, context, () => {}, ["not-ok"]));
+  await assertRejects(async () => middleware.process(params, context, async () => undefined, ["not-ok"]));
 });
 
 it("Permission middleware: not matching all permissions", async () => {
   const permissions: string[] = ["perm1"];
   const { params, context } = callFactory(permissions);
-  await assertRejects(async () => middleware.process(params, context, () => {}, ["perm1", "perm2"]));
+  await assertRejects(async () => middleware.process(params, context, async () => undefined, ["perm1", "perm2"]));
 });

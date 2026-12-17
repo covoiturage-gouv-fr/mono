@@ -40,13 +40,13 @@ export class ContentBlacklistMiddleware implements MiddlewareInterface<ContentBl
     return isArray ? data : data[0];
   }
 
-  protected blacklist(model: any[] | any, keys: object): any[] | any {
+  protected blacklist(model: any[] | any, keys: Record<string, any>): any[] | any {
     if (Array.isArray(model)) {
       return model.map((m) => this.blacklist(m, keys));
     }
 
-    const result = {};
-    Reflect.ownKeys(model).map((key: string) => {
+    const result: Record<string, any> = {};
+    (Reflect.ownKeys(model) as string[]).map((key) => {
       const keyValue = keys[key];
       if (!keyValue) {
         result[key] = model[key];

@@ -24,7 +24,7 @@ async function process(
   };
 
   const middleware = new ValidateDateMiddleware();
-  const next = (params: any, context: any) => ({ params, context });
+  const next = async (params: any, context: any) => ({ params, context });
   return middleware.process(callParams, context, next, middlewareParams);
 }
 

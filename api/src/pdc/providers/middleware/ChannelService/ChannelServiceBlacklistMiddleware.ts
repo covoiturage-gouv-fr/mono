@@ -21,7 +21,7 @@ export class ChannelServiceBlacklistMiddleware implements MiddlewareInterface<Ch
     next: Function,
     config: ChannelServiceBlacklistMiddlewareParams,
   ): Promise<ResultType> {
-    const service = get(context, "channel.service", "");
+    const service = get(context, "channel.service", "") as string;
     if (config.indexOf(service) >= 0) {
       throw new ForbiddenException(`Service is not reachable from ${service}`);
     }
