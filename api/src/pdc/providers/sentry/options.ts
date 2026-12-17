@@ -19,15 +19,6 @@ export function sentryOptions({ dsn, environment, release }: SentryConfig): Node
       scrubRequest(event);
       if (!("transaction" in event)) return event;
 
-      // filter out 401 errors on RPC route only, keep on REST routes
-      if (
-        "originalException" in hint &&
-        (event.transaction as string).indexOf("/rpc") > -1 &&
-        (hint.originalException as object).toString().indexOf("Unauthorized") > -1
-      ) {
-        return null;
-      }
-
       log.info("event", {
         event_id: event.event_id,
         transaction: event.transaction,
