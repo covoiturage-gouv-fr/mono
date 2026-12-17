@@ -5,12 +5,13 @@ import { LogRepositoryInterfaceResolver } from "../repositories/LogRepository.ts
 
 const log = taggedLogger("[export]");
 
-export enum LogLevels {
-  INFO = "info",
-  ERROR = "error",
-  WARNING = "warning",
-  DEBUG = "debug",
-}
+export const LogLevels = {
+  INFO: "info",
+  ERROR: "error",
+  WARNING: "warning",
+  DEBUG: "debug",
+} as const;
+export type LogLevels = (typeof LogLevels)[keyof typeof LogLevels];
 
 export abstract class LogServiceInterfaceResolver {
   public async created(

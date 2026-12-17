@@ -32,15 +32,16 @@ export type RouteCacheConfig = {
   ttl: CacheTTL;
 };
 
-export enum CacheTTL {
-  SECOND = 1,
-  MINUTE = 60,
-  HOUR = 60 * 60,
-  DAY = 60 * 60 * 24,
-  WEEK = 60 * 60 * 24 * 7,
-  MONTH = (60 * 60 * 24 * 365) / 12,
-  YEAR = 60 * 60 * 24 * 365,
-}
+export const CacheTTL = {
+  SECOND: 1,
+  MINUTE: 60,
+  HOUR: 60 * 60,
+  DAY: 60 * 60 * 24,
+  WEEK: 60 * 60 * 24 * 7,
+  MONTH: (60 * 60 * 24 * 365) / 12,
+  YEAR: 60 * 60 * 24 * 365,
+} as const;
+export type CacheTTL = (typeof CacheTTL)[keyof typeof CacheTTL];
 
 export const HttpVerbs = [
   "HEAD",

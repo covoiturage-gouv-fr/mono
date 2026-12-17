@@ -1,18 +1,20 @@
 import { MetadataLifetime, StatefulContextInterface, StatelessContextInterface } from "../../interfaces/index.ts";
 import { MisconfigurationException } from "../exceptions/MisconfigurationException.ts";
 
-export enum LimitTargetEnum {
-  Driver,
-  Passenger,
-}
+export const LimitTargetEnum = {
+  Driver: 0,
+  Passenger: 1,
+} as const;
+export type LimitTargetEnum = (typeof LimitTargetEnum)[keyof typeof LimitTargetEnum];
 
-export enum LimitCounterTypeEnum {
-  Seats,
-  Trip,
-  DistinctTrip,
-  Amount,
-  Other,
-}
+export const LimitCounterTypeEnum = {
+  Seats: 0,
+  Trip: 1,
+  DistinctTrip: 2,
+  Amount: 3,
+  Other: 4,
+} as const;
+export type LimitCounterTypeEnum = (typeof LimitCounterTypeEnum)[keyof typeof LimitCounterTypeEnum];
 
 export type ConfiguredLimitInterface = [
   string,
