@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { LOGIN_SESSION_MAX_AGE, loginRoute } from "./login.ts";
 
 const provider = {
-  getLoginUrl: () => Promise.resolve({ redirectUrl: "https://idp.test/authorize", state: "s", nonce: "n" }),
+  getLoginUrl: () => Promise.resolve({ redirectUrl: new URL("https://idp.test/authorize"), state: "s", nonce: "n" }),
 };
 
 describe("auth: début de connexion", () => {

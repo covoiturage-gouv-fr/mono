@@ -47,7 +47,7 @@ function mockSession(user: Record<string, unknown> | undefined) {
 async function invoke(repo: StubUserScopeRepository, req: any) {
   const res = mockRes();
   let nextErr: unknown = undefined;
-  await contextRoute(repo as never)(req, res, (err: unknown) => (nextErr = err));
+  await contextRoute(repo as never)(req, res as never, (err: unknown) => (nextErr = err));
   if (nextErr) throw nextErr;
   return res;
 }

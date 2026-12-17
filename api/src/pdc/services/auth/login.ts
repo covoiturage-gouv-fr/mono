@@ -16,6 +16,6 @@ export function loginRoute(provider: Pick<ProConnectOIDCProvider, "getLoginUrl">
     req.session.auth = { state, nonce, attempt };
     proconnectLog.info("login start", { attempt, mfa_required: requireMfa });
 
-    return res.redirect(redirectUrl);
+    return res.redirect(String(redirectUrl));
   });
 }

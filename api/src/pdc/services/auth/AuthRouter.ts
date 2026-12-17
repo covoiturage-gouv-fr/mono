@@ -87,7 +87,7 @@ export class AuthRouter {
         let tokens;
         let start = performance.now();
         try {
-          tokens = await this.proConnectOIDCProvider.getToken(url, nonce, state);
+          tokens = await this.proConnectOIDCProvider.getToken(url, nonce as string, state as string);
         } catch (e) {
           const code = loginErrorCode(e);
           if (code === "mfa_required") {
@@ -167,13 +167,13 @@ export class AuthRouter {
           user_id: req.session?.user?._id,
         });
         const { id_token } = req.session?.auth || {};
-        const { redirectUrl } = await this.proConnectOIDCProvider.getLogoutUrl(id_token);
+        const { redirectUrl } = await this.proConnectOIDCProvider.getLogoutUrl(id_token as string);
         req.session.destroy((err: Error) => {
           if (err) {
             proconnectLog.error("logout session destroy failed", { error: errorCode(err) });
           }
           res.clearCookie(session.name);
-          res.redirect(redirectUrl);
+          res.redirect(String(redirectUrl));
         });
       }),
     );
