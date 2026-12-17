@@ -1,4 +1,4 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
+import { assertEquals, assertNotEquals, assertObjectMatch } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
   ContextType,
@@ -9,7 +9,6 @@ import {
   ResultType,
   serviceProvider,
 } from "@/ilos/common/index.ts";
-import { assertNotEquals } from "https://deno.land/std@0.224.0/assert/assert_not_equals.ts";
 import { Action } from "./Action.ts";
 import { Kernel } from "./Kernel.ts";
 import { ServiceProvider } from "./ServiceProvider.ts";
