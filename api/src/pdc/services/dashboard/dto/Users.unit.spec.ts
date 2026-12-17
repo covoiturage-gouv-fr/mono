@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validate } from "#/lib/superstruct/index.ts";
+import { type Struct, validate } from "#/lib/superstruct/index.ts";
 import { CreateUser, UpdateUser } from "./Users.ts";
 
 // Contrat du formulaire utilisateur du dashboard : ce que le front sérialise doit passer.
 describe("dto/Users", () => {
-  const failures = (payload: unknown, struct: typeof UpdateUser | typeof CreateUser): string[] => {
+  const failures = <T, S>(payload: unknown, struct: Struct<T, S>): string[] => {
     const [err] = validate(payload, struct, { coerce: true });
     return err ? err.failures().map((f) => `${f.path.join(".")} : ${f.message}`) : [];
   };

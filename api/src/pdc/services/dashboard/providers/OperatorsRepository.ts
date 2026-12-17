@@ -96,7 +96,7 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
       )
       RETURNING _id as id, created_at, name, siret
     `;
-    const rows = await this.pgConnection.query(query);
+    const rows = await this.pgConnection.query<{ id: number }>(query);
     if (rows.length !== 1) {
       throw new Error(`Unable to create operator ${data}`);
     }

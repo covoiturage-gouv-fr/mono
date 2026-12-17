@@ -54,7 +54,7 @@ export class CampaignsAction extends AbstractAction {
     this.repository = repository;
   }
 
-  public override async handle(params: Campaigns, context: ContextType): Promise<ResultInterface[]> {
+  public override async handle(params: Campaigns, context: ContextType): Promise<ResultInterface> {
     // Périmètre lu en session : une valeur nulle n'est pas recopiée et laisserait le corps choisir.
     const user = context?.call?.user;
     assertCallerHasScope({ territory_id: user?.territory_id, operator_id: user?.operator_id, role: user?.role });

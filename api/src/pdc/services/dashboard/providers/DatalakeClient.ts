@@ -64,6 +64,6 @@ export class DatalakeClient {
       await res.body?.cancel();
       throw new ServiceUnavailableException();
     }
-    return await res.json();
+    return await res.json() as T[];
   }
 }

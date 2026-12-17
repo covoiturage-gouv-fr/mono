@@ -80,7 +80,7 @@ describe("BrevoProvider.sendWelcomeEmail", () => {
     assert.deepStrictEqual(calls.length, 0);
     assert.deepStrictEqual(sent.length, 1);
     assert.deepStrictEqual(sent[0].to, "u@example.com");
-    assert.deepStrictEqual(sent[0].data.siret, "12345678901234");
+    assert.deepStrictEqual((sent[0].data as { siret?: string }).siret, "12345678901234");
     assert.deepStrictEqual(sent[0].data.action_href, "https://x");
   });
 });
