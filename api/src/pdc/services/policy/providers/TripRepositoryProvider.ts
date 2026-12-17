@@ -3,10 +3,12 @@ import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { empty, raw } from "@/lib/pg/sql.ts";
 import { CarpoolInterface, PolicyInterface, TripRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
-@provider({
-  identifier: TripRepositoryProviderInterfaceResolver,
-})
 export class TripRepositoryProvider implements TripRepositoryProviderInterfaceResolver {
+  static readonly ilos = provider({
+    identifier: TripRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly table = "carpool_v2.carpools";
   public readonly geoTable = "carpool_v2.geo";
   public readonly statusTable = "carpool_v2.status";

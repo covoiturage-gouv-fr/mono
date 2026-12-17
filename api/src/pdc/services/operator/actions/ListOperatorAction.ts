@@ -5,14 +5,16 @@ import { contentBlacklistMiddleware, hasPermissionMiddleware } from "@/pdc/provi
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/list.contract.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.operator.list"),
-    contentBlacklistMiddleware("data.*.contacts", "data.*.bank"),
-  ],
-})
 export class ListOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.operator.list"),
+      contentBlacklistMiddleware("data.*.contacts", "data.*.bank"),
+    ],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {

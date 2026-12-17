@@ -10,10 +10,12 @@ import {
   PerimeterRepositoryProviderInterfaceResolver,
 } from "../interfaces/PerimeterRepositoryProviderInterface.ts";
 
-@provider({
-  identifier: PerimeterRepositoryProviderInterfaceResolver,
-})
 export class PerimeterRepositoryProvider implements PerimeterRepositoryProviderInterfaceResolver {
+  static readonly ilos = provider({
+    identifier: PerimeterRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly table = "territory.territory_perimeters";
   protected readonly territoryTable = "territory.territory_group";
   protected readonly companyTable = "company.companies";

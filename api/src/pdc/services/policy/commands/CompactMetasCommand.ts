@@ -11,33 +11,35 @@ interface CommandOptions {
   dryRun: boolean;
 }
 
-@command({
-  signature: "campaign:compact-metas",
-  description: "Compact superseded rows of policy_metas older than the horizon",
-  options: [
-    {
-      signature: "--before <before>",
-      description: "only rows with datetime before this date <YYYY-MM-DD>",
-    },
-    {
-      signature: "--horizon-days <days>",
-      description: "only rows older than N days (ignored with --before)",
-      default: 31,
-      coerce: (v: string) => parseInt(v, 10),
-    },
-    {
-      signature: "--policy <policy>",
-      description: "only this campaign id",
-      coerce: (v: string) => parseInt(v, 10),
-    },
-    {
-      signature: "--dry-run",
-      description: "count the rows to delete without deleting",
-      default: false,
-    },
-  ],
-})
 export class CompactMetasCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "campaign:compact-metas",
+    description: "Compact superseded rows of policy_metas older than the horizon",
+    options: [
+      {
+        signature: "--before <before>",
+        description: "only rows with datetime before this date <YYYY-MM-DD>",
+      },
+      {
+        signature: "--horizon-days <days>",
+        description: "only rows older than N days (ignored with --before)",
+        default: 31,
+        coerce: (v: string) => parseInt(v, 10),
+      },
+      {
+        signature: "--policy <policy>",
+        description: "only this campaign id",
+        coerce: (v: string) => parseInt(v, 10),
+      },
+      {
+        signature: "--dry-run",
+        description: "count the rows to delete without deleting",
+        default: false,
+      },
+    ],
+  });
+  static readonly inject = [MetadataCompactionProvider] as const;
+
   constructor(protected compaction: MetadataCompactionProvider) {}
 
   public async call(options: CommandOptions): Promise<ResultType> {

@@ -32,7 +32,7 @@ Versions déployées : releases stables en demo et production, préreleases `-rc
 ```
 src/
 ├── ilos/                     # Framework core (IoC, transports)
-│   ├── core/                 # Kernel, decorators
+│   ├── core/                 # Kernel, conteneur IoC
 │   ├── connection-postgres/  # DB connection
 │   └── connection-redis/     # Cache connection
 ├── pdc/                      # Application principale
@@ -358,7 +358,7 @@ Login de test (`/auth/test/callback`) : opt-in via `APP_ENABLE_TEST_AUTH`, jamai
 
 ### Patterns
 
-- **Dependency Injection** : Conteneur IoC (Inversify)
+- **Dependency Injection** : conteneur IoC maison, métadonnées en champs statiques (`static ilos`, `static inject`, voir `src/ilos/common/meta.ts`) ; `scripts/codemods/ilos-static-meta.ts` convertit d'anciens décorateurs
 - **RPC + REST Hybride** : JSON-RPC interne, REST externe
 - **Service Provider Pattern** : Chaque service = provider + actions + repositories
 - **Middleware Chain** : Validation permissions, transformation données

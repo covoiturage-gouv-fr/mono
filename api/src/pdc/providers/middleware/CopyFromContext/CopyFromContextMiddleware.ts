@@ -1,19 +1,13 @@
-import {
-  ContextType,
-  middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
-} from "@/ilos/common/index.ts";
+import { ContextType, middleware, MiddlewareInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
 import { get, set } from "@/lib/object/index.ts";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
 /*
  * Extract data from context and copy to request params
  */
-@middleware()
-export class CopyFromContextMiddleware
-  implements MiddlewareInterface<CopyFromContextMiddlewareParams> {
+export class CopyFromContextMiddleware implements MiddlewareInterface<CopyFromContextMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

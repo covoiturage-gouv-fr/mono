@@ -4,8 +4,9 @@ import { SliceInterface } from "../../../policy/contracts/common/interfaces/Slic
 import { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import { AbstractWorksheetWriter } from "./AbstractWorksheetWriter.ts";
 
-@provider()
 export class SlicesWorksheetWriter extends AbstractWorksheetWriter {
+  static readonly ilos = provider();
+
   public readonly WORKSHEET_NAME = "Synthèse par tranche";
   public readonly COLUMN_HEADERS_NORMAL = [
     'Tranche "période normale"',
@@ -324,10 +325,24 @@ export class SlicesWorksheetWriter extends AbstractWorksheetWriter {
     // En-têtes (le booster masque les colonnes déclarées E/F)
     const headers = ws.addRow(
       withDeclaredColumns
-        ? [trancheLabel, "Montant d'incitation", "Tous les trajets", "Trajets incités", "Montant d'incitation",
-          "Trajets incités", "Contribution passagers"]
-        : [trancheLabel, "Montant d'incitation", "Tous les trajets", "Trajets incités", null, null,
-          "Contribution passagers"],
+        ? [
+          trancheLabel,
+          "Montant d'incitation",
+          "Tous les trajets",
+          "Trajets incités",
+          "Montant d'incitation",
+          "Trajets incités",
+          "Contribution passagers",
+        ]
+        : [
+          trancheLabel,
+          "Montant d'incitation",
+          "Tous les trajets",
+          "Trajets incités",
+          null,
+          null,
+          "Contribution passagers",
+        ],
     );
     headers.font = { name: "Arial", size: 12, bold: true };
     headers.height = 24;

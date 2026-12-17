@@ -20,31 +20,33 @@ interface CommandOptions {
   clear: boolean;
 }
 
-@command({
-  signature: "campaign:finalize",
-  description: "Finalize stateful campaign rules",
-  options: [
-    {
-      signature: "-f, --from <from>",
-      description: "from date <YYYY-MM-DD>",
-    },
-    {
-      signature: "-t, --to <to>",
-      description: "to date <YYYY-MM-DD>",
-    },
-    {
-      signature: "--tz <tz>",
-      description: "timezone",
-      default: "Europe/Paris",
-    },
-    {
-      signature: "--resync",
-      description: "resync the max_amount_restriction keys to incentive_sum",
-      default: false,
-    },
-  ],
-})
 export class FinalizeCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "campaign:finalize",
+    description: "Finalize stateful campaign rules",
+    options: [
+      {
+        signature: "-f, --from <from>",
+        description: "from date <YYYY-MM-DD>",
+      },
+      {
+        signature: "-t, --to <to>",
+        description: "to date <YYYY-MM-DD>",
+      },
+      {
+        signature: "--tz <tz>",
+        description: "timezone",
+        default: "Europe/Paris",
+      },
+      {
+        signature: "--resync",
+        description: "resync the max_amount_restriction keys to incentive_sum",
+        default: false,
+      },
+    ],
+  });
+  static readonly inject = [KernelInterfaceResolver] as const;
+
   constructor(protected kernel: KernelInterfaceResolver) {}
 
   public async call(options: CommandOptions): Promise<ResultType> {

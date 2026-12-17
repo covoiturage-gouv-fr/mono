@@ -16,8 +16,9 @@ export const externalCampaignsEnabled = (): boolean => env_or_false("APP_FEATURE
 
 // 404 plutôt que 403 : la fonctionnalité n'existe pas tant qu'elle est éteinte, quel que soit le rôle.
 // La clé d'API opérateur n'y accède qu'à partir de la v3.6 (servie selon APP_API_VERSIONS) ; l'espace partenaires reste en /v3.
-@middleware()
 export class ExternalCampaignsFeatureMiddleware implements MiddlewareInterface {
+  static readonly ilos = middleware();
+
   async process(params: ParamsType, context: ContextType, next: NextFunction): Promise<ResultType> {
     if (!externalCampaignsEnabled()) throw new NotFoundException("Fonctionnalité indisponible");
     if (context.call?.user?.role === "operator.application" && !isAtLeast(context.call?.api_version_range, "3.6.0")) {

@@ -13,25 +13,27 @@ export type ResultInterface = {
   incentive_amount: number;
 };
 
-@handler({
-  service: "dashboard",
-  method: "journeysIncentiveByMonth",
-  middlewares: [
-    ["validate", JourneysByMonth],
-    hasPermissionMiddleware("common.observatory.stats"),
-    // Périmètre depuis la session (preserve=false) : le DTO refuse ces champs dans le corps,
-    // et la statistique est cloisonnée en aval sur ces valeurs.
-    copyFromContextMiddleware("call.user.territory_id", "territory_id", false),
-    copyFromContextMiddleware("call.user.operator_id", "operator_id", false),
-    copyFromContextMiddleware("call.user.role", "role", false),
-  ],
-  apiRoute: {
-    path: "/dashboard/incentive/month",
-    action: "dashboard:journeysIncentiveByMonth",
-    method: "GET",
-  },
-})
 export class JourneysIncentiveByMonthAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "journeysIncentiveByMonth",
+    middlewares: [
+      ["validate", JourneysByMonth],
+      hasPermissionMiddleware("common.observatory.stats"),
+      // Périmètre depuis la session (preserve=false) : le DTO refuse ces champs dans le corps,
+      // et la statistique est cloisonnée en aval sur ces valeurs.
+      copyFromContextMiddleware("call.user.territory_id", "territory_id", false),
+      copyFromContextMiddleware("call.user.operator_id", "operator_id", false),
+      copyFromContextMiddleware("call.user.role", "role", false),
+    ],
+    apiRoute: {
+      path: "/dashboard/incentive/month",
+      action: "dashboard:journeysIncentiveByMonth",
+      method: "GET",
+    },
+  });
+  static readonly inject = [JourneysRepositoryInterfaceResolver] as const;
+
   constructor(private repository: JourneysRepositoryInterfaceResolver) {
     super();
   }

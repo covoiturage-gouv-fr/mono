@@ -28,12 +28,13 @@ import { castKeyword } from "./keywords/castKeyword.ts";
 import { macroKeyword } from "./keywords/macroKeyword.ts";
 import { sanitizeKeyword } from "./keywords/sanitizeKeyword.ts";
 
-@extension({
-  name: "validator",
-  autoload: true,
-  override: true,
-})
 export class ValidatorExtension implements RegisterHookInterface, InitHookInterface {
+  static readonly ilos = extension({
+    name: "validator",
+    autoload: true,
+    override: true,
+  });
+
   protected validators: [string, any][] = [];
   protected keywords: any[] = [];
 

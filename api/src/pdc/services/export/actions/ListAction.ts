@@ -19,18 +19,20 @@ export function requireUserId(context: ContextType): number {
   return userId;
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.export.list"),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/exports/list",
-    method: "POST",
-  },
-})
 export class listAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.export.list"),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/exports/list",
+      method: "POST",
+    },
+  });
+  static readonly inject = [ExportRepositoryInterfaceResolver, TerritoryServiceInterfaceResolver] as const;
+
   constructor(
     protected exportRepository: ExportRepositoryInterfaceResolver,
     protected territoryService: TerritoryServiceInterfaceResolver,

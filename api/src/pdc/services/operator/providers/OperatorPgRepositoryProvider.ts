@@ -15,10 +15,12 @@ import {
   OperatorRepositoryProviderInterfaceResolver,
 } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@provider({
-  identifier: OperatorRepositoryProviderInterfaceResolver,
-})
 export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: OperatorRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [LegacyPostgresConnection, KernelInterfaceResolver] as const;
+
   public readonly table = "operator.operators";
 
   constructor(

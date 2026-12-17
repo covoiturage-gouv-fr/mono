@@ -7,11 +7,12 @@ import {
 } from "@/ilos/common/index.ts";
 import { identifierList } from "../constants.ts";
 
-@extension({
-  name: "commands",
-  autoload: true,
-})
 export class CommandExtension implements RegisterHookInterface {
+  static readonly ilos = extension({
+    name: "commands",
+    autoload: true,
+  });
+
   constructor(readonly commands: NewableType<NewableType<CommandInterface>>[] = []) {}
 
   register(serviceContainer: ServiceContainerInterface) {

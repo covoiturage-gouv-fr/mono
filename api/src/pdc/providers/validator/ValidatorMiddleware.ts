@@ -8,8 +8,10 @@ import {
 } from "@/ilos/common/index.ts";
 import { NextFunction } from "dep:express";
 
-@middleware()
 export class ValidatorMiddleware implements MiddlewareInterface {
+  static readonly ilos = middleware();
+  static readonly inject = [ValidatorInterfaceResolver] as const;
+
   constructor(private validator: ValidatorInterfaceResolver) {}
 
   async process(

@@ -30,8 +30,18 @@ export interface SimulationParams {
  * Replays campaign:apply --override then campaign:finalize on in-memory repositories.
  * The only database access is reads: no incentive, metadata, status or perimeter is written.
  */
-@provider()
 export class SimulationService {
+  static readonly ilos = provider();
+  static readonly inject = [
+    PolicyRepositoryProviderInterfaceResolver,
+    TripRepositoryProviderInterfaceResolver,
+    TerritoryRepositoryProviderInterfaceResolver,
+    PerimeterRepositoryProviderInterfaceResolver,
+    SimulationRepositoryProvider,
+    KernelInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
   constructor(
     private policyRepository: PolicyRepositoryProviderInterfaceResolver,
     private tripRepository: TripRepositoryProviderInterfaceResolver,

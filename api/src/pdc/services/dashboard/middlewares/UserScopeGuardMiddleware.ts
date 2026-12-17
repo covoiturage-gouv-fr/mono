@@ -55,8 +55,9 @@ function grantsScope(params: ParamsType): boolean {
  * - champs privilégiés (login_siret, octroi de périmètre) réservés à MANAGE_SCOPES_PERMISSION ;
  * - interdit d'attribuer un rôle de rang supérieur à celui du caller (anti-escalade).
  */
-@middleware()
 export class UserScopeGuardMiddleware implements MiddlewareInterface {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

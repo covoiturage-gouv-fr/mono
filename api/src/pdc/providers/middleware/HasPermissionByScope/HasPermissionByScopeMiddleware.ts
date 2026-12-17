@@ -18,8 +18,9 @@ import { ConfiguredMiddleware } from "../interfaces.ts";
  * [registry.user.list, [[ 'territory.user.list', 'call.user.territory_id', 'territory_id']]]
  *    ^ base permission       ^ scoped permission    ^ context path            ^ params path
  */
-@middleware()
 export class HasPermissionByScopeMiddleware implements MiddlewareInterface<HasPermissionByScopeMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

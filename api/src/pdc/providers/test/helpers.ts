@@ -39,14 +39,15 @@ export interface KernelBeforeAfter {
 export function makeKernelCtor(
   ...serviceProviderCtor: NewableType<ServiceContainerInterface>[]
 ): NewableType<KernelInterface> {
-  @kernelDecorator({
-    children: [...serviceProviderCtor],
-    providers: [
-      [RedisConnection, new RedisConnection(connections.redis)],
-      [LegacyPostgresConnection, new LegacyPostgresConnection(connections.postgres)],
-    ],
-  })
-  class Kernel extends AbstractKernel {}
+  class Kernel extends AbstractKernel {
+    static override readonly ilos = kernelDecorator({
+      children: [...serviceProviderCtor],
+      providers: [
+        [RedisConnection, new RedisConnection(connections.redis)],
+        [LegacyPostgresConnection, new LegacyPostgresConnection(connections.postgres)],
+      ],
+    });
+  }
   return Kernel;
 }
 

@@ -5,14 +5,16 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/sy
 import { alias } from "../contracts/syncIncentiveSum.schema.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
-    "validate",
-    alias,
-  ]],
-})
 export class syncIncentiveSumAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [PolicyRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private policyRepository: PolicyRepositoryProviderInterfaceResolver,
   ) {

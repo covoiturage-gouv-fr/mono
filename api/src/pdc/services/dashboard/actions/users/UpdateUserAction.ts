@@ -16,25 +16,27 @@ export type ResultInterface = {
   id: number;
 };
 
-@handler({
-  service: "dashboard",
-  method: "updateUser",
-  middlewares: [
-    ["validate", UpdateUser],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.user.update",
-      territory: "territory.user.update",
-      operator: "operator.user.update",
-    }),
-    userScopeGuardMiddleware(),
-  ],
-  apiRoute: {
-    path: "/dashboard/user",
-    action: "dashboard:updateUser",
-    method: "PUT",
-  },
-})
 export class UpdateUserAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "updateUser",
+    middlewares: [
+      ["validate", UpdateUser],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.user.update",
+        territory: "territory.user.update",
+        operator: "operator.user.update",
+      }),
+      userScopeGuardMiddleware(),
+    ],
+    apiRoute: {
+      path: "/dashboard/user",
+      action: "dashboard:updateUser",
+      method: "PUT",
+    },
+  });
+  static readonly inject = [UsersRepositoryInterfaceResolver, SessionRepository, UserScopeRepository] as const;
+
   constructor(
     private repository: UsersRepositoryInterfaceResolver,
     private sessionRepository: SessionRepository,

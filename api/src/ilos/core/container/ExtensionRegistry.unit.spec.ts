@@ -2,11 +2,11 @@ import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
   extension,
-  extensionConfigurationMetadataKey,
   ExtensionInterface,
   InitHookInterface,
   injectable,
   NewableType,
+  readExtensionConfig,
   ServiceContainerInterface,
   serviceProvider,
 } from "@/ilos/common/index.ts";
@@ -18,8 +18,9 @@ describe("ExtensionRegistry", () => {
   type Data = any;
 
   function setup() {
-    @injectable()
     class Registry {
+      static readonly ilos = injectable();
+
       public db: Set<{ config: Config; data: Data }> = new Set();
     }
 
@@ -27,8 +28,9 @@ describe("ExtensionRegistry", () => {
       extensions: NewableType<ExtensionInterface>[],
       config: Config,
     ): [ExtensionRegistry, ServiceContainerInterface & InitHookInterface] {
-      @serviceProvider(config)
-      class CustomServiceContainer extends ServiceContainer {}
+      class CustomServiceContainer extends ServiceContainer {
+        static readonly ilos = serviceProvider(config);
+      }
 
       const sp = new CustomServiceContainer();
       const er = new ExtensionRegistry(sp);
@@ -39,16 +41,14 @@ describe("ExtensionRegistry", () => {
     }
 
     function createExtension(config: Config): NewableType<ExtensionInterface> {
-      @extension(config)
       class CustomExtension {
+        static readonly ilos = extension(config);
+
         constructor(public data: Data) {}
         init(serviceContainer: ServiceContainerInterface) {
           const registry = serviceContainer.get<Registry>("registry");
           registry.db.add({
-            config: Reflect.getMetadata(
-              extensionConfigurationMetadataKey,
-              this.constructor,
-            ),
+            config: readExtensionConfig(this.constructor),
             data: this.data,
           });
         }

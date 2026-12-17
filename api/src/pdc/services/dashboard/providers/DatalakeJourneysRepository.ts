@@ -17,10 +17,12 @@ import {
 import { DatalakeClient } from "./DatalakeClient.ts";
 import { assertCampaignInScope, callerOperatorId, dayWindow } from "./JourneysScope.ts";
 
-@provider({
-  identifier: JourneysRepositoryInterfaceResolver,
-})
 export class DatalakeJourneysRepository implements JourneysRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: JourneysRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection, DatalakeClient] as const;
+
   constructor(private pgConnection: DenoPostgresConnection, private datalake: DatalakeClient) {}
 
   async getIncentiveByDay(

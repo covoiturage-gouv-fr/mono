@@ -9,8 +9,9 @@ import { AbstractWorksheetWriter } from "./AbstractWorksheetWriter.ts";
 
 const log = taggedLogger("[apdf]");
 
-@provider()
 export class TripsWorksheetWriter extends AbstractWorksheetWriter {
+  static readonly ilos = provider();
+
   public readonly CURSOR_BATCH_SIZE = 100;
   public readonly WORKSHEET_NAME = "Trajets";
   // TODO improve listing of columns

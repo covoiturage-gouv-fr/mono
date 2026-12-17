@@ -16,40 +16,42 @@ export function listLimit(limit?: number): number {
   return Math.min(limit || 50, MAX_LIMIT);
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      operator: "operator.acquisition.status",
-    }),
-  ],
-  apiRoute: {
-    path: "/journeys",
-    method: "GET",
-    rateLimiter: {
-      key: "rl-acquisition-check",
-      limit: 2_000,
-      windowMinute: 1,
-    },
-    rpcAnswerOnSuccess: false,
-    rpcAnswerOnFailure: true,
-    async actionParamsFn(req) {
-      const { query } = req;
-      const q = {
-        ...query,
-      };
-      if ("offset" in q) {
-        q.offset = parseInt(q.offset, 10);
-      }
-      if ("limit" in q) {
-        q.limit = parseInt(q.limit, 10);
-      }
-      return q;
-    },
-  },
-})
 export class ListJourneyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ["validate.versioned", { default: alias, v3_5: v3_5alias }],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        operator: "operator.acquisition.status",
+      }),
+    ],
+    apiRoute: {
+      path: "/journeys",
+      method: "GET",
+      rateLimiter: {
+        key: "rl-acquisition-check",
+        limit: 2_000,
+        windowMinute: 1,
+      },
+      rpcAnswerOnSuccess: false,
+      rpcAnswerOnFailure: true,
+      async actionParamsFn(req) {
+        const { query } = req;
+        const q = {
+          ...query,
+        };
+        if ("offset" in q) {
+          q.offset = parseInt(q.offset, 10);
+        }
+        if ("limit" in q) {
+          q.limit = parseInt(q.limit, 10);
+        }
+        return q;
+      },
+    },
+  });
+  static readonly inject = [CarpoolStatusService] as const;
+
   constructor(private status: CarpoolStatusService) {
     super();
   }

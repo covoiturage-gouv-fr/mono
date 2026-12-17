@@ -11,15 +11,17 @@ import { NotificationService } from "../services/NotificationService.ts";
 
 const log = taggedLogger("[export]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("datalake.export.process"),
-    ["validate", alias],
-  ],
-  apiRoute: { path: "/exports/:uuid/fail", method: "POST" },
-})
 export class FailAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("datalake.export.process"),
+      ["validate", alias],
+    ],
+    apiRoute: { path: "/exports/:uuid/fail", method: "POST" },
+  });
+  static readonly inject = [ExportRepositoryInterfaceResolver, NotificationService] as const;
+
   constructor(
     protected exportRepository: ExportRepositoryInterfaceResolver,
     protected notification: NotificationService,

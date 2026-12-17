@@ -12,9 +12,9 @@ import { ConfiguredMiddleware } from "../interfaces.ts";
 /*
  * Filter call from environment
  */
-@middleware()
-export class EnvironmentBlacklistMiddleware
-  implements MiddlewareInterface<EnvironmentBlacklistMiddlewareParams> {
+export class EnvironmentBlacklistMiddleware implements MiddlewareInterface<EnvironmentBlacklistMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

@@ -11,10 +11,12 @@ import {
   TerritoryRepositoryProviderInterfaceResolver,
 } from "../interfaces/TerritoryRepositoryProviderInterface.ts";
 
-@provider({
-  identifier: TerritoryRepositoryProviderInterfaceResolver,
-})
 export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: TerritoryRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [LegacyPostgresConnection] as const;
+
   public readonly table = "territory.territory_group";
   public readonly relationTable = "territory.territory_group_selector";
   public readonly GROUP_DEFAULT_SHORT_NAME = "";

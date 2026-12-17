@@ -43,24 +43,26 @@ export function maskPrivilegedFields(result: ResultInterface, context: ContextTy
   };
 }
 
-@handler({
-  service: "dashboard",
-  method: "users",
-  middlewares: [
-    ["validate", Users],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.user.list",
-      territory: "territory.user.list",
-      operator: "operator.user.list",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/users",
-    action: "dashboard:users",
-    method: "GET",
-  },
-})
 export class UsersAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "users",
+    middlewares: [
+      ["validate", Users],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.user.list",
+        territory: "territory.user.list",
+        operator: "operator.user.list",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/users",
+      action: "dashboard:users",
+      method: "GET",
+    },
+  });
+  static readonly inject = [UsersRepositoryInterfaceResolver] as const;
+
   constructor(private repository: UsersRepositoryInterfaceResolver) {
     super();
   }

@@ -12,14 +12,16 @@ import { signature as fetchSignature } from "../contracts/fetch.contract.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/find.contract.ts";
 import { alias } from "../contracts/find.schema.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("common.company.find"), [
-    "validate",
-    alias,
-  ]],
-})
 export class FindAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("common.company.find"), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [CompanyRepositoryProviderInterfaceResolver, KernelInterfaceResolver] as const;
+
   constructor(
     private repository: CompanyRepositoryProviderInterfaceResolver,
     private kernel: KernelInterfaceResolver,

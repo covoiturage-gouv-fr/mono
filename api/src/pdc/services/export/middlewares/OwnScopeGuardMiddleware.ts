@@ -17,8 +17,9 @@ function asIds(value: unknown): number[] {
 }
 
 // Périmètre demandé = absent ou celui de la session ; les rôles registry.* ne sont pas concernés.
-@middleware()
 export class OwnScopeGuardMiddleware implements MiddlewareInterface {
+  static readonly ilos = middleware();
+
   async process(params: ParamsType, context: ContextType, next: NextFunction): Promise<ResultType> {
     const role = String(get(context, "call.user.role", ""));
     const scopes = [

@@ -2,11 +2,13 @@ import { command, CommandInterface, HandlerConfigType, KernelInterfaceResolver }
 import { handlerListIdentifier } from "@/ilos/core/constants.ts";
 import { logger } from "@/lib/logger/index.ts";
 
-@command({
-  signature: "list",
-  description: "List all actions",
-})
 export class ListCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "list",
+    description: "List all actions",
+  });
+  static readonly inject = [KernelInterfaceResolver] as const;
+
   constructor(
     protected kernel: KernelInterfaceResolver,
   ) {}

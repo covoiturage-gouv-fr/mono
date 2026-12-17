@@ -14,25 +14,27 @@ export type ResultInterface = {
   incentive_amount: number;
 };
 
-@handler({
-  service: "dashboard",
-  method: "journeysOperatorsByDay",
-  middlewares: [
-    ["validate", JourneysByDay],
-    hasPermissionMiddleware("common.observatory.stats"),
-    // Périmètre depuis la session (preserve=false) : le DTO refuse ces champs dans le corps,
-    // et la statistique est cloisonnée en aval sur ces valeurs.
-    copyFromContextMiddleware("call.user.territory_id", "territory_id", false),
-    copyFromContextMiddleware("call.user.operator_id", "operator_id", false),
-    copyFromContextMiddleware("call.user.role", "role", false),
-  ],
-  apiRoute: {
-    path: "/dashboard/operators/day",
-    action: "dashboard:journeysOperatorsByDay",
-    method: "GET",
-  },
-})
 export class JourneysOperatorsByDayAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "journeysOperatorsByDay",
+    middlewares: [
+      ["validate", JourneysByDay],
+      hasPermissionMiddleware("common.observatory.stats"),
+      // Périmètre depuis la session (preserve=false) : le DTO refuse ces champs dans le corps,
+      // et la statistique est cloisonnée en aval sur ces valeurs.
+      copyFromContextMiddleware("call.user.territory_id", "territory_id", false),
+      copyFromContextMiddleware("call.user.operator_id", "operator_id", false),
+      copyFromContextMiddleware("call.user.role", "role", false),
+    ],
+    apiRoute: {
+      path: "/dashboard/operators/day",
+      action: "dashboard:journeysOperatorsByDay",
+      method: "GET",
+    },
+  });
+  static readonly inject = [JourneysRepositoryInterfaceResolver] as const;
+
   constructor(private repository: JourneysRepositoryInterfaceResolver) {
     super();
   }

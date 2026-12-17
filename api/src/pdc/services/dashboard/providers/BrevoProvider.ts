@@ -10,10 +10,12 @@ import {
   SendWelcomeEmailParams,
 } from "../interfaces/BrevoProviderInterface.ts";
 
-@provider({
-  identifier: BrevoProviderInterfaceResolver,
-})
 export class BrevoProvider implements BrevoProviderInterface {
+  static readonly ilos = provider({
+    identifier: BrevoProviderInterfaceResolver,
+  });
+  static readonly inject = [ConfigInterfaceResolver, NotificationTransporterInterfaceResolver] as const;
+
   private apiUrl: string = "";
   private apiKey: string = "";
   private welcomeTemplateId: number = 0;

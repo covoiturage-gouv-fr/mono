@@ -15,8 +15,10 @@ type Transaction = ReturnType<ReturnType<RedisConnection["getClient"]>["multi"]>
  * Deleted access keys, kept until every token they issued has expired:
  * Dex tokens stay valid until `exp` once signed.
  */
-@provider()
 export class RevokedCredentialsRepository {
+  static readonly ilos = provider();
+  static readonly inject = [RedisConnection] as const;
+
   constructor(private redis: RedisConnection) {}
 
   // No TTL until the key is gone from Dex: a failed delete must not expire the mark

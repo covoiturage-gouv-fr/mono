@@ -21,22 +21,24 @@ export type TerritoryParams = Infer<typeof TerritoryParamsValidator>;
 // `territory_ids` n'est jamais lu depuis la requête : il est posé par l'action.
 export type TerritoryListParams = TerritoryParams & { territory_ids?: number[] };
 
-@handler({
-  service: "territory",
-  method: "territoryList",
-  middlewares: [
-    copyFromContextMiddleware(`call.user.operator_id`, "operator_id", false),
-    hasPermissionMiddleware("common.territory.list"),
-    ["validate-superstruct", TerritoryParamsValidator],
-  ],
-  apiRoute: {
-    path: "/dashboard/territories",
-    action: "dashboard:territories",
-    successHttpCode: 200,
-    method: "GET",
-  },
-})
 export class ListTerritoryActionV2 extends AbstractAction {
+  static readonly ilos = handler({
+    service: "territory",
+    method: "territoryList",
+    middlewares: [
+      copyFromContextMiddleware(`call.user.operator_id`, "operator_id", false),
+      hasPermissionMiddleware("common.territory.list"),
+      ["validate-superstruct", TerritoryParamsValidator],
+    ],
+    apiRoute: {
+      path: "/dashboard/territories",
+      action: "dashboard:territories",
+      successHttpCode: 200,
+      method: "GET",
+    },
+  });
+  static readonly inject = [TerritoryRepositoryProviderInterfaceResolver, UserScopeRepository] as const;
+
   constructor(
     private territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
     private userScopeRepository: UserScopeRepository,

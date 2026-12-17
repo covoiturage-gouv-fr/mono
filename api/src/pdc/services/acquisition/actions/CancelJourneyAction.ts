@@ -6,27 +6,29 @@ import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/cancel.contract.ts";
 import { alias, v3_5alias } from "../contracts/cancel.schema.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ["validate.versioned", { default: alias, v3_5: v3_5alias }],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      operator: "operator.acquisition.cancel",
-    }),
-  ],
-  apiRoute: {
-    path: "/journeys/:operator_journey_id/cancel",
-    method: "POST",
-    rateLimiter: {
-      key: "rl-acquisition",
-      limit: 10_000,
-      windowMinute: 1,
-    },
-    rpcAnswerOnSuccess: true,
-    rpcAnswerOnFailure: true,
-  },
-})
 export class CancelJourneyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ["validate.versioned", { default: alias, v3_5: v3_5alias }],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        operator: "operator.acquisition.cancel",
+      }),
+    ],
+    apiRoute: {
+      path: "/journeys/:operator_journey_id/cancel",
+      method: "POST",
+      rateLimiter: {
+        key: "rl-acquisition",
+        limit: 10_000,
+        windowMinute: 1,
+      },
+      rpcAnswerOnSuccess: true,
+      rpcAnswerOnFailure: true,
+    },
+  });
+  static readonly inject = [CarpoolAcquisitionService] as const;
+
   constructor(
     private acquisitionService: CarpoolAcquisitionService,
   ) {

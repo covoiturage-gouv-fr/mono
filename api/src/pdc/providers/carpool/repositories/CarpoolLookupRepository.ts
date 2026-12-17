@@ -4,8 +4,10 @@ import sql, { join, raw } from "@/lib/pg/sql.ts";
 import { SelectableCarpool, SelectableCarpoolStatus } from "../interfaces/database/lookup.ts";
 import { Id, Uuid } from "../interfaces/index.ts";
 
-@provider()
 export class CarpoolLookupRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
   readonly table = "carpool_v2.carpools";
   readonly statusTable = "carpool_v2.status";
   readonly incentiveTable = "carpool_v2.operator_incentives";

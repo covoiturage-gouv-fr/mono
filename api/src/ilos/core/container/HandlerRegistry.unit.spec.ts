@@ -1,6 +1,7 @@
-import { assert } from "dep:assert";
+import { assert, assertEquals, assertObjectMatch } from "dep:assert";
+import { NextFunction } from "dep:express";
 import { describe, it } from "dep:testing-bdd";
-import { handler } from "@/ilos/common/index.ts";
+import { ContextType, handler, middleware, ParamsType } from "@/ilos/common/index.ts";
 import { Action } from "../foundation/Action.ts";
 import { Container } from "../index.ts";
 import { HandlerRegistry } from "./HandlerRegistry.ts";
@@ -13,43 +14,47 @@ describe("HandlerRegistry", () => {
   };
 
   it("works", async () => {
-    @handler({
-      service: "hello",
-      method: "world",
-    })
     class HelloLocal extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "world",
+      });
+
       async call() {
         return "HelloLocal";
       }
     }
 
-    @handler({
-      service: "hello",
-      method: "*",
-    })
     class HelloLocalStar extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "*",
+      });
+
       async call() {
         return "HelloLocalStar";
       }
     }
 
-    @handler({
-      service: "hello",
-      method: "world",
-      local: false,
-    })
     class HelloRemote extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "world",
+        local: false,
+      });
+
       async call() {
         return "HelloRemote";
       }
     }
 
-    @handler({
-      service: "hello",
-      method: "*",
-      local: false,
-    })
     class HelloRemoteStar extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "*",
+        local: false,
+      });
+
       async call() {
         return "HelloRemoteStar";
       }
@@ -121,23 +126,25 @@ describe("HandlerRegistry", () => {
   });
 
   it("fallback to remote", async () => {
-    @handler({
-      service: "hello",
-      method: "world",
-      local: false,
-    })
     class HelloRemote extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "world",
+        local: false,
+      });
+
       async call() {
         return "HelloRemote";
       }
     }
 
-    @handler({
-      service: "hello",
-      method: "*",
-      local: false,
-    })
     class HelloRemoteStar extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "*",
+        local: false,
+      });
+
       async call() {
         return "HelloRemoteStar";
       }
@@ -167,22 +174,24 @@ describe("HandlerRegistry", () => {
   });
 
   it("fallback to sync", async () => {
-    @handler({
-      service: "hello",
-      method: "world",
-    })
     class HelloLocal extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "world",
+      });
+
       async call() {
         return "HelloLocal";
       }
     }
 
-    @handler({
-      service: "hello",
-      method: "*",
-      local: false,
-    })
     class HelloRemoteStar extends Action {
+      static readonly ilos = handler({
+        service: "hello",
+        method: "*",
+        local: false,
+      });
+
       async call() {
         return "HelloRemoteStar";
       }
@@ -217,5 +226,78 @@ describe("HandlerRegistry", () => {
     });
     assert(hr3);
     assert(await hr3(defaultCallOptions) === "HelloRemoteStar");
+  });
+  it("builds the middleware chain declared on each handler", async () => {
+    const trace: string[] = [];
+    class Tag {
+      static readonly ilos = middleware();
+
+      process(params: ParamsType, context: ContextType, next: NextFunction, options: string) {
+        trace.push(`tag:${options}`);
+        return next(params, context);
+      }
+    }
+    class Wrap {
+      static readonly ilos = middleware();
+
+      process(params: ParamsType, context: ContextType, next: NextFunction) {
+        trace.push("wrap");
+        return next(params, context);
+      }
+    }
+    class Chained extends Action {
+      static readonly ilos = handler({
+        service: "chain",
+        method: "run",
+        middlewares: [["tag", "a"], "wrap", ["tag", "b"]],
+      });
+
+      override async call() {
+        trace.push("handler");
+        return "done";
+      }
+    }
+    class Bare extends Action {
+      static readonly ilos = handler({ service: "chain", method: "bare" });
+
+      override async call() {
+        trace.push("bare");
+        return "bare";
+      }
+    }
+    const container = new Container();
+    container.bind("tag").to(Tag);
+    container.bind("wrap").to(Wrap);
+    const handlerRegistry = new HandlerRegistry(container);
+    handlerRegistry.set(Chained);
+    handlerRegistry.set(Bare);
+    const chained = handlerRegistry.get({ signature: "chain:run" });
+    assert(chained);
+    assertEquals(await chained(defaultCallOptions), "done");
+    assertEquals(trace, ["tag:a", "wrap", "tag:b", "handler"]);
+    trace.length = 0;
+    const bare = handlerRegistry.get({ signature: "chain:bare" });
+    assert(bare);
+    assertEquals(await bare(defaultCallOptions), "bare");
+    assertEquals(trace, ["bare"]);
+  });
+
+  it("applies handler defaults and exposes the config", () => {
+    const apiRoute = { method: "GET" as const, path: "/defaults", successHttpCode: 200 };
+    class Defaults extends Action {
+      static readonly ilos = handler({ service: "defaults", apiRoute });
+    }
+    const container = new Container();
+    const handlerRegistry = new HandlerRegistry(container);
+    handlerRegistry.set(Defaults);
+    const [config] = handlerRegistry.all();
+    assertObjectMatch(config, {
+      service: "defaults",
+      method: "*",
+      version: "latest",
+      local: true,
+      apiRoute,
+    });
+    assert(handlerRegistry.get({ signature: "defaults@latest:anything" }));
   });
 });

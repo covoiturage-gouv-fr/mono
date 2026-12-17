@@ -7,21 +7,23 @@ import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/exter
 import { ExternalCampaignsRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
-@handler({
-  service: "dashboard",
-  method: "validateExternalCampaign",
-  middlewares: [
-    externalCampaignsFeatureMiddleware(),
-    ["validate", ValidateExternalCampaign],
-    hasPermissionMiddleware("registry.external_campaign.validate"),
-  ],
-  apiRoute: {
-    path: "/external-campaign/validate",
-    action: "dashboard:validateExternalCampaign",
-    method: "POST",
-  },
-})
 export class ValidateExternalCampaignAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "validateExternalCampaign",
+    middlewares: [
+      externalCampaignsFeatureMiddleware(),
+      ["validate", ValidateExternalCampaign],
+      hasPermissionMiddleware("registry.external_campaign.validate"),
+    ],
+    apiRoute: {
+      path: "/external-campaign/validate",
+      action: "dashboard:validateExternalCampaign",
+      method: "POST",
+    },
+  });
+  static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
   }

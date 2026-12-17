@@ -1,10 +1,10 @@
-import { ServiceContainerInterface } from "@/ilos/common/index.ts";
+import { readIlos, ServiceContainerInterface } from "@/ilos/common/index.ts";
 import { CommandOptions } from "@/ilos/common/types/command/CommandInterface.ts";
 import { CommandInterface } from "@/ilos/common/types/index.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { Command as Runner } from "dep:commander";
-import { identifierCfg, identifierList } from "../cli/constants.ts";
+import { identifierList } from "../cli/constants.ts";
 
 const log = taggedLogger("[boot]", { maxLength: 512 });
 
@@ -50,8 +50,10 @@ function registerCommand(
   });
 }
 
-function readMetaCmdMeta(cmd: CommandInterface): CommandOptions {
-  return Reflect.getMetadata(identifierCfg, cmd.constructor);
+function readMetaCmdMeta(cmd: CommandInterface): CommandOptions | undefined {
+  return readIlos(cmd.constructor, "kind") === "command"
+    ? (cmd.constructor as unknown as { ilos: CommandOptions }).ilos
+    : undefined;
 }
 
 export async function runCommand(serviceContainer: ServiceContainerInterface, argv?: string[]) {

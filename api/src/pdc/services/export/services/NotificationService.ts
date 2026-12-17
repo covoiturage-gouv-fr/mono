@@ -1,5 +1,5 @@
 import { support } from "@/config/contacts.ts";
-import { provider } from "@/ilos/common/Decorators.ts";
+import { provider } from "@/ilos/common/meta.ts";
 import { ConfigInterfaceResolver, ContextType, KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import {
   MailTemplateNotificationInterface,
@@ -29,10 +29,17 @@ export abstract class NotificationProviderResolver implements NotificationProvid
   }
 }
 
-@provider({
-  identifier: NotificationProviderResolver,
-})
 export class NotificationService {
+  static readonly ilos = provider({
+    identifier: NotificationProviderResolver,
+  });
+  static readonly inject = [
+    KernelInterfaceResolver,
+    UserRepositoryInterfaceResolver,
+    NotificationTransporterInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
   protected defaultContext: ContextType = {
     channel: { service: "export" },
     call: { user: {} },

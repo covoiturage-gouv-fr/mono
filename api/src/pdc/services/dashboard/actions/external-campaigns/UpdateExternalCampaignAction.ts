@@ -21,25 +21,27 @@ import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/mid
 
 const NOT_FOUND = "Campagne introuvable";
 
-@handler({
-  service: "dashboard",
-  method: "updateExternalCampaign",
-  middlewares: [
-    externalCampaignsFeatureMiddleware(),
-    ["validate", UpdateExternalCampaign],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.external_campaign.update",
-      operator: "operator.external_campaign.update",
-      territory: "territory.external_campaign.update",
-    }),
-  ],
-  apiRoute: {
-    path: "/external-campaign",
-    action: "dashboard:updateExternalCampaign",
-    method: "PUT",
-  },
-})
 export class UpdateExternalCampaignAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "updateExternalCampaign",
+    middlewares: [
+      externalCampaignsFeatureMiddleware(),
+      ["validate", UpdateExternalCampaign],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.external_campaign.update",
+        operator: "operator.external_campaign.update",
+        territory: "territory.external_campaign.update",
+      }),
+    ],
+    apiRoute: {
+      path: "/external-campaign",
+      action: "dashboard:updateExternalCampaign",
+      method: "PUT",
+    },
+  });
+  static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
   }

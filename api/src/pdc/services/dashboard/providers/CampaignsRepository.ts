@@ -20,10 +20,12 @@ import {
 
 const log = taggedLogger("[apdf]");
 
-@provider({
-  identifier: CampaignsRepositoryInterfaceResolver,
-})
 export class CampaignsRepository implements CampaignsRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: CampaignsRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection, S3StorageProvider, APDFNameProvider] as const;
+
   private readonly table = "policy.policies";
   private readonly tableIncentives = "policy.incentives";
   private readonly tableTerritory = "territory.territory_group";
