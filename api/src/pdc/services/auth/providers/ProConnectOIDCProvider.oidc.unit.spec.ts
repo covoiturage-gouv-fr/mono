@@ -156,6 +156,18 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
     assert.deepStrictEqual(lastTokenForm?.get("code_verifier"), codeVerifier);
   });
 
+  it("envoie le redirect_uri configuré, quel que soit l'hôte de la requête reçue", async () => {
+    const provider = makeProvider(true);
+    const { redirectUrl, state, nonce, codeVerifier } = await provider.getLoginUrl();
+    challenges.set("code-host", redirectUrl.searchParams.get("code_challenge")!);
+    nonces.set("code-host", nonce);
+    const callback = new URL(`http://autre.example/x/auth/login/callback?code=code-host&state=${state}`);
+
+    await provider.getToken(callback, nonce, state, codeVerifier);
+
+    assert.deepStrictEqual(lastTokenForm?.get("redirect_uri"), REDIRECT);
+  });
+
   it("refuse l'échange si le code_verifier ne correspond pas au code_challenge", async () => {
     const provider = makeProvider(true);
     const { redirectUrl, state, nonce } = await provider.getLoginUrl();

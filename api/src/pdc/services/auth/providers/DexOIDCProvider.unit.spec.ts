@@ -72,6 +72,9 @@ describe("DexOIDCProvider.parseTokenSubject", () => {
     "non-numeric operator_id": "operator.admin:abc",
     "leading colon / empty role": ":1",
     "extra segments": "operator.admin:1:2",
+    "operator_id beyond the safe integer range": "operator.admin:99999999999999999999",
+    "non-string": 1,
+    "array": ["operator.admin:1"],
   };
 
   for (const [label, name] of Object.entries(malformed)) {

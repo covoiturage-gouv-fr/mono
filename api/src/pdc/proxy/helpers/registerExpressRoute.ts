@@ -49,37 +49,46 @@ export function registerExpressRoute(
   });
 
   const path = `/:api_version/${params.path}`.replaceAll("//", "/");
-  (app as unknown as Record<string, (path: string, handlers: RequestHandler[]) => void>)[params.method.toLocaleLowerCase()](path, [
-    ...middlewares,
-    asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
-      const user = req.session?.user || req.stateless?.user || {};
-      setSentryUser(req);
-      const { api_version, ...rparams } = req.params;
+  (app as unknown as Record<string, (path: string, handlers: RequestHandler[]) => void>)
+    [params.method.toLocaleLowerCase()](path, [
+      ...middlewares,
+      routeHandler(kernel, params),
+    ]);
+}
 
-      const versionRange = tryParseRange(api_version);
-      if (!versionRange) {
-        return res.status(404).end();
-      }
-      if (!SUPPORTED_VERSIONS.some((version) => satisfies(version, versionRange))) {
-        return res.status(404).end();
-      }
-      const rawAnswers = isAtLeast(formatRange(versionRange), "3.5.0");
-      const p = params.actionParamsFn ? await params.actionParamsFn(req) : { ...req.query, ...req.body, ...rparams };
-      const ctxt: ContextType = params.actionContextFn ? await params.actionContextFn(req) : {
-        channel: {
-          service: "proxy",
-          transport: "http",
-        },
-        call: {
-          user,
-          api_version_range: formatRange(versionRange),
-          // Seulement avec un utilisateur en session : sinon express-session tire un id neuf à chaque requête.
-          metadata: { session: req.session?.user ? await sessionRef(req.sessionID) : undefined },
-        },
-      };
-      return answer(res, params, () => kernel.call(params.action, p, ctxt), rawAnswers);
-    }),
-  ]);
+// Traitement de la route après les garde-fous (limiteurs, authentification).
+export function routeHandler(
+  kernel: KernelInterface,
+  params: Omit<RouteParams, "action"> & Required<Pick<RouteParams, "action">>,
+): RequestHandler {
+  return asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
+    const user = req.session?.user || req.stateless?.user || {};
+    setSentryUser(req);
+    const { api_version, ...rparams } = req.params;
+
+    const versionRange = tryParseRange(api_version);
+    if (!versionRange) {
+      return res.status(404).end();
+    }
+    if (!SUPPORTED_VERSIONS.some((version) => satisfies(version, versionRange))) {
+      return res.status(404).end();
+    }
+    const rawAnswers = isAtLeast(formatRange(versionRange), "3.5.0");
+    const p = params.actionParamsFn ? await params.actionParamsFn(req) : { ...req.query, ...req.body, ...rparams };
+    const ctxt: ContextType = params.actionContextFn ? await params.actionContextFn(req) : {
+      channel: {
+        service: "proxy",
+        transport: "http",
+      },
+      call: {
+        user,
+        api_version_range: formatRange(versionRange),
+        // Seulement avec un utilisateur en session : sinon express-session tire un id neuf à chaque requête.
+        metadata: { session: req.session?.user ? await sessionRef(req.sessionID) : undefined },
+      },
+    };
+    return answer(res, params, () => kernel.call(params.action, p, ctxt), rawAnswers);
+  });
 }
 
 // v3.5+ : réponse brute et erreurs RFC 9457 ; avant, l'enveloppe JSON-RPC suit les drapeaux rpcAnswer* de la route.

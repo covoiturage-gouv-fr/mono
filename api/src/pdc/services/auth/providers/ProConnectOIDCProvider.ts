@@ -168,7 +168,10 @@ export class ProConnectOIDCProvider implements InitHookInterface {
   async getToken(url: URL, expectedNonce: string, expectedState: string, pkceCodeVerifier: string) {
     await this.#configure();
 
-    const tokens = await client.authorizationCodeGrant(this.clientConfig!, url, {
+    // Seuls les paramètres viennent de la requête : le redirect_uri dérive de la configuration.
+    const callback = new URL(this.config.get("proconnect.redirect_url"));
+    callback.search = url.search;
+    const tokens = await client.authorizationCodeGrant(this.clientConfig!, callback, {
       expectedNonce,
       expectedState,
       pkceCodeVerifier,

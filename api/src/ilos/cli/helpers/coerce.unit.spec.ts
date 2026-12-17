@@ -10,6 +10,12 @@ describe("coerce integer", () => {
     assert.deepStrictEqual(coerceInt("-2"), -2);
   });
 
+  it("rejects integers beyond the safe range", () => {
+    for (const s of ["9007199254740993", "-9007199254740993", "1".repeat(30)]) {
+      assertThrows(() => coerceInt(s), InvalidArgumentError, "Not an integer");
+    }
+  });
+
   it("rejects non numeric input", () => {
     for (const s of ["abc", "2abc", "1.5", ""]) {
       assertThrows(() => coerceInt(s), InvalidArgumentError, "Not an integer");
@@ -28,6 +34,10 @@ describe("coerce integer list", () => {
 
   it("float to int", () => {
     assert.deepStrictEqual(coerceIntList("1.1,2.2,3.3"), [1, 2, 3]);
+  });
+
+  it("drops integers beyond the safe range", () => {
+    assert.deepStrictEqual(coerceIntList("1,9007199254740993,2"), [1, 2]);
   });
 
   it("single number", () => {

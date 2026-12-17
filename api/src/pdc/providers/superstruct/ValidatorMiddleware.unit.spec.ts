@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import { handler, kernel as kernelDecorator, serviceProvider } from "#/ilos/common/meta.ts";
-import { Exception } from "#/ilos/common/index.ts";
+import { Exception, InvalidParamsException } from "#/ilos/common/index.ts";
+import { Boolean, DateOnly, Id } from "#/pdc/providers/superstruct/shared/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
 import { Kernel as AbstractKernel } from "#/ilos/framework/index.ts";
 import { ValidatorMiddleware } from "#/pdc/providers/superstruct/ValidatorMiddleware.ts";
@@ -83,5 +84,69 @@ describe("Validator Middleware v2", () => {
       Exception,
     );
     assert.deepStrictEqual(err.rpcError?.data, "Validator has not been properly configured : {}");
+  });
+
+  describe("entrée client qui fait échouer un coercer ou l'affichage d'une valeur", () => {
+    const middleware = new ValidatorMiddleware();
+    const next = (params: unknown) => Promise.resolve(params);
+    const Params = superstruct.object({
+      id: superstruct.optional(Id),
+      date: superstruct.optional(DateOnly),
+      flag: superstruct.optional(Boolean),
+      name: superstruct.optional(superstruct.string()),
+    });
+    const cases: Record<string, unknown> = {
+      "nombre illisible": { id: "abc" },
+      "nombre négatif": { id: "-1" },
+      "date hors calendrier": { date: "2024-13-45" },
+      "booléen inconnu": { flag: "maybe" },
+      "second champ invalide après le premier": { name: 1, id: "abc" },
+      "toString qui n'est pas une fonction": { name: JSON.parse('{"toString":{}}') },
+    };
+    for (const [label, params] of Object.entries(cases)) {
+      it(label, async () => {
+        await assertRejects(
+          () => middleware.process(params as never, {} as never, next as never, Params as never),
+          InvalidParamsException,
+        );
+      });
+    }
+
+    it("le champ fautif est nommé quand un coercer refuse la valeur", async () => {
+      for (const [field, value] of [["id", "abc"], ["id", "-1"], ["date", "2024-13-45"], ["flag", "maybe"]]) {
+        const err = await assertRejects<Exception>(
+          () => middleware.process({ [field]: value } as never, {} as never, next as never, Params as never),
+          InvalidParamsException,
+        );
+        const data = err.rpcError?.data as string[];
+        assert(data[0].startsWith(`${field} : `), `${field}=${value} : ${data}`);
+      }
+    });
+
+    it("le message ne renvoie pas une valeur reçue démesurée", async () => {
+      const err = await assertRejects<Exception>(
+        () =>
+          middleware.process(
+            { name: "x".repeat(10_000), id: "y".repeat(10_000) } as never,
+            {} as never,
+            next as never,
+            Params as never,
+          ),
+        InvalidParamsException,
+      );
+      for (const message of err.rpcError?.data as string[]) {
+        assert(message.length <= 300, `${message.length} caractères`);
+      }
+    });
+
+    it("valeurs valides inchangées", async () => {
+      const out = await middleware.process(
+        { id: "12", flag: "true" } as never,
+        {} as never,
+        next as never,
+        Params as never,
+      );
+      assert.deepStrictEqual(out, { id: 12, flag: true });
+    });
   });
 });
