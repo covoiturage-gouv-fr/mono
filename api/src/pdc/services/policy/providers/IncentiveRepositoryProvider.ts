@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { cursor as openCursor, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import sql, { empty, raw } from "#/lib/pg/sql.ts";
 import {
@@ -16,19 +16,19 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
   static readonly ilos = provider({
     identifier: IncentiveRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected pgConnection: DenoPostgresConnection;
+  protected pgConnection: PostgresConnection;
   public readonly incentivesTable = "policy.incentives";
   public readonly carpoolTable = "carpool_v2.carpools";
   public readonly carpoolStatusTable = "carpool_v2.status";
 
-  constructor(pgConnection: DenoPostgresConnection) {
+  constructor(pgConnection: PostgresConnection) {
     this.pgConnection = pgConnection;
   }
 
   async disableOnExcludedCarpool(from: Date, to: Date): Promise<void> {
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       UPDATE ${raw(this.incentivesTable)} AS pi
       SET
         state = 'disabled'::policy.incentive_state_enum,
@@ -53,7 +53,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
    */
   async setStatus(from: Date, to: Date, hasFailed = false): Promise<void> {
     const nextStatus = hasFailed ? IncentiveStatusEnum.Draft : IncentiveStatusEnum.Validated;
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       UPDATE ${raw(this.incentivesTable)}
         SET status = ${nextStatus}::policy.incentive_status_enum
       WHERE datetime >= ${from}::timestamp
@@ -88,7 +88,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
       statuses.push(status ?? i.status);
     }
 
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       WITH data AS (
         SELECT * FROM UNNEST (
           ${ids}::int[],
@@ -123,7 +123,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
   ): AsyncGenerator<SerializedIncentiveInterface<number>[], void, void> {
     const fromFilter = from ? sql`AND datetime >= ${from}::timestamp` : empty;
 
-    const countRows = await this.pgConnection.query<{ count: number }>(sql`
+    const { rows: countRows } = await this.pgConnection.getClient().query<{ count: number }>(sql`
       SELECT count(*)::int as count
       FROM ${raw(this.incentivesTable)}
       WHERE
@@ -168,7 +168,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
     };
 
     try {
-      await using cursor = await this.pgConnection.cursor<DraftRow>(query);
+      await using cursor = await openCursor<DraftRow>(this.pgConnection.getClient(), query);
       for await (const rows of cursor.read(batchSize)) {
         yield rows.map((r) => {
           const { stateful_amount, stateless_amount, ...other } = r;
@@ -233,7 +233,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
       metas.push(JSON.stringify(i.meta));
     }
 
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       WITH lowest_incentive AS (
         SELECT min(dtz) AS datetime
         FROM UNNEST(${datetimes}::timestamp with time zone[]) AS x(dtz)
@@ -285,7 +285,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
   }
 
   async latestDraft(): Promise<Date> {
-    const rows = await this.pgConnection.query<{ datetime: Date }>(sql`
+    const { rows } = await this.pgConnection.getClient().query<{ datetime: Date }>(sql`
       SELECT min(datetime) AS datetime
       FROM ${raw(this.incentivesTable)}
       -- pending orphelins (finalize interrompu ou ancien bug de borne) : repartir d'eux pour les valider
@@ -300,7 +300,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
 
   // TODO dedup from PolicyRepositoryProvider.syncIncentiveSum
   async updateIncentiveSum(): Promise<void> {
-    await this.pgConnection.query(sql`
+    await this.pgConnection.getClient().query(sql`
       UPDATE policy.policies p
       SET incentive_sum = policy_incentive_sum.amount
       FROM

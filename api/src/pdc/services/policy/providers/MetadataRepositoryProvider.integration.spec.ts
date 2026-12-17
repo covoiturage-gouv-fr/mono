@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataRepositoryProvider } from "./MetadataRepositoryProvider.ts";
 
 describe("MetadataRepositoryProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: MetadataRepositoryProvider;
 
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();
@@ -61,7 +61,7 @@ describe("MetadataRepositoryProvider", () => {
 
     await repository.set(data);
 
-    const rows = await db.connection.query(sql`
+    const { rows } = await db.connection.getClient().query(sql`
       SELECT policy_id, key, value, datetime
       FROM ${raw(repository.table)}
       WHERE policy_id = 1 ORDER BY datetime
@@ -148,7 +148,7 @@ describe("MetadataRepositoryProvider", () => {
       },
     ];
     await repository.delete(1, new Date("2021-03-01"));
-    const rows = await db.connection.query(sql`
+    const { rows } = await db.connection.getClient().query(sql`
       SELECT policy_id, key, value, datetime
       FROM ${raw(repository.table)}
       WHERE policy_id = 1 ORDER BY datetime

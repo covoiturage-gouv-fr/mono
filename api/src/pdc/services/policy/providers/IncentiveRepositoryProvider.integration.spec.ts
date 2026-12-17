@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql, { raw } from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 
 import { IncentiveStateEnum, IncentiveStatusEnum } from "../interfaces/index.ts";
 import { IncentiveRepositoryProvider } from "./IncentiveRepositoryProvider.ts";
 
 describe("IncentiveRepositoryProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: IncentiveRepositoryProvider | undefined;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
   beforeAll(async () => {
     db = await before();
     repository = new IncentiveRepositoryProvider(
@@ -72,7 +72,7 @@ describe("IncentiveRepositoryProvider", () => {
     await repository?.createOrUpdateMany(incentives);
 
     type IncentiveRow = { operator_journey_id: string; result: number; state: string };
-    const incentiveResults = await db.connection.query<IncentiveRow>(sql`
+    const { rows: incentiveResults } = await db.connection.getClient().query<IncentiveRow>(sql`
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}
     `);
     assert.deepStrictEqual(incentiveResults.length, 2);
@@ -139,7 +139,7 @@ describe("IncentiveRepositoryProvider", () => {
     await repository?.createOrUpdateMany(incentives);
 
     type IncentiveRow = { operator_journey_id: string; result: number; state: string };
-    const incentiveResults = await db.connection.query<IncentiveRow>(sql`
+    const { rows: incentiveResults } = await db.connection.getClient().query<IncentiveRow>(sql`
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}
     `);
 
@@ -164,14 +164,14 @@ describe("IncentiveRepositoryProvider", () => {
 
   it("Should update many incentives amount", async () => {
     type IncentiveRow = { state: string };
-    const incentives = await db.connection.query<Record<string, unknown>>(sql`
+    const { rows: incentives } = await db.connection.getClient().query<Record<string, unknown>>(sql`
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}
     `);
 
     const data = incentives.map((i) => ({ ...i, statefulAmount: 0 }));
     await repository?.updateStatefulAmount(data as never);
 
-    const incentiveResults = await db.connection.query<IncentiveRow>(sql`
+    const { rows: incentiveResults } = await db.connection.getClient().query<IncentiveRow>(sql`
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}
     `);
 
@@ -209,7 +209,7 @@ describe("IncentiveRepositoryProvider", () => {
     });
 
     afterAll(async () => {
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         DELETE FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${policy_id}
       `);
     });
@@ -223,12 +223,12 @@ describe("IncentiveRepositoryProvider", () => {
     });
 
     it("latestDraft starts from orphan pending incentives", async () => {
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         UPDATE ${raw(repository!.incentivesTable)}
         SET status = ${IncentiveStatusEnum.Pending}::policy.incentive_status_enum
         WHERE policy_id = ${policy_id} AND operator_journey_id = 'inside'
       `);
-      const [inside] = await db.connection.query<{ datetime: Date }>(sql`
+      const { rows: [inside] } = await db.connection.getClient().query<{ datetime: Date }>(sql`
         SELECT datetime FROM ${raw(repository!.incentivesTable)}
         WHERE policy_id = ${policy_id} AND operator_journey_id = 'inside'
       `);

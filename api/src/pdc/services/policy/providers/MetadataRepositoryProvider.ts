@@ -1,5 +1,5 @@
 import { provider } from "../../../../ilos/common/meta.ts";
-import { DenoPostgresConnection } from "../../../../ilos/connection-postgres/DenoPostgresConnection.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
 import type { SerializedStoredMetadataInterface } from "../interfaces/engine/MetadataInterface.ts";
 import { MetadataRepositoryProviderInterfaceResolver } from "../interfaces/providers/MetadataRepositoryProviderInterface.ts";
@@ -8,12 +8,12 @@ export class MetadataRepositoryProvider implements MetadataRepositoryProviderInt
   static readonly ilos = provider({
     identifier: MetadataRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: DenoPostgresConnection;
+  protected connection: PostgresConnection;
   public readonly table = "policy.policy_metas";
 
-  constructor(connection: DenoPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
@@ -22,7 +22,7 @@ export class MetadataRepositoryProvider implements MetadataRepositoryProviderInt
     key: string,
     datetime?: Date,
   ): Promise<SerializedStoredMetadataInterface> {
-    const rows = await this.connection.query<SerializedStoredMetadataInterface>(sql`
+    const { rows } = await this.connection.getClient().query<SerializedStoredMetadataInterface>(sql`
       SELECT datetime, policy_id, key, value FROM ${raw(this.table)}
       WHERE policy_id = ${policyId}
         AND key = ${key}
@@ -68,11 +68,11 @@ export class MetadataRepositoryProvider implements MetadataRepositoryProviderInt
       )
     `;
 
-    await this.connection.query(query);
+    await this.connection.getClient().query(query);
   }
 
   async delete(policyId: number, from?: Date): Promise<void> {
-    await this.connection.query(sql`
+    await this.connection.getClient().query(sql`
       DELETE FROM ${raw(this.table)}
       WHERE policy_id = ${policyId}
       ${from ? sql`AND datetime >= ${from}` : sql``}

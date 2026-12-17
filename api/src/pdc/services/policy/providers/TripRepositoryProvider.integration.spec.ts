@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 import type { CarpoolInterface } from "../interfaces/index.ts";
 import { TripRepositoryProvider } from "./TripRepositoryProvider.ts";
 
 describe("TripRepositoryProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let repository: TripRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();

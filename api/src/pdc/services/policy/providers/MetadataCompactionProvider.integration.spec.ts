@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, beforeEach, describe, it } from "node:test";
 import sql from "../../../../lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataCompactionProvider } from "./MetadataCompactionProvider.ts";
 import { MetadataRepositoryProvider } from "./MetadataRepositoryProvider.ts";
 
@@ -14,10 +14,10 @@ interface Row {
 }
 
 describe("MetadataCompactionProvider", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let compaction: MetadataCompactionProvider;
   let repository: MetadataRepositoryProvider;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
   const BEFORE = "2026-10-10";
 
   beforeAll(async () => {
@@ -31,12 +31,12 @@ describe("MetadataCompactionProvider", () => {
   });
 
   beforeEach(async () => {
-    await db.connection.query(sql`TRUNCATE policy.policy_metas`);
+    await db.connection.getClient().query(sql`TRUNCATE policy.policy_metas`);
   });
 
   const insert = async (rows: Row[]) => {
     for (const r of rows) {
-      await db.connection.query(sql`
+      await db.connection.getClient().query(sql`
         INSERT INTO policy.policy_metas (policy_id, key, value, datetime, updated_at)
         VALUES (${r.policy_id ?? 1}, ${r.key}, ${r.value}, ${r.datetime}::timestamp, ${
         r.updated_at ?? r.datetime
@@ -46,7 +46,7 @@ describe("MetadataCompactionProvider", () => {
   };
 
   const values = async (policyId = 1): Promise<Record<string, number[]>> => {
-    const rows = await db.connection.query<{ key: string; value: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ key: string; value: string }>(sql`
       SELECT key, value FROM policy.policy_metas WHERE policy_id = ${policyId}
       ORDER BY key, datetime, updated_at, _id
     `);
