@@ -1,4 +1,4 @@
-import { handler } from "@/ilos/common/Decorators.ts";
+import { handler } from "@/ilos/common/meta.ts";
 import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
 import { Action as AbstractAction } from "@/ilos/core/index.ts";
 import { enforceOperatorMiddleware, hasPermissionByScopeMiddleware } from "@/pdc/providers/middleware/middlewares.ts";
@@ -7,25 +7,27 @@ import { DexClient } from "@/pdc/services/auth/providers/DexClient.ts";
 import { CreateCredentialsParams, CreateCredentialsResult } from "../dto/Credentials.ts";
 import { OperatorRepository } from "../providers/OperatorRepository.ts";
 
-@handler({
-  service: "auth",
-  method: "createCredentials",
-  middlewares: [
-    enforceOperatorMiddleware(),
-    hasPermissionByScopeMiddleware("registry.credentials.create", [
-      "operator.credentials.create",
-      "call.user.operator_id",
-      "operator_id",
-    ]),
-    ["validate", CreateCredentialsParams],
-  ],
-  apiRoute: {
-    path: "/auth/credentials",
-    method: "POST",
-    successHttpCode: 201,
-  },
-})
 export class CreateCredentialsAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "auth",
+    method: "createCredentials",
+    middlewares: [
+      enforceOperatorMiddleware(),
+      hasPermissionByScopeMiddleware("registry.credentials.create", [
+        "operator.credentials.create",
+        "call.user.operator_id",
+        "operator_id",
+      ]),
+      ["validate", CreateCredentialsParams],
+    ],
+    apiRoute: {
+      path: "/auth/credentials",
+      method: "POST",
+      successHttpCode: 201,
+    },
+  });
+  static readonly inject = [DexClient, OperatorRepository] as const;
+
   constructor(private dexClient: DexClient, private operatorRepository: OperatorRepository) {
     super();
   }

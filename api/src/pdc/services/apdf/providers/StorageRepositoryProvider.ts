@@ -16,10 +16,12 @@ import {
 
 const log = taggedLogger("[apdf]");
 
-@provider({
-  identifier: StorageRepositoryProviderInterfaceResolver,
-})
 export class StorageRepositoryProvider implements StorageRepositoryProviderInterfaceResolver {
+  static readonly ilos = provider({
+    identifier: StorageRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [S3StorageProvider, APDFNameProvider] as const;
+
   private bucket: BucketName = BucketName.APDF;
 
   constructor(

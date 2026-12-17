@@ -30,8 +30,18 @@ import { CarpoolAcquisitionStatus } from "../status/index.ts";
 
 const log = taggedLogger("[geo]");
 
-@provider()
 export class CarpoolAcquisitionService {
+  static readonly ilos = provider();
+  static readonly inject = [
+    LegacyPostgresConnection,
+    CarpoolStatusRepository,
+    CarpoolRequestRepository,
+    CarpoolLookupRepository,
+    CarpoolRepository,
+    CarpoolGeoRepository,
+    GeoProvider,
+  ] as const;
+
   constructor(
     protected connection: LegacyPostgresConnection,
     protected statusRepository: CarpoolStatusRepository,

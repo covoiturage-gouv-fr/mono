@@ -4,11 +4,13 @@ import { internalOnlyMiddlewares } from "@/pdc/providers/middleware/index.ts";
 import { handlerConfig } from "../contracts/stats.contract.ts";
 import { IncentiveRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares(handlerConfig.service)],
-})
 export class StatsAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares(handlerConfig.service)],
+  });
+  static readonly inject = [IncentiveRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private incentiveRepository: IncentiveRepositoryProviderInterfaceResolver,
   ) {

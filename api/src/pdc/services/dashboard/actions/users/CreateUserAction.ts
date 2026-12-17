@@ -21,25 +21,33 @@ export type ResultInterface = {
   id: number;
 };
 
-@handler({
-  service: "dashboard",
-  method: "createUser",
-  middlewares: [
-    ["validate", CreateUser],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.user.create",
-      territory: "territory.user.create",
-      operator: "operator.user.create",
-    }),
-    userScopeGuardMiddleware(),
-  ],
-  apiRoute: {
-    path: "/dashboard/user",
-    action: "dashboard:createUser",
-    method: "POST",
-  },
-})
 export class CreateUserAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "createUser",
+    middlewares: [
+      ["validate", CreateUser],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.user.create",
+        territory: "territory.user.create",
+        operator: "operator.user.create",
+      }),
+      userScopeGuardMiddleware(),
+    ],
+    apiRoute: {
+      path: "/dashboard/user",
+      action: "dashboard:createUser",
+      method: "POST",
+    },
+  });
+  static readonly inject = [
+    UsersRepositoryInterfaceResolver,
+    OperatorsRepositoryInterfaceResolver,
+    TerritoriesRepositoryInterfaceResolver,
+    BrevoProviderInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
   constructor(
     private repository: UsersRepositoryInterfaceResolver,
     private operatorsRepository: OperatorsRepositoryInterfaceResolver,

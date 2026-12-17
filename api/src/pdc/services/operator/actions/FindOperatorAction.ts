@@ -6,19 +6,21 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/fi
 import { alias } from "../contracts/find.schema.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    copyFromContextMiddleware("call.user.operator_id", "_id"),
-    ["validate", alias],
-    hasPermissionByScopeMiddleware("registry.operator.find", [
-      "operator.operator.find",
-      "call.user.operator_id",
-      "_id",
-    ]),
-  ],
-})
 export class FindOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      copyFromContextMiddleware("call.user.operator_id", "_id"),
+      ["validate", alias],
+      hasPermissionByScopeMiddleware("registry.operator.find", [
+        "operator.operator.find",
+        "call.user.operator_id",
+        "_id",
+      ]),
+    ],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {

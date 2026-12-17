@@ -1,16 +1,11 @@
-import {
-  ContextType,
-  middleware,
-  MiddlewareInterface,
-  ParamsType,
-  ResultType,
-} from "@/ilos/common/index.ts";
+import { ContextType, middleware, MiddlewareInterface, ParamsType, ResultType } from "@/ilos/common/index.ts";
 import { get, set } from "@/lib/object/index.ts";
 import { NextFunction } from "dep:express";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
-@middleware()
 export class CastToArrayMiddleware implements MiddlewareInterface<HelperArgs> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

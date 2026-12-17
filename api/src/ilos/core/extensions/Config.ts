@@ -16,11 +16,12 @@ export class ConfigStore extends ConfigInterfaceResolver {
   }
 }
 
-@extension({
-  name: "config",
-  autoload: true,
-})
 export class Config implements RegisterHookInterface {
+  static readonly ilos = extension({
+    name: "config",
+    autoload: true,
+  });
+
   constructor(protected readonly params: { [k: string]: any } = {}) {}
 
   async register(serviceContainer: ServiceContainerInterface) {

@@ -10,25 +10,27 @@ import {
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
-@handler({
-  service: "dashboard",
-  method: "externalCampaigns",
-  middlewares: [
-    externalCampaignsFeatureMiddleware(),
-    ["validate", ExternalCampaigns],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      registry: "registry.external_campaign.list",
-      operator: "operator.external_campaign.list",
-      territory: "territory.external_campaign.list",
-    }),
-  ],
-  apiRoute: {
-    path: "/external-campaigns",
-    action: "dashboard:externalCampaigns",
-    method: "GET",
-  },
-})
 export class ExternalCampaignsAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "externalCampaigns",
+    middlewares: [
+      externalCampaignsFeatureMiddleware(),
+      ["validate", ExternalCampaigns],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        registry: "registry.external_campaign.list",
+        operator: "operator.external_campaign.list",
+        territory: "territory.external_campaign.list",
+      }),
+    ],
+    apiRoute: {
+      path: "/external-campaigns",
+      action: "dashboard:externalCampaigns",
+      method: "GET",
+    },
+  });
+  static readonly inject = [ExternalCampaignsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: ExternalCampaignsRepositoryInterfaceResolver) {
     super();
   }

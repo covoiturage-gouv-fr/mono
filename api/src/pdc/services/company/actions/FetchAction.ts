@@ -8,18 +8,23 @@ import { CompanyRepositoryProviderInterfaceResolver } from "../interfaces/Compan
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/fetch.contract.ts";
 import { alias } from "../contracts/fetch.schema.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("registry.company.fetch"), [
-    "validate",
-    alias,
-  ]],
-  apiRoute: {
-    path: "/company/fetch",
-    method: "POST",
-  },
-})
 export class FetchAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("registry.company.fetch"), [
+      "validate",
+      alias,
+    ]],
+    apiRoute: {
+      path: "/company/fetch",
+      method: "POST",
+    },
+  });
+  static readonly inject = [
+    CompanyDataSourceProviderInterfaceResolver,
+    CompanyRepositoryProviderInterfaceResolver,
+  ] as const;
+
   constructor(
     private ds: CompanyDataSourceProviderInterfaceResolver,
     private repository: CompanyRepositoryProviderInterfaceResolver,

@@ -23,55 +23,63 @@ interface CommandOptions {
   perimeter?: string;
 }
 
-@command({
-  signature: "campaign:apply",
-  description: "Apply stateless campaign rules",
-  options: [
-    {
-      signature: "-c, --campaigns <campaigns>",
-      description: "list of campaign_id",
-      default: [],
-      coerce(s: string): number[] {
-        return s
-          .split(",")
-          .map((i: string): number => parseInt(i, 10))
-          .filter((i: number): boolean => !!i);
-      },
-    },
-    {
-      signature: "-f, --from <from>",
-      description: "from date <YYYY-MM-DD>",
-    },
-    {
-      signature: "-t, --to <to>",
-      description: "to date <YYYY-MM-DD>",
-    },
-    {
-      signature: "--tz <tz>",
-      description: "timezone",
-      default: "Europe/Paris",
-    },
-    {
-      signature: "--override",
-      description: "override existing incentives",
-      default: false,
-    },
-    {
-      signature: "--dry-run",
-      description: "simulate apply --override then finalize in memory, write nothing in database (needs -c and --out)",
-      default: false,
-    },
-    {
-      signature: "--out <file>",
-      description: "dry-run: CSV file, one line per trip, amounts in cents",
-    },
-    {
-      signature: "--perimeter <codes>",
-      description: "dry-run: replaces the territory perimeter, <type:code,...> as territory:perimeter (ex. reg:76)",
-    },
-  ],
-})
 export class ApplyCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "campaign:apply",
+    description: "Apply stateless campaign rules",
+    options: [
+      {
+        signature: "-c, --campaigns <campaigns>",
+        description: "list of campaign_id",
+        default: [],
+        coerce(s: string): number[] {
+          return s
+            .split(",")
+            .map((i: string): number => parseInt(i, 10))
+            .filter((i: number): boolean => !!i);
+        },
+      },
+      {
+        signature: "-f, --from <from>",
+        description: "from date <YYYY-MM-DD>",
+      },
+      {
+        signature: "-t, --to <to>",
+        description: "to date <YYYY-MM-DD>",
+      },
+      {
+        signature: "--tz <tz>",
+        description: "timezone",
+        default: "Europe/Paris",
+      },
+      {
+        signature: "--override",
+        description: "override existing incentives",
+        default: false,
+      },
+      {
+        signature: "--dry-run",
+        description:
+          "simulate apply --override then finalize in memory, write nothing in database (needs -c and --out)",
+        default: false,
+      },
+      {
+        signature: "--out <file>",
+        description: "dry-run: CSV file, one line per trip, amounts in cents",
+      },
+      {
+        signature: "--perimeter <codes>",
+        description: "dry-run: replaces the territory perimeter, <type:code,...> as territory:perimeter (ex. reg:76)",
+      },
+    ],
+  });
+  static readonly inject = [
+    KernelInterfaceResolver,
+    PolicyRepositoryProviderInterfaceResolver,
+    CampaignRepository,
+    SimulationService,
+  ] as const;
+
   constructor(
     protected kernel: KernelInterfaceResolver,
     private policyRepository: PolicyRepositoryProviderInterfaceResolver,

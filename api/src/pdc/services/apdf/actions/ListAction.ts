@@ -18,22 +18,28 @@ import { StorageRepositoryProviderInterfaceResolver } from "../interfaces/Storag
 
 const log = taggedLogger("[apdf]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      territory: "territory.apdf.list",
-      operator: "operator.apdf.list",
-      registry: "registry.apdf.list",
-    }),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/apdf/list",
-    method: "POST",
-  },
-})
 export class ListAction extends Action {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        territory: "territory.apdf.list",
+        operator: "operator.apdf.list",
+        registry: "registry.apdf.list",
+      }),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/apdf/list",
+      method: "POST",
+    },
+  });
+  static readonly inject = [
+    KernelInterfaceResolver,
+    StorageRepositoryProviderInterfaceResolver,
+    ConfigInterfaceResolver,
+  ] as const;
+
   constructor(
     private kernel: KernelInterfaceResolver,
     private storageRepository: StorageRepositoryProviderInterfaceResolver,

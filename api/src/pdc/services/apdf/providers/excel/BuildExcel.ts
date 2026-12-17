@@ -14,8 +14,16 @@ import { wrapSlices } from "./wrapSlicesHelper.ts";
 
 const log = taggedLogger("[apdf]");
 
-@provider()
 export class BuildExcel {
+  static readonly ilos = provider();
+  static readonly inject = [
+    KernelInterfaceResolver,
+    DataRepositoryProvider,
+    TripsWorksheetWriter,
+    SlicesWorksheetWriter,
+    APDFNameProvider,
+  ] as const;
+
   constructor(
     private kernel: KernelInterfaceResolver,
     private apdfRepoProvider: DataRepositoryProvider,

@@ -18,27 +18,29 @@ import { assertJourneyDates, assertJourneyDatesLegacy, termsProblem } from "../h
 
 const log = taggedLogger("[acquisition]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      operator: "operator.acquisition.create",
-    }),
-  ],
-  apiRoute: {
-    path: "/journeys",
-    method: "POST",
-    successHttpCode: 201,
-    rateLimiter: {
-      key: "rl-acquisition",
-      limit: 10_000,
-      windowMinute: 1,
-    },
-    rpcAnswerOnSuccess: true,
-    rpcAnswerOnFailure: true,
-  },
-})
 export class CreateJourneyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        operator: "operator.acquisition.create",
+      }),
+    ],
+    apiRoute: {
+      path: "/journeys",
+      method: "POST",
+      successHttpCode: 201,
+      rateLimiter: {
+        key: "rl-acquisition",
+        limit: 10_000,
+        windowMinute: 1,
+      },
+      rpcAnswerOnSuccess: true,
+      rpcAnswerOnFailure: true,
+    },
+  });
+  static readonly inject = [ValidatorInterfaceResolver, CarpoolAcquisitionService] as const;
+
   constructor(
     private validator: ValidatorInterfaceResolver,
     private acquisitionService: CarpoolAcquisitionService,

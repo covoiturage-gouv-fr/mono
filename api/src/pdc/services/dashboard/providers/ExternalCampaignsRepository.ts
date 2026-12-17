@@ -86,10 +86,12 @@ const TRANSITION_CONFLICT: Record<"validate" | "reject" | "publish", Partial<Rec
     },
   };
 
-@provider({
-  identifier: ExternalCampaignsRepositoryInterfaceResolver,
-})
 export class ExternalCampaignsRepository implements ExternalCampaignsRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: ExternalCampaignsRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   private readonly table = raw("policy.external");
 
   constructor(private pgConnection: DenoPostgresConnection) {}

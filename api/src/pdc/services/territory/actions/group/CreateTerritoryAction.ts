@@ -6,19 +6,21 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "@/pdc/services/
 import { alias } from "@/pdc/services/territory/contracts/create.schema.ts";
 import { TerritoryRepositoryProviderInterfaceResolver } from "../../interfaces/TerritoryRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("registry.territory.create"), [
-    "validate",
-    alias,
-  ]],
-  apiRoute: {
-    path: "/dashboard/territory",
-    action: "dashboard:createTerritory",
-    method: "POST",
-  },
-})
 export class CreateTerritoryAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("registry.territory.create"), [
+      "validate",
+      alias,
+    ]],
+    apiRoute: {
+      path: "/dashboard/territory",
+      action: "dashboard:createTerritory",
+      method: "POST",
+    },
+  });
+  static readonly inject = [TerritoryRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private territoryRepository: TerritoryRepositoryProviderInterfaceResolver,
   ) {

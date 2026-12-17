@@ -1,14 +1,16 @@
 import {
+  children as childrenSymbol,
   ContainerInterface,
   DestroyHookInterface,
   ExtensionInterface,
   IdentifierType,
   InitHookInterface,
   NewableType,
+  readIlos,
   RegisterHookInterface,
+  ServiceContainerConstructorInterface,
   ServiceContainerInterface,
   ServiceContainerInterfaceResolver,
-  children as childrenSymbol,
 } from "@/ilos/common/index.ts";
 import { ExtensionRegistry } from "../container/ExtensionRegistry.ts";
 import { Container, HookRegistry } from "../container/index.ts";
@@ -98,13 +100,11 @@ export abstract class ServiceContainer
   }
 
   protected registerChildren() {
-    if (
-      Reflect.hasMetadata(Symbol.for("extension:children"), this.constructor)
-    ) {
-      const children = Reflect.getMetadata(
-        Symbol.for("extension:children"),
-        this.constructor,
-      );
+    const children = readIlos<ServiceContainerConstructorInterface<ServiceContainerInterface>[]>(
+      this.constructor,
+      "children",
+    );
+    if (children) {
       for (const child of children) {
         const childInstance = new child(this.getContainer());
         this.getContainer().bind(child).toConstantValue(childInstance);
@@ -125,10 +125,7 @@ export abstract class ServiceContainer
       return;
     }
 
-    const taggedIdentifier = Reflect.getMetadata(
-      Symbol.for("extension:identifier"),
-      ctor,
-    ) as
+    const taggedIdentifier = readIlos(ctor, "identifier") as
       | IdentifierType
       | IdentifierType[];
     if (taggedIdentifier) {

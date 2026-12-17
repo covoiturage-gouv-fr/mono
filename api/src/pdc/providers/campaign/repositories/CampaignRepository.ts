@@ -1,9 +1,11 @@
-import { provider } from "@/ilos/common/Decorators.ts";
+import { provider } from "@/ilos/common/meta.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 
-@provider()
 export class CampaignRepository {
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection] as const;
+
   readonly table = "policy.policies";
 
   constructor(protected connection: DenoPostgresConnection) {}

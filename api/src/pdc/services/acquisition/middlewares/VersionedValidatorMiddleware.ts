@@ -11,8 +11,10 @@ import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
 
 export type VersionedSchemas = { default: string; v3_5: string };
 
-@middleware()
 export class VersionedValidatorMiddleware implements MiddlewareInterface {
+  static readonly ilos = middleware();
+  static readonly inject = [ValidatorInterfaceResolver] as const;
+
   constructor(private validator: ValidatorInterfaceResolver) {}
 
   async process(

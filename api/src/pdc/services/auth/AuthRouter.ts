@@ -1,4 +1,4 @@
-import { ConfigInterfaceResolver, inject, injectable, KernelInterfaceResolver, proxy } from "@/ilos/common/index.ts";
+import { ConfigInterfaceResolver, injectable, KernelInterfaceResolver, proxy } from "@/ilos/common/index.ts";
 import { env_or_default } from "@/lib/env/index.ts";
 import { asyncHandler } from "@/pdc/proxy/helpers/asyncHandler.ts";
 import { sessionRef } from "@/pdc/proxy/helpers/sessionRef.ts";
@@ -20,10 +20,19 @@ import { isTestAuthEnabled } from "./test/enabled.ts";
 
 const elapsed = (start: number) => Math.round(performance.now() - start);
 
-@injectable()
 export class AuthRouter {
+  static readonly ilos = injectable();
+  static readonly inject = [
+    proxy,
+    KernelInterfaceResolver,
+    ProConnectOIDCProvider,
+    ConfigInterfaceResolver,
+    UserScopeRepository,
+    UserRepository,
+  ] as const;
+
   constructor(
-    @inject(proxy) private app: express.Express,
+    private app: express.Express,
     private kernel: KernelInterfaceResolver,
     private proConnectOIDCProvider: ProConnectOIDCProvider,
     private config: ConfigInterfaceResolver,

@@ -1,4 +1,4 @@
-import { provider } from "@/ilos/common/Decorators.ts";
+import { provider } from "@/ilos/common/meta.ts";
 import { ProviderInterface } from "@/ilos/common/index.ts";
 import { getTmpDir } from "@/lib/file/index.ts";
 import { join } from "@/lib/path/index.ts";
@@ -17,8 +17,9 @@ export interface APDFNameParamsInterface {
 
 export type APDFNameResultsInterface = string;
 
-@provider()
 export class APDFNameProvider implements ProviderInterface {
+  static readonly ilos = provider();
+
   private prefix = "APDF";
   private ext = "xlsx";
 
@@ -46,9 +47,7 @@ export class APDFNameProvider implements ProviderInterface {
       amount || 0,
       sanitize(name, 128),
     ]
-      .filter((s: string | number) =>
-        ["string", "number"].indexOf(typeof s) > -1 && String(s).length
-      )
+      .filter((s: string | number) => ["string", "number"].indexOf(typeof s) > -1 && String(s).length)
       .join("-");
 
     return `${filename}.${this.ext}`;
@@ -57,9 +56,7 @@ export class APDFNameProvider implements ProviderInterface {
   public filepath(
     params: string | APDFNameParamsInterface,
   ): APDFNameResultsInterface {
-    const filename = typeof params === "string"
-      ? params
-      : this.filename(params);
+    const filename = typeof params === "string" ? params : this.filename(params);
     return join(getTmpDir(), filename);
   }
 

@@ -15,8 +15,9 @@ import { ServiceProvider } from "./ServiceProvider.ts";
 
 describe("Foundation: Kernel", () => {
   async function setup() {
-    @provider()
     class Test implements ProviderInterface {
+      static readonly ilos = provider();
+
       protected base = "";
       boot() {
         this.base = "Hello";
@@ -28,11 +29,13 @@ describe("Foundation: Kernel", () => {
       }
     }
 
-    @handler({
-      service: "string",
-      method: "hi",
-    })
     class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "string",
+        method: "hi",
+      });
+      static readonly inject = [Test] as const;
+
       constructor(private test: Test) {
         super();
       }
@@ -51,11 +54,13 @@ describe("Foundation: Kernel", () => {
       }
     }
 
-    @handler({
-      service: "math",
-      method: "add",
-    })
     class BasicTwoAction extends Action {
+      static readonly ilos = handler({
+        service: "math",
+        method: "add",
+      });
+      static readonly inject = [Test] as const;
+
       constructor(private test: Test) {
         super();
       }
@@ -76,23 +81,26 @@ describe("Foundation: Kernel", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [Test],
-      handlers: [BasicTwoAction],
-    })
-    class BasicTwoServiceProvider extends ServiceProvider {}
+    class BasicTwoServiceProvider extends ServiceProvider {
+      static readonly ilos = serviceProvider({
+        providers: [Test],
+        handlers: [BasicTwoAction],
+      });
+    }
 
-    @serviceProvider({
-      providers: [Test],
-      children: [BasicTwoServiceProvider],
-      handlers: [BasicAction],
-    })
-    class BasicServiceProvider extends ServiceProvider {}
+    class BasicServiceProvider extends ServiceProvider {
+      static readonly ilos = serviceProvider({
+        providers: [Test],
+        children: [BasicTwoServiceProvider],
+        handlers: [BasicAction],
+      });
+    }
 
-    @serviceProvider({
-      children: [BasicServiceProvider],
-    })
-    class BasicKernel extends Kernel {}
+    class BasicKernel extends Kernel {
+      static readonly ilos = serviceProvider({
+        children: [BasicServiceProvider],
+      });
+    }
 
     const kernel = new BasicKernel();
     await kernel.bootstrap();

@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { HandlerMeta } from "@/ilos/common/index.ts";
+import { readHandlerMeta } from "@/ilos/common/index.ts";
 import type {
   ExternalCampaignsRepositoryInterfaceResolver,
 } from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
@@ -37,16 +37,16 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
   });
 
   describe("accès", () => {
-    const meta = (key: symbol) => Reflect.getMetadata(key, SearchExternalCampaignTerritoriesAction);
-    const middlewares = () => meta(HandlerMeta.MIDDLEWARES) as [string, unknown][];
+    const meta = () => readHandlerMeta(SearchExternalCampaignTerritoriesAction);
+    const middlewares = () => meta().middlewares as [string, unknown][];
 
     it("GET /external-campaign/territories, distinct de la suppression par uuid", () => {
-      const route = meta(HandlerMeta.API_ROUTE);
+      const route = meta().apiRoute!;
       assertEquals([route.method, route.path], ["GET", "/external-campaign/territories"]);
     });
 
     it("limite dédiée à la recherche, hors du seau par défaut", () => {
-      assertEquals(meta(HandlerMeta.API_ROUTE).rateLimiter, { key: "rl-territory-search", limit: 60, windowMinute: 1 });
+      assertEquals(meta().apiRoute!.rateLimiter, { key: "rl-territory-search", limit: 60, windowMinute: 1 });
     });
 
     it("cache privé d'une heure sur la réponse 200", async () => {
@@ -56,7 +56,7 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
         set: (k: string, v: string) => (headers[k] = v),
         json: (b: unknown) => (body = b),
       };
-      await meta(HandlerMeta.API_ROUTE).responseFn(res, [{ territory_code: "42218" }]);
+      await meta().apiRoute!.responseFn(res, [{ territory_code: "42218" }]);
       assertEquals(headers, { "Cache-Control": "private, max-age=3600" });
       assertEquals(body, [{ territory_code: "42218" }]);
     });

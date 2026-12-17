@@ -21,8 +21,10 @@ type ScopeRow = {
   siret: string | null;
 };
 
-@provider()
 export class UserScopeRepository {
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly table = "auth.user_scopes";
   public readonly territoryTable = "territory.territory_group";
   public readonly operatorTable = "operator.operators";

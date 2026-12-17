@@ -8,11 +8,12 @@ import {
 
 import { Middlewares } from "./Middlewares.ts";
 
-@extension({
-  name: "handlers",
-  require: [Middlewares],
-})
 export class Handlers implements RegisterHookInterface {
+  static readonly ilos = extension({
+    name: "handlers",
+    require: [Middlewares],
+  });
+
   constructor(protected readonly handlers: NewableType<HandlerInterface>[]) {
     //
   }

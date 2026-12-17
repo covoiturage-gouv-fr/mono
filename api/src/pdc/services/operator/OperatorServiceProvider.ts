@@ -22,36 +22,37 @@ import { binding as quickfindBinding } from "./contracts/quickfind.schema.ts";
 import { binding as updateBinding } from "./contracts/update.schema.ts";
 import { OperatorPgRepositoryProvider } from "./providers/OperatorPgRepositoryProvider.ts";
 
-@serviceProvider({
-  config,
-  providers: [OperatorPgRepositoryProvider],
-  validator: [
-    createBinding,
-    deleteBinding,
-    findBinding,
-    findbyuuidBinding,
-    patchContactsBinding,
-    patchThumbnailBinding,
-    quickfindBinding,
-    updateBinding,
-  ],
-  handlers: [
-    CreateOperatorAction,
-    DeleteOperatorAction,
-    FindByUuidOperatorAction,
-    FindOperatorAction,
-    ListOperatorAction,
-    PatchContactsOperatorAction,
-    PatchThumbnailOperatorAction,
-    QuickFindOperatorAction,
-    UpdateOperatorAction,
-  ],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ]],
-  commands: [],
-})
 export class OperatorServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [OperatorPgRepositoryProvider],
+    validator: [
+      createBinding,
+      deleteBinding,
+      findBinding,
+      findbyuuidBinding,
+      patchContactsBinding,
+      patchThumbnailBinding,
+      quickfindBinding,
+      updateBinding,
+    ],
+    handlers: [
+      CreateOperatorAction,
+      DeleteOperatorAction,
+      FindByUuidOperatorAction,
+      FindOperatorAction,
+      ListOperatorAction,
+      PatchContactsOperatorAction,
+      PatchThumbnailOperatorAction,
+      QuickFindOperatorAction,
+      UpdateOperatorAction,
+    ],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ]],
+    commands: [],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

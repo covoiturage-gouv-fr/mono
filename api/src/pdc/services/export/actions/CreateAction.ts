@@ -45,34 +45,36 @@ export function exportEndLimit(now: Date, tz: string): Date {
   return new Date(today - maxEndDefault + 2 * dayMs);
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.export.create"),
-    ["timezone", DefaultTimezoneMiddleware],
-    // Avant les recopies de contexte, qui écrasent le périmètre demandé.
-    ownScopeGuardMiddleware(),
-    copyFromContextMiddleware(`call.user.operator_id`, "operator_id", false),
-    copyFromContextMiddleware(
-      `call.user.territory_id`,
-      "territory_id",
-      undefined,
-    ),
-    castToArrayMiddleware(["operator_id", "territory_id"]),
-    ["validate", aliasV3],
-    validateDateMiddleware({
-      startPath: "start_at",
-      endPath: "end_at",
-      minStart: () => new Date(new Date().getTime() - minStartDefault),
-    }),
-  ],
-  apiRoute: {
-    path: "/exports",
-    method: "POST",
-    successHttpCode: 201,
-  },
-})
 export class CreateAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.export.create"),
+      ["timezone", DefaultTimezoneMiddleware],
+      // Avant les recopies de contexte, qui écrasent le périmètre demandé.
+      ownScopeGuardMiddleware(),
+      copyFromContextMiddleware(`call.user.operator_id`, "operator_id", false),
+      copyFromContextMiddleware(
+        `call.user.territory_id`,
+        "territory_id",
+        undefined,
+      ),
+      castToArrayMiddleware(["operator_id", "territory_id"]),
+      ["validate", aliasV3],
+      validateDateMiddleware({
+        startPath: "start_at",
+        endPath: "end_at",
+        minStart: () => new Date(new Date().getTime() - minStartDefault),
+      }),
+    ],
+    apiRoute: {
+      path: "/exports",
+      method: "POST",
+      successHttpCode: 201,
+    },
+  });
+  static readonly inject = [ExportRepositoryInterfaceResolver, TerritoryServiceInterfaceResolver] as const;
+
   constructor(
     protected exportRepository: ExportRepositoryInterfaceResolver,
     protected territoryService: TerritoryServiceInterfaceResolver,

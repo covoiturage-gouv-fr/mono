@@ -11,8 +11,10 @@ import { S3Client } from "./s3/S3Client.ts";
 
 const log = taggedLogger("[s3]");
 
-@provider()
 export class S3StorageProvider implements ProviderInterface {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver] as const;
+
   private s3Instances: Map<BucketName, S3Client> = new Map();
   private endpoint: string | undefined;
   private region: string | undefined;

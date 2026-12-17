@@ -15,8 +15,10 @@ import ajvKeywords from "dep:ajvkeywords";
 
 const log = taggedLogger("[validator]", { maxLength: 512 });
 
-@provider()
 export class AjvValidator implements ValidatorInterface {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver] as const;
+
   protected ajv: Ajv | null = null;
   protected bindings: Map<any, ValidateFunction> = new Map();
   protected validationErrors: ErrorObject[] = [];

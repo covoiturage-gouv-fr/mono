@@ -29,14 +29,21 @@ export interface ProcessPolicyOptions {
   onTrip?: (carpool: CarpoolInterface, incentive: StatelessIncentiveInterface | undefined, reason?: string) => void;
 }
 
-@handler({
-  ...handlerConfig,
-  middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
-    "validate",
-    alias,
-  ]],
-})
 export class ApplyAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [...internalOnlyMiddlewares(handlerConfig.service), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [
+    PolicyRepositoryProviderInterfaceResolver,
+    IncentiveRepositoryProviderInterfaceResolver,
+    TripRepositoryProviderInterfaceResolver,
+    TerritoryRepositoryProviderInterfaceResolver,
+  ] as const;
+
   private readonly context: ContextType = {
     call: {
       user: {},

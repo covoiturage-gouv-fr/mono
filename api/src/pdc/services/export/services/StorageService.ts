@@ -1,4 +1,4 @@
-import { provider } from "@/ilos/common/Decorators.ts";
+import { provider } from "@/ilos/common/meta.ts";
 import { remove } from "@/lib/file/index.ts";
 import { BucketName, S3ObjectList, S3StorageProvider } from "@/pdc/providers/storage/index.ts";
 
@@ -17,10 +17,12 @@ export abstract class StorageServiceInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: StorageServiceInterfaceResolver,
-})
 export class StorageService {
+  static readonly ilos = provider({
+    identifier: StorageServiceInterfaceResolver,
+  });
+  static readonly inject = [S3StorageProvider] as const;
+
   private readonly bucket: BucketName = BucketName.Export;
 
   public constructor(

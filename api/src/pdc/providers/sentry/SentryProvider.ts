@@ -5,8 +5,10 @@ import { Sentry } from "./Sentry.ts";
 
 const log = taggedLogger("[sentry]");
 
-@provider()
 export class SentryProvider implements ProviderInterface {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver] as const;
+
   constructor(protected config: ConfigInterfaceResolver) {}
 
   boot(): void {

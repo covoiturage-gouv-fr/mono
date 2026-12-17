@@ -1,4 +1,4 @@
-import { provider } from "@/ilos/common/Decorators.ts";
+import { provider } from "@/ilos/common/meta.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql from "@/lib/pg/sql.ts";
 
@@ -11,8 +11,10 @@ export type CredentialsMeta = {
   created_by_role: string | null;
 };
 
-@provider()
 export class CredentialsRepository {
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection] as const;
+
   constructor(protected connection: DenoPostgresConnection) {}
 
   async create(

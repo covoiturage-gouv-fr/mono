@@ -7,10 +7,12 @@ import {
   TerritoryWithSiret,
 } from "../interfaces/TerritoriesRepositoryInterface.ts";
 
-@provider({
-  identifier: TerritoriesRepositoryInterfaceResolver,
-})
 export class TerritoriesRepository implements TerritoriesRepositoryInterface {
+  static readonly ilos = provider({
+    identifier: TerritoriesRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   private readonly table = "territory.territory_group";
   private readonly companyTable = "company.companies";
 

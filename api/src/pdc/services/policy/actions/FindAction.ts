@@ -13,22 +13,24 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/fi
 import { alias } from "../contracts/find.schema.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      territory: "territory.policy.find",
-      registry: "registry.policy.find",
-      operator: "operator.policy.find",
-    }),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/campaign/find",
-    method: "POST",
-  },
-})
 export class FindAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        territory: "territory.policy.find",
+        registry: "registry.policy.find",
+        operator: "operator.policy.find",
+      }),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/campaign/find",
+      method: "POST",
+    },
+  });
+  static readonly inject = [KernelInterfaceResolver, PolicyRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private kernel: KernelInterfaceResolver,
     private policyRepository: PolicyRepositoryProviderInterfaceResolver,

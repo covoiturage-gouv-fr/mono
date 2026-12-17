@@ -13,22 +13,24 @@ export type ResultInterface = {
   data: OperatorResult[];
 };
 
-@handler({
-  service: "dashboard",
-  // Méthode distincte : OperatorsAction déclarait déjà `dashboard:operators`, et le registre
-  // garde silencieusement le premier handler enregistré — celui-ci ne servait jamais.
-  method: "operator",
-  middlewares: [
-    ["validate", Operators],
-    hasPermissionMiddleware("common.operator.list"),
-  ],
-  apiRoute: {
-    path: "/dashboard/operator/:id",
-    action: "dashboard:operator",
-    method: "GET",
-  },
-})
 export class OperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    // Méthode distincte : OperatorsAction déclarait déjà `dashboard:operators`, et le registre
+    // garde silencieusement le premier handler enregistré — celui-ci ne servait jamais.
+    method: "operator",
+    middlewares: [
+      ["validate", Operators],
+      hasPermissionMiddleware("common.operator.list"),
+    ],
+    apiRoute: {
+      path: "/dashboard/operator/:id",
+      action: "dashboard:operator",
+      method: "GET",
+    },
+  });
+  static readonly inject = [OperatorsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: OperatorsRepositoryInterfaceResolver) {
     super();
   }

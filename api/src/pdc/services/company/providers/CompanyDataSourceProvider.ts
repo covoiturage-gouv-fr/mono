@@ -18,10 +18,12 @@ import { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.t
 
 const log = taggedLogger("[company]");
 
-@provider({
-  identifier: CompanyDataSourceProviderInterfaceResolver,
-})
 export class CompanyDataSourceProvider implements CompanyDataSourceProviderInterface {
+  static readonly ilos = provider({
+    identifier: CompanyDataSourceProviderInterfaceResolver,
+  });
+  static readonly inject = [ConfigInterfaceResolver] as const;
+
   constructor(private readonly config: ConfigInterfaceResolver) {}
 
   async find(siret: string): Promise<CompanyInterface> {

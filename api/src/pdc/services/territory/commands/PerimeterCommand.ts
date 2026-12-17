@@ -35,56 +35,58 @@ const MAX_LISTED = 50;
 // start of the RPC data, so that exports and statistics cover the whole history
 const CREATE_FROM = "2019-01-01";
 
-@command({
-  signature: "territory:perimeter <action> [codes...]",
-  description: "Périmètre d'un territoire : create | show | history | add | remove | set | rollback | remap. " +
-    "Codes type:code (arr|com|epci|aom|dep|reg), ex. epci:200000172 com:74056",
-  options: [
-    {
-      signature: "-t, --territory <territory>",
-      description: "territory_id",
-      coerce: (s: string) => parseInt(s, 10),
-    },
-    {
-      signature: "--all",
-      description: "remap : tous les territoires ayant des versions",
-    },
-    {
-      signature: "-n, --name <name>",
-      description: "create : nom du territoire",
-    },
-    {
-      signature: "-s, --siret <siret>",
-      description: "create : SIRET de l'entité (optionnel)",
-    },
-    {
-      signature: "-f, --from <from>",
-      description: `début de validité <YYYY-MM-DD> (défaut : maintenant, ${CREATE_FROM} pour create)`,
-    },
-    {
-      signature: "--to <to>",
-      description: "fin de validité exclue <YYYY-MM-DD> (défaut : sans fin)",
-    },
-    {
-      signature: "--at <at>",
-      description: "show : date <YYYY-MM-DD> (défaut : maintenant)",
-    },
-    {
-      signature: "--to-version <version>",
-      description: "rollback : version à recopier",
-      coerce: (s: string) => parseInt(s, 10),
-    },
-    {
-      signature: "-y, --yes",
-      description: "pas de confirmation (obligatoire hors TTY)",
-    },
-    {
-      signature: "--dry-run",
-      description: "affiche le diff sans écrire",
-    },
-  ],
-})
 export class PerimeterCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "territory:perimeter <action> [codes...]",
+    description: "Périmètre d'un territoire : create | show | history | add | remove | set | rollback | remap. " +
+      "Codes type:code (arr|com|epci|aom|dep|reg), ex. epci:200000172 com:74056",
+    options: [
+      {
+        signature: "-t, --territory <territory>",
+        description: "territory_id",
+        coerce: (s: string) => parseInt(s, 10),
+      },
+      {
+        signature: "--all",
+        description: "remap : tous les territoires ayant des versions",
+      },
+      {
+        signature: "-n, --name <name>",
+        description: "create : nom du territoire",
+      },
+      {
+        signature: "-s, --siret <siret>",
+        description: "create : SIRET de l'entité (optionnel)",
+      },
+      {
+        signature: "-f, --from <from>",
+        description: `début de validité <YYYY-MM-DD> (défaut : maintenant, ${CREATE_FROM} pour create)`,
+      },
+      {
+        signature: "--to <to>",
+        description: "fin de validité exclue <YYYY-MM-DD> (défaut : sans fin)",
+      },
+      {
+        signature: "--at <at>",
+        description: "show : date <YYYY-MM-DD> (défaut : maintenant)",
+      },
+      {
+        signature: "--to-version <version>",
+        description: "rollback : version à recopier",
+        coerce: (s: string) => parseInt(s, 10),
+      },
+      {
+        signature: "-y, --yes",
+        description: "pas de confirmation (obligatoire hors TTY)",
+      },
+      {
+        signature: "--dry-run",
+        description: "affiche le diff sans écrire",
+      },
+    ],
+  });
+  static readonly inject = [PerimeterRepositoryProviderInterfaceResolver] as const;
+
   constructor(protected repository: PerimeterRepositoryProviderInterfaceResolver) {}
 
   public async call(action: string, codes: string[], options: Options): Promise<ResultType> {
