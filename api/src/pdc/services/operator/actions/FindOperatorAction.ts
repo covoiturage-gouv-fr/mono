@@ -30,6 +30,6 @@ export class FindOperatorAction extends AbstractAction {
   }
 
   public async handle(params: ParamsInterface): Promise<ResultInterface> {
-    return this.operatorRepository.find(params._id, true);
+    return this.operatorRepository.find(params._id);
   }
 }

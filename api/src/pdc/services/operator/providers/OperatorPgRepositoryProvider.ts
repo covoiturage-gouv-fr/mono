@@ -1,6 +1,5 @@
 import { KernelInterfaceResolver, provider } from "#/ilos/common/index.ts";
 import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
-import { Buffer } from "node:buffer";
 import {
   type ParamsInterface as CompanyParamsInterface,
   type ResultInterface as CompanyResultInterface,
@@ -30,14 +29,10 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     this.kernel = kernel;
   }
 
-  async find(id: number, withThumbnail = false): Promise<OperatorDbInterface | undefined> {
-    const selectThumbnail = withThumbnail ? ", encode(ot.data, 'hex')::text AS thumbnail" : "";
-    const joinThumbnail = withThumbnail ? " LEFT JOIN operator.thumbnails ot ON oo._id = ot.operator_id" : "";
-
+  async find(id: number): Promise<OperatorDbInterface | undefined> {
     const query = {
       text: `
-        SELECT oo.* ${selectThumbnail} FROM ${this.table} oo
-        ${joinThumbnail}
+        SELECT oo.* FROM ${this.table} oo
         WHERE oo._id = $1
         AND deleted_at IS NULL
         LIMIT 1
@@ -66,10 +61,6 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
       );
     }
 
-    if (withThumbnail && operator.thumbnail) {
-      operator.thumbnail = this.hexToB64(operator.thumbnail);
-    }
-
     return operator;
   }
 
@@ -85,9 +76,5 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     });
 
     return result.rowCount ? result.rows : [];
-  }
-
-  private hexToB64(hex: string): string {
-    return Buffer.from(hex, "hex").toString("base64");
   }
 }

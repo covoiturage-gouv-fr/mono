@@ -5,10 +5,7 @@ export interface OperatorRepositoryProviderInterface {
 }
 
 export abstract class OperatorRepositoryProviderInterfaceResolver implements OperatorRepositoryProviderInterface {
-  async find(
-    _id: number,
-    _withThumbnail?: boolean,
-  ): Promise<OperatorDbInterface> {
+  async find(_id: number): Promise<OperatorDbInterface> {
     throw new Error("Not implemented");
   }
 
