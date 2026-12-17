@@ -5,11 +5,7 @@ import {
   type NewableType,
   type ServiceContainerInterface,
 } from "#/ilos/common/index.ts";
-import {
-  DenoPostgresConnection,
-  LegacyPostgresConnection,
-  PostgresConnection,
-} from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { RedisConnection } from "#/ilos/connection-redis/index.ts";
 import { Kernel as AbstractKernel } from "#/ilos/framework/index.ts";
 import { v4 as uuidV4 } from "#/lib/uuid/index.ts";
@@ -48,8 +44,6 @@ export function makeKernelCtor(
       children: [...serviceProviderCtor],
       providers: [
         [RedisConnection, new RedisConnection(connections.redis)],
-        [LegacyPostgresConnection, new LegacyPostgresConnection(connections.postgres)],
-        [DenoPostgresConnection, new DenoPostgresConnection()],
         [PostgresConnection, new PostgresConnection()],
       ],
     });
@@ -85,7 +79,7 @@ export function uuid(): string {
  *
  * @example
  * // with a test database connection
- * const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
+ * const { before: dbBefore, after: dbAfter } = makeDbBeforeAfter();
  * const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ServiceProvider);
  * let db: DbContext;
  * let kc: KernelContext;

@@ -4,11 +4,7 @@ import { Kernel as BaseKernel } from "#/ilos/framework/index.ts";
 import { SentryProvider } from "#/pdc/providers/sentry/index.ts";
 import { ListCommand } from "#/pdc/proxy/commands/ListCommand.ts";
 import { AuthServiceProvider } from "#/pdc/services/auth/AuthServiceProvider.ts";
-import {
-  DenoPostgresConnection,
-  LegacyPostgresConnection,
-  PostgresConnection,
-} from "../../ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "../../ilos/connection-postgres/index.ts";
 import { BrevoMailer } from "../providers/notification/BrevoMailer.ts";
 import { AcquisitionServiceProvider } from "../services/acquisition/AcquisitionServiceProvider.ts";
 import { APDFServiceProvider } from "../services/apdf/APDFServiceProvider.ts";
@@ -44,8 +40,6 @@ export class Kernel extends BaseKernel {
       SentryProvider,
       BrevoMailer,
       [RedisConnection, new RedisConnection(config.connections.redis)],
-      [LegacyPostgresConnection, new LegacyPostgresConnection(config.connections.postgres)],
-      [DenoPostgresConnection, new DenoPostgresConnection()],
       [PostgresConnection, new PostgresConnection()],
     ],
   });
