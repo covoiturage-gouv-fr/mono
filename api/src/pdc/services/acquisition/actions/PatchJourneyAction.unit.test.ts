@@ -98,7 +98,7 @@ describe("PatchJourneyAction", () => {
       // @ts-expect-error unsupported datetime key
       action.testWrapDatetime(params, "nawak");
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Missing 'nawak' parameter");
+      assert.deepStrictEqual((e as Error).message, "Missing 'nawak' parameter");
     }
   });
 
@@ -117,7 +117,7 @@ describe("PatchJourneyAction", () => {
       // @ts-expect-error missing operator id
       action.testWrapOperatorId({ call: { user: {} } });
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Missing 'operator_id' in context");
+      assert.deepStrictEqual((e as Error).message, "Missing 'operator_id' in context");
     }
   });
 
@@ -131,7 +131,7 @@ describe("PatchJourneyAction", () => {
       // @ts-expect-error invalid operator class
       action.testWrapOperatorClass({ operator_class: "nawak" });
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Invalid 'operator_class' parameter");
+      assert.deepStrictEqual((e as Error).message, "Invalid 'operator_class' parameter");
     }
   });
 

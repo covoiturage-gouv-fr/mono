@@ -50,7 +50,7 @@ export class OSRMProvider implements RouteMetaProviderInterface {
         end_lat: coarse(end.lat),
         error: errorCode(e),
       });
-      switch (e.response?.status) {
+      switch ((e as Error).response?.status) {
         case 429:
           throw new Error(`[OSRMProvider] Too many requests on ${this.domain}`);
         default:

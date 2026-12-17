@@ -46,7 +46,7 @@ export class HandlebarsTemplateProvider implements TemplateProviderInterface, In
       }
       return this.templateMap.get(templateCtor)(template.data);
     } catch (e) {
-      throw new TemplateRenderingException(e.message);
+      throw new TemplateRenderingException((e as Error).message);
     }
   }
 

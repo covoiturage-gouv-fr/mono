@@ -43,7 +43,7 @@ describe("dateRange", () => {
     try {
       dateRange();
     } catch (e) {
-      assert.deepStrictEqual(e.message, "At least one date is required");
+      assert.deepStrictEqual((e as Error).message, "At least one date is required");
     }
   });
 
@@ -53,7 +53,7 @@ describe("dateRange", () => {
     try {
       dateRange(start, end);
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Invalid Date");
+      assert.deepStrictEqual((e as Error).message, "Invalid Date");
     }
   });
 
@@ -63,7 +63,7 @@ describe("dateRange", () => {
     try {
       dateRange(start, end);
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Invalid Date");
+      assert.deepStrictEqual((e as Error).message, "Invalid Date");
     }
   });
 
@@ -73,7 +73,7 @@ describe("dateRange", () => {
     try {
       dateRange(start, end);
     } catch (e) {
-      assert.deepStrictEqual(e.message, "Invalid Date");
+      assert.deepStrictEqual((e as Error).message, "Invalid Date");
     }
   });
 

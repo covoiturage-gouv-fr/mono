@@ -56,7 +56,7 @@ export class FetchCommand implements CommandInterface {
 
       await this.validator.validate(siret, aliasCommand);
     } catch (error) {
-      log.error("invalid siret", { siret, error: error.message });
+      log.error("invalid siret", { siret, error: (error as Error).message });
     }
 
     // Fetch company data from the INSEE SIRENE API
@@ -72,7 +72,7 @@ export class FetchCommand implements CommandInterface {
 
       log.info("fetched", { siret, legal_name: data.legal_name });
     } catch (error) {
-      log.error("fetch failed", { siret, error: error.message });
+      log.error("fetch failed", { siret, error: (error as Error).message });
     }
   }
 }
