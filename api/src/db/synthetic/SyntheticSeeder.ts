@@ -266,7 +266,7 @@ export class SyntheticSeeder {
           end_lon float8, end_lat float8, end_geo_code varchar,
           distance int, driver jsonb, passenger jsonb,
           passenger_seats smallint, passenger_contribution int, driver_revenue int,
-          acquisition_status varchar, fraud_status varchar, anomaly_status varchar
+          acquisition_status varchar, fraud_status varchar, anomaly_status varchar, passenger_over_18 boolean
         )
       ), inserted AS (
         INSERT INTO carpool_v2.carpools (
@@ -284,7 +284,7 @@ export class SyntheticSeeder {
           driver_revenue,
           passenger->>'identity_key', passenger->>'operator_user_id', passenger->>'phone',
           passenger->>'phone_trunc',
-          true, passenger_seats, passenger_contribution, '[]'::jsonb
+          COALESCE(passenger_over_18, true), passenger_seats, passenger_contribution, '[]'::jsonb
         FROM data
         ON CONFLICT (operator_id, operator_journey_id) DO NOTHING
         RETURNING _id, operator_id, operator_journey_id

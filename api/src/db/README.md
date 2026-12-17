@@ -11,6 +11,8 @@
 - `just seed` : joue toutes les migrations et charge les données de test de `src/db/seeds`
 - `just seed-synthetic <profil> [date]` : génère un jeu de données fictif plus volumineux sur une base migrée dont
   `geo.perimeters` est chargée, voir `synthetic/README.md`
+- `just fake-generate --seed <s> --scale small|medium|large [--reset] [--dex]` : jeu de données entièrement fictif
+  pour le local, la recette et le pentest (`fake/`), voir `../../README.md`
 - `just geo-import <fichier> [sha256]` : remplace `geo.perimeters` et met à jour `com_evolution` depuis le datalake
 
 ## Migrations
