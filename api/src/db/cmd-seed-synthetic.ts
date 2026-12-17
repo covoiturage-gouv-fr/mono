@@ -1,5 +1,6 @@
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import { env_or_fail } from "@/lib/env/index.ts";
+import { args } from "@/lib/cli/index.ts";
+import { env, env_or_fail } from "@/lib/env/index.ts";
 import { assertEnvAllowed } from "./synthetic/guard.ts";
 import { parseReferenceDate } from "./synthetic/profile.ts";
 import { getProfile } from "./synthetic/profiles/index.ts";
@@ -11,9 +12,9 @@ import { SyntheticSeeder } from "./synthetic/SyntheticSeeder.ts";
  * Usage: cmd-seed-synthetic.ts <profile> [YYYY-MM-DD]
  * Fills an already migrated database (with geo.perimeters loaded) from `synthetic/profiles`.
  */
-const [profileName, dateArg] = Deno.args;
+const [profileName, dateArg] = args();
 const profile = getProfile(profileName);
-assertEnvAllowed(Deno.env.get("APP_ENV"), profile.allowedEnvs);
+assertEnvAllowed(env("APP_ENV"), profile.allowedEnvs);
 const referenceDate = parseReferenceDate(dateArg ?? profile.referenceDate);
 
 const connection = new DenoPostgresConnection(env_or_fail("APP_POSTGRES_URL"));

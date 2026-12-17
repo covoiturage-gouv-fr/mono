@@ -1,3 +1,4 @@
+import process from "node:process";
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import {
@@ -263,14 +264,14 @@ describe("sendProblem", () => {
 
 describe("type résolvable (v3.5+)", () => {
   const withApi = (url: string | undefined, fn: () => void) => {
-    const before = Deno.env.get("APP_API_URL");
-    if (url === undefined) Deno.env.delete("APP_API_URL");
-    else Deno.env.set("APP_API_URL", url);
+    const before = process.env["APP_API_URL"];
+    if (url === undefined) delete process.env["APP_API_URL"];
+    else process.env["APP_API_URL"] = url;
     try {
       fn();
     } finally {
-      if (before === undefined) Deno.env.delete("APP_API_URL");
-      else Deno.env.set("APP_API_URL", before);
+      if (before === undefined) delete process.env["APP_API_URL"];
+      else process.env["APP_API_URL"] = before;
     }
   };
   const send = (originalUrl: string, body = problem("validation-error")) => {

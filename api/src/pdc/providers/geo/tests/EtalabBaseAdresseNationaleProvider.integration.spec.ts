@@ -1,3 +1,4 @@
+import process from "node:process";
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 
@@ -7,7 +8,7 @@ import { geo, geoError, insee, inseeError } from "./data.ts";
 // Appels réels à une API externe, instables depuis la CI : opt-in.
 describe({
   name: "EtalabBaseAdresseNationaleProvider (API externe)",
-  ignore: Deno.env.get("APP_TEST_EXTERNAL_API") !== "true",
+  ignore: process.env["APP_TEST_EXTERNAL_API"] !== "true",
 }, () => {
   const provider = new EtalabBaseAdresseNationaleProvider();
 

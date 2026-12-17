@@ -1,5 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { readFile } from "node:fs/promises";
 import { env_or_fail } from "@/lib/env/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { DenoMigrator } from "./DenoMigrator.ts";
@@ -32,7 +33,7 @@ describe("geo import", () => {
 
   // Même enchaînement que `import.sh apply` : check.sql puis import.sql, une seule transaction
   // (implicite : plusieurs ordres dans une même requête simple).
-  const geoSql = (name: string) => Deno.readTextFile(new URL(`../../../db/geo/${name}`, import.meta.url));
+  const geoSql = (name: string) => readFile(new URL(`../../../db/geo/${name}`, import.meta.url), "utf8");
   const runImport = async () => mig.testConn.query(raw(`${await geoSql("check.sql")}\n${await geoSql("import.sql")}`));
 
   const years = async (table: string) =>

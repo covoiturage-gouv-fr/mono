@@ -1,5 +1,6 @@
 import { constants as fsConstants } from "dep:fs";
 import { access } from "dep:fs-promises";
+import { createReadStream } from "node:fs";
 import { S3Client } from "dep:s3-lite-client";
 import { URL } from "dep:url";
 import { ConfigInterfaceResolver, provider, ProviderInterface } from "../../../ilos/common/index.ts";
@@ -86,7 +87,7 @@ export class S3StorageProvider implements ProviderInterface {
     if (!client) {
       throw new Error("Failed to create a client for the bucket");
     }
-    const rs = await Deno.open(filepath, { read: true });
+    const rs = createReadStream(filepath);
     let key = filename ?? filenameFromPath(filepath);
 
     if (folder) {
@@ -97,11 +98,10 @@ export class S3StorageProvider implements ProviderInterface {
     const params = { ...options, bucketName };
 
     try {
-      await client.putObject(key, rs.readable, params);
+      await client.putObject(key, ReadableStream.from<Uint8Array>(rs), params);
       return key;
     } catch (e) {
-      // rs is closed by the putObject as the stream is consumed
-      // do not call rs.close() or you get a Bad Resource ID error.
+      rs.destroy();
       log.error("upload failed", { bucket: bucketName, key, error: errorCode(e) });
       throw e;
     }
