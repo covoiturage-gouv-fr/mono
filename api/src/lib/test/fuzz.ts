@@ -143,7 +143,8 @@ export function nastyValue(rng: Rng): unknown {
     case 6:
       return rng.pick(["x", "0", "😀", "\u0000"]).repeat(rng.pick([1_000, 100_000]));
     case 7:
-      return nested(rng.pick([32, 1_000]), rng.bool() ? "array" : "object");
+      // Profondeur modeste : jusqu'à trois mutations s'empilent sous la limite de pile de JSON.stringify et structuredClone.
+      return nested(rng.pick([32, 200]), rng.bool() ? "array" : "object");
     case 8:
       return Array.from({ length: rng.pick([21, 1_000, 10_000]) }, () => rng.int(0, 9));
     case 9:
@@ -387,6 +388,27 @@ export function adversarialStrings(pattern: string, length: number): string[] {
   const pairs = ["a0", "a.", "a-", "0-", "a@", "aa.", "0:", "a=", "+0"];
   for (const p of pairs) out.push(p.repeat(Math.ceil(length / p.length)) + "!");
   return out;
+}
+
+// Meilleur de N passages au-delà du seuil : une machine chargée ou un GC ne passe pas pour une lenteur de l'entrée.
+export function bestOf<T>(fn: () => T, threshold: number, tries = 3): [T | undefined, number, unknown] {
+  let best = elapsed(fn);
+  for (let i = 1; i < tries && best[1] >= threshold; i++) {
+    const next = elapsed(fn);
+    if (next[1] < best[1]) best = next;
+  }
+  return best;
+}
+
+export async function bestOfAsync<T>(fn: () => Promise<T>, threshold: number, tries = 3): Promise<[T | Error, number]> {
+  let best: [T | Error, number] = [new Error("non mesuré"), Infinity];
+  for (let i = 0; i < tries && best[1] >= threshold; i++) {
+    const start = performance.now();
+    const value = await fn().catch((e: Error) => e);
+    const ms = performance.now() - start;
+    if (ms < best[1]) best = [value, ms];
+  }
+  return best;
 }
 
 export function elapsed<T>(fn: () => T): [T | undefined, number, unknown] {

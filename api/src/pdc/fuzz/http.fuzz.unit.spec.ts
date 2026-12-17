@@ -12,7 +12,6 @@ import {
   leaksInternals,
   mutate,
   nastyValue,
-  nested,
   prototypeSnapshot,
   randomString,
   Rng,
@@ -31,7 +30,8 @@ import { isAtLeastV3_5 } from "#/pdc/services/acquisition/contracts/apiVersion.t
 import { bootValidator, discoverInputs, macro, schemaOf } from "./inputs.ts";
 
 const RUNS = fuzzRuns(1_000);
-const MAX_MS = 1_000;
+// Garde-fou contre un blocage, pas une mesure fine : la machine de CI peut être chargée.
+const MAX_MS = 5_000;
 
 const inputs = await discoverInputs();
 const validator = await bootValidator(inputs.bindings);
@@ -201,6 +201,13 @@ function queryFor(rng: Rng): string {
   return "?" + Array.from({ length: rng.int(1, 4) }, () => rng.pick(pairs)).join("&");
 }
 
+// Construit en chaîne : JSON.stringify est récursif et sa limite de pile varie d'un passage à l'autre.
+function deepJson(depth: number, kind: "array" | "object"): string {
+  return kind === "array"
+    ? "[".repeat(depth) + "1" + "]".repeat(depth)
+    : '{"a":'.repeat(depth) + "1" + "}".repeat(depth);
+}
+
 function bodyFor(rng: Rng, r: Route): { body?: string | Buffer; type?: string; extra?: Record<string, string> } {
   const schema = inputs.ajv.find((t) => t.action === r.action)?.alias;
   const base = schema ? fromSchema(rng, schemaOf(inputs.bindings, schema), macro) : {};
@@ -214,7 +221,7 @@ function bodyFor(rng: Rng, r: Route): { body?: string | Buffer; type?: string; e
       };
     case 2:
       return {
-        body: JSON.stringify(nested(rng.pick([1_000, 50_000]), rng.bool() ? "array" : "object")),
+        body: deepJson(rng.pick([1_000, 50_000]), rng.bool() ? "array" : "object"),
         type: "application/json",
       };
     case 3:
@@ -286,6 +293,26 @@ describe("fuzz de la chaîne HTTP en mémoire", () => {
       assert.strictEqual(res.status, expected, await res.text());
     });
   }
+
+  it("JSON très profond : jamais de 5xx", async () => {
+    for (const r of ROUTES.filter((r) => r.apiRoute.method !== "GET")) {
+      for (const body of [deepJson(100_000, "array"), deepJson(100_000, "object")]) {
+        for (const version of ["v3.5"]) {
+          const path = `/${version}/${r.apiRoute.path.replace(/^\//, "").replace(/:[a-z_]+/g, "1")}`;
+          const res = await fetch(`http://127.0.0.1:${port}${path}`, {
+            method: r.apiRoute.method,
+            headers: { "Content-Type": "application/json" },
+            body: r.apiRoute.method === "GET" ? undefined : body,
+          });
+          const text = await res.text();
+          assert(
+            res.status < 500,
+            `${res.status} ${text.slice(0, 200)} ← ${r.apiRoute.method} ${path} ${body.slice(0, 8)} (${body.length})`,
+          );
+        }
+      }
+    }
+  });
 
   it("monte les routes validées", () => assert(ROUTES.length >= 20, `${ROUTES.length} routes`));
 

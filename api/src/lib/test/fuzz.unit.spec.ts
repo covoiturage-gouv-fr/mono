@@ -27,6 +27,24 @@ describe("harnais de fuzz", () => {
     assert.deepStrictEqual(prototypeSnapshot(), before);
   });
 
+  it("mutate reste loin de la limite de pile des sérialisations natives", () => {
+    const depth = (v: unknown): number => {
+      let max = 0;
+      const stack: [unknown, number][] = [[v, 0]];
+      while (stack.length) {
+        const [node, d] = stack.pop()!;
+        max = Math.max(max, d);
+        if (node && typeof node === "object") { for (const c of Object.values(node)) stack.push([c, d + 1]); }
+      }
+      return max;
+    };
+    const rng = new Rng(11);
+    for (let i = 0; i < 500; i++) {
+      const v = mutate(rng, mutate(rng, { a: { b: [1] } }));
+      assert(depth(v) < 1_000, `profondeur ${depth(v)}`);
+    }
+  });
+
   it("les chaînes adverses révèlent un motif à retour arrière exponentiel", () => {
     const re = /^(a+)+$/;
     const slowest = Math.max(...adversarialStrings(re.source, 22).map((s) => elapsed(() => re.test(s))[1]));

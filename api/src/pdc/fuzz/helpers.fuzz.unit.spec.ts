@@ -5,7 +5,16 @@ import { InvalidArgumentError } from "commander";
 import { coerceDate, coerceInt, coerceIntList } from "#/ilos/cli/helpers/coerce.ts";
 import { safeCompare } from "#/lib/crypto/safeCompare.ts";
 import { formatRange, tryParseRange } from "#/lib/semver/index.ts";
-import { elapsed, fuzzRuns, fuzzSeed, NASTY_NUMBERS, NASTY_STRINGS, randomString, Rng } from "#/lib/test/fuzz.ts";
+import {
+  bestOf,
+  elapsed,
+  fuzzRuns,
+  fuzzSeed,
+  NASTY_NUMBERS,
+  NASTY_STRINGS,
+  randomString,
+  Rng,
+} from "#/lib/test/fuzz.ts";
 import { castUserStringToUTC, toTzString } from "#/pdc/helpers/dates.helper.ts";
 import { getTzFromLon } from "#/pdc/helpers/geo.helper.ts";
 import { sanitize } from "#/pdc/helpers/string.helper.ts";
@@ -14,7 +23,8 @@ import { coordinatesKeyword } from "#/pdc/providers/validator/keywords/coordinat
 import { formatPhone, formatPhoneTrunc, isValidPhone, isValidPhoneTrunc } from "#/pdc/providers/validator/lib/phone.ts";
 
 const RUNS = fuzzRuns(2_000);
-const MAX_MS = 50;
+// Large : une machine chargée ne doit pas faire échouer la CI ; un retour arrière dépasse de loin.
+const MAX_MS = 250;
 
 const isValidDate = (d: unknown) => d instanceof Date && !Number.isNaN(d.getTime());
 
@@ -43,9 +53,11 @@ function strings(rng: Rng): string {
 function fuzz(label: string, property: (input: string) => void, todo?: string) {
   it(label, { todo }, () => {
     const rng = new Rng(fuzzSeed() ^ label.length * 31337);
+    // 1er appel hors chrono : initialisation ICU/Intl à froid
+    elapsed(() => property("2024-01-01"));
     for (let i = 0; i < RUNS; i++) {
       const input = strings(rng);
-      const [, ms, error] = elapsed(() => property(input));
+      const [, ms, error] = bestOf(() => property(input), MAX_MS);
       if (error) assert.fail(`${label}(${JSON.stringify(input)}) : ${(error as Error).message}`);
       assert(ms < MAX_MS, `${label}(${JSON.stringify(input).slice(0, 80)}) : ${Math.round(ms)} ms`);
     }

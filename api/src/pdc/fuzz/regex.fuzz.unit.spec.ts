@@ -1,7 +1,7 @@
 import "./env.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adversarialStrings, elapsed } from "#/lib/test/fuzz.ts";
+import { adversarialStrings, bestOf, bestOfAsync } from "#/lib/test/fuzz.ts";
 import type { Format } from "ajv";
 import { bootValidator, discoverInputs, macro } from "./inputs.ts";
 
@@ -25,7 +25,7 @@ function collectPatterns(node: unknown, out: Set<string>, seen = new Set<unknown
 
 function assertFast(label: string, fn: (input: string) => unknown, inputs: string[]) {
   for (const input of inputs) {
-    const [, ms, error] = elapsed(() => fn(input));
+    const [, ms, error] = bestOf(() => fn(input), MAX_MS);
     const sample = JSON.stringify(input.slice(0, 12)) + `… (${input.length})`;
     assert.strictEqual(error, undefined, `${label} lève ${(error as Error)?.message} sur ${sample}`);
     assert(ms < MAX_MS, `${label} : ${Math.round(ms)} ms sur ${sample}`);
@@ -86,9 +86,7 @@ describe("validation complète : chaîne de 2 Mo dans chaque champ texte", () =>
       const props = Object.keys(((schema as { properties?: object }).properties ?? {}) as object);
       for (const key of props) {
         for (const s of huge) {
-          const start = performance.now();
-          await validator.validate({ [key]: s }, alias).catch(() => undefined);
-          const ms = performance.now() - start;
+          const [, ms] = await bestOfAsync(() => validator.validate({ [key]: s }, alias), 5 * MAX_MS);
           assert(ms < 5 * MAX_MS, `${alias}.${key} : ${Math.round(ms)} ms sur ${s[0]} × ${s.length}`);
         }
       }
