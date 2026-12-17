@@ -4,7 +4,7 @@
 
 | Branche | Rôle | Release produite | Déploiement |
 | ------- | ---- | ---------------- | ----------- |
-| `main` | code en production | stable `vX.Y.Z` | demo + production |
+| `main` | code en production | stable `vX.Y.Z` | production (espace partenaires, observatoire) ; demo + production (API) |
 | `next` | évolutions à valider en demo | prérelease `vX.Y.Z-rc.N` | demo seulement (API, espace partenaires, observatoire) |
 | `feature` | travail en cours (worktree) | aucune | aucun |
 | `deps/dependabot-<date>` | fournée de PR Dependabot (skill `pr-bot`), CI active sur les PR qui la ciblent | aucune | aucun |
@@ -49,12 +49,12 @@ La CI doit être verte : un job en échec bloque le job `release`.
 
 ### Livrer directement
 
-PR `feature` → `main` en squash. La stable part en demo et en production.
+PR `feature` → `main` en squash. La stable part en production (et en demo pour l'API). La demo des apps garde la dernière rc.
 
 ### Faire valider en demo
 
 1. PR `feature` → `next` en squash : `vX.Y.Z-rc.N` part en demo (environ 10 min, délai de scan Flux).
-2. Une fois validé, PR `next` → `main` en merge commit : la stable part en demo et en production.
+2. Une fois validé, PR `next` → `main` en merge commit : la stable part en production.
 3. Rattrapage : PR `main` → `next` en merge commit.
 
 ### Rattrapage de `next`
