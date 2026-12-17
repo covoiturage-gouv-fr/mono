@@ -9,12 +9,12 @@ export interface CompanyInterface {
   establishment_naf_code: string;
   legal_nature_code: string;
   legal_nature_label: string;
-  nonprofit_code?: string;
+  nonprofit_code?: string | null;
   intra_vat?: string;
   address?: string;
   address_street?: string;
   address_postcode?: string;
-  address_cedex?: string;
+  address_cedex?: string | null;
   address_city?: string;
   lon?: number;
   lat?: number;

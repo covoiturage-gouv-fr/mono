@@ -131,7 +131,7 @@ describe("CompanyRepositoryProvider", () => {
     await repository.updateOrCreate(sample({ siret, siren: "555555555" }));
     const bySiret = await repository.findBySiret(siret);
 
-    const byId = await repository.findById(bySiret._id);
+    const byId = await repository.findById(bySiret._id as number);
     assert.deepStrictEqual(byId.siret, siret);
     assert.deepStrictEqual(byId._id, bySiret._id);
   });

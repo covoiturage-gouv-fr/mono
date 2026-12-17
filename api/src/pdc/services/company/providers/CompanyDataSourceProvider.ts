@@ -43,7 +43,7 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
         },
       });
 
-      const data = await response.json();
+      const data = await response.json() as { message?: string };
 
       if (data.message) {
         log.warn("company not found upstream");
@@ -57,6 +57,7 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
         null,
       );
 
+      // l'amont peut renvoyer des champs absents : les null sont persistés tels quels
       return {
         siret,
         siren,
@@ -66,9 +67,9 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
           "etablissement.uniteLegale.denominationUniteLegale",
           null,
         ),
-        company_naf_code: this.cleanNaf(get(data, "etablissement.uniteLegale.activitePrincipaleUniteLegale", null)),
+        company_naf_code: this.cleanNaf(get(data, "etablissement.uniteLegale.activitePrincipaleUniteLegale", null) as string | null),
         establishment_naf_code: this.cleanNaf(
-          get(data, "etablissement.uniteLegale.activitePrincipaleUniteLegale", null),
+          get(data, "etablissement.uniteLegale.activitePrincipaleUniteLegale", null) as string | null,
         ),
         legal_nature_code: get(data, "etablissement.uniteLegale.categorieJuridiqueUniteLegale", null),
         legal_nature_label: get(data, "etablissement.uniteLegale.nomenclatureActivitePrincipaleUniteLegale", null),
@@ -87,9 +88,9 @@ export class CompanyDataSourceProvider implements CompanyDataSourceProviderInter
         address_postcode: get(data, "etablissement.adresseEtablissement.codePostalEtablissement", null),
         address_cedex: get(data, "etablissement.adresseEtablissement.libelleCedexEtablissement", null),
         address_city: get(data, "etablissement.adresseEtablissement.libelleCommuneEtablissement", null),
-        headquarter: get(data, "etablissement.etablissementSiege", null) === true,
-        updated_at: updated_at ? new Date(updated_at) : null,
-      };
+        headquarter: (get(data, "etablissement.etablissementSiege", null) as boolean | null) === true,
+        updated_at: updated_at ? new Date(updated_at as string) : null,
+      } as unknown as CompanyInterface;
     } catch (e) {
       log.error("fetch failed", { error: errorCode(e) });
       if ((e instanceof DOMException && e.name === "TimeoutError") || (e instanceof HttpError && e.status !== 404)) {

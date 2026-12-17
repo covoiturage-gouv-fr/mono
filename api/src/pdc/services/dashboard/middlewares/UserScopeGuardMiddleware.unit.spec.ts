@@ -26,28 +26,28 @@ describe("UserScopeGuardMiddleware", () => {
 
   it("403 when territory.admin assigns role registry.admin (hierarchy)", async () => {
     await assertRejects(
-      () => middleware.process({ role: "registry.admin" }, ctx(territoryAdmin), next, undefined),
+      () => middleware.process({ role: "registry.admin" }, ctx(territoryAdmin), next),
       ForbiddenException,
     );
   });
 
   it("403 when territory.admin assigns role registry.user (hierarchy)", async () => {
     await assertRejects(
-      () => middleware.process({ role: "registry.user" }, ctx(territoryAdmin), next, undefined),
+      () => middleware.process({ role: "registry.user" }, ctx(territoryAdmin), next),
       ForbiddenException,
     );
   });
 
   it("OK when territory.admin assigns a peer territory.admin", async () => {
     assert.deepStrictEqual(
-      await middleware.process({ role: "territory.admin" }, ctx(territoryAdmin), next, undefined),
+      await middleware.process({ role: "territory.admin" }, ctx(territoryAdmin), next),
       "next() called",
     );
   });
 
   it("OK when registry.admin creates a registry.admin peer", async () => {
     assert.deepStrictEqual(
-      await middleware.process({ role: "registry.admin" }, ctx(registryAdmin), next, undefined),
+      await middleware.process({ role: "registry.admin" }, ctx(registryAdmin), next),
       "next() called",
     );
   });
@@ -59,7 +59,6 @@ describe("UserScopeGuardMiddleware", () => {
           { role: "territory.admin", login_siret: "12345678900012" },
           ctx(territoryAdmin),
           next,
-          undefined,
         ),
       ForbiddenException,
     );
@@ -72,7 +71,6 @@ describe("UserScopeGuardMiddleware", () => {
           { role: "territory.admin", scopes: [{ territory_id: 1 }, { territory_id: 2 }] },
           ctx(territoryAdmin),
           next,
-          undefined,
         ),
       ForbiddenException,
     );
@@ -87,7 +85,6 @@ describe("UserScopeGuardMiddleware", () => {
           { role: "territory.user", scopes: [{ territory_id: 1, is_default: true }] },
           ctx(territoryAdmin),
           next,
-          undefined,
         ),
       ForbiddenException,
     );
@@ -98,8 +95,7 @@ describe("UserScopeGuardMiddleware", () => {
       await middleware.process(
         { role: "territory.user", territory_id: 1 },
         ctx(territoryAdmin),
-        next,
-        undefined,
+          next,
       ),
       "next() called",
     );
@@ -110,8 +106,7 @@ describe("UserScopeGuardMiddleware", () => {
       await middleware.process(
         { role: "registry.admin", login_siret: "12345678900012", scopes: [{ territory_id: 1 }, { territory_id: 2 }] },
         ctx(registryAdmin),
-        next,
-        undefined,
+          next,
       ),
       "next() called",
     );
@@ -124,28 +119,28 @@ describe("UserScopeGuardMiddleware", () => {
 
   it("403 when territory.admin assigns role operator.admin (famille)", async () => {
     await assertRejects(
-      () => middleware.process({ role: "operator.admin" }, ctx(territoryAdmin), next, undefined),
+      () => middleware.process({ role: "operator.admin" }, ctx(territoryAdmin), next),
       ForbiddenException,
     );
   });
 
   it("403 when operator.admin assigns role territory.user (famille)", async () => {
     await assertRejects(
-      () => middleware.process({ role: "territory.user" }, ctx(operatorAdmin), next, undefined),
+      () => middleware.process({ role: "territory.user" }, ctx(operatorAdmin), next),
       ForbiddenException,
     );
   });
 
   it("OK when operator.admin assigns role operator.user (même famille)", async () => {
     assert.deepStrictEqual(
-      await middleware.process({ role: "operator.user" }, ctx(operatorAdmin), next, undefined),
+      await middleware.process({ role: "operator.user" }, ctx(operatorAdmin), next),
       "next() called",
     );
   });
 
   it("OK when registry.admin assigns role operator.admin (franchit les familles)", async () => {
     assert.deepStrictEqual(
-      await middleware.process({ role: "operator.admin" }, ctx(registryAdmin), next, undefined),
+      await middleware.process({ role: "operator.admin" }, ctx(registryAdmin), next),
       "next() called",
     );
   });
