@@ -13,7 +13,7 @@ import {
   type SingleMiddlewareConfigType,
 } from "#/ilos/common/index.ts";
 import { handlerListIdentifier } from "#/ilos/core/constants.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import { compose } from "../helpers/index.ts";
 import { normalizeHandlerConfig } from "../helpers/normalizeHandlerConfig.ts";
 

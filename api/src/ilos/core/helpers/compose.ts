@@ -1,5 +1,5 @@
 import type { ContextType, MiddlewareInterface, ParamsType, ResultType } from "#/ilos/common/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 
 type middlewareInstancesWithOptionsType = (MiddlewareInterface | [MiddlewareInterface, any])[];
 export function compose(

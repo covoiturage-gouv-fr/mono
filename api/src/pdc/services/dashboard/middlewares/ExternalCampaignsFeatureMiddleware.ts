@@ -9,7 +9,7 @@ import {
 import { env_or_false } from "#/lib/env/index.ts";
 import { isAtLeast } from "#/lib/semver/isAtLeast.ts";
 import type { ConfiguredMiddleware } from "#/pdc/providers/middleware/interfaces.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 
 // Lu à chaque appel : éteint tant que APP_FEATURE_EXTERNAL_CAMPAIGNS n'est pas "true".
 export const externalCampaignsEnabled = (): boolean => env_or_false("APP_FEATURE_EXTERNAL_CAMPAIGNS");

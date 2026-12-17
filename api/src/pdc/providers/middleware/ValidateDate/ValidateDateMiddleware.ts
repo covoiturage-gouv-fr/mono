@@ -8,7 +8,7 @@ import {
 } from "#/ilos/common/index.ts";
 import { get, set } from "#/lib/object/index.ts";
 import { endOfDay, startOfDay } from "date-fns";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 // Une chaîne ISO (corps JSON non encore converti) est comparée comme une date, pas comme du texte.

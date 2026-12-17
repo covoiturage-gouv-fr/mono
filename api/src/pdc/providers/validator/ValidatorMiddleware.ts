@@ -6,7 +6,7 @@ import {
   type ResultType,
   ValidatorInterfaceResolver,
 } from "#/ilos/common/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 
 export class ValidatorMiddleware implements MiddlewareInterface {
   static readonly ilos = middleware();

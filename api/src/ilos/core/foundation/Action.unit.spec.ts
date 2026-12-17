@@ -13,7 +13,7 @@ import {
   type ResultType,
   serviceProvider,
 } from "#/ilos/common/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import { Action } from "./Action.ts";
 import { Kernel as AbstractKernel } from "./Kernel.ts";
 

@@ -8,7 +8,7 @@ import {
   UnexpectedException,
 } from "#/ilos/common/index.ts";
 import { validate } from "#/lib/superstruct/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import { type Struct, StructError } from "superstruct";
 
 export class ValidatorMiddleware implements MiddlewareInterface {
