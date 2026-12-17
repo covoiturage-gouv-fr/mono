@@ -1,3 +1,4 @@
+import type { UnboundedSlices } from "#/pdc/services/policy/contracts/common/interfaces/Slices.ts";
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
@@ -46,7 +47,7 @@ describe("DataRepositoryProvider", () => {
   });
 
   it("getPolicyStats compiles the slice filter clauses without crashing", async () => {
-    const slices = [
+    const slices: UnboundedSlices = [
       { start: 0, end: 5_000 },
       { start: 5_000, end: 15_000 },
       { start: 15_000 },

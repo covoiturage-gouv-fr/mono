@@ -91,14 +91,14 @@ export function assertInstanceOf<T extends abstract new (...args: any[]) => any>
 // Keeps only the keys of `actual` named in `expected` (recursively), then compares strictly.
 // Arrays are truncated to the expected length, as @std/assert does.
 export function assertObjectMatch(
-  actual: Record<PropertyKey, any>,
-  expected: Record<PropertyKey, unknown>,
+  actual: object,
+  expected: object,
   msg?: string,
 ): void {
-  const filtered = project(actual, expected);
+  const filtered = project(actual as Loose, expected as Loose);
   // Deno's node:assert throws a TypeError when `message` is passed explicitly as undefined
-  if (msg === undefined) assert.deepStrictEqual(filtered, project(expected, expected));
-  else assert.deepStrictEqual(filtered, project(expected, expected), msg);
+  if (msg === undefined) assert.deepStrictEqual(filtered, project(expected as Loose, expected as Loose));
+  else assert.deepStrictEqual(filtered, project(expected as Loose, expected as Loose), msg);
 }
 
 function isObject(value: unknown): value is Loose {

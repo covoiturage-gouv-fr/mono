@@ -7,7 +7,7 @@ import { APDFNameProvider } from "#/pdc/providers/storage/index.ts";
 import excel from "exceljs";
 import sinon from "sinon";
 import { PolicyStatusEnum } from "../../../policy/contracts/common/interfaces/PolicyInterface.ts";
-import type { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
+import type { UnboundedSlices } from "../../../policy/contracts/common/interfaces/Slices.ts";
 import type { PolicyStatsInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import type { CampaignSearchParamsInterface } from "../../interfaces/APDFRepositoryProviderInterface.ts";
 import { DataRepositoryProvider } from "../DataRepositoryProvider.ts";
@@ -20,7 +20,7 @@ describe("BuildExcel", () => {
   let kernelStub: sinon.SinonStub;
   let getPolicyCursorStub: sinon.SinonStub;
   let policyStatsStub: sinon.SinonStub<
-    [params: CampaignSearchParamsInterface, slices: SliceInterface[]],
+    [params: CampaignSearchParamsInterface, slices: UnboundedSlices | []],
     Promise<PolicyStatsInterface>
   >;
   let filenameStub: sinon.SinonStub;
@@ -330,7 +330,7 @@ describe("BuildExcel", () => {
     kernelStub.resolves(config);
     policyStatsStub.resolves({ total_count: 0, total_sum: 0, subsidized_count: 0, slices: [] });
 
-    let timer: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<string>((resolve) => {
       timer = setTimeout(() => resolve("HANG"), 3_000);
     });

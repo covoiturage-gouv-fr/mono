@@ -128,7 +128,6 @@ describe("getCampaignOperator", () => {
       _id: id,
       territory_id: id,
       name: `Policy ${id}`,
-      description: `Description ${id}`,
       start_date: new Date("2020-01-08T00:00:00Z"),
       end_date: new Date("2020-02-08T00:00:00Z"),
       status: PolicyStatusEnum.ACTIVE,

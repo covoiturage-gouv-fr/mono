@@ -6,12 +6,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
+import type { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
 import { SlicesWorksheetWriter } from "./SlicesWorksheetWriter.ts";
 
 describe("SlicesWorksheetWriter — layout déclaré (GEN-643)", () => {
   const slices: SliceStatInterface[] = [
     { count: 10, subsidized: 8, sum: 1000, slice: { start: 0, end: 2000 } },
-    { count: 5, subsidized: 4, sum: 500, slice: { start: 2000, end: null } },
+    { count: 5, subsidized: 4, sum: 500, slice: { start: 2000, end: null } as unknown as SliceInterface },
   ];
 
   // Génère la feuille en écrivant un vrai classeur puis en le relisant.

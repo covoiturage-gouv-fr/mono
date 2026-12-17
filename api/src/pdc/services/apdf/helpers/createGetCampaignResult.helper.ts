@@ -14,11 +14,10 @@ export const createGetCampaignResult = (
     name: name ? name : faker.word.noun(),
     handler: "",
     params: operator_uuid_list ? { operators: operator_uuid_list.map((o) => o.toString()) } : {}, // FIXME : siret number here
-    description: faker.lorem.text(),
     territory_id: faker.number.int(),
     start_date: start_date ? start_date : faker.date.past({ years: 1 }),
     end_date: end_date ? end_date : faker.date.future({ years: 1 }),
     status,
-    incentive_sum: faker.number.bigInt(),
+    incentive_sum: faker.number.bigInt() as unknown as number, // pg renvoie les sommes en bigint
   };
 };
