@@ -24,13 +24,13 @@ import { registerOnSignal } from "#/lib/process/index.ts";
 
 import { env_or_fail, env_or_false } from "#/lib/env/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
-import { auditLog } from "#/pdc/proxy/audit.ts";
 import { get } from "#/lib/object/index.ts";
 import { join } from "#/lib/path/index.ts";
 import { Sentry, SentryProvider, setupExpressErrorHandler } from "#/pdc/providers/sentry/index.ts";
 import { shouldHandleError } from "#/pdc/providers/sentry/scrub.ts";
 import { registerExpressRoute } from "#/pdc/proxy/helpers/registerExpressRoute.ts";
 import { asyncHandler } from "./helpers/asyncHandler.ts";
+import { flushCacheHandler } from "./helpers/flushCacheHandler.ts";
 import { createRPCPayload } from "./helpers/createRPCPayload.ts";
 import { problemDocHandler } from "./helpers/problemDocHandler.ts";
 import { versions } from "./config/API_VERSION.ts";
@@ -245,12 +245,7 @@ export class HttpTransport implements TransportInterface {
       "/cache",
       authRateLimiter(),
       this.cache.auth(),
-      asyncHandler(async (req: Request, res: Response) => {
-        const prefix = (req.query.prefix as string | undefined) || "*";
-        const result = await this.cache.flush(prefix);
-        auditLog.info("cache:flush", { outcome: "ok", transport: "http", prefix });
-        res.status(200).json({ id: 1, jsonrpc: "2.0", result });
-      }),
+      flushCacheHandler((prefix) => this.cache.flush(prefix)),
     );
   }
 
