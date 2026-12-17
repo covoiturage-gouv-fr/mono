@@ -9,7 +9,7 @@ import {
 } from "#/ilos/common/index.ts";
 import { validate } from "#/lib/superstruct/index.ts";
 import type { NextFunction } from "#/ilos/common/index.ts";
-import { type Struct, StructError } from "superstruct";
+import { Struct } from "superstruct";
 
 export class ValidatorMiddleware implements MiddlewareInterface {
   static readonly ilos = middleware();
@@ -20,17 +20,20 @@ export class ValidatorMiddleware implements MiddlewareInterface {
     next: NextFunction,
     schema: Struct<unknown>,
   ): Promise<ResultType> {
-    try {
-      const [err, data] = validate(params, schema, { coerce: true });
-      if (err) {
-        throw err;
-      }
-      return next(data, context);
-    } catch (e) {
-      if (e instanceof StructError) {
-        throw new InvalidParamsException(e.failures().map((f) => `${f.path} : ${f.message}`));
-      }
+    if (!(schema instanceof Struct)) {
       throw new UnexpectedException(`Validator has not been properly configured : ${JSON.stringify(schema)}`);
     }
+    let failures: string[] | undefined;
+    let data: unknown;
+    try {
+      const [err, value] = validate(params, schema, { coerce: true });
+      failures = err?.failures().map((f) => `${f.path} : ${f.message}`);
+      data = value;
+    } catch {
+      // Coercer ou affichage de la valeur en échec : entrée client, jamais une erreur serveur.
+      failures = ["Invalid params"];
+    }
+    if (failures) throw new InvalidParamsException(failures);
+    return next(data as ParamsType, context);
   }
 }

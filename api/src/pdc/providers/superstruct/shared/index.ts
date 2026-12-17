@@ -12,23 +12,18 @@ import {
   type Struct,
   union,
 } from "#/lib/superstruct/index.ts";
+// Les coercers ne lèvent pas : une valeur illisible reste telle quelle et la struct la refuse.
 export const CoerceNumberMinMax = (type: Struct<number, null>, min: number, max: number) => {
-  return coerce(size(type, min, max), string(), (v) => {
+  return coerce(size(type, Math.max(min, 0), max), string(), (v) => {
     const parsed = parseInt(v, 10);
-    if (Number.isNaN(parsed)) {
-      throw new Error(`Invalid number: "${v}"`);
-    }
-    if (parsed < 0) {
-      throw new Error(`Expected non-negative number, got: "${v}"`);
-    }
-    return parsed;
+    return Number.isNaN(parsed) ? v : parsed;
   });
 };
 export const Serial = size(integer(), 0, 2147483647);
 export const DateOnly = coerce(
   date(),
   pattern(string(), /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/),
-  (v) => new Date(v).toISOString().split("T")[0],
+  (v) => Number.isNaN(Date.parse(v)) ? v : new Date(v).toISOString().split("T")[0],
 );
 
 export const Timestamp = coerce(
@@ -85,5 +80,5 @@ export const Boolean = coerce(boolean(), string(), (v) => {
   } else if (v === "false" || v === "0") {
     return false;
   }
-  throw new Error(`Invalid boolean value: "${v}"`);
+  return v;
 });
