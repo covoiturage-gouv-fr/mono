@@ -3,7 +3,7 @@ import type { OperatorInterface } from "../contracts/common/interfaces/OperatorI
 import type { OperatorListInterface } from "../contracts/common/interfaces/OperatorListInterface.ts";
 import type { ResultInterface as FindBySiretResultInterface } from "../contracts/findbyuuid.contract.ts";
 export interface OperatorRepositoryProviderInterface {
-  find(id: number): Promise<OperatorDbInterface>;
+  find(id: number): Promise<OperatorDbInterface | undefined>;
   quickFind(
     _id: number,
     withThumbnail: boolean,

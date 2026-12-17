@@ -33,7 +33,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     this.kernel = kernel;
   }
 
-  async find(id: number, withThumbnail = false): Promise<OperatorDbInterface> {
+  async find(id: number, withThumbnail = false): Promise<OperatorDbInterface | undefined> {
     const selectThumbnail = withThumbnail ? ", encode(ot.data, 'hex')::text AS thumbnail" : "";
     const joinThumbnail = withThumbnail ? " LEFT JOIN operator.thumbnails ot ON oo._id = ot.operator_id" : "";
 
@@ -284,7 +284,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
 
       const sets = {
         text: ["updated_at = NOW()"],
-        values: [],
+        values: [] as unknown[],
       };
 
       for (const fieldName of updatablefields) {
