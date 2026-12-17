@@ -1,5 +1,7 @@
 import { ConfigInterfaceResolver, type InitHookInterface, provider } from "#/ilos/common/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
+import process from "node:process";
+import { isHardenedEnv, missingBrevoVars } from "./validate.ts";
 import { MailerInterfaceResolver, type MailMessage, type MailTemplate } from "./MailerInterface.ts";
 
 const log = taggedLogger("[mail]");
@@ -51,6 +53,12 @@ export class BrevoMailer extends MailerInterfaceResolver implements InitHookInte
     this.apiUrl = this.config.get("notification.brevo.apiUrl", "");
     this.apiKey = this.config.get("notification.brevo.apiKey", "");
     this.templates = this.config.get("notification.brevo.templates", {});
+
+    // Prod et démo : jamais d'e-mail perdu en silence, on refuse de démarrer.
+    if (isHardenedEnv(process.env)) {
+      const missing = missingBrevoVars({ apiKey: this.apiKey, templates: this.templates });
+      if (missing.length) throw new Error(`Brevo non configuré, variables manquantes : ${missing.join(", ")}`);
+    }
   }
 
   canSend(template: MailTemplate): boolean {

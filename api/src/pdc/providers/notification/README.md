@@ -2,7 +2,9 @@
 
 Tous les e-mails transactionnels passent par `BrevoMailer` (`MailerInterfaceResolver`) : `send({ template, to, params })` poste `templateId`, destinataire et `params` à l'API Brevo (`POST /v3/smtp/email`). Le contenu, l'objet et l'expéditeur vivent dans le template Brevo. Dans le template, lire les paramètres avec `{{ params.<clé> }}`.
 
-Sans `BREVO_API_KEY` (ou sans ID pour le template), rien n'est envoyé : le message est journalisé (clés des paramètres seulement) et gardé dans `BrevoMailer.outbox` pour les tests.
+En production et démo (`NODE_ENV` ou `APP_ENV`), l'API refuse de démarrer si `BREVO_API_KEY` ou l'un des 5 IDs de template manque (le message liste les noms des variables).
+
+Hors production/démo, sans `BREVO_API_KEY` (ou sans ID pour le template), rien n'est envoyé : le message est journalisé (clés des paramètres seulement) et gardé dans `BrevoMailer.outbox` pour les tests.
 
 ## Variables d'environnement
 
