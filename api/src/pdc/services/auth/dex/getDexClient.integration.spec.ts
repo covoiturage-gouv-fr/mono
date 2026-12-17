@@ -7,10 +7,10 @@ import { getDexClient } from "./getDexClient.ts";
 
 describe("getDexClient (live Dex gRPC)", () => {
   it("lists, creates and deletes a password", async () => {
-    const client = getDexClient({
+    const client = await getDexClient({
       hostname: process.env["DEX_GRPC_HOST"] ?? "localhost",
       port: parseInt(process.env["DEX_GRPC_PORT"] ?? "5557", 10),
-      credentials: dexCredentials({}),
+      credentials: await dexCredentials({}),
     });
     const email = crypto.randomUUID();
     try {
@@ -37,7 +37,7 @@ describe("getDexClient (live Dex gRPC)", () => {
   });
 
   it("rejects when the server is unreachable", async () => {
-    const client = getDexClient({ hostname: "127.0.0.1", port: 1 });
+    const client = await getDexClient({ hostname: "127.0.0.1", port: 1 });
     await assertRejects(() => client.ListPasswords({}));
     client.close();
   });

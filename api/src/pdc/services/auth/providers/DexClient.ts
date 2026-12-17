@@ -8,7 +8,7 @@ import {
 import { bcrypt_hash } from "#/lib/crypto/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { randomString, v4 } from "#/lib/uuid/index.ts";
-import { dexCredentials } from "#/pdc/services/auth/dex/credentials.ts";
+import { dexCredentials, dexCredentialsSpec } from "#/pdc/services/auth/dex/credentials.ts";
 import { type DexGrpcClient, getDexClient } from "#/pdc/services/auth/dex/getDexClient.ts";
 import {
   CredentialsRole,
@@ -39,7 +39,7 @@ export class DexClient implements InitHookInterface {
   protected config: ConfigInterfaceResolver;
   protected revoked: RevokedCredentialsRepository;
   protected credentials: CredentialsRepository;
-  #client: DexGrpcClient | undefined;
+  #client: Promise<DexGrpcClient> | undefined;
 
   constructor(
     config: ConfigInterfaceResolver,
@@ -51,20 +51,17 @@ export class DexClient implements InitHookInterface {
     this.credentials = credentials;
   }
 
+  // Fail fast on a missing setting or an unreadable TLS file; gRPC itself loads on first use
   async init(): Promise<void> {
-    await this.getClient();
+    this.target();
   }
 
-  protected async getClient() {
-    if (this.#client) {
-      return this.#client;
-    }
-
+  protected target() {
     const hostname = this.config.get("dex.grpc_host");
     const port = this.config.get("dex.grpc_port");
     // optional keys need a fallback: config.get() throws on undefined
     const opt = (key: string) => this.config.get(`dex.grpc_${key}`, "") || undefined;
-    const credentials = dexCredentials({
+    const tls = {
       tls: this.config.get("dex.grpc_tls", false),
       ca: opt("ca"),
       ca_path: opt("ca_path"),
@@ -72,10 +69,23 @@ export class DexClient implements InitHookInterface {
       cert_path: opt("cert_path"),
       key: opt("key"),
       key_path: opt("key_path"),
-    });
-    this.#client = getDexClient({ hostname, port, credentials });
+    };
+    dexCredentialsSpec(tls);
+    return { hostname, port, tls };
+  }
 
+  protected getClient(): Promise<DexGrpcClient> {
+    // the promise is shared so concurrent first calls build one client
+    this.#client ??= this.connect().catch((e) => {
+      this.#client = undefined;
+      throw e;
+    });
     return this.#client;
+  }
+
+  protected async connect(): Promise<DexGrpcClient> {
+    const { hostname, port, tls } = this.target();
+    return getDexClient({ hostname, port, credentials: await dexCredentials(tls) });
   }
 
   async readByOperator(id: number): Promise<DexClientReadResult> {

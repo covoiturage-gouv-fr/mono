@@ -20,7 +20,8 @@
     "@turf/distance": "npm:@turf/distance@7.4.0",
     "date-fns/locale": "npm:date-fns@4.4.0/locale",
     "@turf/helpers": "npm:@turf/helpers@7.4.0",
-    "@sentry/node": "npm:@sentry/node@8.55.2",
+    "@sentry/core": "npm:@sentry/core@10.78.0",
+    "@sentry/node-core/light": "npm:@sentry/node-core@10.78.0/light",
     "express-rate-limit": "npm:express-rate-limit@8.7.4",
     "ibantools": "npm:ibantools@4.5.4", // useless : remove use and clear
     "libphonenumber-js": "npm:libphonenumber-js@1.13.16",

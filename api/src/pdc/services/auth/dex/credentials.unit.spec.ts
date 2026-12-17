@@ -59,8 +59,8 @@ describe("dexCredentialsSpec", () => {
 });
 
 describe("dexCredentials", () => {
-  it("builds insecure and secure channel credentials", () => {
-    assert.deepStrictEqual(dexCredentials({})._isSecure(), false);
-    assert.deepStrictEqual(dexCredentials({ tls: true })._isSecure(), true);
+  it("builds insecure and secure channel credentials", async () => {
+    assert.deepStrictEqual((await dexCredentials({}))._isSecure(), false);
+    assert.deepStrictEqual((await dexCredentials({ tls: true }))._isSecure(), true);
   });
 });

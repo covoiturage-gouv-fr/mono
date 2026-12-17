@@ -1,4 +1,4 @@
-import { type ChannelCredentials, credentials } from "@grpc/grpc-js";
+import type { ChannelCredentials } from "@grpc/grpc-js";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 
@@ -42,7 +42,9 @@ export function dexCredentialsSpec(config: DexTlsConfig): DexCredentialsSpec {
 }
 
 // No CA set: grpc-js falls back to the system roots
-export function dexCredentials(config: DexTlsConfig): ChannelCredentials {
+// gRPC is loaded here, on first use: only the API-key admin operations need it
+export async function dexCredentials(config: DexTlsConfig): Promise<ChannelCredentials> {
   const spec = dexCredentialsSpec(config);
+  const { credentials } = await import("@grpc/grpc-js");
   return spec.tls ? credentials.createSsl(spec.ca, spec.key, spec.cert) : credentials.createInsecure();
 }
