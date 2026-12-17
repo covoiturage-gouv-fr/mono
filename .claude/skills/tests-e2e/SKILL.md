@@ -94,9 +94,9 @@ fast failure.)
   is not empty` → `rpc-postgres-1` exits(1), 5432 never opens, `wait` hangs. Cause: a
   leftover volume from a previous local run. **Fix:** `just dc_e2e down -v --remove-orphans`
   before bringing the stack up (CI runners start clean, so this is a local-only trap).
-- **Required env at module load** — the config graph (`src/config/connections.ts`)
-  calls `env_or_fail` for **both** `APP_POSTGRES_URL` and `APP_REDIS_URL` at import
-  time. Running a spec via `dc_e2e run api` with only the Postgres URL set fails with
+- **Required env** — the config graph (`src/config/connections.ts`) calls `env_or_fail`
+  for `APP_REDIS_URL` at import time, and `PostgresConnection` needs `APP_POSTGRES_URL`.
+  Running a spec via `dc_e2e run api` with only the Postgres URL set fails with
   `Env key 'APP_REDIS_URL' not found` before any test runs. Set both.
 - **`--no-check` everywhere** — tests run `deno test --no-check` (the runtime is still Deno
   until the Node switch), so a test run is *not* a type gate. Type-check with `just node-typecheck`
