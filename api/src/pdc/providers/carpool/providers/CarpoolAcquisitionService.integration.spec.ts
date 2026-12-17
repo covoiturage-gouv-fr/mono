@@ -5,7 +5,7 @@ import { ConflictException } from "#/ilos/common/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 import { GeoProvider } from "#/pdc/providers/geo/index.ts";
 import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/index.ts";
-import sinon, { type SinonSandbox } from "sinon";
+import sinon, { type SinonSandbox, type SinonSpiedInstance } from "sinon";
 import { insertableCarpool, updatableCarpool } from "../mocks/database/carpool.ts";
 import { CarpoolGeoRepository } from "../repositories/CarpoolGeoRepository.ts";
 import { CarpoolLookupRepository } from "../repositories/CarpoolLookupRepository.ts";
@@ -47,16 +47,26 @@ describe("CarpoolAcquisitionService", () => {
     sinonSB.restore();
   });
 
-  function getService(overrides: Record<string, unknown> = {}): CarpoolAcquisitionService {
-    const pick = <T>(override: unknown, fallback: T): T => (override ?? fallback) as T;
+  type Spied<T> = T | SinonSpiedInstance<T>;
+  type Overrides = Partial<{
+    statusRepository: Spied<CarpoolStatusRepository>;
+    requestRepository: Spied<CarpoolRequestRepository>;
+    lookupRepository: Spied<CarpoolLookupRepository>;
+    carpoolRepository: Spied<CarpoolRepository>;
+    geoRepository: Spied<CarpoolGeoRepository>;
+    geoService: Spied<GeoProvider>;
+  }>;
+
+  // sinon.spy(obj) instrumente l'objet en place : le cast est sûr
+  function getService(o: Overrides = {}): CarpoolAcquisitionService {
     return new CarpoolAcquisitionService(
       db.connection,
-      pick(overrides.statusRepository, statusRepository),
-      pick(overrides.requestRepository, requestRepository),
-      pick(overrides.lookupRepository, lookupRepository),
-      pick(overrides.carpoolRepository, carpoolRepository),
-      pick(overrides.geoRepository, geoRepository),
-      pick(overrides.geoService, geoService),
+      (o.statusRepository ?? statusRepository) as CarpoolStatusRepository,
+      (o.requestRepository ?? requestRepository) as CarpoolRequestRepository,
+      (o.lookupRepository ?? lookupRepository) as CarpoolLookupRepository,
+      (o.carpoolRepository ?? carpoolRepository) as CarpoolRepository,
+      (o.geoRepository ?? geoRepository) as CarpoolGeoRepository,
+      (o.geoService ?? geoService) as GeoProvider,
     );
   }
 
@@ -262,7 +272,7 @@ describe("CarpoolAcquisitionService", () => {
   it("Should raise error if distance too short terms is violated", async () => {
     const carpoolL = sinonSB.spy(lookupRepository);
     const service = getService({
-      CarpoolLookupRepository: carpoolL,
+      lookupRepository: carpoolL,
     });
 
     const data = {
@@ -330,7 +340,7 @@ describe("CarpoolAcquisitionService", () => {
   it("Should raise error if expired terms is violated", async () => {
     const carpoolL = sinonSB.spy(lookupRepository);
     const service = getService({
-      CarpoolLookupRepository: carpoolL,
+      lookupRepository: carpoolL,
     });
 
     const data = {
