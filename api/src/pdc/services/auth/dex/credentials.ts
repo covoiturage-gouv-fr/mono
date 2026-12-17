@@ -1,5 +1,6 @@
 import { ChannelCredentials, credentials } from "dep:grpc";
 import { Buffer } from "dep:buffer";
+import { readFileSync } from "node:fs";
 
 export type DexTlsConfig = {
   tls?: boolean;
@@ -17,9 +18,9 @@ export type DexCredentialsSpec =
 
 function pem(name: string, inline?: string, path?: string): Buffer | undefined {
   if (path) {
-    let content: Uint8Array;
+    let content: Buffer;
     try {
-      content = Deno.readFileSync(path);
+      content = readFileSync(path);
     } catch (e) {
       throw new Error(`[dex] cannot read ${name}_PATH ${path}: ${(e as Error).name}`);
     }

@@ -1,12 +1,15 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { dexCredentials, dexCredentialsSpec } from "./credentials.ts";
 
 const PEM = "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n";
 
 function tmp(content: string): string {
-  const path = Deno.makeTempFileSync();
-  Deno.writeTextFileSync(path, content);
+  const path = join(mkdtempSync(join(tmpdir(), "dex-")), "pem");
+  writeFileSync(path, content);
   return path;
 }
 

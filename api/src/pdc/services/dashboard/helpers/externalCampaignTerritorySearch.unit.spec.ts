@@ -1,5 +1,6 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
+import { readFileSync } from "node:fs";
 import { CODE_BY_TYPE, TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
   exactCodeOf,
@@ -144,8 +145,9 @@ describe("recherche de territoires : requête", () => {
 });
 
 describe("recherche de territoires : alignement avec la migration", () => {
-  const migration = Deno.readTextFileSync(
+  const migration = readFileSync(
     new URL("../../../../db/migrations/20261209100000-create-territory-search.sql", import.meta.url),
+    "utf8",
   );
 
   it("geo.fold_label plie les mêmes lettres que foldText", () => {
