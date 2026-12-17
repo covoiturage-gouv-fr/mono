@@ -26,6 +26,7 @@
     "npm:ajv-formats@3": "3.0.1_ajv@8.20.0",
     "npm:ajv-keywords@5": "5.1.0_ajv@8.20.0",
     "npm:ajv@^8.20.0": "8.20.0",
+    "npm:bcryptjs@3.0.3": "3.0.3",
     "npm:body-parser@^2.4.0": "2.4.0",
     "npm:commander@^15.1.0": "15.1.0",
     "npm:connect-redis@^7.1.0": "7.1.1_express-session@1.19.0",
@@ -830,6 +831,10 @@
     },
     "baseline-browser-mapping@2.11.37": {
       "integrity": "sha512-QYph+vfurmaxhNwi9FprfmtkT5cx2Keg8FzZ0vnjO8ukscIybVyZGMFwdllKGlTI6qyU8ck43OM9UXh+IFJihQ==",
+      "bin": true
+    },
+    "bcryptjs@3.0.3": {
+      "integrity": "sha512-GlF5wPWnSa/X5LKM1o0wz0suXIINz1iHRLvTS+sLyi7XPbe5ycmYI3DlZqVGZZtDgl4DmasFg7gOB3JYbphV5g==",
       "bin": true
     },
     "bl@4.1.0": {
@@ -3314,11 +3319,6 @@
     "https://deno.land/std@0.93.0/node/util.ts": "3888b31481d7830e62818078fa6372086a316fff8b3283db6d4a1e01c7012030",
     "https://deno.land/std@0.93.0/testing/_diff.ts": "961eaf6d9f5b0a8556c9d835bbc6fa74f5addd7d3b02728ba7936ff93364f7a3",
     "https://deno.land/std@0.93.0/testing/asserts.ts": "9ae4f282a1164efa53f566f15b09319e6de7eea0a4ed63e8db7faf8213f05d8c",
-    "https://deno.land/x/bcrypt@v0.4.1/mod.ts": "ff09bdae282583cf5f7d87efe37ddcecef7f14f6d12e8b8066a3058db8c6c2f7",
-    "https://deno.land/x/bcrypt@v0.4.1/src/bcrypt/base64.ts": "b8266450a4f1eb6960f60f2f7986afc4dde6b45bd2d7ee7ba10789e67e17b9f7",
-    "https://deno.land/x/bcrypt@v0.4.1/src/bcrypt/bcrypt.ts": "ec221648cc6453ea5e3803bc817c01157dada06aa6f7a0ba6b9f87aae32b21e2",
-    "https://deno.land/x/bcrypt@v0.4.1/src/main.ts": "08d201b289c8d9c46f8839c69cd6625b213863db29775c7a200afc3b540e64f8",
-    "https://deno.land/x/bcrypt@v0.4.1/src/worker.ts": "5a73bdfee9c9e622f47c9733d374b627dce52fb3ec1e74c8226698b3fc57ffac",
     "https://deno.land/x/grpc_basic@0.4.7/client.ts": "db2a754c42068800a95059af3272b894697725f2fcd2d3cf958cd00d37dc950a",
     "https://deno.land/x/grpc_basic@0.4.7/error.ts": "b2c4c17b2b1d3e7040db463b23a633ad6634865c8d4720e4fc7506718e87d3d6",
     "https://deno.land/x/grpc_basic@0.4.7/http2/conn.ts": "9188f139ff6fd83b79e43782f6469b0e4ca77c195814e48807216bdf86386e6b",
@@ -3348,6 +3348,7 @@
       "npm:ajv-formats@3",
       "npm:ajv-keywords@5",
       "npm:ajv@^8.20.0",
+      "npm:bcryptjs@3.0.3",
       "npm:body-parser@^2.4.0",
       "npm:commander@^15.1.0",
       "npm:connect-redis@^7.1.0",
