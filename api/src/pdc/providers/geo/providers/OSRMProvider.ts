@@ -10,6 +10,8 @@ const log = taggedLogger("[geo]");
 export class OSRMProvider implements RouteMetaProviderInterface {
   static readonly ilos = provider();
 
+  protected timeoutMs = 10_000;
+
   // Requires port-forwarding: just forward osrm in the infra repository
   protected domain = env_or_fail(
     "OSRM_URL",
@@ -25,6 +27,7 @@ export class OSRMProvider implements RouteMetaProviderInterface {
 
       const response = await fetcher.get(
         `${this.domain}/route/v1/driving/${encodeURIComponent(query)}`,
+        { signal: AbortSignal.timeout(this.timeoutMs) },
       );
       const data = await response.json();
       const distance = get(data, "routes.0.distance", null) as

@@ -7,6 +7,7 @@ import type { InseeCoderInterface, PointInterface } from "../interfaces/index.ts
 export class EtalabAPIGeoProvider implements InseeCoderInterface {
   static readonly ilos = provider();
 
+  protected timeoutMs = 10_000;
   protected domain = "https://geo.api.gouv.fr";
 
   async positionToInsee(geo: PointInterface): Promise<string> {
@@ -20,6 +21,7 @@ export class EtalabAPIGeoProvider implements InseeCoderInterface {
 
     const response = await fetcher.get(
       `${this.domain}/communes?${params.toString()}`,
+      { signal: AbortSignal.timeout(this.timeoutMs) },
     );
     const json: unknown = await response.json();
 
@@ -45,6 +47,7 @@ export class EtalabAPIGeoProvider implements InseeCoderInterface {
     });
     const response = await fetcher.get(
       `${this.domain}/communes?${params.toString()}`,
+      { signal: AbortSignal.timeout(this.timeoutMs) },
     );
     const json: unknown = await response.json();
 
