@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { raw } from "#/lib/pg/sql.ts";
 
 export interface UserInterface {
@@ -18,17 +18,17 @@ export class UserRepository {
   static readonly ilos = provider({
     identifier: UserRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: DenoPostgresConnection;
+  protected connection: PostgresConnection;
   protected readonly table = "auth.users";
 
-  constructor(connection: DenoPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
   public async find(_id: number): Promise<UserInterface | null> {
-    const rows = await this.connection.query<UserInterface>(sql`
+    const { rows } = await this.connection.getClient().query<UserInterface>(sql`
       SELECT _id, email, CONCAT(firstname, ' ', lastname) as fullname
       FROM ${raw(this.table)}
       WHERE _id = ${_id}  

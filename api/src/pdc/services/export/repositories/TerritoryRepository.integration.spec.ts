@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { TerritoryRepository } from "./TerritoryRepository.ts";
 
@@ -9,9 +9,9 @@ const SEEDED_TERRITORY = 1;
 
 describe("TerritoryRepository: custom territories", () => {
   let repository: TerritoryRepository;
-  let db: DenoDbContext;
+  let db: DbContext;
   let custom_id: number;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();

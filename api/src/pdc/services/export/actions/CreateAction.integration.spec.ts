@@ -26,16 +26,16 @@ import {
   InvalidParamsException,
   TooManyRequestsException,
 } from "#/ilos/common/index.ts";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { set } from "#/lib/object/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import { type User, users } from "#/db/seeds/users.ts";
 import {
   type AJVParamsInterface,
   assertHandler,
-  type DenoDbContext,
+  type DbContext,
   type KernelContext,
-  makeDenoDbBeforeAfter,
+  makeDbBeforeAfter,
   makeKernelBeforeAfter,
 } from "#/pdc/providers/test/index.ts";
 import { ExportServiceProvider as ExportSP } from "#/pdc/services/export/ExportServiceProvider.ts";
@@ -46,15 +46,15 @@ import { maxActivePerUser } from "../config/export.ts";
 import { handlerConfig, type ParamsInterface, type ResultInterface } from "../contracts/create.contract.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(ExportSP);
-const { before: denoDbBefore, after: denoDbAfter } = makeDenoDbBeforeAfter();
+const { before: denoDbBefore, after: denoDbAfter } = makeDbBeforeAfter();
 
 /**
  * Simple Export fetcher to get all records and cast their values
  */
 type FullExport = Export;
-function fetcher(db: DenoDbContext) {
+function fetcher(db: DbContext) {
   return async (): Promise<FullExport[]> => {
-    const rows = await db.connection.query<ReturnType<typeof Export.toJSON>>(sql`
+    const { rows } = await db.connection.getClient().query<ReturnType<typeof Export.toJSON>>(sql`
       SELECT *
       FROM export.exports
       ORDER BY _id ASC
@@ -69,7 +69,7 @@ describe("CreateAction V3", () => {
   // SETUP
   // ---------------------------------------------------------------------------
 
-  let db: DenoDbContext;
+  let db: DbContext;
   let kc: KernelContext;
   let fetchExports: () => Promise<FullExport[]>;
 
@@ -97,27 +97,18 @@ describe("CreateAction V3", () => {
     // Native Deno connection
     db = await denoDbBefore();
     kc = await kernelBefore();
-    await kc.kernel.getContainer().get(DenoPostgresConnection).down();
+    await kc.kernel.getContainer().get(PostgresConnection).down();
     kc.kernel
       .getContainer()
-      .rebind(DenoPostgresConnection)
+      .rebind(PostgresConnection)
       .toConstantValue(db.connection);
-
-    // @deprecated
-    // replace the legacy connection with the test one for non-migrated repositories
-    const { connectionString } = db.connection;
-    await kc.kernel.getContainer().get(LegacyPostgresConnection).down();
-    kc.kernel
-      .getContainer()
-      .rebind(LegacyPostgresConnection)
-      .toConstantValue(new LegacyPostgresConnection({ connectionString }));
 
     fetchExports = fetcher(db);
   });
 
   // Chaque cas part sans export actif : la borne par utilisateur ne joue que dans son propre test.
   beforeEach(async () => {
-    await db.connection.query(sql`UPDATE export.exports SET status = 'success'`);
+    await db.connection.getClient().query(sql`UPDATE export.exports SET status = 'success'`);
   });
 
   after(async () => {

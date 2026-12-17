@@ -1,5 +1,5 @@
 import { provider } from "#/ilos/common/meta.ts";
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import {
   TerritoryCodeEnum,
@@ -34,15 +34,15 @@ export class TerritoryRepository {
   static readonly ilos = provider({
     identifier: TerritoryRepositoryInterfaceResolver,
   });
-  static readonly inject = [DenoPostgresConnection] as const;
+  static readonly inject = [PostgresConnection] as const;
 
-  protected connection: DenoPostgresConnection;
+  protected connection: PostgresConnection;
   public readonly territoryTable = "territory.territory_group";
   public readonly pivotTable = "territory.territory_group_selector";
   public readonly geoTable = "geo.perimeters";
   public readonly perimeterTable = "territory.territory_perimeters";
 
-  constructor(connection: DenoPostgresConnection) {
+  constructor(connection: PostgresConnection) {
     this.connection = connection;
   }
 
@@ -54,7 +54,7 @@ export class TerritoryRepository {
    */
   public async getTerritorySelectors(territoryId: number): Promise<TerritorySelectorsInterface> {
     const q = sql`SELECT * FROM ${raw(this.pivotTable)} WHERE territory_group_id = ${territoryId}`;
-    const rows = await this.connection.query<PivotTerritorySelector>(q);
+    const { rows } = await this.connection.getClient().query<PivotTerritorySelector>(q);
 
     return rows.length ? this.formatSelectors(rows) : {};
   }
@@ -72,7 +72,7 @@ export class TerritoryRepository {
       FROM territory.get_arr_range(${territoryId}::int, ${from}::timestamptz, ${to}::timestamptz) r
       WHERE EXISTS (SELECT 1 FROM ${raw(this.perimeterTable)} WHERE territory_id = ${territoryId})
     `;
-    const rows = await this.connection.query<{ arr: string[] | null }>(q);
+    const { rows } = await this.connection.getClient().query<{ arr: string[] | null }>(q);
     return rows[0]?.arr ?? null;
   }
 
@@ -113,7 +113,7 @@ export class TerritoryRepository {
       LIMIT 1
     `;
 
-    const rows = await this.connection.query<{ name: string }>(q);
+    const { rows } = await this.connection.getClient().query<{ name: string }>(q);
     return rows.length > 0 ? rows[0].name : null;
   }
 
@@ -133,7 +133,7 @@ export class TerritoryRepository {
       AND year = geo.get_latest_millesime()
     `;
 
-    const rows = await this.connection.query<{ name: string }>(q);
+    const { rows } = await this.connection.getClient().query<{ name: string }>(q);
     return rows.map((r) => r.name);
   }
 
@@ -145,7 +145,7 @@ export class TerritoryRepository {
       WHERE _id IN (${join(ids.map((id) => sql`${id}::int`))})
       ORDER BY name
     `;
-    const rows = await this.connection.query<{ name: string }>(q);
+    const { rows } = await this.connection.getClient().query<{ name: string }>(q);
     return rows.map((r) => r.name);
   }
 }
