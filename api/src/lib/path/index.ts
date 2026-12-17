@@ -1,7 +1,10 @@
-import { basename, extname, join, parse } from "dep:path";
+import { posix } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const { basename, extname, join, parse } = posix;
 
 export { basename, extname, join, parse };
 
 export function basePath(): string {
-  return join(import.meta.url, "..", "..", "..");
+  return join(fileURLToPath(import.meta.url), "..", "..", "..");
 }

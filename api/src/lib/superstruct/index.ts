@@ -1,1 +1,1 @@
-export * from "jsr:@superstruct/core@^2";
+export * from "dep:superstruct";
