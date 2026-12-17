@@ -5,7 +5,7 @@ import {
   type NewableType,
   type ServiceContainerInterface,
 } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { RedisConnection } from "#/ilos/connection-redis/index.ts";
 import { Kernel as AbstractKernel } from "#/ilos/framework/index.ts";
 import { v4 as uuidV4 } from "#/lib/uuid/index.ts";
@@ -45,6 +45,7 @@ export function makeKernelCtor(
       providers: [
         [RedisConnection, new RedisConnection(connections.redis)],
         [LegacyPostgresConnection, new LegacyPostgresConnection(connections.postgres)],
+        [DenoPostgresConnection, new DenoPostgresConnection()],
       ],
     });
   }

@@ -60,7 +60,10 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
 
   public async call(options: Options): Promise<string> {
     assertMailerConfigured(this.mailer);
-    const appUrl = options.appUrl || this.config.get("app_url") as string;
+    const appUrl = options.appUrl || this.config.get<string | undefined>("app_url", undefined);
+    if (!appUrl) {
+      throw new Error("[purge] URL de reconnexion manquante (--app-url ou APP_APP_URL) ; arrêt avant tout envoi");
+    }
 
     // Phase 1 — avertir
     const toWarn = await this.usersRepository.findUsersToWarn(options.inactivity);
