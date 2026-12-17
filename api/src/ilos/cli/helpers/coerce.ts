@@ -5,7 +5,7 @@ export function coerceIntList(s: string): number[] {
   return s
     .split(",")
     .map((i) => parseInt(i))
-    .filter((i) => i && !isNaN(i));
+    .filter((i) => i && Number.isSafeInteger(i));
 }
 
 export function coerceDate(s: string | null): Date | null {
@@ -17,8 +17,9 @@ export function coerceDate(s: string | null): Date | null {
 
 // Commander affiche l'InvalidArgumentError et arrête la commande.
 export function coerceInt(s: string): number {
-  if (!/^-?\d+$/.test(s)) {
+  const n = /^-?\d+$/.test(s) ? parseInt(s, 10) : NaN;
+  if (!Number.isSafeInteger(n)) {
     throw new InvalidArgumentError("Not an integer.");
   }
-  return parseInt(s, 10);
+  return n;
 }
