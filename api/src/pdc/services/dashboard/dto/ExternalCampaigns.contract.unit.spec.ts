@@ -1,5 +1,5 @@
-import { assert, assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { parse } from "dep:yaml";
 import { Struct, validate } from "@/lib/superstruct/index.ts";
 import {
@@ -55,19 +55,19 @@ const failsOn = (value: unknown, field: string) => failures(value).some((f) => f
 
 describe("contrat spécification ↔ DTO des campagnes déclarées", () => {
   it("l'exemple de la spécification passe le DTO", () => {
-    assertEquals(failures(example), []);
+    assert.deepStrictEqual(failures(example), []);
   });
 
   it("les clés requises sont celles du DTO, territory_label excepté (facultatif et ignoré)", () => {
     const required = payload.required!;
-    assertEquals(required.includes("territory_label"), false);
+    assert.deepStrictEqual(required.includes("territory_label"), false);
     assert(Object.hasOwn(payload.properties!, "territory_label"));
     for (const key of Object.keys(payload.properties!)) {
       const { [key]: _, ...without } = example;
-      assertEquals(failsOn(without, key), required.includes(key), key);
+      assert.deepStrictEqual(failsOn(without, key), required.includes(key), key);
     }
-    assertEquals(failures({ ...example, territory_label: 12 }), []);
-    assertEquals(failures({ ...example, inconnu: 1 }), ["inconnu : Champ inconnu"]);
+    assert.deepStrictEqual(failures({ ...example, territory_label: 12 }), []);
+    assert.deepStrictEqual(failures({ ...example, inconnu: 1 }), ["inconnu : Champ inconnu"]);
   });
 
   it("les bornes numériques de la spécification sont celles du DTO", () => {
@@ -84,13 +84,15 @@ describe("contrat spécification ↔ DTO des campagnes déclarées", () => {
     const bounded = Object.entries(payload.properties!)
       .map(([key, s]) => [key, resolve(s)] as const)
       .filter(([, s]) => s.type === "integer" && Number.isFinite(s.maximum));
-    assertEquals(bounded.length, 9, "tous les champs numériques bornés");
+    assert.deepStrictEqual(bounded.length, 9, "tous les champs numériques bornés");
     for (const [field, s] of bounded) {
       const { minimum: min, maximum: max } = s;
       const base = { ...example, ...neutral };
-      for (const ok of [min, max]) assertEquals(failsOn({ ...base, [field]: ok }, field), false, `${field}=${ok}`);
+      for (const ok of [min, max]) {
+        assert.deepStrictEqual(failsOn({ ...base, [field]: ok }, field), false, `${field}=${ok}`);
+      }
       for (const ko of [min! - 1, max! + 1]) {
-        assertEquals(failsOn({ ...base, [field]: ko }, field), true, `${field}=${ko}`);
+        assert.deepStrictEqual(failsOn({ ...base, [field]: ko }, field), true, `${field}=${ko}`);
       }
     }
   });
@@ -104,15 +106,15 @@ describe("contrat spécification ↔ DTO des campagnes déclarées", () => {
     const base = { ...example, passager_gratuite: true, passager_reduction_ticket: true };
     for (const [field, s] of enums) {
       for (const value of s.enum!.filter((v) => v !== null)) {
-        assertEquals(failsOn({ ...base, [field]: value }, field), false, `${field}=${value}`);
+        assert.deepStrictEqual(failsOn({ ...base, [field]: value }, field), false, `${field}=${value}`);
       }
-      assertEquals(failsOn({ ...base, [field]: "inconnu" }, field), true, field);
+      assert.deepStrictEqual(failsOn({ ...base, [field]: "inconnu" }, field), true, field);
     }
-    assertEquals(response.properties!.status.enum, [...EXTERNAL_CAMPAIGN_STATUSES]);
+    assert.deepStrictEqual(response.properties!.status.enum, [...EXTERNAL_CAMPAIGN_STATUSES]);
   });
 
   it("les motifs de refus sont limités comme dans la spécification", () => {
-    assertEquals(response.properties!.rejection_reason.maxLength, LIMITS.motifRefus);
+    assert.deepStrictEqual(response.properties!.rejection_reason.maxLength, LIMITS.motifRefus);
   });
 
   describe("patterns", () => {
@@ -125,10 +127,10 @@ describe("contrat spécification ↔ DTO des campagnes déclarées", () => {
       for (const c of chars) {
         if (normalized.includes(c)) continue;
         const sample = `a${c}b`;
-        assertEquals(accepts(sample), re.test(sample), JSON.stringify(sample));
+        assert.deepStrictEqual(accepts(sample), re.test(sample), JSON.stringify(sample));
       }
       for (const first of ["-", "=", "+", "@", "a", "_"]) {
-        assertEquals(accepts(`${first}b`), re.test(`${first}b`), `premier caractère ${first}`);
+        assert.deepStrictEqual(accepts(`${first}b`), re.test(`${first}b`), `premier caractère ${first}`);
       }
     };
     // deno-lint-ignore no-explicit-any
@@ -162,7 +164,7 @@ describe("contrat spécification ↔ DTO des campagnes déclarées", () => {
         const own = failures({ ...example, territory_code: code }).some((f) =>
           f.startsWith("territory_code : Lettres") || f.startsWith("territory_code : Entre")
         );
-        assertEquals(!own, re.test(code), JSON.stringify(code));
+        assert.deepStrictEqual(!own, re.test(code), JSON.stringify(code));
       }
     });
   });
@@ -172,6 +174,6 @@ describe("contrat spécification ↔ DTO des campagnes déclarées", () => {
       [...payload.description!.matchAll(/\(`(\w+)` : `([^`]+)`\)/g)].map((m) => `${m[1]} : ${m[2]}`),
     );
     const implemented = new Set(Object.values(CROSS_RULES).map(([field, message]) => `${field} : ${message}`));
-    assertEquals(documented, implemented);
+    assert.deepStrictEqual(documented, implemented);
   });
 });

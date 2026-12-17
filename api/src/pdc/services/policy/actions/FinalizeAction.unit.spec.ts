@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { ConfigInterfaceResolver, KernelInterfaceResolver } from "@/ilos/common/index.ts";
 import { PolicyStatusEnum } from "../contracts/common/interfaces/PolicyInterface.ts";
 import { Policy } from "../engine/entities/Policy.ts";
@@ -72,6 +72,6 @@ describe("FinalizeAction.finalizeRange", () => {
     );
     await action.finalizeRange(new Date("2026-02-10T06:00:00Z"), new Date("2026-02-10T18:00:00Z"));
 
-    assertEquals(incentives.all().map((i) => i.statefulAmount), [150, 150, 150, 150, 150, 150, 0]);
+    assert.deepStrictEqual(incentives.all().map((i) => i.statefulAmount), [150, 150, 150, 150, 150, 150, 0]);
   });
 });

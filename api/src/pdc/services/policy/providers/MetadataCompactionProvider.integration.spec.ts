@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, beforeEach, describe, it } from "node:test";
 import sql from "../../../../lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
 import { MetadataCompactionProvider } from "./MetadataCompactionProvider.ts";
@@ -61,8 +61,8 @@ describe("MetadataCompactionProvider", () => {
       { key: "k.global.month.9-2026", value: 2, datetime: "2026-09-01 00:00:00", updated_at: "2026-09-01 12:00:00Z" },
       { key: "k.global.month.9-2026", value: 9, datetime: "2026-09-20 00:00:00" },
     ]);
-    assertEquals(await compaction.compact(1, BEFORE), 1);
-    assertEquals(await values(), { "k.global.month.9-2026": [2, 9] });
+    assert.deepStrictEqual(await compaction.compact(1, BEFORE), 1);
+    assert.deepStrictEqual(await values(), { "k.global.month.9-2026": [2, 9] });
   });
 
   it("keeps only the last version of each day", async () => {
@@ -74,8 +74,8 @@ describe("MetadataCompactionProvider", () => {
       { key: "k.global.campaign.global", value: 5, datetime: "2026-09-03 06:00:00" },
       { key: "k.global.campaign.global", value: 6, datetime: "2026-09-03 12:00:00" },
     ]);
-    assertEquals(await compaction.compact(1, BEFORE), 3);
-    assertEquals(await values(), { "k.global.campaign.global": [3, 4, 6] });
+    assert.deepStrictEqual(await compaction.compact(1, BEFORE), 3);
+    assert.deepStrictEqual(await values(), { "k.global.campaign.global": [3, 4, 6] });
   });
 
   it("reduces a closed day key to its latest row", async () => {
@@ -84,8 +84,8 @@ describe("MetadataCompactionProvider", () => {
       { key: "k.global.day.1-8-2026", value: 2, datetime: "2026-09-02 00:00:00" },
       { key: "k.global.day.1-8-2026", value: 3, datetime: "2026-09-03 00:00:00" },
     ]);
-    assertEquals(await compaction.compact(1, BEFORE), 2);
-    assertEquals(await values(), { "k.global.day.1-8-2026": [3] });
+    assert.deepStrictEqual(await compaction.compact(1, BEFORE), 2);
+    assert.deepStrictEqual(await values(), { "k.global.day.1-8-2026": [3] });
   });
 
   it("keeps the rows of a day key which is not closed yet", async () => {
@@ -96,7 +96,7 @@ describe("MetadataCompactionProvider", () => {
       { key: "k.global.day.9-9-2026", value: 2, datetime: "2026-10-09 06:00:00" },
     ]);
     await compaction.compact(1, BEFORE);
-    assertEquals(await values(), { "k.global.day.10-9-2026": [1, 2], "k.global.day.9-9-2026": [2] });
+    assert.deepStrictEqual(await values(), { "k.global.day.10-9-2026": [1, 2], "k.global.day.9-9-2026": [2] });
   });
 
   it("reads the period after the last .day. when the scope contains dots", async () => {
@@ -107,7 +107,7 @@ describe("MetadataCompactionProvider", () => {
       { key, value: 3, datetime: "2026-09-03 00:00:00" },
     ]);
     await compaction.compact(1, BEFORE);
-    assertEquals(await values(), { [key]: [3] });
+    assert.deepStrictEqual(await values(), { [key]: [3] });
   });
 
   it("never deletes the latest row of a key, even before the bound", async () => {
@@ -117,7 +117,7 @@ describe("MetadataCompactionProvider", () => {
       { key: "b.global.day.1-0-2026", value: 7, datetime: "2026-01-01 00:00:00" },
     ]);
     await compaction.compact(1, BEFORE);
-    assertEquals(await values(), { "a.global.campaign.global": [2], "b.global.day.1-0-2026": [7] });
+    assert.deepStrictEqual(await values(), { "a.global.campaign.global": [2], "b.global.day.1-0-2026": [7] });
   });
 
   it("does not touch rows on or after the bound", async () => {
@@ -126,8 +126,8 @@ describe("MetadataCompactionProvider", () => {
       { key: "a.global.campaign.global", value: 2, datetime: "2026-10-10 06:00:00" },
       { key: "a.global.campaign.global", value: 3, datetime: "2026-10-11 06:00:00" },
     ]);
-    assertEquals(await compaction.compact(1, BEFORE), 0);
-    assertEquals(await values(), { "a.global.campaign.global": [1, 2, 3] });
+    assert.deepStrictEqual(await compaction.compact(1, BEFORE), 0);
+    assert.deepStrictEqual(await values(), { "a.global.campaign.global": [1, 2, 3] });
   });
 
   it("only compacts the given policy", async () => {
@@ -137,8 +137,8 @@ describe("MetadataCompactionProvider", () => {
     ];
     await insert([...rows, ...rows.map((r) => ({ ...r, policy_id: 2 }))]);
     await compaction.compact(1, BEFORE);
-    assertEquals(await values(1), { "a.global.campaign.global": [2] });
-    assertEquals(await values(2), { "a.global.campaign.global": [1, 2] });
+    assert.deepStrictEqual(await values(1), { "a.global.campaign.global": [2] });
+    assert.deepStrictEqual(await values(2), { "a.global.campaign.global": [1, 2] });
   });
 
   it("dry-run counts without deleting", async () => {
@@ -146,8 +146,8 @@ describe("MetadataCompactionProvider", () => {
       { key: "a.global.campaign.global", value: 1, datetime: "2026-09-01 00:00:00" },
       { key: "a.global.campaign.global", value: 2, datetime: "2026-09-01 06:00:00" },
     ]);
-    assertEquals(await compaction.compact(1, BEFORE, { dryRun: true }), 1);
-    assertEquals(await values(), { "a.global.campaign.global": [1, 2] });
+    assert.deepStrictEqual(await compaction.compact(1, BEFORE, { dryRun: true }), 1);
+    assert.deepStrictEqual(await values(), { "a.global.campaign.global": [1, 2] });
   });
 
   it("works across several key batches", async () => {
@@ -157,7 +157,7 @@ describe("MetadataCompactionProvider", () => {
       rows.push({ key: `k${i}.global.campaign.global`, value: 2, datetime: "2026-09-01 06:00:00" });
     }
     await insert(rows);
-    assertEquals(await compaction.compact(1, BEFORE, { batchSize: 2 }), 5);
+    assert.deepStrictEqual(await compaction.compact(1, BEFORE, { batchSize: 2 }), 5);
   });
 
   it("lists policies having metas", async () => {
@@ -165,7 +165,7 @@ describe("MetadataCompactionProvider", () => {
       { policy_id: 3, key: "a", value: 1, datetime: "2026-09-01 00:00:00" },
       { policy_id: 2, key: "a", value: 1, datetime: "2026-09-01 00:00:00" },
     ]);
-    assertEquals(await compaction.listPolicyIds(), [2, 3]);
+    assert.deepStrictEqual(await compaction.listPolicyIds(), [2, 3]);
   });
 
   it("keeps reads identical at day start and at the bound", async () => {
@@ -188,6 +188,6 @@ describe("MetadataCompactionProvider", () => {
     };
     const previous = await read();
     await compaction.compact(1, BEFORE);
-    assertEquals(await read(), previous);
+    assert.deepStrictEqual(await read(), previous);
   });
 });

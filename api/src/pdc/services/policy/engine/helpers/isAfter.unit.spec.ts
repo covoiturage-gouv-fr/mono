@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
@@ -12,11 +12,11 @@ function setup(datetime: Date) {
 it("should return false if not in range", async () => {
   const ctx = setup(new Date("2022-01-03"));
   const res = isAfter(ctx, { date: new Date("2022-01-04") });
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });
 
 it("should return true if in range", async () => {
   const ctx = setup(new Date("2022-01-03"));
   const res = isAfter(ctx, { date: new Date("2022-01-02") });
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });

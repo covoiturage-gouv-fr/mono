@@ -1,5 +1,6 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, afterEach, before as beforeAll, beforeEach, describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { PoolClient } from "@/ilos/connection-postgres/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
@@ -43,7 +44,7 @@ describe("CarpoolGeoRepository", () => {
       },
       conn,
     );
-    assertEquals(processable, [
+    assert.deepStrictEqual(processable, [
       {
         carpool_id: carpool_id,
         start_datetime: insertableCarpool.start_datetime,
@@ -72,7 +73,7 @@ describe("CarpoolGeoRepository", () => {
       },
       conn,
     );
-    assertEquals(processable.length, 0);
+    assert.deepStrictEqual(processable.length, 0);
     await conn.query(sql`
     DELETE FROM ${raw(repository.table)}
     WHERE carpool_id = ${carpool_id}
@@ -88,7 +89,7 @@ describe("CarpoolGeoRepository", () => {
       },
       conn,
     );
-    assertEquals(processable, [
+    assert.deepStrictEqual(processable, [
       {
         carpool_id: carpool_id,
         start_datetime: insertableCarpool.start_datetime,
@@ -130,9 +131,9 @@ describe("CarpoolGeoRepository", () => {
     };
 
     const first = await repository.findProcessable(search, conn);
-    assertEquals(first.map((p) => p.carpool_id), ids.slice(0, 2));
+    assert.deepStrictEqual(first.map((p) => p.carpool_id), ids.slice(0, 2));
 
     const second = await repository.findProcessable({ ...search, after: { start_datetime, _id: ids[1] } }, conn);
-    assertEquals(second.map((p) => p.carpool_id), ids.slice(2));
+    assert.deepStrictEqual(second.map((p) => p.carpool_id), ids.slice(2));
   });
 });

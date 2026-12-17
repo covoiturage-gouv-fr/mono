@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
 import { UpdateOperatorAction } from "./UpdateOperatorAction.ts";
 
@@ -28,7 +29,7 @@ describe("UpdateOperatorAction (dashboard)", () => {
     const { action, updates } = setup();
     // deno-lint-ignore no-explicit-any
     await action.handle({ id: 3, name: "Nouveau", siret: "11111111111111" }, own as any);
-    assertEquals(updates, [{ id: 3, name: "Nouveau" }]);
+    assert.deepStrictEqual(updates, [{ id: 3, name: "Nouveau" }]);
   });
 
   it("refuses a SIRET change from an operator admin", async () => {
@@ -38,14 +39,14 @@ describe("UpdateOperatorAction (dashboard)", () => {
       () => action.handle({ id: 3, name: "Op", siret: "22222222222222" }, own as any),
       ForbiddenException,
     );
-    assertEquals(updates, []);
+    assert.deepStrictEqual(updates, []);
   });
 
   it("lets the registry change the SIRET", async () => {
     const { action, updates } = setup();
     // deno-lint-ignore no-explicit-any
     await action.handle({ id: 3, name: "Op", siret: "22222222222222" }, registry as any);
-    assertEquals(updates, [{ id: 3, name: "Op", siret: "22222222222222" }]);
+    assert.deepStrictEqual(updates, [{ id: 3, name: "Op", siret: "22222222222222" }]);
   });
 
   it("refuses another operator's admin", async () => {
@@ -70,6 +71,6 @@ describe("UpdateOperatorAction (dashboard)", () => {
     const { action, updates } = setup();
     // deno-lint-ignore no-explicit-any
     await action.handle({ id: 3, name: "Op", siret: "33333333333333" }, registry as any);
-    assertEquals(updates.length, 1);
+    assert.deepStrictEqual(updates.length, 1);
   });
 });

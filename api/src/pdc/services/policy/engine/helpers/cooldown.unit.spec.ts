@@ -1,4 +1,4 @@
-import { it } from "dep:testing-bdd";
+import { it } from "node:test";
 
 import { StatefulContextInterface, StatelessContextInterface } from "../../interfaces/index.ts";
 import { process } from "../tests/macro.ts";

@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 
 import type { GeoJSON } from "@/pdc/services/geo/contracts/GeoJson.ts";
 import { StatelessContext } from "../entities/Context.ts";
@@ -358,19 +359,19 @@ function setup(start_lat: number, start_lon: number, end_lat: number, end_lon: n
 it("Should return true if start and end is in Rennes TC shape", () => {
   const ctx = setup(startIn.lat, startIn.lon, endIn.lat, endIn.lon);
   const res = isStartAndEndInside(ctx, lignesTCRennes);
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });
 
 it("Should return false if start point is not in Rennes TC shape", () => {
   const ctx = setup(startOut.lat, startOut.lon, endIn.lat, endIn.lon);
   const res = isStartAndEndInside(ctx, lignesTCRennes);
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });
 
 it("Should return false if start and end point is not in Rennes TC shape", () => {
   const ctx = setup(startOut.lat, startOut.lon, endOut.lat, endOut.lon);
   const res = isStartAndEndInside(ctx, lignesTCRennes);
-  assertEquals(res, false);
+  assert.deepStrictEqual(res, false);
 });
 
 it("Should throw if start and end point is in Rennes TC shape", () => {

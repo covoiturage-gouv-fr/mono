@@ -1,12 +1,12 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { coordinatesKeyword } from "./coordinatesKeyword.ts";
 
 function test(input: { lat: number; lon: number }, expected: boolean) {
   return () => {
     const latResult = (coordinatesKeyword as any).compile("lat")(input.lat);
     const lonResult = (coordinatesKeyword as any).compile("lon")(input.lon);
-    assertEquals(latResult && lonResult, expected);
+    assert.deepStrictEqual(latResult && lonResult, expected);
   };
 }
 

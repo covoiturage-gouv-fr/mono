@@ -1,5 +1,6 @@
-import { assertEquals, assertMatch, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import sinon from "dep:sinon";
 import { logger } from "@/lib/logger/index.ts";
 import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
@@ -31,7 +32,7 @@ describe("ProcessGeoCommand", () => {
   it("logs the window at start", async () => {
     processGeo.resolves({ count: 0, failed: 0 });
     await command.call(opts);
-    assertEquals(
+    assert.deepStrictEqual(
       lines()[0],
       "[geo] start from=2026-10-01T00:00:00.000Z to=2026-10-02T00:00:00.000Z size=2 loop=true failed_only=false",
     );
@@ -51,10 +52,10 @@ describe("ProcessGeoCommand", () => {
     await command.call(opts);
 
     const batches = lines().filter((l) => l.startsWith("[geo] batch"));
-    assertEquals(batches.length, 2);
-    assertMatch(batches[0], /batch=1 count=2 failed=1 total=2 total_failed=1 cursor=2026-10-01T08:00:00.000Z ms=/);
-    assertMatch(batches[1], /batch=2 count=1 failed=0 total=3 total_failed=1 cursor=2026-10-01T09:00:00.000Z ms=/);
-    assertMatch(batches[1], / per_s=\d+$/);
+    assert.deepStrictEqual(batches.length, 2);
+    assert.match(batches[0], /batch=1 count=2 failed=1 total=2 total_failed=1 cursor=2026-10-01T08:00:00.000Z ms=/);
+    assert.match(batches[1], /batch=2 count=1 failed=0 total=3 total_failed=1 cursor=2026-10-01T09:00:00.000Z ms=/);
+    assert.match(batches[1], / per_s=\d+$/);
   });
 
   it("resumes each batch after the cursor of the previous one", async () => {
@@ -63,8 +64,8 @@ describe("ProcessGeoCommand", () => {
     processGeo.onSecondCall().resolves({ count: 0, failed: 0 });
     await command.call({ ...opts, failed: true });
 
-    assertEquals(processGeo.firstCall.args[0].after, undefined);
-    assertEquals(processGeo.secondCall.args[0].after, cursor);
+    assert.deepStrictEqual(processGeo.firstCall.args[0].after, undefined);
+    assert.deepStrictEqual(processGeo.secondCall.args[0].after, cursor);
   });
 
   it("logs a summary at the end", async () => {
@@ -75,7 +76,7 @@ describe("ProcessGeoCommand", () => {
     });
     processGeo.onSecondCall().resolves({ count: 0, failed: 0 });
     await command.call(opts);
-    assertMatch(lines().at(-1)!, /^\[geo\] done batches=2 total=2 total_failed=1 ms=\d+ per_s=\d+$/);
+    assert.match(lines().at(-1)!, /^\[geo\] done batches=2 total=2 total_failed=1 ms=\d+ per_s=\d+$/);
   });
 
   describe("date window", () => {
@@ -86,7 +87,7 @@ describe("ProcessGeoCommand", () => {
 
     it("accepts --after alone", async () => {
       await command.call({ ...base, after: opts.after });
-      assertEquals(window().from, opts.after);
+      assert.deepStrictEqual(window().from, opts.after);
     });
 
     it("rejects --until without --after", async () => {
@@ -96,8 +97,8 @@ describe("ProcessGeoCommand", () => {
     it("defaults to the last day", async () => {
       sinon.useFakeTimers({ now: new Date("2026-10-17T12:00:00Z"), toFake: ["Date"] });
       await command.call(base);
-      assertEquals(window().from, new Date("2026-10-16T12:00:00Z"));
-      assertEquals(window().to, new Date("2026-10-17T12:00:00Z"));
+      assert.deepStrictEqual(window().from, new Date("2026-10-16T12:00:00Z"));
+      assert.deepStrictEqual(window().to, new Date("2026-10-17T12:00:00Z"));
     });
 
     it("rejects --last-days with --after", async () => {

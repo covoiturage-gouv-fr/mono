@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { WelcomeUserNotification } from "../notifications/WelcomeUserNotification.ts";
 import { BrevoProvider } from "./BrevoProvider.ts";
@@ -47,10 +47,10 @@ describe("BrevoProvider.sendWelcomeEmail", () => {
       login_url: "https://partenaire.example.com",
     });
 
-    assertEquals(calls.length, 1);
-    assertEquals(calls[0].url, configured["brevo.apiUrl"]);
-    assertEquals(calls[0].body.templateId, 12);
-    assertEquals(calls[0].body.params, {
+    assert.deepStrictEqual(calls.length, 1);
+    assert.deepStrictEqual(calls[0].url, configured["brevo.apiUrl"]);
+    assert.deepStrictEqual(calls[0].body.templateId, 12);
+    assert.deepStrictEqual(calls[0].body.params, {
       email: "u@example.com",
       siret: "12345678901234",
       login_url: "https://partenaire.example.com",
@@ -65,8 +65,8 @@ describe("BrevoProvider.sendWelcomeEmail", () => {
 
     await provider.sendWelcomeEmail({ email: "u@example.com", siret: "", login_url: "https://x" });
 
-    assertEquals(calls.length, 1);
-    assertEquals(sent.length, 0);
+    assert.deepStrictEqual(calls.length, 1);
+    assert.deepStrictEqual(sent.length, 0);
   });
 
   it("envoie l'e-mail de bienvenue par SMTP quand Brevo n'est pas configuré", async () => {
@@ -77,10 +77,10 @@ describe("BrevoProvider.sendWelcomeEmail", () => {
 
     await provider.sendWelcomeEmail({ email: "u@example.com", siret: "12345678901234", login_url: "https://x" });
 
-    assertEquals(calls.length, 0);
-    assertEquals(sent.length, 1);
-    assertEquals(sent[0].to, "u@example.com");
-    assertEquals(sent[0].data.siret, "12345678901234");
-    assertEquals(sent[0].data.action_href, "https://x");
+    assert.deepStrictEqual(calls.length, 0);
+    assert.deepStrictEqual(sent.length, 1);
+    assert.deepStrictEqual(sent[0].to, "u@example.com");
+    assert.deepStrictEqual(sent[0].data.siret, "12345678901234");
+    assert.deepStrictEqual(sent[0].data.action_href, "https://x");
   });
 });

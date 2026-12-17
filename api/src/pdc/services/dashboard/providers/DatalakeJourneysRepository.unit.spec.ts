@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
 import { DatalakeClient } from "./DatalakeClient.ts";
 import { DatalakeJourneysRepository } from "./DatalakeJourneysRepository.ts";
@@ -62,12 +63,12 @@ describe("DatalakeJourneysRepository", () => {
     await repo().getIncentiveByDay({ campaign_id: 7, date: new Date("2026-11-30T12:00:00Z"), role: "registry.admin" });
 
     const url = new URL(calls[0].url);
-    assertEquals(url.origin + url.pathname, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-day");
-    assertEquals(url.searchParams.get("from"), "2026-09-30");
-    assertEquals(url.searchParams.get("to"), "2026-11-30");
-    assertEquals(url.searchParams.has("operator_id"), false);
-    assertEquals((calls[0].init.headers as Record<string, string>).Authorization, "Bearer secret");
-    assertEquals(calls[0].init.signal instanceof AbortSignal, true);
+    assert.deepStrictEqual(url.origin + url.pathname, "http://dl.local:8000/internal/v1/partners/campaigns/7/by-day");
+    assert.deepStrictEqual(url.searchParams.get("from"), "2026-09-30");
+    assert.deepStrictEqual(url.searchParams.get("to"), "2026-11-30");
+    assert.deepStrictEqual(url.searchParams.has("operator_id"), false);
+    assert.deepStrictEqual((calls[0].init.headers as Record<string, string>).Authorization, "Bearer secret");
+    assert.deepStrictEqual(calls[0].init.signal instanceof AbortSignal, true);
   });
 
   it("impose operator_id depuis le périmètre de l'appelant", async () => {
@@ -75,16 +76,16 @@ describe("DatalakeJourneysRepository", () => {
     await repo().getIncentiveByMonth({ campaign_id: 7, year: 2026, operator_id: 9 });
 
     const url = new URL(calls[0].url);
-    assertEquals(url.pathname, "/internal/v1/partners/campaigns/7/by-month");
-    assertEquals(url.searchParams.get("year"), "2026");
-    assertEquals(url.searchParams.get("operator_id"), "9");
+    assert.deepStrictEqual(url.pathname, "/internal/v1/partners/campaigns/7/by-month");
+    assert.deepStrictEqual(url.searchParams.get("year"), "2026");
+    assert.deepStrictEqual(url.searchParams.get("operator_id"), "9");
   });
 
   it("refuse une campagne hors territoire sans appeler le datalake", async () => {
     policyFound = false;
     stub([]);
     await assertRejects(() => repo().getOperatorsByMonth({ campaign_id: 7, territory_id: 3 }), NotFoundException);
-    assertEquals(calls.length, 0);
+    assert.deepStrictEqual(calls.length, 0);
   });
 
   it("refuse un compte partenaire sans périmètre, sans appeler le datalake", async () => {
@@ -93,13 +94,13 @@ describe("DatalakeJourneysRepository", () => {
       () => repo().getOperatorsByMonth({ campaign_id: 7, role: "territory.admin" }),
       ForbiddenException,
     );
-    assertEquals(calls.length, 0);
+    assert.deepStrictEqual(calls.length, 0);
   });
 
   it("agrège les opérateurs par jour pour incentive/day", async () => {
     stub(dayRows);
     const res = await repo().getIncentiveByDay({ campaign_id: 7, role: "registry.admin" });
-    assertEquals(res, [
+    assert.deepStrictEqual(res, [
       { start_date: "2026-11-01", campaign_id: 7, journeys: 5, incented_journeys: 1, incentive_amount: 50 },
       { start_date: "2026-11-02", campaign_id: 7, journeys: 3, incented_journeys: 2, incentive_amount: 100 },
     ]);
@@ -108,7 +109,7 @@ describe("DatalakeJourneysRepository", () => {
   it("agrège les opérateurs par mois pour incentive/month", async () => {
     stub(monthRows);
     const res = await repo().getIncentiveByMonth({ campaign_id: 7, role: "registry.admin" });
-    assertEquals(res, [
+    assert.deepStrictEqual(res, [
       { year: 2026, month: 9, campaign_id: 7, journeys: 1, incented_journeys: 1, incentive_amount: 5 },
       { year: 2026, month: 10, campaign_id: 7, journeys: 10, incented_journeys: 3, incentive_amount: 30 },
     ]);
@@ -117,7 +118,7 @@ describe("DatalakeJourneysRepository", () => {
   it("joint operator_name en une requête et garde le tri (operators/day)", async () => {
     stub(dayRows);
     const res = await repo().getOperatorsByDay({ campaign_id: 7, role: "registry.admin" });
-    assertEquals(
+    assert.deepStrictEqual(
       res.map((r) => [r.start_date, r.operator_id, r.operator_name]),
       [
         ["2026-11-01", 1, "Op A"],
@@ -125,15 +126,15 @@ describe("DatalakeJourneysRepository", () => {
         ["2026-11-02", 2, "Op B"],
       ],
     );
-    assertEquals(res[0].campaign_id, 7);
-    assertEquals(queries.filter((q) => q.includes("operator.operators")).length, 1);
-    assertEquals(queries.some((q) => q.includes("ANY(")), true);
+    assert.deepStrictEqual(res[0].campaign_id, 7);
+    assert.deepStrictEqual(queries.filter((q) => q.includes("operator.operators")).length, 1);
+    assert.deepStrictEqual(queries.some((q) => q.includes("ANY(")), true);
   });
 
   it("operators/month : noms joints, tri année/mois/opérateur", async () => {
     stub(monthRows);
     const res = await repo().getOperatorsByMonth({ campaign_id: 7, role: "registry.admin" });
-    assertEquals(res.map((r) => [r.year, r.month, r.operator_id, r.operator_name]), [
+    assert.deepStrictEqual(res.map((r) => [r.year, r.month, r.operator_id, r.operator_name]), [
       [2026, 9, 1, "Op A"],
       [2026, 10, 1, "Op A"],
       [2026, 10, 2, "Op B"],

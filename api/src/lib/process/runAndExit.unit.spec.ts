@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { runAndExit } from "./index.ts";
 
 function setup() {
@@ -16,8 +16,8 @@ describe("runAndExit", () => {
       () => Promise.resolve(void calls.push("shutdown")),
       { exit },
     );
-    assertEquals(calls, ["run", "shutdown"]);
-    assertEquals(exits, [0]);
+    assert.deepStrictEqual(calls, ["run", "shutdown"]);
+    assert.deepStrictEqual(exits, [0]);
   });
 
   it("exits 1 after shutdown when the command fails", async () => {
@@ -28,19 +28,19 @@ describe("runAndExit", () => {
       () => Promise.resolve(void (shutdown = true)),
       { exit },
     );
-    assertEquals(shutdown, true);
-    assertEquals(exits, [1]);
+    assert.deepStrictEqual(shutdown, true);
+    assert.deepStrictEqual(exits, [1]);
   });
 
   it("exits 1 when shutdown fails", async () => {
     const { exits, exit } = setup();
     await runAndExit(() => Promise.resolve(), () => Promise.reject(new Error("boom")), { exit });
-    assertEquals(exits, [1]);
+    assert.deepStrictEqual(exits, [1]);
   });
 
   it("exits anyway when shutdown hangs, keeping the command code", async () => {
     const { exits, exit } = setup();
     await runAndExit(() => Promise.resolve(), () => new Promise(() => {}), { exit, maxShutdownMs: 10 });
-    assertEquals(exits, [0]);
+    assert.deepStrictEqual(exits, [0]);
   });
 });

@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import {
   ContextType,
   FunctionalHandlerInterface,
@@ -120,7 +121,7 @@ describe("Foundation: Action", () => {
       },
       context: defaultContext,
     });
-    assertEquals(result, 2);
+    assert.deepStrictEqual(result, 2);
   });
 
   it("Action: should work with middleware", async () => {
@@ -155,7 +156,7 @@ describe("Foundation: Action", () => {
       context: defaultContext,
     });
 
-    assertEquals(result, 1);
+    assert.deepStrictEqual(result, 1);
   });
 
   it("Action: should work with ordered middleware", async () => {
@@ -186,7 +187,7 @@ describe("Foundation: Action", () => {
       },
       context: defaultContext,
     });
-    assertEquals(result, "hello world Sam!?");
+    assert.deepStrictEqual(result, "hello world Sam!?");
   });
 
   it("should raise an error if no handle method is defined", async () => {
@@ -198,7 +199,7 @@ describe("Foundation: Action", () => {
     })
     class BasicAction extends Action {}
     const action = await build(BasicAction);
-    assertRejects(
+    await assertRejects(
       async () => {
         await action({
           result: {},

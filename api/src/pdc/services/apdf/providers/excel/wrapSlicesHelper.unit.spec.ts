@@ -1,5 +1,6 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { BoundedSlices, UnboundedSlices } from "@/pdc/services/policy/contracts/common/interfaces/Slices.ts";
 import { findBoundary, toBoundedSlices, wrapSlices as wrap } from "./wrapSlicesHelper.ts";
 
@@ -68,8 +69,8 @@ it("[boundaries] find min and max (sorted)", () => {
     { start: 30, end: 40 },
   ];
 
-  assertEquals(findBoundary("min", slices), 10);
-  assertEquals(findBoundary("max", slices), 40);
+  assert.deepStrictEqual(findBoundary("min", slices), 10);
+  assert.deepStrictEqual(findBoundary("max", slices), 40);
 });
 
 it("[boundaries] find min and max (unsorted)", () => {
@@ -80,6 +81,6 @@ it("[boundaries] find min and max (unsorted)", () => {
     { start: 10, end: 20 },
   ];
 
-  assertEquals(findBoundary("min", slices), 10);
-  assertEquals(findBoundary("max", slices), 100);
+  assert.deepStrictEqual(findBoundary("min", slices), 10);
+  assert.deepStrictEqual(findBoundary("max", slices), 100);
 });

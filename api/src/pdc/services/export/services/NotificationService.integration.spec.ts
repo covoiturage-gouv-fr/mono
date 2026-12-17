@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { Export, ExportStatus } from "../models/Export.ts";
 import { NotificationService } from "./NotificationService.ts";
 
@@ -50,9 +50,9 @@ describe("NotificationService", () => {
 
     await service.success(makeExport());
 
-    assertEquals(sent.length, 1);
-    assertEquals(sent[0].to, { name: "U Ser", address: "u@test.fr" });
-    assertEquals(sent[0].data?.action_href, "https://partenaire.example.com/activite/export/");
+    assert.deepStrictEqual(sent.length, 1);
+    assert.deepStrictEqual(sent[0].to, { name: "U Ser", address: "u@test.fr" });
+    assert.deepStrictEqual(sent[0].data?.action_href, "https://partenaire.example.com/activite/export/");
   });
 
   it("emails the export creator on error", async () => {
@@ -61,7 +61,7 @@ describe("NotificationService", () => {
 
     await service.error(makeExport());
 
-    assertEquals(sent.length, 1);
-    assertEquals(sent[0].to, { name: "U Ser", address: "u@test.fr" });
+    assert.deepStrictEqual(sent.length, 1);
+    assert.deepStrictEqual(sent[0].to, { name: "U Ser", address: "u@test.fr" });
   });
 });

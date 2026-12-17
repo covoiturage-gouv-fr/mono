@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { v4 as uuidV4 } from "../../../../../lib/uuid/index.ts";
 import { OperatorsEnum } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
@@ -164,6 +164,6 @@ it("should enforce driver monthly amount limit (50 EUR)", async () =>
 
 it("exposes the declared incentives SIREN for the APDF", () => {
   const params = new Handler(25_000_00).params();
-  assertEquals(params.extras, { declared_incentives: { siren: "200075372" } });
-  assertEquals(params.limits, { glob: 25_000_00 });
+  assert.deepStrictEqual(params.extras, { declared_incentives: { siren: "200075372" } });
+  assert.deepStrictEqual(params.limits, { glob: 25_000_00 });
 });

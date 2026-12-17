@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { Request, Response } from "dep:express";
 import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
@@ -56,40 +56,40 @@ describe("testCallbackRoute", () => {
   it("400 without credentials", async () => {
     const { req, res, out } = makeReqRes({});
     await testCallbackRoute(makeConfig(accounts), userRepository)(req, res, () => {});
-    assertEquals(out.status, 400);
+    assert.deepStrictEqual(out.status, 400);
   });
 
   it("401 on wrong password, no session written", async () => {
     const { req, res, out } = makeReqRes({ email: "admin@x.test", password: "nope" });
     await testCallbackRoute(makeConfig(accounts), userRepository)(req, res, () => {});
-    assertEquals(out.status, 401);
-    assertEquals(out.regenerated, false);
-    assertEquals(out.session.user, undefined);
+    assert.deepStrictEqual(out.status, 401);
+    assert.deepStrictEqual(out.regenerated, false);
+    assert.deepStrictEqual(out.session.user, undefined);
   });
 
   it("401 on unknown email", async () => {
     const { req, res, out } = makeReqRes({ email: "ghost@x.test", password: "pw" });
     await testCallbackRoute(makeConfig(accounts), userRepository)(req, res, () => {});
-    assertEquals(out.status, 401);
+    assert.deepStrictEqual(out.status, 401);
   });
 
   it("401 when the account is not in the database", async () => {
     const { req, res, out } = makeReqRes({ email: "orphan@x.test", password: "pw" });
     await testCallbackRoute(makeConfig(accounts), userRepository)(req, res, () => {});
-    assertEquals(out.status, 401);
-    assertEquals(out.regenerated, false);
+    assert.deepStrictEqual(out.status, 401);
+    assert.deepStrictEqual(out.regenerated, false);
   });
 
   it("regenerates session and writes the database user (scopes included)", async () => {
     const { req, res, out } = makeReqRes({ email: "operator@x.test", password: "pw" });
     await testCallbackRoute(makeConfig(accounts), userRepository)(req, res, () => {});
-    assertEquals(out.status, undefined); // res.json without explicit status = 200
-    assertEquals(out.regenerated, true);
+    assert.deepStrictEqual(out.status, undefined); // res.json without explicit status = 200
+    assert.deepStrictEqual(out.regenerated, true);
     const user = out.session.user as { role: string; operator_id: number; scopes: unknown[]; permissions: string[] };
-    assertEquals(user.role, "operator.admin");
-    assertEquals(user.operator_id, 1);
-    assertEquals(user.scopes.length, 1);
-    assertEquals(user.permissions.includes("operator.user.list"), true);
+    assert.deepStrictEqual(user.role, "operator.admin");
+    assert.deepStrictEqual(user.operator_id, 1);
+    assert.deepStrictEqual(user.scopes.length, 1);
+    assert.deepStrictEqual(user.permissions.includes("operator.user.list"), true);
   });
 
   it("records the login time in the session", async () => {
@@ -97,6 +97,6 @@ describe("testCallbackRoute", () => {
     const before = Date.now();
     await testCallbackRoute(makeConfig(accounts), userRepository)(req, res, () => {});
     const at = out.session.logged_in_at as number;
-    assertEquals(at >= before && at <= Date.now(), true);
+    assert.deepStrictEqual(at >= before && at <= Date.now(), true);
   });
 });

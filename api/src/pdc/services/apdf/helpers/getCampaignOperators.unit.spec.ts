@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { KernelInterfaceResolver, NotFoundException } from "@/ilos/common/index.ts";
 import sinon from "dep:sinon";
 import {
@@ -28,7 +29,7 @@ describe("getCampaignOperator", () => {
     ]);
     kernelStub.resolves(response);
     const result = await getPolicyUuidList(kernel, "apdf", 1);
-    assertEquals(result, ["12345678900001", "98765432100001"]);
+    assert.deepStrictEqual(result, ["12345678900001", "98765432100001"]);
   });
 
   it("getPolicyUuidList: no policy found", async () => {
@@ -55,7 +56,7 @@ describe("getCampaignOperator", () => {
     ];
     kernelStub.resolves(response);
     const result = await uuidToOperatorId(kernel, "apdf", query);
-    assertEquals(result, [1, 2]);
+    assert.deepStrictEqual(result, [1, 2]);
   });
 
   it("uuidToOperatorId: empty", async () => {
@@ -64,7 +65,7 @@ describe("getCampaignOperator", () => {
     const response: FindByUuidResult = [];
     kernelStub.resolves(response);
     const result = await uuidToOperatorId(kernel, "apdf", query);
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 
   it("uuidToOperatorId: no matching UUID", async () => {
@@ -73,7 +74,7 @@ describe("getCampaignOperator", () => {
     const response: FindByUuidResult = [];
     kernelStub.resolves(response);
     const result = await uuidToOperatorId(kernel, "apdf", query);
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 
   it("getDeclaredOperators: success", async () => {
@@ -91,7 +92,7 @@ describe("getCampaignOperator", () => {
       "apdf",
       policy._id,
     );
-    assertEquals(result, [1, 2]);
+    assert.deepStrictEqual(result, [1, 2]);
   });
 
   it("getDeclaredOperators: no matching UUID", async () => {
@@ -105,7 +106,7 @@ describe("getCampaignOperator", () => {
       "apdf",
       policy._id,
     );
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 
   it("getDeclaredOperators: empty", async () => {
@@ -119,7 +120,7 @@ describe("getCampaignOperator", () => {
       "apdf",
       policy._id,
     );
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 
   function fakePolicy(id: number, operators: string[]): PolicyFindResult {

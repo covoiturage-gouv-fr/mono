@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { ContextType, ParamsType, ResultType } from "@/ilos/common/index.ts";
 
 import { HasPermissionMiddleware } from "./HasPermissionMiddleware.ts";
@@ -33,7 +34,7 @@ const callFactory = (
 it("Permission middleware: matching 1 permission", async () => {
   const permissions = ["test.ok"];
   const { params, context } = callFactory(permissions);
-  assertEquals(
+  assert.deepStrictEqual(
     await middleware.process(params, context, () => {}, permissions),
     undefined,
   );
@@ -42,30 +43,22 @@ it("Permission middleware: matching 1 permission", async () => {
 it("Permission middleware: no method permissions", async () => {
   const permissions = ["test.ok"];
   const { params, context } = callFactory(permissions);
-  await assertRejects(async () =>
-    middleware.process(params, context, () => {}, [])
-  );
+  await assertRejects(async () => middleware.process(params, context, () => {}, []));
 });
 
 it("Permission middleware: no user permissions", async () => {
   const { params, context } = callFactory([]);
-  await assertRejects(async () =>
-    middleware.process(params, context, () => {}, ["not-ok"])
-  );
+  await assertRejects(async () => middleware.process(params, context, () => {}, ["not-ok"]));
 });
 
 it("Permission middleware: different permission", async () => {
   const permissions: string[] = ["test.ok"];
   const { params, context } = callFactory(permissions);
-  await assertRejects(async () =>
-    middleware.process(params, context, () => {}, ["not-ok"])
-  );
+  await assertRejects(async () => middleware.process(params, context, () => {}, ["not-ok"]));
 });
 
 it("Permission middleware: not matching all permissions", async () => {
   const permissions: string[] = ["perm1"];
   const { params, context } = callFactory(permissions);
-  await assertRejects(async () =>
-    middleware.process(params, context, () => {}, ["perm1", "perm2"])
-  );
+  await assertRejects(async () => middleware.process(params, context, () => {}, ["perm1", "perm2"]));
 });

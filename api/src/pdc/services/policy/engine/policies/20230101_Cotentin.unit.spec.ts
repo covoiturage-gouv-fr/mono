@@ -1,5 +1,5 @@
-import { assertEquals, assertNotEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { v4 as uuidV4 } from "../../../../../lib/uuid/index.ts";
 import { OperatorsEnum } from "../../interfaces/index.ts";
 import { makeProcessHelper } from "../tests/macro.ts";
@@ -177,7 +177,7 @@ it(
 it("latest operator", () => {
   const handler = new Handler(100);
   const { operators } = handler.params();
-  assertNotEquals(operators, undefined);
-  assertNotEquals(operators, []);
-  assertEquals(operators, [OperatorsEnum.BLABLACAR_DAILY]);
+  assert.notDeepStrictEqual(operators, undefined);
+  assert.notDeepStrictEqual(operators, []);
+  assert.deepStrictEqual(operators, [OperatorsEnum.BLABLACAR_DAILY]);
 });

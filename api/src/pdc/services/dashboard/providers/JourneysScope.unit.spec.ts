@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
 import { dayWindow } from "./JourneysScope.ts";
 
 describe("dayWindow", () => {
@@ -10,7 +10,7 @@ describe("dayWindow", () => {
   });
 
   it("va de la date moins 2 mois à la date", () => {
-    assertEquals(dayWindow(new Date("2026-11-30T12:00:00Z")), { from: "2026-09-30", to: "2026-11-30" });
+    assert.deepStrictEqual(dayWindow(new Date("2026-11-30T12:00:00Z")), { from: "2026-09-30", to: "2026-11-30" });
   });
 
   it("utilise aujourd'hui sans date", () => {
@@ -21,11 +21,11 @@ describe("dayWindow", () => {
       }
     }
     globalThis.Date = FixedDate as DateConstructor;
-    assertEquals(dayWindow(), { from: "2026-10-04", to: "2026-12-04" });
+    assert.deepStrictEqual(dayWindow(), { from: "2026-10-04", to: "2026-12-04" });
   });
 
   it("reste stable près de minuit UTC (jours calculés en UTC)", () => {
-    assertEquals(dayWindow(new Date("2026-11-30T23:30:00Z")), { from: "2026-09-30", to: "2026-11-30" });
-    assertEquals(dayWindow(new Date("2026-12-01T00:30:00Z")), { from: "2026-10-01", to: "2026-12-01" });
+    assert.deepStrictEqual(dayWindow(new Date("2026-11-30T23:30:00Z")), { from: "2026-09-30", to: "2026-11-30" });
+    assert.deepStrictEqual(dayWindow(new Date("2026-12-01T00:30:00Z")), { from: "2026-10-01", to: "2026-12-01" });
   });
 });

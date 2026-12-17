@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { dexCredentials } from "./credentials.ts";
 import { getDexClient } from "./getDexClient.ts";
 
@@ -16,18 +17,18 @@ describe("getDexClient (live Dex gRPC)", () => {
       const created = await client.CreatePassword({
         password: { email, username: "operator.application:7", hash, userId: email },
       });
-      assertEquals(created.alreadyExists, undefined);
+      assert.deepStrictEqual(created.alreadyExists, undefined);
 
       const found = (await client.ListPasswords({})).passwords?.find((p) => p.email === email);
-      assertEquals(found?.username, "operator.application:7");
-      assertEquals(found?.userId, email);
+      assert.deepStrictEqual(found?.username, "operator.application:7");
+      assert.deepStrictEqual(found?.userId, email);
 
       // bytes survive the round trip: bcrypt hash of "password"
-      assertEquals((await client.VerifyPassword({ email, password: "password" })).verified, true);
+      assert.deepStrictEqual((await client.VerifyPassword({ email, password: "password" })).verified, true);
 
       await client.DeletePassword({ email });
       const after = await client.ListPasswords({});
-      assertEquals(after.passwords?.some((p) => p.email === email) ?? false, false);
+      assert.deepStrictEqual(after.passwords?.some((p) => p.email === email) ?? false, false);
     } finally {
       await client.DeletePassword({ email }).catch(() => {});
       client.close();

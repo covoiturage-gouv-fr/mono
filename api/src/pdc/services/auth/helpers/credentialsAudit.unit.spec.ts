@@ -1,6 +1,6 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
-import { stub } from "dep:testing-mock";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { stub } from "@/lib/test/mock.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { credentialsActor, logCredentialsEvent } from "./credentialsAudit.ts";
 
@@ -21,7 +21,7 @@ describe("logCredentialsEvent", () => {
       key: "1a2b3c4d-aaaa-bbbb-cccc-1234567890ab",
       actor: { user_id: 9, role: "operator.admin" },
     });
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "info [credentials] event action=create outcome=success operator_id=7 key=1a2b3c4d user_id=9 role=operator.admin",
     ]);
   });
@@ -37,23 +37,26 @@ describe("logCredentialsEvent", () => {
       error: "Error",
       remaining: 2,
     });
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "warn [credentials] event action=delete outcome=failure operator_id=7 key=1a2b3c4d role=registry.admin reason=operator_deleted error=Error remaining=2",
     ]);
   });
 
   it("omet la clé d'un refus de création", () => {
     const [line] = log({ action: "create", outcome: "failure", operator_id: 7, actor: {}, error: "ConflictException" });
-    assertEquals(line, "warn [credentials] event action=create outcome=failure operator_id=7 error=ConflictException");
+    assert.deepStrictEqual(
+      line,
+      "warn [credentials] event action=create outcome=failure operator_id=7 error=ConflictException",
+    );
   });
 });
 
 describe("credentialsActor", () => {
   it("lit l'identifiant et le rôle de l'appelant", () => {
-    assertEquals(credentialsActor({ call: { user: { _id: 9, role: "operator.admin", firstname: "Ada" } } }), {
+    assert.deepStrictEqual(credentialsActor({ call: { user: { _id: 9, role: "operator.admin", firstname: "Ada" } } }), {
       user_id: 9,
       role: "operator.admin",
     });
-    assertEquals(credentialsActor({}), { user_id: undefined, role: undefined });
+    assert.deepStrictEqual(credentialsActor({}), { user_id: undefined, role: undefined });
   });
 });

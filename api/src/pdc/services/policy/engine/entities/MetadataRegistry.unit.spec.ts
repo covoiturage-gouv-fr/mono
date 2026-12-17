@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { MetadataLifetime } from "../../interfaces/index.ts";
 import { MetadataRegistry } from "./MetadataRegistry.ts";
 
@@ -10,26 +10,26 @@ function keyOf(datetime: string, lifetime: MetadataLifetime, tz?: string): strin
 }
 
 it("day key follows the campaign timezone in winter", () => {
-  assertEquals(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Day), "m.s.day.1-10-2026");
+  assert.deepStrictEqual(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Day), "m.s.day.1-10-2026");
 });
 
 it("day key follows the campaign timezone in summer", () => {
-  assertEquals(keyOf("2026-07-14T22:30:00Z", MetadataLifetime.Day), "m.s.day.15-6-2026");
+  assert.deepStrictEqual(keyOf("2026-07-14T22:30:00Z", MetadataLifetime.Day), "m.s.day.15-6-2026");
 });
 
 it("month key follows the campaign timezone", () => {
-  assertEquals(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Month), "m.s.month.10-2026");
+  assert.deepStrictEqual(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Month), "m.s.month.10-2026");
 });
 
 it("year key follows the campaign timezone", () => {
-  assertEquals(keyOf("2026-12-31T23:30:00Z", MetadataLifetime.Year), "m.s.year.2027");
+  assert.deepStrictEqual(keyOf("2026-12-31T23:30:00Z", MetadataLifetime.Year), "m.s.year.2027");
 });
 
 it("uses the given timezone over the default", () => {
-  assertEquals(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Day, "UTC"), "m.s.day.31-9-2026");
+  assert.deepStrictEqual(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Day, "UTC"), "m.s.day.31-9-2026");
 });
 
 it("keeps campaign and carpool keys untouched", () => {
-  assertEquals(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Always), "m.s.campaign.global");
-  assertEquals(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Carpool), "m.s.carpool.-1");
+  assert.deepStrictEqual(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Always), "m.s.campaign.global");
+  assert.deepStrictEqual(keyOf("2026-10-31T23:30:00Z", MetadataLifetime.Carpool), "m.s.carpool.-1");
 });
