@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { luhnKey } from "./siret.ts";
 import { type SeedReport, SyntheticSeeder } from "./SyntheticSeeder.ts";
 import type { SyntheticProfile } from "./types.ts";
@@ -87,12 +87,12 @@ const profile: SyntheticProfile = {
 const referenceDate = new Date("2026-03-01T00:00:00Z");
 
 describe("SyntheticSeeder", () => {
-  let db: DenoDbContext;
+  let db: DbContext;
   let report: SeedReport;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   async function snapshot() {
-    const [counts] = await db.connection.query<Record<string, number>>(sql`
+    const { rows: [counts] } = await db.connection.getClient().query<Record<string, number>>(sql`
       SELECT
         (SELECT count(*)::int FROM company.companies) AS companies,
         (SELECT count(*)::int FROM operator.operators) AS operators,
@@ -106,7 +106,7 @@ describe("SyntheticSeeder", () => {
         (SELECT count(*)::int FROM carpool_v2.geo) AS geos,
         (SELECT count(*)::int FROM carpool_v2.requests) AS requests
     `);
-    const carpools = await db.connection.query(sql`
+    const { rows: carpools } = await db.connection.getClient().query(sql`
       SELECT cc.operator_journey_id, cc.uuid, cc.start_datetime, cc.created_at, cc.distance, cs.acquisition_status
       FROM carpool_v2.carpools cc
       JOIN carpool_v2.status cs ON cs.carpool_id = cc._id
@@ -143,7 +143,9 @@ describe("SyntheticSeeder", () => {
   });
 
   it("creates territories with a versioned perimeter and their company", async () => {
-    const rows = await db.connection.query<{ name: string; siret: string; version: number; arr: string[] }>(sql`
+    const { rows } = await db.connection.getClient().query<
+      { name: string; siret: string; version: number; arr: string[] }
+    >(sql`
       SELECT tg.name, cc.siret, tp.version, tp.arr
       FROM territory.territory_group tg
       JOIN company.companies cc ON cc._id = tg.company_id
@@ -156,7 +158,7 @@ describe("SyntheticSeeder", () => {
   });
 
   it("creates users with their scope and login_siret", async () => {
-    const rows = await db.connection.query(sql`
+    const { rows } = await db.connection.getClient().query(sql`
       SELECT u.email, u.role, u.login_siret, s.operator_id, s.territory_id, s.is_default
       FROM auth.users u
       LEFT JOIN auth.user_scopes s ON s.user_id = u._id
@@ -202,7 +204,8 @@ describe("SyntheticSeeder", () => {
   });
 
   it("geocodes carpools inside the territories with varied statuses", async () => {
-    const rows = await db.connection.query<{ outside: number; statuses: number; mismatched: number }>(sql`
+    const { rows } = await db.connection.getClient().query<{ outside: number; statuses: number; mismatched: number }>(
+      sql`
       SELECT
         count(*) FILTER (
           WHERE NOT (cg.start_geo_code = ANY(tp.arr) OR cg.end_geo_code = ANY(tp.arr))
@@ -216,7 +219,8 @@ describe("SyntheticSeeder", () => {
         ON tp.territory_id = CASE WHEN cc.operator_journey_id LIKE 'syn-saclay-%'
           THEN ${report.territories.saclay}::int ELSE ${report.territories.lyon}::int END
       WHERE cc.operator_journey_id LIKE 'syn-%'
-    `);
+    `,
+    );
     assert.deepStrictEqual(rows[0].outside, 0);
     assert.deepStrictEqual(rows[0].mismatched, 0);
     assert(rows[0].statuses >= 3, String(rows[0].statuses));
@@ -246,9 +250,9 @@ describe("SyntheticSeeder", () => {
   });
 
   it("never moves a sequence backwards", async () => {
-    await db.connection.query(sql`SELECT setval('operator.operators__id_seq', 100000)`);
+    await db.connection.getClient().query(sql`SELECT setval('operator.operators__id_seq', 100000)`);
     await new SyntheticSeeder(db.connection, profile, referenceDate).run();
-    const [{ last_value }] = await db.connection.query<{ last_value: number }>(sql`
+    const { rows: [{ last_value }] } = await db.connection.getClient().query<{ last_value: number }>(sql`
       SELECT last_value::int FROM operator.operators__id_seq
     `);
     assert.deepStrictEqual(last_value, 100000);
@@ -267,7 +271,7 @@ describe("SyntheticSeeder", () => {
   });
 
   it("fails on an empty geo schema", async () => {
-    await db.connection.query(sql`DELETE FROM geo.perimeters`);
+    await db.connection.getClient().query(sql`DELETE FROM geo.perimeters`);
     await assertRejects(
       () => new SyntheticSeeder(db.connection, profile, referenceDate).run(),
       Error,

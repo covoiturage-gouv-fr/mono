@@ -1,4 +1,4 @@
-import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { args } from "#/lib/cli/index.ts";
 import { env, env_or_fail } from "#/lib/env/index.ts";
 import { assertEnvAllowed } from "./synthetic/guard.ts";
@@ -17,7 +17,7 @@ const profile = getProfile(profileName);
 assertEnvAllowed(env("APP_ENV"), profile.allowedEnvs);
 const referenceDate = parseReferenceDate(dateArg ?? profile.referenceDate);
 
-const connection = new DenoPostgresConnection(env_or_fail("APP_POSTGRES_URL"));
+const connection = new PostgresConnection(env_or_fail("APP_POSTGRES_URL"));
 await connection.up();
 try {
   const report = await new SyntheticSeeder(connection, profile, referenceDate).run();

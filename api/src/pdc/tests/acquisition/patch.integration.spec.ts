@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import {
   CarpoolAcquisitionService,
   CarpoolGeoRepository,
@@ -21,20 +21,19 @@ import { EtalabAPIGeoProvider } from "#/pdc/providers/geo/providers/EtalabAPIGeo
 import { EtalabBaseAdresseNationaleProvider } from "#/pdc/providers/geo/providers/EtalabBaseAdresseNationaleProvider.ts";
 import { LocalGeoProvider } from "#/pdc/providers/geo/providers/LocalGeoProvider.ts";
 import { OSRMProvider } from "#/pdc/providers/geo/providers/OSRMProvider.ts";
-import { type LegacyDbContext, makeLegacyDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 import { type KernelContext, makeKernelBeforeAfter } from "#/pdc/providers/test/helpers.ts";
 import { AcquisitionServiceProvider } from "#/pdc/services/acquisition/AcquisitionServiceProvider.ts";
 
 const { before: kernelBefore, after: kernelAfter } = makeKernelBeforeAfter(AcquisitionServiceProvider);
-const { before: dbBefore, after: dbAfter } = makeLegacyDbBeforeAfter();
+const { before: dbBefore, after: dbAfter } = makeDbBeforeAfter();
 
 describe("Operator patches a journey", () => {
   // ---------------------------------------------------------------------------
   // SETUP
   // ---------------------------------------------------------------------------
 
-  let db: LegacyDbContext;
-  let denoConnection: DenoPostgresConnection;
+  let db: DbContext;
   let kc: KernelContext;
   let carpoolRepository: CarpoolRepository;
   let statusRepository: CarpoolStatusRepository;
@@ -69,19 +68,16 @@ describe("Operator patches a journey", () => {
   before(async () => {
     db = await dbBefore();
     kc = await kernelBefore();
-    await kc.kernel.getContainer().get(LegacyPostgresConnection).down();
+    await kc.kernel.getContainer().get(PostgresConnection).down();
     kc.kernel
       .getContainer()
-      .rebind(LegacyPostgresConnection)
+      .rebind(PostgresConnection)
       .toConstantValue(db.connection);
-
-    denoConnection = new DenoPostgresConnection(db.db.currentConnectionString);
-    await denoConnection.up();
 
     geoProvider = new GeoProvider(
       new EtalabAPIGeoProvider(),
       new EtalabBaseAdresseNationaleProvider(),
-      new LocalGeoProvider(denoConnection),
+      new LocalGeoProvider(db.connection),
       new OSRMProvider(),
     );
     carpoolRepository = new CarpoolRepository(db.connection);
@@ -93,7 +89,6 @@ describe("Operator patches a journey", () => {
   });
 
   after(async () => {
-    await denoConnection?.down();
     await kernelAfter(kc);
     await dbAfter(db);
   });
