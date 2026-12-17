@@ -34,7 +34,7 @@ describe("geo import", () => {
 
   // Même enchaînement que `import.sh apply` : check.sql puis import.sql, une seule transaction
   // (implicite : plusieurs ordres dans une même requête simple).
-  const geoSql = (name: string) => readFile(new URL(`../../../db/geo/${name}`, import.meta.url), "utf8");
+  const geoSql = (name: string) => readFile(new URL(`../geo/${name}`, import.meta.url), "utf8");
   const runImport = async () => mig.testConn.query(raw(`${await geoSql("check.sql")}\n${await geoSql("import.sql")}`));
 
   const years = async (table: string) =>

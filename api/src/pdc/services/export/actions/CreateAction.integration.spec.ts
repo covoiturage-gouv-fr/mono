@@ -29,7 +29,7 @@ import {
 import { DenoPostgresConnection, LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { set } from "#/lib/object/index.ts";
 import sql from "#/lib/pg/sql.ts";
-import { type User, users } from "#/pdc/providers/migration/seeds/users.ts";
+import { type User, users } from "#/db/seeds/users.ts";
 import {
   type AJVParamsInterface,
   assertHandler,
