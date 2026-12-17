@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /**
  * Générateur pseudo-aléatoire déterministe (xmur3 + mulberry32) : même graine, même suite.
  */
@@ -59,4 +61,11 @@ export class Prng {
     const variant = "89ab"[this.int(0, 3)];
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20)}`;
   }
+}
+
+/** UUID déterministe tiré d'un nom : une graine Prng (32 bits) ne suffit pas pour 100 000 trajets */
+export function nameUuid(name: string): string {
+  const h = createHash("sha256").update(name).digest("hex");
+  const variant = "89ab"[parseInt(h[16], 16) % 4];
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }

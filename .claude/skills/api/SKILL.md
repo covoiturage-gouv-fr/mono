@@ -169,5 +169,6 @@ Node toolchain: `nix develop .#api-node`. Image: `docker/api-node/Dockerfile`.
 
 - NixOS users: Add `DOCKER_SOCK=/run/user/1000/docker.sock` to `api/.env`
 - `just seed` creates the test accounts (`src/db/seeds/users.ts`); e2e logins come from `APIE2E_AUTH_*`
+- `just fake-generate --seed 42 --scale small|medium|large [--reset] [--dex]`: fully fictitious, deterministic dataset (`src/db/fake/`, see `api/README.md`); refused on production/demo and non-local hosts
 - Keep test databases with `APP_POSTGRES_KEEP_TEST_DATABASES=true`, then clean with `just drop_test_databases`
 - Pre-commit: Talisman for secret detection configured in `.talismanrc`. Run `pre-commit install` when hook not found.

@@ -120,6 +120,12 @@ seed:
 seed-synthetic profile date="":
   deno run {{ deno_flags }} src/db/cmd-seed-synthetic.ts {{ quote(profile) }} {{ if date != "" { quote(date) } else { "" } }}
 
+# Generate a fake dataset (src/db/fake): refused in production/demo, and on a non-local database without --allow-host
+# ex: just fake-generate --seed 42 --scale small [--date YYYY-MM-DD] [--reset] [--dex]
+[group('database')]
+fake-generate *args:
+  node {{ node_flags }} src/db/fake/main.ts {{ args }}
+
 # Replace geo.perimeters with the millesimes dumped by the datalake (`just export-perimeters`) and
 # refresh geo.com_evolution (src/db/geo/import.sh, step by step in src/db/geo/RUNBOOK.md).
 # ex: just geo-import ../datalake/tmp/geo/perimeters_2025-2026.20260929T080503Z.pgdump

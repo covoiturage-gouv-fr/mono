@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertThrows } from "#/lib/test/assert.ts";
-import { Prng } from "./prng.ts";
+import { nameUuid, Prng } from "./prng.ts";
 
 describe("synthetic / Prng", () => {
   const draw = (seed: string, n = 20) => {
@@ -40,5 +40,13 @@ describe("synthetic / Prng", () => {
     assert(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(uuid), uuid);
     assert.deepStrictEqual(uuid, new Prng("uuid").uuid());
     assert.deepStrictEqual(new Prng("hex").hex(64).length, 64);
+  });
+
+  it("derives a distinct uuid per name, beyond the 32-bit seed space", () => {
+    const uuid = nameUuid("seed:carpool:a");
+    assert(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(uuid), uuid);
+    assert.deepStrictEqual(uuid, nameUuid("seed:carpool:a"));
+    const uuids = new Set(Array.from({ length: 200_000 }, (_, i) => nameUuid(`seed:carpool:${i}`)));
+    assert.deepStrictEqual(uuids.size, 200_000);
   });
 });

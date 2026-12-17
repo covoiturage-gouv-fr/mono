@@ -59,6 +59,7 @@ src/
 │   ├── migrations/           # Migrations SQL
 │   ├── migrator/             # Migrateurs (hors runtime API)
 │   ├── seeds/                # Données de test (comptes, territoires, geo.csv)
+│   ├── fake/                 # Fausses données : local, recette, pentest (hors runtime API)
 │   └── geo/                  # Données géographiques
 └── lib/                      # Librairies partagées
 ```
@@ -131,6 +132,49 @@ just db                 # Shell pgcli
 
 # Arrêter les services
 just stop
+```
+
+### Fausses données (local, recette, pentest)
+
+`just fake-generate` remplit une base migrée d'un jeu de données 100 % fictif (code : `src/db/fake/`), construit sur
+le générateur de `src/db/synthetic/`. Déterministe : même graine, même échelle et même date (`--date`, défaut
+2026-12-01), mêmes données. Rejouable sans doublon ; `--reset` purge d'abord tout ce qui porte un marqueur fictif
+(SIREN `000009…`, e-mails `@rpc-fake.example.com`, employeur `Entreprise fictive …`).
+
+```bash
+just fake-generate --seed 42 --scale small            # small | medium | large
+just fake-generate --seed 42 --scale medium --reset --dex
+```
+
+| Échelle | Opérateurs | Territoires | Mois | Trajets | Attestations |
+| ------- | ---------- | ----------- | ---- | ------- | ------------ |
+| small   | 2          | 2           | 3    | 322     | 30           |
+| medium  | 4          | 3           | 6    | 7 233   | 300          |
+| large   | 6          | 4           | 12   | 144 044 | 3 000        |
+
+Contenu : communes du jeu de test (`seeds/geo.csv`) recopiées en millésime 2026 si la base n'a pas de vraie
+géographie, entreprises et opérateurs (SIRET valides et fictifs), territoires et périmètres, un utilisateur par rôle
+(dont un multi-territoire), campagnes `covoit_idfm_2026`, `ecov_idfm_2026` (petit budget, plafond atteint),
+`grand_chatellerault_2025` (terminée) et `_2026`, `rennes_2025` (hors zone, aucun trajet éligible), trajets de statuts
+variés et cas limites (`fake-edge-*` : bornes de distance, passager mineur, fin de mois, déclaration tardive,
+`terms_violation_error`, `received`, `failed`), attestations sur l'honneur et demandes d'export (fichiers absents du
+bucket). Les handlers ne reconnaissent un opérateur qu'à son UUID : les opérateurs fictifs empruntent ceux
+d'`OperatorsEnum`.
+
+Garde-fou : refus si `APP_ENV` vaut `production`, `prod` ou `demo` ou n'est pas défini ; refus si l'hôte PostgreSQL
+(ou Dex avec `--dex`) n'est pas local (`localhost`, `127.0.0.1`, `::1`, `postgres`, `dex`) sauf `--allow-host <hôte>`.
+
+Identifiants générés, affichés en fin de commande : `registre.admin`, `registre.agent`, `<opérateur>.admin|agent`
+(`alpha`, `beta`…), `<territoire>.admin|agent` (`plateau`, `rhone`…) et `plateau.demo`, tous en
+`@rpc-fake.example.com`, `login_siret` = SIRET de leur entité. Avec `--dex`, chaque opérateur reçoit des clés d'API
+(`auth.credentials` + Dex local) ; le secret, tiré au hasard, n'est affiché qu'à la création.
+
+Ensuite :
+
+```bash
+APP_REQUEST_TIMEOUT=0 just api campaign:apply -f 2026-09-01 -t 2026-12-01
+APP_REQUEST_TIMEOUT=0 just api campaign:finalize -f 2026-09-01 -t 2026-12-01
+APP_APDF_S3_UPLOAD_ENABLED=false just api apdf:export -c <policy_id> -s 2026-11-01 -e 2026-12-01
 ```
 
 ## Commandes API (dans le container)

@@ -1,4 +1,4 @@
-import { Prng } from "./prng.ts";
+import { nameUuid, Prng } from "./prng.ts";
 import type { CarpoolStatus, SyntheticProfile } from "./types.ts";
 
 export interface Commune {
@@ -207,7 +207,7 @@ export function generateCarpools(
           status,
           anomaly,
           ...statusColumns(status),
-          uuid: prng.uuid(),
+          uuid: nameUuid(`${seed}:carpool:${id}`),
           operator_journey_id: `syn-${id}`,
           operator_trip_id: `syn-trip-${id}`,
           operator_class: prng.weighted(CLASS_WEIGHTS),
