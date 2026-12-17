@@ -84,7 +84,7 @@ Le serveur n'a besoin d'aucun accès sortant vers Internet : les appels serveur 
 | `CSP_ENFORCE` | `true` : la CSP est appliquée ; `false` : en observation seule | `true` hors `DEBUG` |
 | `SF_NOINDEX` | `true` : `X-Robots-Tag: noindex, nofollow` sur toutes les réponses | `false` |
 | `LOG_LEVEL` | niveau de journalisation (stderr) | `INFO` |
-| `S3_HOST`, `S3_BUCKET_NAME`, `S3_KEY_ID`, `S3_KEY_SECRET`, `S3_PROTOCOL`, `S3_BUCKET_REGION`, `S3_LOCATION`, `S3_ADDRESSING_STYLE` | médias sur S3 (sinon système de fichiers) ; `S3_ADDRESSING_STYLE` : `virtual` (défaut, URL `https://<bucket>.<S3_HOST>/`, origine reprise dans la CSP) ou `path` | |
+| `S3_HOST`, `S3_BUCKET_NAME`, `S3_KEY_ID`, `S3_KEY_SECRET`, `S3_PROTOCOL`, `S3_BUCKET_REGION`, `S3_LOCATION`, `S3_ADDRESSING_STYLE` | médias sur S3 (sinon système de fichiers) ; `S3_ADDRESSING_STYLE` : `virtual` (défaut, URL `https://<bucket>.<S3_HOST>/`, origine reprise dans la CSP) ou `path` ; `S3_PROTOCOL` : `https` (`http` en `DEBUG` seulement), `S3_HOST` : nom d'hôte avec port facultatif, `S3_BUCKET_NAME` : nom de bucket S3 valide | |
 | `ATTESTATION_API_URL` | origine de l'API qui reçoit le compteur (`POST {url}/honor`, `{type, employer}`, échec ignoré) ; vide : aucun compteur, aucune requête | vide |
 | `REMOTE_USER_HEADER_AUTH` | authentification de l'admin par en-tête oauth2-proxy (voir « Sécurité ») | `false` |
 | `SF_USE_WHITENOISE`, `SF_USE_DB_STORAGE` | statiques via WhiteNoise, stockage en base | `false` |
