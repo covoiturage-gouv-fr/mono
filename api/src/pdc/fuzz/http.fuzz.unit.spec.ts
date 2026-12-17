@@ -114,7 +114,8 @@ const kernel = {
 function buildApp(): express.Express {
   const transport = new HttpTransport(kernel);
   const config: Record<string, unknown> = {
-    "proxy.cors": "https://app.example.test",
+    "proxy.cors": ["https://app.example.test"],
+    "proxy.session.name": "sid",
     "proxy.certUrl": "https://cert.example.test",
   };
   transport.config = { get: (k: string, fallback?: unknown) => config[k] ?? fallback } as never;
@@ -314,6 +315,19 @@ describe("fuzz de la chaîne HTTP en mémoire", () => {
     }
   });
 
+  it("cookie de session : corps non JSON → 415, Origin non autorisée → 403", async () => {
+    const url = `http://127.0.0.1:${port}/v3/journeys`;
+    const cookie = { Cookie: "sid=s%3Aabc.def" };
+    const text = await fetch(url, { method: "POST", headers: { ...cookie, "Content-Type": "text/plain" }, body: "x" });
+    assert.strictEqual(text.status, 415);
+    const origin = await fetch(url, {
+      method: "POST",
+      headers: { ...cookie, "Content-Type": "application/json", Origin: "https://evil.example" },
+      body: "{}",
+    });
+    assert.strictEqual(origin.status, 403);
+  });
+
   it("monte les routes validées", () => assert(ROUTES.length >= 20, `${ROUTES.length} routes`));
 
   it("aucune entrée client ne produit de 5xx, de fuite interne ni de pollution", async () => {
@@ -326,6 +340,7 @@ describe("fuzz de la chaîne HTTP en mémoire", () => {
       if (body !== undefined) headers["Content-Length"] = String(Buffer.byteLength(body));
       if (type) headers["Content-Type"] = type;
       if (rng.bool(0.3)) headers.Accept = "application/problem+json";
+      if (rng.bool(0.15)) headers.Cookie = rng.pick(["sid=s%3Aabc.def", "sid=", "other=1; sid=x", "sidx=1"]);
       if (rng.bool(0.1)) headers.Origin = rng.pick(["https://evil.example", "null", "https://app.example.test"]);
       const req: Req = { method: route.apiRoute.method, path: pathFor(rng, route) + queryFor(rng), headers, body };
       const repro = `${req.method} ${req.path.slice(0, 200)} ${type ?? ""} ${JSON.stringify(extra ?? {})} ${
