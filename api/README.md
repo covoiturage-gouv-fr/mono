@@ -178,6 +178,26 @@ APP_REQUEST_TIMEOUT=0 just api campaign:finalize -f 2026-09-01 -t 2026-12-01
 APP_APDF_S3_UPLOAD_ENABLED=false just api apdf:export -c <policy_id> -s 2026-11-01 -e 2026-12-01
 ```
 
+### Mesures de performance (local, hors CI)
+
+`scripts/bench/` : API sur l'image Node (`docker/api-node`) limitée comme en production (1 CPU, 512 Mo), sonde
+préchargée (`probe.ts` : une ligne JSON par seconde sur stderr, RSS, tas, lag de la boucle d'événements, attente et
+détention des connexions du pool PG) et charge HTTP en boucle ouverte sans dépendance (`load.ts`). Prérequis : stack
+e2e démarrée, fausses données avec `--dex`.
+
+```bash
+just bench-up                                    # reconstruit l'image et démarre l'API limitée
+BENCH_ACCESS_KEY=… BENCH_SECRET_KEY=… just bench-http create --rates 10,50,100,200 --duration 20
+BENCH_EMAIL=… BENCH_PASSWORD=… just bench-http get:/v3/dashboard/users   # cookie de session (APP_ENABLE_TEST_AUTH)
+just bench-cmd campaign:apply -f 2025-12-01 -t 2026-12-02   # profil CPU dans $BENCH_PROF_DIR (/tmp/rpc-bench)
+just bench-profile /tmp/rpc-bench/CPU.*.cpuprofile         # temps propre : idle (attente SQL), engine, pg, GC…
+```
+
+Scénarios HTTP : `create`, `status`, `list`, `patch`, `cancel` (trajets créés au préalable, `--seed`), `get:<chemin>`,
+`post:<chemin>` (corps `BENCH_BODY`). Latences comptées depuis l'heure d'émission prévue ; au-delà de
+`BENCH_MAX_INFLIGHT` (512), les requêtes sont comptées `dropped`. La stack locale relève le plafond de
+`rl-acquisition` (`APP_RATE_LIMIT_MAX_FACTOR`).
+
 ## Commandes API (dans le container)
 
 L'API expose des commandes CLI accessibles via `just api <command>`. Pour lister toutes les commandes disponibles :
