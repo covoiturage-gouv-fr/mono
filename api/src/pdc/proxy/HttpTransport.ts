@@ -1,5 +1,4 @@
 import { problem, sendProblem, wantsProblem } from "./helpers/problemDetails.ts";
-import bodyParser from "body-parser";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import helmet from "helmet";
@@ -37,6 +36,7 @@ import { accessLogMiddleware } from "./middlewares/accessLogMiddleware.ts";
 import { type CacheMiddleware, cacheMiddleware } from "./middlewares/cacheMiddleware.ts";
 import { dataWrapMiddleware, errorHandlerMiddleware } from "./middlewares/index.ts";
 import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.ts";
+import { bodyMiddlewares } from "./middlewares/originGuard.ts";
 import { authRateLimiter, monHonorCertificateRateLimiter, rateLimiter } from "./middlewares/rateLimiter.ts";
 import { sessionMiddleware } from "./middlewares/sessionMiddleware.ts";
 
@@ -163,13 +163,9 @@ export class HttpTransport implements TransportInterface {
   }
 
   private registerBodyHandler(): void {
-    this.app.use(bodyParser.json({ limit: "2mb" }));
-    this.app.use(bodyParser.urlencoded({ extended: false }));
-    // body-parser 2 laisse req.body à undefined sans corps ; les handlers attendent un objet
-    this.app.use((req: Request, _res: Response, next: NextFunction) => {
-      req.body ??= {};
-      next();
-    });
+    this.app.use(
+      bodyMiddlewares({ origins: this.config.get("proxy.cors"), sessionName: this.config.get("proxy.session.name") }),
+    );
   }
 
   private registerSessionHandler(): void {

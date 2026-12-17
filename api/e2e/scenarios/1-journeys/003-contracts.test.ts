@@ -12,6 +12,7 @@ import { createOperatorJourney, toV3_5 } from "../../lib/journey.ts";
  */
 
 const baseUrl = env("APIE2E_API_URL", "http://localhost:8080");
+const appOrigin = env("APIE2E_APP_ORIGIN", "https://app.covoiturage.test");
 const JSON_CT = /^application\/json/;
 const PROBLEM_CT = /^application\/problem\+json/;
 
@@ -26,7 +27,10 @@ async function call(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined || opts.raw !== undefined) headers["Content-Type"] = "application/json";
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
-  if (opts.cookie) headers.Cookie = opts.cookie;
+  if (opts.cookie) {
+    headers.Cookie = opts.cookie;
+    headers.Origin = appOrigin;
+  }
   const res = await fetch(new URL(path, baseUrl), {
     method,
     headers,

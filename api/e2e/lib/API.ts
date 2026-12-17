@@ -21,6 +21,8 @@ export type HTTPResponse<T = string | object | null> = {
 export class API {
   #baseUrl = env("APIE2E_API_URL", "http://localhost:8080");
   #apiVersion = env("APIE2E_API_VERSION", "v3");
+  // Origine du front, autorisée par APP_CORS : exigée avec le cookie de session sur POST/PUT/DELETE.
+  #appOrigin = env("APIE2E_APP_ORIGIN", "https://app.covoiturage.test");
   #accessToken: string | null = null;
   #sessionCookie: string | null = null;
 
@@ -205,6 +207,7 @@ export class API {
       init.headers = {
         ...init.headers,
         Cookie: this.#sessionCookie,
+        Origin: this.#appOrigin,
       };
     }
 
