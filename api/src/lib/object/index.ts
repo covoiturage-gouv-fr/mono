@@ -28,9 +28,12 @@ export function get<TObject, TValue>(
   return result as TValue | null | undefined;
 }
 
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function set<T>(obj: T, path: string | string[], value: unknown): T {
   if (Object(obj) !== obj) return obj;
-  const keys = Array.isArray(path) ? path : path.split(".");
+  const keys = Array.isArray(path) ? [...path] : path.split(".");
+  if (keys.some((k) => FORBIDDEN_KEYS.has(String(k)))) throw new Error(`forbidden path: ${keys.join(".")}`);
   const lastKey = keys.pop()!;
 
   let target = obj as Record<string, unknown>;
