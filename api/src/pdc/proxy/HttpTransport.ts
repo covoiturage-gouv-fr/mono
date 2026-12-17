@@ -32,6 +32,7 @@ import { get } from "#/lib/object/index.ts";
 import { join } from "#/lib/path/index.ts";
 import { isRpcEndpointEnabled } from "./helpers/rpcEndpointEnabled.ts";
 import { Sentry, SentryProvider } from "#/pdc/providers/sentry/index.ts";
+import { shouldHandleError } from "#/pdc/providers/sentry/scrub.ts";
 import { registerExpressRoute } from "#/pdc/proxy/helpers/registerExpressRoute.ts";
 import { asyncHandler } from "./helpers/asyncHandler.ts";
 import { createRPCPayload } from "./helpers/createRPCPayload.ts";
@@ -277,7 +278,7 @@ export class HttpTransport implements TransportInterface {
       },
     );
 
-    Sentry.setupExpressErrorHandler(this.app);
+    Sentry.setupExpressErrorHandler(this.app, { shouldHandleError });
 
     // general error handler
     // keep last
@@ -473,6 +474,12 @@ export class HttpTransport implements TransportInterface {
    * échec rendait le message Postgres (colonnes, types, tables) à l'appelant.
    */
   private maskInternalError(response: RPCResponseType, status: number): RPCResponseType {
+    // Lot : chaque réponse porte son propre code, le statut HTTP global ne dit rien des erreurs internes.
+    if (Array.isArray(response)) {
+      return response.map((item) =>
+        this.maskInternalError(item as RPCResponseType, mapStatusCode(item as RPCResponseType))
+      ) as unknown as RPCResponseType;
+    }
     if (status < 500) return response;
     const error = (response as { error?: { data?: unknown; message?: string } })?.error;
     if (!error) return response;

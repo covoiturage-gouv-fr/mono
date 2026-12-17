@@ -28,6 +28,7 @@ export const list = {
     offset: {
       type: "integer",
       minimum: 0,
+      maximum: 10000,
     },
     start: {
       macro: "timestamp",

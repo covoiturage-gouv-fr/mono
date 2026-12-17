@@ -7,6 +7,7 @@ import type { GeoCoderInterface, InseeCoderInterface, PointInterface } from "../
 export class EtalabBaseAdresseNationaleProvider implements GeoCoderInterface, InseeCoderInterface {
   static readonly ilos = provider();
 
+  protected timeoutMs = 10_000;
   protected domain = "https://api-adresse.data.gouv.fr";
 
   async literalToPosition(literal: string): Promise<PointInterface> {
@@ -18,6 +19,7 @@ export class EtalabBaseAdresseNationaleProvider implements GeoCoderInterface, In
 
     const response = await fetcher.get(
       `${this.domain}/search?${params.toString()}`,
+      { signal: AbortSignal.timeout(this.timeoutMs) },
     );
     const data = await response.json();
 
@@ -49,6 +51,7 @@ export class EtalabBaseAdresseNationaleProvider implements GeoCoderInterface, In
 
     const response = await fetcher.get(
       `${this.domain}/reverse?${params.toString()}`,
+      { signal: AbortSignal.timeout(this.timeoutMs) },
     );
     const data = await response.json();
 

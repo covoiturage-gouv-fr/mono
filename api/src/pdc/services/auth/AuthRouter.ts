@@ -7,13 +7,14 @@ import { type LoginErrorCode, loginErrorCode } from "#/pdc/services/auth/loginEr
 import { errorCode, proconnectLog } from "#/pdc/services/auth/providers/proconnectLog.ts";
 import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
-import express, { type NextFunction, type Request, type Response } from "express";
+import express, { type Request, type Response } from "express";
 import { session } from "../../../config/proxy.ts";
 import { authGuard } from "../../proxy/middlewares/authGuard.ts";
 import { authRateLimiter, loginRateLimiter } from "../../proxy/middlewares/rateLimiter.ts";
 import { sessionMiddleware } from "../../proxy/middlewares/sessionMiddleware.ts";
 import { contextRoute } from "./context.ts";
 import { loginRoute } from "./login.ts";
+import { logoutRoute } from "./logout.ts";
 import { meRoute } from "./me.ts";
 import { testCallbackRoute } from "./test/callback.ts";
 import { isTestAuthEnabled } from "./test/enabled.ts";
@@ -163,25 +164,7 @@ export class AuthRouter {
       }),
     );
 
-    this.app.get(
-      "/auth/logout",
-      authGuard(this.kernel),
-      asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
-        proconnectLog.info("logout start", {
-          session: await sessionRef(req.sessionID),
-          user_id: req.session?.user?._id,
-        });
-        const { id_token } = req.session?.auth || {};
-        const { redirectUrl } = await this.proConnectOIDCProvider.getLogoutUrl(id_token as string);
-        req.session.destroy((err: Error) => {
-          if (err) {
-            proconnectLog.error("logout session destroy failed", { error: errorCode(err) });
-          }
-          res.clearCookie(session.name);
-          res.redirect(String(redirectUrl));
-        });
-      }),
-    );
+    this.app.post("/auth/logout", authGuard(this.kernel), logoutRoute(this.proConnectOIDCProvider, session.name));
 
     this.app.get(
       "/auth/logout/callback",

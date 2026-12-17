@@ -4,6 +4,7 @@ import {
   getUserSession,
   isEditableRole,
   postAuthContext,
+  postAuthLogout,
   proconnectAccountUrl,
   switchableScopes,
 } from "@/helpers/auth";
@@ -110,5 +111,21 @@ describe("proconnectAccountUrl", () => {
   it("replie sur la production quand la variable est vide", () => {
     expect(proconnectAccountUrl("")).toBe("https://identite.proconnect.gouv.fr/personal-information");
     expect(proconnectAccountUrl(undefined)).toBe("https://identite.proconnect.gouv.fr/personal-information");
+  });
+});
+
+describe("postAuthLogout", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("poste /auth/logout avec les cookies et renvoie l'URL de déconnexion", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ redirect_url: "https://idp.example/logout" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await postAuthLogout()).toEqual({ redirect_url: "https://idp.example/logout" });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(String(url)).toMatch(/\/auth\/logout$/);
+    expect(init).toMatchObject({ method: "POST", credentials: "include" });
   });
 });

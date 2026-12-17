@@ -112,6 +112,11 @@ describe("acquisition schemas", () => {
       assert.deepStrictEqual(await validator.validate({ status: "ok", limit: 100, offset: 0 }, listV3_5), true);
       await assertRejects(() => validator.validate({ status: "ok", limit: 101 }, listV3_5));
     });
+    it("caps offset at 10000 on every version", async () => {
+      assert.deepStrictEqual(await validator.validate({ status: "ok", offset: 10000 }, listAlias), true);
+      await assertRejects(() => validator.validate({ status: "ok", offset: 10001 }, listAlias));
+      await assertRejects(() => validator.validate({ status: "ok", offset: 10001 }, listV3_5));
+    });
     it("v3.5 still refuses a negative limit or offset", async () => {
       await assertRejects(() => validator.validate({ status: "ok", limit: -1 }, listV3_5));
       await assertRejects(() => validator.validate({ status: "ok", offset: -1 }, listV3_5));

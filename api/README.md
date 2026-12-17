@@ -340,7 +340,7 @@ Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le d
 | `PROCONNECT_ENABLED` | Non | `true` | `false` désactive la connexion ProConnect |
 | `PROCONNECT_REDIRECT_URL` | Non | `${APP_API_URL}/auth/login/callback` | URL de rappel après authentification, déduite de `APP_API_URL` ; à ne poser que pour un montage exotique (même origine obligatoire) |
 | `PROCONNECT_LOGOUT_REDIRECT_URL` | Non | `${APP_API_URL}/auth/logout/callback` | URL de rappel après déconnexion, déduite de `APP_API_URL` |
-| `PROCONNECT_REQUIRE_MFA` | Non | `false` | `true` exige la double authentification (acr `eidas0-mfa`, `eidas1-mfa`, `eidas2`, `eidas3`) |
+| `PROCONNECT_REQUIRE_MFA` | Non | `true` | Double authentification exigée par défaut (acr `eidas0-mfa`, `eidas1-mfa`, `eidas2`, `eidas3`) ; `false` la désactive explicitement (local, CI) |
 
 #### Dex (authentification opérateurs)
 

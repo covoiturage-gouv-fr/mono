@@ -134,6 +134,10 @@ export const postAuthContext = (territory_id: number) =>
     (status, body) => (status === 403 ? "Périmètre non autorisé" : apiErrorMessage(status, body)),
   );
 
+// Détruit la session côté API ; renvoie l'URL de déconnexion ProConnect, que le front suit lui-même.
+export const postAuthLogout = () =>
+  send<{ redirect_url: string }>("POST", `${Config.get<string>("auth.domain")}/auth/logout`);
+
 // Périmètre actif = scope dont l'id correspond au tuple actif de session.
 export const getActiveScope = (user?: UserInterface): UserScope | undefined => {
   if (!user?.scopes?.length) return undefined;

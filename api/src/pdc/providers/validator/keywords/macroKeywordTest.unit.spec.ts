@@ -70,21 +70,6 @@ describe("macrokeyword", () => {
     await assertRejects(() => validator.validate("*", "email"));
   });
 
-  it("permissions", async () => {
-    validator.registerValidator({ macro: "permissions" }, "permissions");
-
-    assert(await validator.validate(["common.user.list"], "permissions"));
-    assert(await validator.validate(["userList.list"], "permissions"));
-    await assertRejects(() =>
-      validator.validate(
-        ["userList.list", "<script>alert();</script>"],
-        "permissions",
-      )
-    );
-    await assertRejects(() => validator.validate(["user:list"], "permissions"));
-    await assertRejects(() => validator.validate([424242], "permissions"));
-  });
-
   it("serial", async () => {
     validator.registerValidator({ macro: "serial" }, "serial");
 

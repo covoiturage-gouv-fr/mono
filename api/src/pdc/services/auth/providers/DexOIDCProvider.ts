@@ -19,6 +19,7 @@ import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 const dexLog = taggedLogger("[dex]");
 
 const USED_TTL_SECONDS = 3600;
+const DEX_TOKEN_TIMEOUT_MS = 5000;
 
 const { JOSEError, JWKSTimeout } = errors;
 
@@ -172,6 +173,7 @@ export class DexOIDCProvider implements InitHookInterface {
     form.set("scope", "openid email profile");
 
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(this.config.get("dex.timeout_ms", DEX_TOKEN_TIMEOUT_MS) as number),
       body: form.toString(),
       method: "POST",
       headers: {
