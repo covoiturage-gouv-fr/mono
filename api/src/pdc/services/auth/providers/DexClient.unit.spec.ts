@@ -286,4 +286,12 @@ describe("DexClient config", () => {
     const client = await new ExposedDexClient(config, {} as any, {} as any).client();
     client.close();
   });
+
+  it("init fails fast on an unreadable TLS file", async () => {
+    const config = new ConfigStore({
+      dex: { grpc_host: "localhost", grpc_port: 5557, grpc_tls: true, grpc_ca_path: "/nonexistent/ca.pem" },
+    });
+    // deno-lint-ignore no-explicit-any
+    await assertRejects(() => new DexClient(config, {} as any, {} as any).init(), Error, "DEX_GRPC_CA_PATH");
+  });
 });

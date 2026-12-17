@@ -3,7 +3,7 @@ import { KernelInterfaceResolver, provider } from "#/ilos/common/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { APDFNameProvider } from "#/pdc/providers/storage/index.ts";
 import type { ExcelCampaignConfig } from "#/pdc/services/apdf/interfaces/ExcelTypes.ts";
-import excel from "exceljs";
+import type excel from "exceljs";
 import type { ResultInterface as Campaign } from "../../../policy/contracts/find.contract.ts";
 import type { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import type { CampaignSearchParamsInterface } from "../../interfaces/APDFRepositoryProviderInterface.ts";
@@ -43,9 +43,11 @@ export class BuildExcel {
     this.apdfNameProvider = apdfNameProvider;
   }
 
-  public static initWorkbookWriter(
+  // exceljs is loaded here, on first export, not at boot
+  public static async initWorkbookWriter(
     filepath: string,
-  ): excel.stream.xlsx.WorkbookWriter {
+  ): Promise<excel.stream.xlsx.WorkbookWriter> {
+    const { default: excel } = await import("exceljs");
     return new excel.stream.xlsx.WorkbookWriter({
       filename: filepath,
       useStyles: true,
@@ -112,7 +114,7 @@ export class BuildExcel {
     const filepath: string = this.apdfNameProvider.filepath(filename);
 
     // create the Workbook and add Worksheets
-    const wbWriter: excel.stream.xlsx.WorkbookWriter = BuildExcel.initWorkbookWriter(filepath);
+    const wbWriter: excel.stream.xlsx.WorkbookWriter = await BuildExcel.initWorkbookWriter(filepath);
     await BuildExcel.failOnStreamError(wbWriter, async () => {
       if (this.hasSliceTrips(slices)) await this.writeSlices(wbWriter, slices, Boolean(declared_siren));
       await this.writeTrips(wbWriter, params);

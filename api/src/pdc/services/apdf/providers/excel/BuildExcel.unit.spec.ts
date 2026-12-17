@@ -74,7 +74,7 @@ describe("BuildExcel", () => {
   beforeEach(() => {
     workbookWriterStub = sinon
       .stub(BuildExcel, "initWorkbookWriter")
-      .returns(
+      .resolves(
         workbookWriterMock as excel.stream.xlsx.WorkbookWriter,
       );
     filenameStub = sinon.stub(nameProvider, "filename");

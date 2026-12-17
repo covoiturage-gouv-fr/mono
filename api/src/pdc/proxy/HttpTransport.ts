@@ -27,7 +27,7 @@ import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { auditLog } from "#/pdc/proxy/audit.ts";
 import { get } from "#/lib/object/index.ts";
 import { join } from "#/lib/path/index.ts";
-import { Sentry, SentryProvider } from "#/pdc/providers/sentry/index.ts";
+import { Sentry, SentryProvider, setupExpressErrorHandler } from "#/pdc/providers/sentry/index.ts";
 import { shouldHandleError } from "#/pdc/providers/sentry/scrub.ts";
 import { registerExpressRoute } from "#/pdc/proxy/helpers/registerExpressRoute.ts";
 import { asyncHandler } from "./helpers/asyncHandler.ts";
@@ -255,7 +255,7 @@ export class HttpTransport implements TransportInterface {
   }
 
   private registerAfterAllHandlers(): void {
-    Sentry.setupExpressErrorHandler(this.app, { shouldHandleError });
+    setupExpressErrorHandler(this.app, { shouldHandleError });
 
     // general error handler
     // keep last
