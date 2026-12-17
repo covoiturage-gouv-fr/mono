@@ -60,5 +60,5 @@ it("should throw if not in range", async () => {
 });
 
 it("should throw on missing distance", () => {
-  assertThrows(() => onDistanceRange(distance(undefined as any), { max: 15 }));
+  assertThrows(() => onDistanceRange(distance(undefined as never), { max: 15 }));
 });

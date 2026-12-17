@@ -40,7 +40,7 @@ export class StatelessContext implements StatelessContextInterface {
         carpool.operator_journey_id,
         carpool.datetime,
         registry,
-      ),
+      ) as unknown as StatelessIncentiveInterface, // export<T>() générique non exprimable par Incentive<undefined>
       registry,
       carpool,
     );

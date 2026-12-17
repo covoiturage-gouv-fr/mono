@@ -54,7 +54,7 @@ const { before: denoDbBefore, after: denoDbAfter } = makeDenoDbBeforeAfter();
 type FullExport = Export;
 function fetcher(db: DenoDbContext) {
   return async (): Promise<FullExport[]> => {
-    const rows = await db.connection.query<any>(sql`
+    const rows = await db.connection.query<ReturnType<typeof Export.toJSON>>(sql`
       SELECT *
       FROM export.exports
       ORDER BY _id ASC

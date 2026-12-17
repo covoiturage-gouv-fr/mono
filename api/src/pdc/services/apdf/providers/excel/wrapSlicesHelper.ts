@@ -21,7 +21,7 @@ export function toBoundedSlices(
 export function findBoundary(
   boundary: "min" | "max",
   slices: BoundedSlices,
-): number | null {
+): number {
   if (boundary === "max") {
     return slices.reduce((min, { end }) => (min < end ? end : min), -Infinity);
   }

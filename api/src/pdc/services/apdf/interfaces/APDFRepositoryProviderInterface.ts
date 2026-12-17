@@ -35,22 +35,22 @@ export interface DataRepositoryInterface {
 
 export abstract class DataRepositoryProviderInterfaceResolver implements DataRepositoryInterface {
   public async getPolicyActiveOperators(
-    campaign_id: number,
-    start_date: Date,
-    end_date: Date,
+    _campaign_id: number,
+    _start_date: Date,
+    _end_date: Date,
   ): Promise<number[]> {
     throw new Error("Not implemented");
   }
 
   public async getPolicyStats(
-    params: CampaignSearchParamsInterface,
-    slices: UnboundedSlices | [],
+    _params: CampaignSearchParamsInterface,
+    _slices: UnboundedSlices | [],
   ): Promise<PolicyStatsInterface> {
     throw new Error("Not implemented");
   }
 
   public async getPolicyCursor(
-    params: CampaignSearchParamsInterface,
+    _params: CampaignSearchParamsInterface,
   ): Promise<Cursor<APDFTripInterface>> {
     throw new Error("Not implemented");
   }

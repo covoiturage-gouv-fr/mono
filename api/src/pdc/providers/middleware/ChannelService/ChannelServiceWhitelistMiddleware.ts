@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   middleware,
   type MiddlewareInterface,
+  type NextFunction,
   type ParamsType,
   type ResultType,
 } from "#/ilos/common/index.ts";
@@ -21,10 +22,10 @@ export class ChannelServiceWhitelistMiddleware implements MiddlewareInterface<Ch
   async process(
     params: ParamsType,
     context: ContextType,
-    next: Function,
+    next: NextFunction,
     config: ChannelServiceWhitelistMiddlewareParams,
   ): Promise<ResultType> {
-    const service = get(context, "channel.service", "");
+    const service = get(context, "channel.service", "") as string;
     if (config.indexOf(service) < 0) {
       log.warn("service refused", { service });
       throw new ForbiddenException(`Service is not reachable from ${service}`);

@@ -6,17 +6,19 @@ import { sanitizeKeyword } from "./sanitizeKeyword.ts";
 
 function test(
   config: boolean | IFilterXSSOptions,
-  input: any,
+  input: unknown,
   expected: string,
 ) {
   return () => {
-    const xss = (sanitizeKeyword as any).compile(config);
+    const xss = (sanitizeKeyword as unknown as {
+      compile: (opt: boolean | IFilterXSSOptions) => (data: unknown, ctx: object) => boolean;
+    }).compile(config);
 
     // ctx is here to fake the context passed by AJV
     const ctx = { parentData: { foo: input }, parentDataProperty: "foo" };
     xss(input, ctx);
 
-    assert.deepStrictEqual((ctx.parentData as any)[ctx.parentDataProperty], expected);
+    assert.deepStrictEqual(ctx.parentData.foo, expected);
   };
 }
 

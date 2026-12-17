@@ -62,7 +62,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
         FROM policy.policies
         WHERE deleted_at IS NULL AND status = 'active'`,
       };
-      const policiesResults = await client.query<any>(policyQuery);
+      const policiesResults = await client.query(policyQuery);
 
       if (policiesResults.rowCount === 0) {
         return {
@@ -83,7 +83,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
         values: [operator_id],
       };
 
-      const territoriesForOperatorResults = await client.query<any>(operatorQuery);
+      const territoriesForOperatorResults = await client.query(operatorQuery);
 
       if (territoriesForOperatorResults.rowCount === 0) {
         return {
@@ -104,7 +104,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
 
     const total = parseFloat(
       (
-        await client.query<any>({
+        await client.query({
           text: countQuery,
           values,
         })
@@ -129,7 +129,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
       `,
       values,
     };
-    const result = await client.query<any>(query);
+    const result = await client.query(query);
     return {
       data: result.rows,
       meta: { pagination: { offset, limit, total } },
@@ -138,11 +138,11 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
 
   async create(data: CreateParamsInterface): Promise<CreateResultInterface> {
     const connection = await this.connection.getClient().connect();
-    await connection.query<any>("BEGIN");
+    await connection.query("BEGIN");
     try {
       const fields = ["name", "shortname", "contacts", "address", "company_id"];
 
-      const values: any[] = [
+      const values: unknown[] = [
         data.name,
         this.GROUP_DEFAULT_SHORT_NAME,
         data.contacts,
@@ -153,13 +153,13 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
       const query = {
         text: `
           INSERT INTO ${this.table} (${fields.join(",")})
-          VALUES (${fields.map((data, ind) => `$${ind + 1}`).join(",")})
+          VALUES (${fields.map((_data, ind) => `$${ind + 1}`).join(",")})
           RETURNING *
         `,
         values,
       };
 
-      const result = await connection.query<any>(query);
+      const result = await connection.query(query);
       if (result.rowCount !== 1) {
         throw new Error(`Unable to create territory (${JSON.stringify(data)})`);
       }
@@ -170,10 +170,10 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
         await this.syncSelector(connection, resultData._id, data.selector);
       }
 
-      await connection.query<any>("COMMIT");
+      await connection.query("COMMIT");
       return { ...resultData, selector: data.selector };
     } catch (e) {
-      await connection.query<any>("ROLLBACK");
+      await connection.query("ROLLBACK");
       throw e;
     } finally {
       connection.release();
@@ -185,23 +185,23 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
     groupId: number,
     selector: TerritorySelectorsInterface,
   ): Promise<void> {
-    const values: [number[], string[], string[]] = Object.keys(selector)
+    const values: [number[], string[], string[]] = (Object.keys(selector) as (keyof TerritorySelectorsInterface)[])
       .map((type) =>
-        selector[type].map((
+        selector[type]!.map((
           value: string | number,
         ) => [groupId, type, value.toString()])
       )
-      .reduce((arr, v) => [...arr, ...v], [])
-      .reduce(
+      .reduce<(string | number)[][]>((arr, v) => [...arr, ...v], [])
+      .reduce<[number[], string[], string[]]>(
         (arr, v) => {
-          arr[0].push(v[0]);
-          arr[1].push(v[1]);
-          arr[2].push(v[2]);
+          arr[0].push(v[0] as number);
+          arr[1].push(v[1] as string);
+          arr[2].push(v[2] as string);
           return arr;
         },
         [[], [], []],
       );
-    await connection.query<any>({
+    await connection.query({
       text: `
         DELETE FROM ${this.relationTable}
         WHERE territory_group_id = $1
@@ -220,7 +220,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
       values,
     };
 
-    await connection.query<any>(query);
+    await connection.query(query);
     return;
   }
 
@@ -234,7 +234,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
       values: [id],
     };
 
-    const result = await this.connection.getClient().query<any>(query);
+    const result = await this.connection.getClient().query(query);
 
     if (result.rowCount !== 1) {
       throw new NotFoundException(`territory not found (${id})`);

@@ -72,7 +72,7 @@ export const Vitre2023: PolicyHandlerStaticInterface = class extends AbstractPol
     },
     {
       start: 20_000,
-      fn: (ctx: StatelessContextInterface) => 0,
+      fn: (_ctx: StatelessContextInterface) => 0,
     },
   ];
 

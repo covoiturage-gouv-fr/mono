@@ -11,7 +11,7 @@ export interface GeoRepositoryProviderInterface {
 
 export abstract class GeoRepositoryProviderInterfaceResolver implements GeoRepositoryProviderInterface {
   async findBySiren(
-    params: FindBySirenParamsInterface,
+    _params: FindBySirenParamsInterface,
   ): Promise<FindBySirenResultInterface> {
     throw new Error("Not implemented");
   }

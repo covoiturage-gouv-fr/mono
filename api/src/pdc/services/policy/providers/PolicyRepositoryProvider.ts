@@ -77,7 +77,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
       throw new Error(`Unable to create campaign (${JSON.stringify(data)})`);
     }
 
-    return await this.find(rows[0]._id);
+    return (await this.find(rows[0]._id))!;
   }
 
   async patch(data: SerializedPolicyInterface): Promise<SerializedPolicyInterface> {
@@ -97,7 +97,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
       throw new NotFoundException(`campaign not found (${data._id})`);
     }
 
-    return await this.find(rows[0]._id);
+    return (await this.find(rows[0]._id))!;
   }
 
   async delete(id: number): Promise<void> {

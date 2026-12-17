@@ -15,44 +15,44 @@ export type LogLevels = (typeof LogLevels)[keyof typeof LogLevels];
 
 export abstract class LogServiceInterfaceResolver {
   public async created(
-    export_id: number,
-    message = "Export created",
+    _export_id: number,
+    _message = "Export created",
   ): Promise<void> {
     throw new Error("Not implemented");
   }
   public async cancelled(
-    export_id: number,
-    message = "Export cancelled",
+    _export_id: number,
+    _message = "Export cancelled",
   ): Promise<void> {
     throw new Error("Not implemented");
   }
   public async running(
-    export_id: number,
-    message = "Export processing",
+    _export_id: number,
+    _message = "Export processing",
   ): Promise<void> {
     throw new Error("Not implemented");
   }
   public async success(
-    export_id: number,
-    message = "Export succeded",
+    _export_id: number,
+    _message = "Export succeded",
   ): Promise<void> {
     throw new Error("Not implemented");
   }
   public async failure(
-    export_id: number,
-    message = "Export failed",
+    _export_id: number,
+    _message = "Export failed",
   ): Promise<void> {
     throw new Error("Not implemented");
   }
   public async send(
-    export_id: number,
-    message = "Export sent by email",
+    _export_id: number,
+    _message = "Export sent by email",
   ): Promise<void> {
     throw new Error("Not implemented");
   }
   public async upload(
-    export_id: number,
-    message = "Export uploaded",
+    _export_id: number,
+    _message = "Export uploaded",
   ): Promise<void> {
     throw new Error("Not implemented");
   }

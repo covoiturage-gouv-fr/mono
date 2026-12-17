@@ -53,7 +53,7 @@ function mockSession(user: Record<string, unknown> | undefined) {
 async function invoke(repo: StubUserRepository, req: any) {
   const res = mockRes();
   let nextErr: unknown = undefined;
-  await meRoute(repo as never, "pdc-session")(req, res, (err: unknown) => (nextErr = err));
+  await meRoute(repo as never, "pdc-session")(req, res as never, (err: unknown) => (nextErr = err));
   if (nextErr) throw nextErr;
   return res;
 }

@@ -8,7 +8,7 @@ import {
   type ResultType,
 } from "#/ilos/common/index.ts";
 import { get } from "#/lib/object/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /**

@@ -32,7 +32,7 @@ export class PatchContactsOperatorAction extends AbstractAction {
 
   public async handle(
     params: ParamsInterface,
-    context: ContextType,
+    _context: ContextType,
   ): Promise<ResultInterface> {
     // check phone numbers
     phoneComplianceHelper(params.patch);

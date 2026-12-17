@@ -21,15 +21,13 @@ export class EtalabAPIGeoProvider implements InseeCoderInterface {
     const response = await fetcher.get(
       `${this.domain}/communes?${params.toString()}`,
     );
-    let data = await response.json();
+    const json: unknown = await response.json();
 
-    if (!data.length) {
+    if (!(json as unknown[]).length) {
       throw new NotFoundException(`Not found on Geo (${lat}, ${lon})`);
     }
 
-    if (Array.isArray(data)) {
-      data = data.shift();
-    }
+    const data = Array.isArray(json) ? json.shift() : json;
 
     const inseeCode = get(data, "code", null);
     if (!inseeCode) {
@@ -48,15 +46,13 @@ export class EtalabAPIGeoProvider implements InseeCoderInterface {
     const response = await fetcher.get(
       `${this.domain}/communes?${params.toString()}`,
     );
-    let data = await response.json();
+    const json: unknown = await response.json();
 
-    if (!data.length) {
+    if (!(json as unknown[]).length) {
       throw new NotFoundException(`Not found on INSEE Code (${insee})`);
     }
 
-    if (Array.isArray(data)) {
-      data = data.shift();
-    }
+    const data = Array.isArray(json) ? json.shift() : json;
 
     const [lon, lat] = get(data, "centre.coordinates", [null, null]) as [
       number | null,

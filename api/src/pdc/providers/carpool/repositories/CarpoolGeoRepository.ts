@@ -31,7 +31,7 @@ export class CarpoolGeoRepository {
       return result.rows[0] ?? null;
     } catch (e) {
       log.error("find carpool geo", { carpool_id, error: errorCode(e) });
-      throw new DatabaseException(e.message);
+      throw new DatabaseException((e as Error).message);
     } finally {
       if (!client) {
         cl.release();
@@ -115,7 +115,7 @@ export class CarpoolGeoRepository {
       `);
     } catch (e) {
       log.error("delete carpool geo", { carpool_id, error: errorCode(e) });
-      throw new DatabaseException(e.message);
+      throw new DatabaseException((e as Error).message);
     } finally {
       if (!client) {
         cl.release();

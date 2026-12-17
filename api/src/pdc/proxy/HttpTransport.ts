@@ -3,6 +3,7 @@ import bodyParser from "body-parser";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import helmet from "helmet";
+import type { QueryConfig } from "pg";
 import type { Server } from "node:http";
 import { Redis } from "ioredis";
 import {
@@ -57,12 +58,12 @@ const log = taggedLogger("[http]");
 
 export class HttpTransport implements TransportInterface {
   private kernel: KernelInterface;
-  app: express.Express;
-  config: ConfigInterface;
-  port: string;
-  server: Server;
+  app!: express.Express;
+  config!: ConfigInterface;
+  port!: string;
+  server!: Server;
   healthServer: Server | undefined;
-  cache: CacheMiddleware;
+  cache!: CacheMiddleware;
 
   constructor(kernel: KernelInterface) {
     this.kernel = kernel;
@@ -107,7 +108,8 @@ export class HttpTransport implements TransportInterface {
     });
     const pg = this.kernel.getContainer().get(LegacyPostgresConnection);
     this.healthServer = await startHealthServer(port, {
-      checkReady: () => pg.getClient().query({ text: "SELECT 1", query_timeout: 500 }),
+      // query_timeout est lu par pg à l'exécution mais absent de QueryConfig
+      checkReady: () => pg.getClient().query({ text: "SELECT 1", query_timeout: 500 } as QueryConfig),
       isShuttingDown: () => shuttingDown,
     });
   }
@@ -449,7 +451,7 @@ export class HttpTransport implements TransportInterface {
     headers: { [key: string]: string } = {},
     unnestResult = false,
   ): void {
-    if ("success" in (response as Response)) {
+    if ("success" in (response as object)) {
       this.setHeaders(res, headers);
     }
 
@@ -458,7 +460,7 @@ export class HttpTransport implements TransportInterface {
       response,
       "result.meta.httpStatus",
       mapStatusCode(response),
-    );
+    ) as number;
 
     // La voie REST masque déjà les 5xx ; sans cela le canal RPC rend le message Postgres brut.
     res.status(status).json(this.maskInternalError(this.parseErrorData(response, unnestResult), status));
@@ -500,26 +502,27 @@ export class HttpTransport implements TransportInterface {
    * clean up data key to avoid leaks and reduce size
    */
   private parseErrorData(
-    response: Response,
+    rpcResponse: RPCResponseType,
     unnestResult = false,
   ): RPCResponseType {
-    if (!("error" in response) || !("data" in response.error)) {
-      return unnestResult ? response.result : response;
+    const response = rpcResponse as { result?: RPCResponseType; error?: { data?: unknown } };
+    if (!("error" in response) || !("data" in response.error!)) {
+      return unnestResult ? response.result : rpcResponse;
     }
-    if (typeof response.error.data !== "string") return response;
+    if (typeof response.error!.data !== "string") return rpcResponse;
 
     try {
-      const parsed = JSON.parse(response.error.data);
+      const parsed = JSON.parse(response.error!.data);
       const cleaned = (Array.isArray(parsed) ? parsed : [parsed]).map((d) => {
         delete d.data;
         return d;
       });
 
-      response.error.data = cleaned;
+      response.error!.data = cleaned;
     } catch {
       // data non JSON : laissée telle quelle
     }
 
-    return response;
+    return rpcResponse;
   }
 }

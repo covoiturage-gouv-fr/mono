@@ -4,7 +4,12 @@ import { LOGIN_SESSION_MAX_AGE, loginRoute } from "./login.ts";
 
 const provider = {
   getLoginUrl: () =>
-    Promise.resolve({ redirectUrl: "https://idp.test/authorize", state: "s", nonce: "n", codeVerifier: "v" }),
+    Promise.resolve({
+      redirectUrl: new URL("https://idp.test/authorize"),
+      state: "s",
+      nonce: "n",
+      codeVerifier: "v",
+    }),
 };
 
 describe("auth: début de connexion", () => {

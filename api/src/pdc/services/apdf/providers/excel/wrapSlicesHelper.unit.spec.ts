@@ -8,7 +8,7 @@ it("[wrap] No valid slices returns empty array", () => {
   assertObjectMatch(wrap(undefined), []);
   assertObjectMatch(wrap(null), []);
   assertObjectMatch(wrap([]), []);
-  // @ts-expect-error
+  // @ts-expect-error -- invalid input on purpose
   assertObjectMatch(wrap("Not an array at all"), []);
 });
 

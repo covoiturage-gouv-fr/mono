@@ -83,7 +83,7 @@ export class TripsWorksheetWriter extends AbstractWorksheetWriter {
 
     Object.entries(columns).forEach(([key, value]) => {
       Object.entries(value).forEach(([k, v]) => {
-        worksheet.getColumn(key)[k] = v;
+        (worksheet.getColumn(key) as unknown as Record<string, unknown>)[k] = v;
       });
     });
 

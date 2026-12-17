@@ -18,6 +18,7 @@ import {
   MetadataRepositoryProviderInterfaceResolver,
   type PolicyInterface,
   PolicyRepositoryProviderInterfaceResolver,
+  type SerializedIncentiveInterface,
   type StatefulIncentiveInterface,
 } from "../interfaces/index.ts";
 
@@ -189,7 +190,9 @@ export class FinalizeAction extends AbstractAction {
       }
 
       // 4. Update incentives
-      await this.incentiveRepository.updateStatefulAmount(updatedIncentives, IncentiveStatusEnum.Pending);
+      await this.incentiveRepository.updateStatefulAmount(
+        updatedIncentives as unknown as SerializedIncentiveInterface<number>[], // les Incentive portent les champs sérialisés
+        IncentiveStatusEnum.Pending);
 
       const duration = new Date().getTime() - bench;
       const len = updatedIncentives.length;

@@ -65,7 +65,7 @@ export class ExportAction extends Action {
     await Promise.all(
       params.query.campaign_id.map(async (c_id) => {
         // Make sure the campaign is active and within the date range
-        const campaign: string | PolicyResultInterface = await this.checkCampaign
+        const campaign: PolicyResultInterface | void = await this.checkCampaign
           .call(c_id, start_date, end_date)
           .catch((e) => log.error("check campaign failed", { campaign_id: c_id, error: errorCode(e) }));
 

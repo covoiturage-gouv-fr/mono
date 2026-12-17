@@ -7,11 +7,11 @@ import { AjvValidator } from "#/pdc/providers/validator/index.ts";
 import { macroKeyword } from "./macroKeyword.ts";
 
 it("should return schema if macro exist", () => {
-  assert(Reflect.ownKeys((macroKeyword as any).macro("uuid")).length > 0);
+  assert(Reflect.ownKeys((macroKeyword as unknown as { macro: (schema: string) => object }).macro("uuid")).length > 0);
 });
 
 it("should return empty schema if macro doest not exist", () => {
-  assert(Reflect.ownKeys((macroKeyword as any).macro("aa")).length === 0);
+  assert(Reflect.ownKeys((macroKeyword as unknown as { macro: (schema: string) => object }).macro("aa")).length === 0);
 });
 
 describe("macrokeyword", () => {

@@ -1,3 +1,3 @@
 export type ConnectionConfigurationType = {
-  [key: string]: any;
+  [key: string]: unknown;
 };

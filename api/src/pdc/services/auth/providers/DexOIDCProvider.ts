@@ -185,7 +185,7 @@ export class DexOIDCProvider implements InitHookInterface {
       throw new Error(response.statusText);
     }
 
-    const json = await response.json();
+    const json = await response.json() as { access_token: string };
     return json.access_token;
   }
 }

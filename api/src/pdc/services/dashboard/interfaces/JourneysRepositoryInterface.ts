@@ -40,22 +40,22 @@ export interface JourneysRepositoryInterface {
 
 export abstract class JourneysRepositoryInterfaceResolver implements JourneysRepositoryInterface {
   async getOperatorsByMonth(
-    params: JourneysOperatorsByMonthParamsInterface & CallerScope,
+    _params: JourneysOperatorsByMonthParamsInterface & CallerScope,
   ): Promise<JourneysOperatorsByMonthResultInterface[]> {
     throw new Error();
   }
   async getOperatorsByDay(
-    params: JourneysOperatorsByDayParamsInterface & CallerScope,
+    _params: JourneysOperatorsByDayParamsInterface & CallerScope,
   ): Promise<JourneysOperatorsByDayResultInterface[]> {
     throw new Error();
   }
   async getIncentiveByMonth(
-    params: JourneysIncentiveByMonthParamsInterface & CallerScope,
+    _params: JourneysIncentiveByMonthParamsInterface & CallerScope,
   ): Promise<JourneysIncentiveByMonthResultInterface[]> {
     throw new Error();
   }
   async getIncentiveByDay(
-    params: JourneysIncentiveByDayParamsInterface & CallerScope,
+    _params: JourneysIncentiveByDayParamsInterface & CallerScope,
   ): Promise<JourneysIncentiveByDayResultInterface[]> {
     throw new Error();
   }

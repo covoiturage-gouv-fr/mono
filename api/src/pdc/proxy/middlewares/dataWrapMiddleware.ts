@@ -7,7 +7,9 @@ import expressMung from "express-mung";
  * between queries.
  * Applies to arrays or single objects
  */
-export const mapResults = (doc): RPCSingleResponseType => {
+type RPCDocType = Exclude<RPCSingleResponseType, void>;
+
+export const mapResults = (doc: RPCDocType): RPCDocType => {
   if (typeof doc.result === "undefined") return doc;
 
   if (typeof doc.result !== "object") {
@@ -36,8 +38,8 @@ export const mapResults = (doc): RPCSingleResponseType => {
 };
 
 export const patchBody = (
-  body,
-): any => (Array.isArray(body) ? body.map(mapResults) : mapResults(body));
+  body: object,
+): unknown => (Array.isArray(body) ? body.map(mapResults) : mapResults(body as RPCDocType));
 
 // eslint-disable-next-line no-unused-vars
 export const dataWrapMiddleware = expressMung.json(patchBody);

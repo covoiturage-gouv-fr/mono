@@ -25,7 +25,7 @@ describe("Cli transport", () => {
       ],
     });
 
-    public async call(name: string, options?: any): Promise<void> {
+    public async call(name: string, options?: unknown): Promise<void> {
       fake(name, options);
     }
   }
@@ -43,6 +43,6 @@ describe("Cli transport", () => {
     await kernel.bootstrap();
     const cliTransport = new CliTransport(kernel);
     await cliTransport.up(["", "", "hello", "john"]);
-    assert.deepStrictEqual(fake.getCalls().pop().args, ["john", {}]);
+    assert.deepStrictEqual(fake.getCalls().pop()?.args, ["john", {}]);
   });
 });

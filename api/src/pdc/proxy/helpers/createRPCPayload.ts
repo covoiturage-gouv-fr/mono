@@ -6,7 +6,7 @@ export function createRPCPayload(
   method: string,
   params: ParamsType,
   user?: Partial<UserInterface>,
-  metadata?: any,
+  metadata?: unknown,
 ): RPCSingleCallType {
   return injectContext(
     {

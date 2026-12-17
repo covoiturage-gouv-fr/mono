@@ -13,7 +13,7 @@ import {
   type SingleMiddlewareConfigType,
 } from "#/ilos/common/index.ts";
 import { handlerListIdentifier } from "#/ilos/core/constants.ts";
-import type { NextFunction } from "express";
+import type { MiddlewareStackType } from "../helpers/compose.ts";
 import { compose } from "../helpers/index.ts";
 import { normalizeHandlerConfig } from "../helpers/normalizeHandlerConfig.ts";
 
@@ -31,7 +31,7 @@ export class HandlerRegistry {
    * @returns {HandlerConfigType[]}
    * @memberof Container
    */
-  all(): (HandlerConfigType & { resolver: Function })[] {
+  all(): (HandlerConfigType & { resolver: FunctionalHandlerInterface })[] {
     try {
       return this.container.root.getAll(HandlerRegistry.key);
     } catch {
@@ -41,7 +41,7 @@ export class HandlerRegistry {
 
   protected buildHandlerMiddlewares(
     middlewaresConfig: SingleMiddlewareConfigType[],
-  ): NextFunction {
+  ): MiddlewareStackType {
     const middlewares = middlewaresConfig.map((value) => {
       if (typeof value === "string") {
         return this.container.get<MiddlewareInterface>(value);
@@ -49,7 +49,7 @@ export class HandlerRegistry {
       const [key, config] = value;
       const middleware = this.container.get<MiddlewareInterface>(key);
       return [middleware, config];
-    }) as (MiddlewareInterface | [MiddlewareInterface, any])[];
+    }) as (MiddlewareInterface | [MiddlewareInterface, unknown])[];
     return compose(middlewares);
   }
 

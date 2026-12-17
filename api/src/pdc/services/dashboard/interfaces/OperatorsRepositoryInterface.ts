@@ -35,19 +35,19 @@ export interface OperatorsRepositoryInterface {
 }
 
 export abstract class OperatorsRepositoryInterfaceResolver implements OperatorsRepositoryInterface {
-  async getOperators(params: OperatorsParamsInterface): Promise<OperatorsResultInterface> {
+  async getOperators(_params: OperatorsParamsInterface): Promise<OperatorsResultInterface> {
     throw new Error();
   }
-  async getOperatorById(id: number): Promise<OperatorResult | null> {
+  async getOperatorById(_id: number): Promise<OperatorResult | null> {
     throw new Error();
   }
-  async deleteOperator(params: DeleteOperatorParamsInterface): Promise<DeleteOperatorResultInterface> {
+  async deleteOperator(_params: DeleteOperatorParamsInterface): Promise<DeleteOperatorResultInterface> {
     throw new Error();
   }
-  async updateOperator(params: UpdateOperatorDataInterface): Promise<UpdateOperatorResultInterface> {
+  async updateOperator(_params: UpdateOperatorDataInterface): Promise<UpdateOperatorResultInterface> {
     throw new Error();
   }
-  async createOperator(params: CreateOperatorDataInterface): Promise<CreateOperatorResultInterface> {
+  async createOperator(_params: CreateOperatorDataInterface): Promise<CreateOperatorResultInterface> {
     throw new Error();
   }
 }

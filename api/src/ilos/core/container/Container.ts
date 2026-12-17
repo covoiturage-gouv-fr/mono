@@ -140,7 +140,7 @@ export class Container implements ContainerInterface {
     return handler;
   }
 
-  getHandlers(): (HandlerConfigType & { resolver: Function })[] {
+  getHandlers(): (HandlerConfigType & { resolver: FunctionalHandlerInterface })[] {
     return this.handlersRegistry.all();
   }
 

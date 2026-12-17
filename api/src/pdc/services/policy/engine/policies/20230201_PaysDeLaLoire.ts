@@ -54,7 +54,7 @@ export const PaysDeLaLoire2023: PolicyHandlerStaticInterface = class extends Abs
     },
     {
       start: 40_000,
-      fn: (ctx: StatelessContextInterface) => 0,
+      fn: (_ctx: StatelessContextInterface) => 0,
     },
   ];
 

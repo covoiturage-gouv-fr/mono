@@ -6,17 +6,17 @@ export interface ParamsInterface {
 }
 
 export interface SingleResultInterface {
-  reg_name: string;
-  reg_siren: string;
+  reg_name: string | null;
+  reg_siren: string | null;
 
-  aom_name: string;
-  aom_siren: string;
+  aom_name: string | null;
+  aom_siren: string | null;
 
-  epci_name: string;
-  epci_siren: string;
+  epci_name: string | null;
+  epci_siren: string | null;
 
-  dep_name: string;
-  dep_siren: string;
+  dep_name: string | null;
+  dep_siren: string | null;
 
   coms: Array<{ insee: string; name: string }>;
 }

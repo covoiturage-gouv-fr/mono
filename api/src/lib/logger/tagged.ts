@@ -7,7 +7,7 @@ type Options = { allowAt?: boolean; maxLength?: number };
 const MAX_VALUE_LENGTH = 64;
 
 // Jeu de caractères sûr : pas d'espace ni de retour à la ligne, donc pas de faux champ injectable.
-export function safeValue(value: string | number | boolean, options: Options = {}): string {
+export function safeValue(value: string | number | boolean | null | undefined, options: Options = {}): string {
   const unsafe = options.allowAt ? /[^A-Za-z0-9_.@*:/-]/g : /[^A-Za-z0-9_.*:/-]/g;
   return String(value).replace(unsafe, "_").substring(0, options.maxLength ?? MAX_VALUE_LENGTH);
 }

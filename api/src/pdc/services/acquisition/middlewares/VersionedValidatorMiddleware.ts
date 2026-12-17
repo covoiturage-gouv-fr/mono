@@ -6,7 +6,7 @@ import {
   type ResultType,
   ValidatorInterfaceResolver,
 } from "#/ilos/common/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import { isAtLeastV3_5 } from "../contracts/apiVersion.ts";
 
 export type VersionedSchemas = { default: string; v3_5: string };

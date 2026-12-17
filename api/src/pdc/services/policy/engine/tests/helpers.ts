@@ -105,7 +105,7 @@ export function generateIncentive(incentive: Partial<SerializedIncentiveInterfac
 export function generatePartialCarpools(count = 75, date = new Date("2022-01-01")): Partial<CarpoolInterface>[] {
   return [...Array(count + 1 + 1).slice(1).keys()].map((x) => ({
     // every 3rd carpool is the next day
-    datetime: x % 3 == 0 ? date.setDate(date.getDate() + 1) && new Date(date) : new Date(date),
+    datetime: (x % 3 == 0 ? date.setDate(date.getDate() + 1) && new Date(date) : new Date(date)) as Date,
     distance: 25_000,
     driver_identity_key: "three",
     passenger_identity_key: uuidV4(),

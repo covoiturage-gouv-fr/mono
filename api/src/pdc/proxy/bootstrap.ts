@@ -6,7 +6,7 @@ import { HttpTransport } from "./HttpTransport.ts";
 import { Kernel } from "./Kernel.ts";
 
 export const bootstrap = BaseBootstrap.create({
-  kernel: (): any => Kernel,
+  kernel: () => Kernel,
   transport: {
     http: (k): TransportInterface => new HttpTransport(k),
     cli: (k): TransportInterface => new CliTransport(k),

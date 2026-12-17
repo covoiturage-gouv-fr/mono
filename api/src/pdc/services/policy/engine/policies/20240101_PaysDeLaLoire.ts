@@ -42,7 +42,7 @@ export const PaysDeLaLoire2024: PolicyHandlerStaticInterface = class extends Abs
 
   // List dates in the YYYY-MM-DD format in the Europe/Paris timezone
   // or use the dateRange() helper function for consecutive dates.
-  protected static boosterDates: string[] = [];
+  static boosterDates: string[] = [];
 
   protected operators: TimestampedOperators = [
     {
@@ -149,7 +149,7 @@ export const PaysDeLaLoire2024: PolicyHandlerStaticInterface = class extends Abs
 
     // Par kilomètre
     let amount = 0;
-    const slices = PaysDeLaLoire2024.mode(ctx.carpool.datetime, this.regularSlices, this.boosterSlices);
+    const slices = PaysDeLaLoire2024.mode<RunnableSlices>(ctx.carpool.datetime, this.regularSlices, this.boosterSlices);
     for (const { start, fn } of slices) {
       if (onDistanceRange(ctx, { min: start })) {
         amount += fn(ctx);

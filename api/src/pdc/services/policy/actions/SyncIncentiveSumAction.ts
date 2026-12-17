@@ -26,8 +26,8 @@ export class syncIncentiveSumAction extends AbstractAction {
   public async handle(params: ParamsInterface): Promise<ResultInterface> {
     let list: number[] = [];
 
-    if ("campaigns" in params && params.campaigns.length) {
-      list = [...params.campaigns];
+    if ("campaigns" in params && params.campaigns!.length) {
+      list = [...params.campaigns!];
     } else {
       list = await this.policyRepository.listApplicablePoliciesId();
     }

@@ -1,7 +1,7 @@
 import { Exception } from "./Exception.ts";
 
 export class ParseErrorException extends Exception {
-  constructor(data?: any) {
+  constructor(data?: unknown) {
     super("Parse error");
     this.nolog = true;
     this.rpcError = {

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
-import { type ContextType, InvalidParamsException } from "#/ilos/common/index.ts";
+import { type ContextType, InvalidParamsException, type ParamsType } from "#/ilos/common/index.ts";
 
 import { ValidateDateMiddleware, type ValidateDateMiddlewareParams } from "./ValidateDateMiddleware.ts";
 
 async function process(
   middlewareParams: ValidateDateMiddlewareParams,
-  callParams: any = {
+  callParams: ParamsType = {
     date: {
       start: new Date("2020-06-01"),
       end: new Date("2020-12-01"),
@@ -24,7 +24,7 @@ async function process(
   };
 
   const middleware = new ValidateDateMiddleware();
-  const next = (params: any, context: any) => ({ params, context });
+  const next = async (params: ParamsType, context: ContextType) => ({ params, context });
   return middleware.process(callParams, context, next, middlewareParams);
 }
 
@@ -116,7 +116,7 @@ it("Middleware ValidateDate: should apply default if start missing", async () =>
     applyDefault: true,
   };
 
-  const callParams = {
+  const callParams: { date: { start?: Date; end?: Date } } = {
     date: {
       end: new Date("2020-01-01"),
     },
@@ -128,7 +128,7 @@ it("Middleware ValidateDate: should apply default if start missing", async () =>
     middlewareParams.minStart().toDateString(),
   );
   assert.deepStrictEqual(
-    (callParams.date as any).start.toDateString(),
+    callParams.date.start?.toDateString(),
     middlewareParams.minStart().toDateString(),
   );
 });
@@ -142,7 +142,7 @@ it("Middleware ValidateDate: should apply default if end missing", async () => {
     applyDefault: true,
   };
 
-  const callParams = {
+  const callParams: { date: { start?: Date; end?: Date } } = {
     date: {
       start: new Date("2020-01-01"),
     },
@@ -154,7 +154,7 @@ it("Middleware ValidateDate: should apply default if end missing", async () => {
     middlewareParams.maxEnd().toDateString(),
   );
   assert.deepStrictEqual(
-    (callParams.date as any).end.toDateString(),
+    callParams.date.end?.toDateString(),
     middlewareParams.maxEnd().toDateString(),
   );
 });

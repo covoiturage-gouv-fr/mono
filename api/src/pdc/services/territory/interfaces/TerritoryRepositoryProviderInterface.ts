@@ -13,11 +13,11 @@ export interface TerritoryRepositoryProviderInterface {
 }
 
 export abstract class TerritoryRepositoryProviderInterfaceResolver implements TerritoryRepositoryProviderInterface {
-  async list(params: TerritoryListParams): Promise<ListResultInterface> {
+  async list(_params: TerritoryListParams): Promise<ListResultInterface> {
     throw new Error();
   }
 
-  async create(data: CreateParamsInterface): Promise<CreateResultInterface> {
+  async create(_data: CreateParamsInterface): Promise<CreateResultInterface> {
     throw new Error();
   }
 

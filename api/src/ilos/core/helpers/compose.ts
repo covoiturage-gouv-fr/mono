@@ -1,18 +1,24 @@
 import type { ContextType, MiddlewareInterface, ParamsType, ResultType } from "#/ilos/common/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 
-type middlewareInstancesWithOptionsType = (MiddlewareInterface | [MiddlewareInterface, any])[];
+export type MiddlewareStackType = (
+  params: ParamsType,
+  context: ContextType,
+  next?: NextFunction,
+) => Promise<ResultType>;
+
+type middlewareInstancesWithOptionsType = (MiddlewareInterface | [MiddlewareInterface, unknown])[];
 export function compose(
   middlewareInstancesWithOptions: middlewareInstancesWithOptionsType,
-): NextFunction {
+): MiddlewareStackType {
   if (!Array.isArray(middlewareInstancesWithOptions)) {
     throw new TypeError("Middleware stack must be an array!");
   }
 
-  const middlewares: NextFunction[] = [];
+  const middlewares: ((params: ParamsType, context: ContextType, next: NextFunction) => Promise<ResultType>)[] = [];
 
   for (const middlewareInstanceWithOptions of middlewareInstancesWithOptions) {
-    let options: any;
+    let options: unknown;
     let middlewareInstance: MiddlewareInterface;
 
     if (Array.isArray(middlewareInstanceWithOptions)) {
@@ -24,7 +30,7 @@ export function compose(
     middlewares.push((
       params: ParamsType,
       context: ContextType,
-      next?: NextFunction,
+      next: NextFunction,
     ) => middlewareInstance.process(params, context, next, options));
   }
 

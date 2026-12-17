@@ -6,6 +6,7 @@ import {
   InvalidParamsException,
   middleware,
   type MiddlewareInterface,
+  type NextFunction,
   serviceProvider as serviceProviderDecorator,
 } from "#/ilos/common/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
@@ -32,12 +33,12 @@ describe("Permission", () => {
       params: ParamsInterface,
       context: ContextType,
     ): Promise<ResultInterface> {
-      return get(context, params || "", []);
+      return get(context, params || "", []) as ResultInterface;
     }
   }
 
-  type ParamsType = {};
-  type ResultType = {};
+  type ParamsType = unknown;
+  type ResultType = unknown;
 
   class PermissionMiddleware implements MiddlewareInterface {
     static readonly ilos = middleware();
@@ -45,7 +46,7 @@ describe("Permission", () => {
     async process(
       params: ParamsType,
       context: ContextType,
-      next: Function,
+      next: NextFunction,
       neededPermissions: string[],
     ): Promise<ResultType> {
       if (!Array.isArray(neededPermissions) || neededPermissions.length === 0) {

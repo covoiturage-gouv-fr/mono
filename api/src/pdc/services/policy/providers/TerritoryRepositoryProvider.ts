@@ -35,7 +35,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
 
   async findByPoint(
     { lon, lat }: { lon: number; lat: number },
-  ): Promise<TerritoryCodeInterface> {
+  ): Promise<TerritoryCodeInterface | null> {
     try {
       const rows = await this.pgConnection.query<TerritoryCodeInterface>(sql`
         SELECT * FROM ${raw(this.getByPointFunction)}(${lon}::float, ${lat}::float)

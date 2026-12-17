@@ -1,7 +1,7 @@
 import { Exception } from "./Exception.ts";
 
 export class NotFoundException extends Exception {
-  constructor(data?: any) {
+  constructor(data?: unknown) {
     super("Not found");
     this.nolog = true;
     this.rpcError = {

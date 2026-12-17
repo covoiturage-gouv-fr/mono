@@ -33,7 +33,7 @@ export class FindAction extends AbstractAction {
     this.kernel = kernel;
   }
 
-  public async handle(params: ParamsInterface): Promise<ResultInterface> {
+  public async handle(params: ParamsInterface): Promise<ResultInterface | null> {
     const {
       query: { siret, _id },
       forceRemoteUpdate,
@@ -49,7 +49,7 @@ export class FindAction extends AbstractAction {
       if (siret) {
         res = await this.repository.findBySiret(siret);
       } else {
-        res = await this.repository.findById(_id);
+        res = await this.repository.findById(_id as number);
       }
 
       if (res === null) {

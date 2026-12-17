@@ -56,7 +56,7 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
         set: (k: string, v: string) => (headers[k] = v),
         json: (b: unknown) => (body = b),
       };
-      await meta().apiRoute!.responseFn(res, [{ territory_code: "42218" }]);
+      await meta().apiRoute!.responseFn!(res as never, [{ territory_code: "42218" }]);
       assert.deepStrictEqual(headers, { "Cache-Control": "private, max-age=3600" });
       assert.deepStrictEqual(body, [{ territory_code: "42218" }]);
     });

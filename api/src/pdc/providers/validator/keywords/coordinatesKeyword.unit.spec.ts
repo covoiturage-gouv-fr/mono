@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { coordinatesKeyword } from "./coordinatesKeyword.ts";
 
+type Compile = (schema: string) => (data: number) => boolean;
+
 function test(input: { lat: number; lon: number }, expected: boolean) {
   return () => {
-    const latResult = (coordinatesKeyword as any).compile("lat")(input.lat);
-    const lonResult = (coordinatesKeyword as any).compile("lon")(input.lon);
+    const latResult = (coordinatesKeyword as unknown as { compile: Compile }).compile("lat")(input.lat);
+    const lonResult = (coordinatesKeyword as unknown as { compile: Compile }).compile("lon")(input.lon);
     assert.deepStrictEqual(latResult && lonResult, expected);
   };
 }

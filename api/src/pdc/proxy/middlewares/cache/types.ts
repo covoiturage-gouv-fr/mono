@@ -13,9 +13,9 @@ export type StoreDriver = Redis | null;
 export type CacheStore = {
   get: (key: CacheKey) => Promise<CacheValue | null>;
   set: (key: CacheKey, value: CacheValue, ttl?: CacheTTL) => Promise<void>;
-  del: (keys: Set<CacheKey>) => Promise<number>;
+  del: (keys: Set<CacheKey>) => Promise<number | undefined>;
   ttl: (key: CacheKey) => Promise<number | null>;
-  scan: (pattern: CachePattern) => Promise<Set<CacheKey>>;
+  scan: (pattern: CachePattern) => Promise<Set<CacheKey> | null>;
 };
 
 export type GlobalCacheConfig = {

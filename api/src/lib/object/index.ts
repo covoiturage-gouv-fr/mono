@@ -28,17 +28,17 @@ export function get<TObject, TValue>(
   return result as TValue | null | undefined;
 }
 
-export function set<T>(obj: T, path: string | string[], value: any): T {
+export function set<T>(obj: T, path: string | string[], value: unknown): T {
   if (Object(obj) !== obj) return obj;
   const keys = Array.isArray(path) ? path : path.split(".");
   const lastKey = keys.pop()!;
 
-  let target: any = obj;
+  let target = obj as Record<string, unknown>;
   for (const key of keys) {
     if (Object(target[key]) !== target[key]) {
       target[key] = typeof key === "number" ? [] : {};
     }
-    target = target[key];
+    target = target[key] as Record<string, unknown>;
   }
 
   target[lastKey] = value;

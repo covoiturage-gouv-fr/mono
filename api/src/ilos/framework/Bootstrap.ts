@@ -57,7 +57,7 @@ export class Bootstrap {
       | string
       | ((kernel: KernelInterface) => TransportInterface)
       | undefined,
-    ...opts: any[]
+    ...opts: string[]
   ): Promise<TransportInterface> {
     let shouldBeKilled = false;
     let options = [...opts];
@@ -139,7 +139,7 @@ export class Bootstrap {
 
   async boot(
     command: string | undefined,
-    ...opts: any[]
+    ...opts: string[]
   ): Promise<TransportInterface> {
     log.info("bootstrap");
 

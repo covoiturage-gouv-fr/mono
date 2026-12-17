@@ -1,3 +1,4 @@
+import type { CampaignResult } from "../actions/CampaignsAction.ts";
 import { NotFoundException, provider } from "#/ilos/common/index.ts";
 import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
@@ -46,7 +47,7 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
 
   async getCampaigns(
     params: CampaignsParamsInterface,
-  ): Promise<CampaignsResultInterface[]> {
+  ): Promise<CampaignsResultInterface> {
     const filters = [sql`a.deleted_at IS NULL`];
     if (params.operator_id) {
       filters.push(sql`a.status <> 'draft'`);
@@ -81,7 +82,7 @@ export class CampaignsRepository implements CampaignsRepositoryInterface {
       ORDER BY 9, 2 desc
       LIMIT ${limit} OFFSET ${offset} 
     `;
-    const rows = await this.pgConnection.query<CampaignsResultInterface>(query);
+    const rows = await this.pgConnection.query<CampaignResult>(query);
     const countQuery = sql`
       SELECT ${params.operator_id ? sql`COUNT(DISTINCT a._id) as total` : sql`COUNT(*) as total`}
       FROM ${raw(this.table)} a

@@ -57,7 +57,7 @@ export const LaRochelle20232024: PolicyHandlerStaticInterface = class extends Ab
     },
     {
       start: 20_000,
-      fn: (ctx: StatelessContextInterface) => 0,
+      fn: (_ctx: StatelessContextInterface) => 0,
     },
   ];
 

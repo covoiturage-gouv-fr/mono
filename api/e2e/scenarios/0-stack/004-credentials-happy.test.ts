@@ -14,7 +14,7 @@ import { regex_jwt } from "../../lib/regex.ts";
 describe("Credentials Authentication", () => {
   it("should authenticate an operator", async () => {
     const http = new API();
-    const operator = await http.callback(OPERATOR_EMAIL, OPERATOR_PASSWORD);
+    const operator = await http.callback<Record<string, unknown>>(OPERATOR_EMAIL, OPERATOR_PASSWORD);
 
     assertObjectMatch(operator, {
       operator_id: 1,
@@ -33,7 +33,7 @@ describe("Credentials Authentication", () => {
     // Verify that the credentials can be used to authenticate
     await http.authenticate(credentials.access_key, credentials.secret_key);
     assert.notStrictEqual(http.token, undefined);
-    assert.match(http.token, regex_jwt);
+    assert.match(http.token!, regex_jwt);
     http.clearAccessToken();
 
     // Read credentials

@@ -154,7 +154,7 @@ describe("createErrorHandlers", () => {
 describe("catchErrors", () => {
   const origUE = process.listeners("uncaughtException");
   const origUR = process.listeners("unhandledRejection");
-  const added = (event: "uncaughtException" | "unhandledRejection", orig: Function[]) =>
+  const added = (event: "uncaughtException" | "unhandledRejection", orig: unknown[]) =>
     process.listeners(event).filter((l) => !orig.includes(l));
 
   it("registers one listener per event and the disposer removes them", () => {

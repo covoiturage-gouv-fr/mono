@@ -23,7 +23,7 @@ export type {
 export interface CampaignsRepositoryInterface {
   getCampaigns(
     params: CampaignsParamsInterface,
-  ): Promise<CampaignsResultInterface[]>;
+  ): Promise<CampaignsResultInterface>;
   getCampaignApdf(
     params: ScopedCampaignApdfParams,
   ): Promise<CampaignApdfResultInterface>;
@@ -31,13 +31,13 @@ export interface CampaignsRepositoryInterface {
 
 export abstract class CampaignsRepositoryInterfaceResolver implements CampaignsRepositoryInterface {
   async getCampaigns(
-    params: CampaignsParamsInterface,
-  ): Promise<CampaignsResultInterface[]> {
+    _params: CampaignsParamsInterface,
+  ): Promise<CampaignsResultInterface> {
     throw new Error();
   }
 
   async getCampaignApdf(
-    params: ScopedCampaignApdfParams,
+    _params: ScopedCampaignApdfParams,
   ): Promise<CampaignApdfResultInterface> {
     throw new Error();
   }

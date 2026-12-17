@@ -37,7 +37,7 @@ export class CarpoolLabelRepository {
   }
 
   async findFraudByOperatorJourneyId(
-    api_version: string,
+    _api_version: string,
     operator_id: number,
     operator_journey_id: string,
     client?: PoolClient,

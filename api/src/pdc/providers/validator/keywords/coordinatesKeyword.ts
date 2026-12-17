@@ -32,7 +32,7 @@ export const coordinatesKeyword: KeywordDefinition = {
         }
 
         return regex.test(data.toString());
-      } catch (e) {
+      } catch {
         return false;
       }
     };

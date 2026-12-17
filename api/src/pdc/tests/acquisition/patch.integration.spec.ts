@@ -45,14 +45,15 @@ describe("Operator patches a journey", () => {
   let service: CarpoolAcquisitionService;
   let carpool: SelectableCarpool | undefined;
 
-  function getService(overrides: any = {}): CarpoolAcquisitionService {
+  function getService(overrides: Record<string, unknown> = {}): CarpoolAcquisitionService {
+    const pick = <T>(override: unknown, fallback: T): T => (override ?? fallback) as T;
     return new CarpoolAcquisitionService(
       db.connection,
-      overrides.statusRepository ?? statusRepository,
-      overrides.requestRepository ?? requestRepository,
-      overrides.lookupRepository ?? lookupRepository,
-      overrides.carpoolRepository ?? carpoolRepository,
-      overrides.geoRepository ?? geoRepository,
+      pick(overrides.statusRepository, statusRepository),
+      pick(overrides.requestRepository, requestRepository),
+      pick(overrides.lookupRepository, lookupRepository),
+      pick(overrides.carpoolRepository, carpoolRepository),
+      pick(overrides.geoRepository, geoRepository),
       geoProvider,
     );
   }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertObjectMatch } from "#/lib/test/assert.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import { type ContextType, handler, middleware, type ParamsType } from "#/ilos/common/index.ts";
 import { Action } from "../foundation/Action.ts";
 import { Container } from "../index.ts";
@@ -274,12 +274,12 @@ describe("HandlerRegistry", () => {
     handlerRegistry.set(Bare);
     const chained = handlerRegistry.get({ signature: "chain:run" });
     assert(chained);
-    assert.deepStrictEqual(await chained(defaultCallOptions), "done");
+    assert.deepStrictEqual(await chained({ ...defaultCallOptions, context: { channel: { service: "test" } } }), "done");
     assert.deepStrictEqual(trace, ["tag:a", "wrap", "tag:b", "handler"]);
     trace.length = 0;
     const bare = handlerRegistry.get({ signature: "chain:bare" });
     assert(bare);
-    assert.deepStrictEqual(await bare(defaultCallOptions), "bare");
+    assert.deepStrictEqual(await bare({ ...defaultCallOptions, context: { channel: { service: "test" } } }), "bare");
     assert.deepStrictEqual(trace, ["bare"]);
   });
 

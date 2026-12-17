@@ -2,6 +2,7 @@ import {
   type ContextType,
   middleware,
   type MiddlewareInterface,
+  type NextFunction,
   NotFoundException,
   type ParamsType,
   type ResultType,
@@ -18,7 +19,7 @@ export class EnvironmentBlacklistMiddleware implements MiddlewareInterface<Envir
   async process(
     params: ParamsType,
     context: ContextType,
-    next: Function,
+    next: NextFunction,
     environments: Partial<EnvironmentBlacklistMiddlewareParams>,
   ): Promise<ResultType> {
     const appEnv = env_or_fail("NODE_ENV");

@@ -71,7 +71,7 @@ describe("Foundation: Kernel", () => {
       }
       protected async handle(
         params: ParamsType,
-        context: ContextType,
+        _context: ContextType,
       ): Promise<ResultType> {
         let count = 0;
         if ("add" in params) {

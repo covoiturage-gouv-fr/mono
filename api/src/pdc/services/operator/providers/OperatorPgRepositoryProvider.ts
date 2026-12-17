@@ -11,6 +11,7 @@ import type { OperatorDbInterface } from "../contracts/common/interfaces/Operato
 import type { OperatorInterface } from "../contracts/common/interfaces/OperatorInterface.ts";
 import type { OperatorListInterface } from "../contracts/common/interfaces/OperatorListInterface.ts";
 import {
+  type OperatorPatch,
   type OperatorRepositoryProviderInterface,
   OperatorRepositoryProviderInterfaceResolver,
 } from "../interfaces/OperatorRepositoryProviderInterface.ts";
@@ -33,7 +34,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     this.kernel = kernel;
   }
 
-  async find(id: number, withThumbnail = false): Promise<OperatorDbInterface> {
+  async find(id: number, withThumbnail = false): Promise<OperatorDbInterface | undefined> {
     const selectThumbnail = withThumbnail ? ", encode(ot.data, 'hex')::text AS thumbnail" : "";
     const joinThumbnail = withThumbnail ? " LEFT JOIN operator.thumbnails ot ON oo._id = ot.operator_id" : "";
 
@@ -48,7 +49,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
       values: [id],
     };
 
-    const result = await this.connection.getClient().query<any>(query);
+    const result = await this.connection.getClient().query(query);
 
     if (result.rowCount === 0) {
       return undefined;
@@ -85,7 +86,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     const selectThumbnail = withThumbnail ? ", encode(ot.data, 'hex')::text AS thumbnail" : "";
     const joinThumbnail = withThumbnail ? " LEFT JOIN operator.thumbnails ot ON oo._id = ot.operator_id" : "";
 
-    const result = await this.connection.getClient().query<any>({
+    const result = await this.connection.getClient().query({
       text: `
         SELECT uuid, name ${selectThumbnail}, support
         FROM ${this.table} oo
@@ -111,7 +112,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
   }
 
   async findByUuid(uuid: string[]): Promise<{ _id: number; uuid: string }[]> {
-    const result = await this.connection.getClient().query<any>({
+    const result = await this.connection.getClient().query({
       text: `
         SELECT _id, uuid
         FROM ${this.table}
@@ -145,7 +146,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
       values: [],
     };
 
-    const result = await this.connection.getClient().query<any>(query);
+    const result = await this.connection.getClient().query(query);
     return result.rows;
   }
 
@@ -158,7 +159,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     }
 
     const connection = await this.connection.getClient().connect();
-    connection.query<any>("BEGIN");
+    connection.query("BEGIN");
     try {
       const query = {
         text: `
@@ -193,7 +194,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
       };
 
       // store the operator
-      const result = await connection.query<any>(query);
+      const result = await connection.query(query);
 
       if (result.rowCount !== 1) {
         throw new Error(`Unable to create operator (${JSON.stringify(data)})`);
@@ -208,11 +209,11 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
         );
       }
 
-      await connection.query<any>("COMMIT");
+      await connection.query("COMMIT");
 
       return result.rows[0];
     } catch (e) {
-      await connection.query<any>("ROLLBACK");
+      await connection.query("ROLLBACK");
       throw e;
     } finally {
       connection.release();
@@ -233,7 +234,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
       values: [id],
     };
 
-    const result = await this.connection.getClient().query<any>(query);
+    const result = await this.connection.getClient().query(query);
 
     if (result.rowCount !== 1) {
       throw new NotFoundException(`operator not found (${id})`);
@@ -258,7 +259,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
 
   async patch(
     id: number,
-    patch: { [k: string]: any },
+    patch: OperatorPatch,
   ): Promise<OperatorDbInterface> {
     if (patch.siret) {
       await this.kernel.call(companyFetchSignature, patch.siret, {
@@ -267,7 +268,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
       });
     }
     const connection = await this.connection.getClient().connect();
-    await connection.query<any>("BEGIN");
+    await connection.query("BEGIN");
 
     try {
       const updatablefields = [
@@ -284,7 +285,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
 
       const sets = {
         text: ["updated_at = NOW()"],
-        values: [],
+        values: [] as unknown[],
       };
 
       for (const fieldName of updatablefields) {
@@ -314,7 +315,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
         "",
       );
 
-      const result = await connection.query<any>(query);
+      const result = await connection.query(query);
 
       if (result.rowCount !== 1) {
         throw new NotFoundException(`operator not found (${id})`);
@@ -330,11 +331,11 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
         }
       }
 
-      await connection.query<any>("COMMIT");
+      await connection.query("COMMIT");
 
       return result.rows[0];
     } catch (e) {
-      await connection.query<any>("ROLLBACK");
+      await connection.query("ROLLBACK");
       throw e;
     } finally {
       connection.release();
@@ -346,16 +347,16 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     base64Thumbnail: string,
   ): Promise<void> {
     const connection = await this.connection.getClient().connect();
-    await connection.query<any>("BEGIN");
+    await connection.query("BEGIN");
     try {
       if (base64Thumbnail && base64Thumbnail.length) {
         await this.insertThumbnail(connection, operator_id, base64Thumbnail);
       } else if (base64Thumbnail === null) {
         await this.removeThumbnail(connection, operator_id);
       }
-      await connection.query<any>("COMMIT");
+      await connection.query("COMMIT");
     } catch (e) {
-      await connection.query<any>("ROLLBACK");
+      await connection.query("ROLLBACK");
       throw e;
     } finally {
       connection.release();
@@ -370,7 +371,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     // cleanup
     await this.removeThumbnail(connection, operator_id);
     // insert
-    await connection.query<any>({
+    await connection.query({
       text: `INSERT INTO operator.thumbnails ( operator_id, data ) VALUES ( $1, decode($2, 'hex'))`,
       values: [operator_id, this.b64ToHex(base64Thumbnail)],
     });
@@ -380,7 +381,7 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
     connection: PoolClient,
     operator_id: number,
   ): Promise<void> {
-    await connection.query<any>({
+    await connection.query({
       text: "DELETE FROM operator.thumbnails WHERE operator_id = $1",
       values: [operator_id],
     });

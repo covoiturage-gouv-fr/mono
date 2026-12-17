@@ -11,6 +11,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+// deno-lint-ignore no-import-prefix -- typescript hors deno.lock (voir --no-lock)
 import ts from "npm:typescript@6.0.3";
 
 const SPECIFIERS = ["dep:testing-bdd", "dep:assert", "dep:expect", "dep:testing-mock"];

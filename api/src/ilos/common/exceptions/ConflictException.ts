@@ -1,7 +1,7 @@
 import { Exception } from "./Exception.ts";
 
 export class ConflictException extends Exception {
-  constructor(data?: any, problem?: Exception["problem"]) {
+  constructor(data?: unknown, problem?: Exception["problem"]) {
     super("Conflict");
     this.nolog = true;
     this.problem = problem;

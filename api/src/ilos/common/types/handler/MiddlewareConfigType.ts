@@ -1,4 +1,4 @@
-export type SingleMiddlewareConfigType = [string, any] | string;
+export type SingleMiddlewareConfigType = [string, unknown] | string;
 
 export type MiddlewareConfigType = {
   middlewares?: SingleMiddlewareConfigType[];

@@ -6,7 +6,7 @@ import { setSentryUser } from "#/pdc/proxy/helpers/setSentryUser.ts";
 import { isAtLeast } from "#/lib/semver/isAtLeast.ts";
 import { type Problem, sendProblem } from "#/pdc/proxy/helpers/problemDetails.ts";
 import { preAuthRateLimiter, rateLimiter } from "#/pdc/proxy/middlewares/rateLimiter.ts";
-import type { express, NextFunction, Request, Response } from "express";
+import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import { formatRange, parse, satisfies, tryParseRange } from "#/lib/semver/index.ts";
 import { versions } from "../config/API_VERSION.ts";
 import { authGuard, requireUser } from "../middlewares/authGuard.ts";
@@ -23,17 +23,17 @@ const defaultParams: Required<Pick<RouteParams, "successHttpCode" | "rateLimiter
 };
 
 // Une seule instance pour toutes les routes : un seul client Redis.
-let preAuth: express.RequestHandler | undefined;
+let preAuth: RequestHandler | undefined;
 
 // Route privée : compteur par IP avant l'authentification (les 401 comptent), compteur de la route après.
 export function privateRouteGuards(
-  guards: { preAuth: express.RequestHandler; auth: express.RequestHandler[]; limiter: express.RequestHandler },
-): express.RequestHandler[] {
+  guards: { preAuth: RequestHandler; auth: RequestHandler[]; limiter: RequestHandler },
+): RequestHandler[] {
   return [guards.preAuth, ...guards.auth, guards.limiter];
 }
 
 export function registerExpressRoute(
-  app: express.Express,
+  app: Express,
   kernel: KernelInterface,
   params: Omit<RouteParams, "action"> & Required<Pick<RouteParams, "action">>,
 ) {
@@ -49,7 +49,7 @@ export function registerExpressRoute(
   });
 
   const path = `/:api_version/${params.path}`.replaceAll("//", "/");
-  app[params.method.toLocaleLowerCase()](path, [
+  (app as unknown as Record<string, (path: string, handlers: RequestHandler[]) => void>)[params.method.toLocaleLowerCase()](path, [
     ...middlewares,
     asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
       const user = req.session?.user || req.stateless?.user || {};

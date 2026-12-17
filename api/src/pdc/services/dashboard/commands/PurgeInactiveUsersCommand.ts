@@ -60,7 +60,7 @@ export class PurgeInactiveUsersCommand implements CommandInterface {
 
   public async call(options: Options): Promise<string> {
     assertMailerConfigured(this.mailer);
-    const appUrl = options.appUrl || this.config.get("app_url");
+    const appUrl = options.appUrl || this.config.get("app_url") as string;
 
     // Phase 1 — avertir
     const toWarn = await this.usersRepository.findUsersToWarn(options.inactivity);

@@ -5,7 +5,7 @@ import { RedisConnection } from "./RedisConnection.ts";
 
 describe("RedisConnection", () => {
   let connection: RedisConnection | null = null;
-  let timeout: number | null = null;
+  let timeout: ReturnType<typeof setTimeout> | null = null;
 
   before(() => {
     // lazyConnect is disabled and creating a new RedisConnection instance

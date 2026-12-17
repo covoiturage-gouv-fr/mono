@@ -52,7 +52,7 @@ export abstract class Kernel extends ServiceProvider implements KernelInterface 
       const cfg = this.container.get(ConfigInterfaceResolver);
       this.callTimeout = cfg ? cfg.get("kernel.timeout", 0) : 0;
       this.notifyTimeout = cfg ? cfg.get("kernel.notifyTimeout", 0) : 0;
-    } catch (_e) {}
+    } catch (_e) { /* config absente : timeouts par défaut */ }
   }
 
   async shutdown() {
@@ -232,7 +232,7 @@ export abstract class Kernel extends ServiceProvider implements KernelInterface 
         error: {
           code: -32000,
           message: "Server error",
-          data: e.message,
+          data: (e as Error).message,
         },
         jsonrpc: "2.0",
       };
@@ -270,9 +270,9 @@ export abstract class Kernel extends ServiceProvider implements KernelInterface 
   private getTimeout(context: ContextType, defaultTimeout = 0): number {
     if (
       context && "channel" in context && "metadata" in context.channel &&
-      "timeout" in context.channel.metadata
+      "timeout" in (context.channel.metadata as object)
     ) {
-      const { timeout } = context.channel.metadata;
+      const { timeout } = context.channel.metadata as { timeout?: number };
       return timeout ?? defaultTimeout;
     }
 

@@ -69,7 +69,7 @@ export class GeoProvider implements GeoProviderInterface {
         return await geocoder.literalToPosition(literal);
       } catch (e) {
         log.error("literal to position", { error: errorCode(e) });
-        failure.push(`literalToPosition ${e.message}`);
+        failure.push(`literalToPosition ${(e as Error).message}`);
       }
     }
     throw new Error(failure.join(", "));
@@ -82,7 +82,7 @@ export class GeoProvider implements GeoProviderInterface {
         return await inseeReverseCoder.inseeToPosition(insee);
       } catch (e) {
         log.error("insee to position", { insee, error: errorCode(e) });
-        failure.push(`inseeToPosition ${e.message}`);
+        failure.push(`inseeToPosition ${(e as Error).message}`);
       }
     }
 
@@ -96,7 +96,7 @@ export class GeoProvider implements GeoProviderInterface {
         return await inseecoder.positionToInsee(geo);
       } catch (e) {
         log.error("position to insee", { lon: coarse(geo.lon), lat: coarse(geo.lat), error: errorCode(e) });
-        failure.push(`positionToInsee ${e.message}`);
+        failure.push(`positionToInsee ${(e as Error).message}`);
       }
     }
     throw new Error(failure.join(", "));
@@ -118,7 +118,7 @@ export class GeoProvider implements GeoProviderInterface {
           end_lat: coarse(end.lat),
           error: errorCode(e),
         });
-        failure.push(`getRouteMeta ${e.message}`);
+        failure.push(`getRouteMeta ${(e as Error).message}`);
       }
     }
     throw new Error(failure.join(", "));

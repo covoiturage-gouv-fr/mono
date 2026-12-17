@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ContextType, MiddlewareInterface, ParamsType, ResultType } from "#/ilos/common/index.ts";
+import type { ContextType, MiddlewareInterface, NextFunction, ParamsType, ResultType } from "#/ilos/common/index.ts";
 import { compose } from "./compose.ts";
 
 describe("Helpers: compose", () => {
@@ -9,8 +9,8 @@ describe("Helpers: compose", () => {
       async process(
         params: { name: string },
         context: ContextType,
-        next?: Function,
-        options?: any,
+        next?: NextFunction,
+        _options?: unknown,
       ): Promise<ResultType> {
         const { name } = params;
         return next && next({ name: `${name} Stark` }, context);
@@ -20,8 +20,8 @@ describe("Helpers: compose", () => {
       async process(
         params: ParamsType,
         context: ContextType,
-        next?: Function,
-        options?: any,
+        next?: NextFunction,
+        _options?: unknown,
       ): Promise<ResultType> {
         const result = next && await next(params, context);
         return `${result} !!!`;
@@ -31,18 +31,18 @@ describe("Helpers: compose", () => {
       async process(
         params: { name: string },
         context: ContextType,
-        next?: Function,
-        options?: any,
+        next?: NextFunction,
+        options?: unknown,
       ): Promise<ResultType> {
         const { name } = params;
-        const { greeting } = options;
+        const { greeting } = options as { greeting: string };
         const result = next && await next(`${greeting} ${name}`, context);
         return `${result}, welcome`;
       }
     }
     async function last(
       params: string,
-      context: ContextType,
+      _context: ContextType,
     ): Promise<ResultType> {
       return params;
     }

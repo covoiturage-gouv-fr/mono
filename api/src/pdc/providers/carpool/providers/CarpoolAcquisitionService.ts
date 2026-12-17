@@ -345,7 +345,7 @@ export class CarpoolAcquisitionService {
 
           await this.geoRepository.upsert({
             carpool_id: item.carpool_id,
-            error: e.message,
+            error: (e as Error).message,
           }, conn);
           log.error("encode carpool geo", { carpool_id: item.carpool_id, error: errorCode(e) });
         }

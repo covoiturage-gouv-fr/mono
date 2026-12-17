@@ -22,7 +22,7 @@ function setup() {
       ],
     });
 
-    public async call(name: string, options?: any): Promise<string> {
+    public async call(name: string, options?: unknown): Promise<string> {
       fake(name, options);
       return `Hello ${name}`;
     }
@@ -47,7 +47,7 @@ describe("CommandExtension", () => {
     await serviceProvider.register();
     await serviceProvider.init();
     await runCommand(serviceProvider, ["", "", "hello", "john"]);
-    assert.deepStrictEqual(fake.getCalls().pop().args, ["john", {}]);
+    assert.deepStrictEqual(fake.getCalls().pop()?.args, ["john", {}]);
   });
   it("injects command dependencies and registers every command", async () => {
     const fake = sinon.fake();

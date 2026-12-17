@@ -11,7 +11,7 @@ describe("journeyDates", () => {
     it("garde le message et le code historiques", () => {
       const e = assertThrows(() =>
         assertJourneyDatesLegacy({ start: at("2026-12-07T13:00:00Z"), end: at("2026-12-07T14:00:00Z"), now })
-      ) as { rpcError: { code: number; data: string } };
+      ) as unknown as { rpcError: { code: number; data: string } };
       assert.deepStrictEqual(e.rpcError.code, -32700);
       assert.deepStrictEqual(e.rpcError.data, "Journeys cannot happen in the future");
     });
@@ -21,7 +21,7 @@ describe("journeyDates", () => {
   });
 
   describe("v3.5", () => {
-    const code = (fn: () => void) => (assertThrows(fn) as { rpcError: { code: number; data: string } }).rpcError;
+    const code = (fn: () => void) => (assertThrows(fn) as unknown as { rpcError: { code: number; data: string } }).rpcError;
 
     it("dit que la fin est dans le futur", () => {
       const e = code(() =>
@@ -47,12 +47,12 @@ describe("journeyDates", () => {
 
   describe("expiration (PATCH v3.5)", () => {
     it("refuse un départ de plus de 24 h comme POST /journeys", () => {
-      const e = assertThrows(() => assertJourneyNotExpired({ start: at("0000-01-01T00:00:00Z"), now })) as {
+      const e = assertThrows(() => assertJourneyNotExpired({ start: at("0000-01-01T00:00:00Z"), now })) as unknown as {
         rpcError: { code: number; data: { terms_violation_labels: string[] } };
       };
       assert.deepStrictEqual(e.rpcError.code, -32422);
       assert.deepStrictEqual(e.rpcError.data.terms_violation_labels, ["expired"]);
-      assert.deepStrictEqual((e as unknown as { problem: { type: string } }).problem.type, "journey-expired");
+      assert.deepStrictEqual((e as unknown as unknown as { problem: { type: string } }).problem.type, "journey-expired");
     });
     it("accepte un départ de moins de 24 h", () => {
       assertJourneyNotExpired({ start: at("2026-12-06T13:00:00Z"), now });

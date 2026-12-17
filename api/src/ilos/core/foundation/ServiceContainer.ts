@@ -118,7 +118,7 @@ export abstract class ServiceContainer
     return this.container.get<T>(identifier);
   }
 
-  public bind(ctor: NewableType<any>, identifier?: IdentifierType) {
+  public bind(ctor: NewableType<unknown>, identifier?: IdentifierType) {
     this.container.bind(ctor).toSelf();
     if (identifier) {
       this.container.bind(identifier).toService(ctor);
@@ -141,7 +141,7 @@ export abstract class ServiceContainer
 
   public ensureIsBound(
     identifier: IdentifierType,
-    fallback?: NewableType<any>,
+    fallback?: NewableType<unknown>,
     fallbackIdentifier?: IdentifierType,
   ) {
     if (this.container.isBound(identifier)) {
@@ -161,7 +161,7 @@ export abstract class ServiceContainer
     throw new Error(`Unable to find bindings for ${name}`);
   }
 
-  public overrideBinding(identifier: IdentifierType, ctor: NewableType<any>) {
+  public overrideBinding(identifier: IdentifierType, ctor: NewableType<unknown>) {
     if (this.container.isBound(identifier)) {
       this.container.unbind(identifier);
     }

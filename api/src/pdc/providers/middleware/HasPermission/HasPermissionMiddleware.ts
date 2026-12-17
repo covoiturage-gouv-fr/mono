@@ -8,7 +8,7 @@ import {
   type ResultType,
 } from "#/ilos/common/index.ts";
 import { get } from "#/lib/object/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import type { ConfiguredMiddleware } from "../interfaces.ts";
 
 /**
@@ -27,7 +27,7 @@ export class HasPermissionMiddleware implements MiddlewareInterface<HasPermissio
       throw new InvalidParamsException("No permissions defined");
     }
 
-    const permissions = get(context, "call.user.permissions", []);
+    const permissions = get<ContextType, string[]>(context, "call.user.permissions", []) as string[];
 
     if (permissions.length === 0) {
       throw new ForbiddenException("Invalid permissions");

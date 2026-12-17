@@ -29,7 +29,7 @@ export function cacheStore(config: GlobalCacheConfig): CacheStore {
       );
     },
 
-    async del(keys: Set<CacheKey>): Promise<number> {
+    async del(keys: Set<CacheKey>): Promise<number | undefined> {
       if (!driver) return;
       return driver.del(...keys);
     },
@@ -39,7 +39,7 @@ export function cacheStore(config: GlobalCacheConfig): CacheStore {
       return driver.ttl(key);
     },
 
-    async scan(pattern: CachePattern, batchSize = 50): Promise<Set<CacheKey>> {
+    async scan(pattern: CachePattern, batchSize = 50): Promise<Set<CacheKey> | null> {
       if (!driver) return null;
 
       let cursor = 0;

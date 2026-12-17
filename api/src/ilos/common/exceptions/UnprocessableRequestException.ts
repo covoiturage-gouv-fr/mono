@@ -1,7 +1,7 @@
 import { Exception } from "./Exception.ts";
 
 export class UnprocessableRequestException extends Exception {
-  constructor(data?: any, problem?: Exception["problem"]) {
+  constructor(data?: unknown, problem?: Exception["problem"]) {
     super("Unprocessable Request");
     this.nolog = true;
     this.problem = problem;

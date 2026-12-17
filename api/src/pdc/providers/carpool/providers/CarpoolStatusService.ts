@@ -1,6 +1,7 @@
 import { provider } from "#/ilos/common/meta.ts";
 import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { NotFoundException } from "../../../../ilos/common/index.ts";
+import type { AnomalyErrorDetails } from "#/pdc/services/acquisition/contracts/status.contract.ts";
 import { castToStatusEnum } from "../helpers/castStatus.ts";
 import type { CarpoolLabel, CarpoolStatus } from "../interfaces/database/label.ts";
 import { CarpoolLabelRepository } from "../repositories/CarpoolLabelRepository.ts";
@@ -91,7 +92,7 @@ export class CarpoolStatusService {
       fraud_error_labels: statusResult.fraud.map((f) =>
         (!!f.label && f.label === "interoperator_overlap_trip") ? "interoperator_overlap" : f.label
       ),
-      anomaly_error_details: statusResult.anomaly as any,
+      anomaly_error_details: statusResult.anomaly as AnomalyErrorDetails[],
       terms_violation_details: statusResult.terms.map((f) => f.label),
       journey_id: statusResult.legacy_id,
     };

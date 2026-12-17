@@ -17,17 +17,17 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
 
   it("404 quand la variable est absente", async () => {
     delete process.env[KEY];
-    await assertRejects(() => middleware.process({}, ctx, next, undefined), NotFoundException);
+    await assertRejects(() => middleware.process({}, ctx, next), NotFoundException);
   });
 
   it("404 quand la variable vaut autre chose que true", async () => {
     process.env[KEY] = "false";
-    await assertRejects(() => middleware.process({}, ctx, next, undefined), NotFoundException);
+    await assertRejects(() => middleware.process({}, ctx, next), NotFoundException);
   });
 
   it("passe quand la variable vaut true", async () => {
     process.env[KEY] = "true";
-    assert.deepStrictEqual(await middleware.process({}, ctx, next, undefined), "next() called");
+    assert.deepStrictEqual(await middleware.process({}, ctx, next), "next() called");
   });
 
   describe("clé d'API opérateur", () => {
@@ -42,20 +42,20 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
     it("passe en v3.6", async () => {
       process.env[KEY] = "true";
       for (const v of ["3.6", "3.6.0", "v3.6"]) {
-        assert.deepStrictEqual(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
+        assert.deepStrictEqual(await middleware.process({}, apiKey(v), next), "next() called", v);
       }
     });
 
     it("404 avant la v3.6, même flag allumé", async () => {
       process.env[KEY] = "true";
       for (const v of ["3", "3.3", "3.4", "3.5", "v3.5", "3.x", "", "*"]) {
-        await assertRejects(() => middleware.process({}, apiKey(v), next, undefined), NotFoundException, undefined, v);
+        await assertRejects(() => middleware.process({}, apiKey(v), next), NotFoundException, undefined, v);
       }
     });
 
     it("l'espace partenaires (session) reste en /v3", async () => {
       process.env[KEY] = "true";
-      assert.deepStrictEqual(await middleware.process({}, session("3"), next, undefined), "next() called");
+      assert.deepStrictEqual(await middleware.process({}, session("3"), next), "next() called");
     });
   });
 });

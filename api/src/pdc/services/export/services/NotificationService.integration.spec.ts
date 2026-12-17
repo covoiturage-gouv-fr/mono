@@ -39,6 +39,8 @@ describe("NotificationService", () => {
       target: "operator",
       status: ExportStatus.RUNNING,
       created_by: creator._id,
+      filename: "export.csv",
+      file_size: 0,
       params: {},
       error: "boom",
     });

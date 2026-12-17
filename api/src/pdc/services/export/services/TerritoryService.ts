@@ -14,14 +14,14 @@ export type ResolveParams =
 export type ResolveResults = TerritorySelectorsInterface | null;
 
 export abstract class TerritoryServiceInterfaceResolver {
-  public geoStringToObject(geo: string[]): TerritorySelectorsInterface {
+  public geoStringToObject(_geo: string[]): TerritorySelectorsInterface | null {
     throw new Error("Not implemented");
   }
-  public async resolve(params: ResolveParams): Promise<ResolveResults> {
+  public async resolve(_params: ResolveParams): Promise<ResolveResults> {
     throw new Error("Not implemented");
   }
   public mergeSelectors(
-    arr: TerritorySelectorsInterface[],
+    _arr: TerritorySelectorsInterface[],
   ): TerritorySelectorsInterface {
     throw new Error("Not implemented");
   }
@@ -54,7 +54,7 @@ export class TerritoryService {
    * @param geo
    * @returns
    */
-  public geoStringToObject(geo: string[]): TerritorySelectorsInterface {
+  public geoStringToObject(geo: string[]): TerritorySelectorsInterface | null {
     const selectors = geo
       .reduce((p, c) => {
         const [type, code] = c
@@ -82,7 +82,8 @@ export class TerritoryService {
     // clean up empty selectors
     Object
       .keys(selectors)
-      .forEach((key: keyof TerritorySelectorsInterface) => {
+      .forEach((k) => {
+        const key = k as keyof TerritorySelectorsInterface;
         if (selectors[key]?.length === 0) {
           delete selectors[key];
         }
@@ -136,7 +137,7 @@ export class TerritoryService {
     arr: TerritorySelectorsInterface[],
   ): TerritorySelectorsInterface {
     return arr.reduce((acc, curr) => {
-      Object.keys(curr).forEach((key) => {
+      (Object.keys(curr) as (keyof TerritorySelectorsInterface)[]).forEach((key) => {
         acc[key] = acc[key] || [];
         acc[key] = [...new Set([...acc[key]!, ...curr[key]!])];
       });

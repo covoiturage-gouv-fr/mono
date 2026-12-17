@@ -169,7 +169,7 @@ describe("IncentiveRepositoryProvider", () => {
     `);
 
     const data = incentives.map((i) => ({ ...i, statefulAmount: 0 }));
-    await repository?.updateStatefulAmount(data as any);
+    await repository?.updateStatefulAmount(data as never);
 
     const incentiveResults = await db.connection.query<IncentiveRow>(sql`
       SELECT * FROM ${raw(repository!.incentivesTable)} WHERE policy_id = ${0}

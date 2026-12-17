@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import { PolicyStatusEnum } from "../../contracts/common/interfaces/PolicyInterface.ts";
@@ -210,8 +211,8 @@ it(
           perimeters: [{ version: 1, arr: ["69381"], valid_from: new Date("2022-01-01"), valid_to: null }],
         },
         carpool: [
-          { distance: 10000, datetime: new Date("2022-02-01"), end: { arr: "69381" } },
-          { distance: 10000, datetime: new Date("2022-02-01"), start: { arr: "69381" } },
+          { distance: 10000, datetime: new Date("2022-02-01"), end: { arr: "69381" } as TerritoryCodeInterface },
+          { distance: 10000, datetime: new Date("2022-02-01"), start: { arr: "69381" } as TerritoryCodeInterface },
           { distance: 10000, datetime: new Date("2022-02-01") },
         ],
         meta: [],
@@ -259,8 +260,8 @@ it(
           perimeters: [{ version: 1, arr: ["69381"], valid_from: new Date("2022-06-01"), valid_to: null }],
         },
         carpool: [
-          { distance: 10000, datetime: new Date("2022-02-01"), start: { arr: "69381" } },
-          { distance: 10000, datetime: new Date("2022-07-01"), start: { arr: "69381" } },
+          { distance: 10000, datetime: new Date("2022-02-01"), start: { arr: "69381" } as TerritoryCodeInterface },
+          { distance: 10000, datetime: new Date("2022-07-01"), start: { arr: "69381" } as TerritoryCodeInterface },
         ],
         meta: [],
       },

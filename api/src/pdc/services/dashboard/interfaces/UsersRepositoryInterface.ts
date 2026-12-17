@@ -61,25 +61,25 @@ export abstract class UsersRepositoryInterfaceResolver implements UsersRepositor
   }
 
   async getUsers(
-    params: UsersParamsInterface,
+    _params: UsersParamsInterface,
   ): Promise<UsersResultInterface> {
     throw new Error();
   }
 
   async createUser(
-    data: CreateUserDataInterface,
+    _data: CreateUserDataInterface,
   ): Promise<CreateUserResultInterface> {
     throw new Error();
   }
 
   async deleteUser(
-    params: DeleteUserParamsInterface,
+    _params: DeleteUserParamsInterface,
   ): Promise<DeleteUserResultInterface> {
     throw new Error();
   }
 
   async updateUser(
-    data: UpdateUserDataInterface,
+    _data: UpdateUserDataInterface,
   ): Promise<UpdateUserResultInterface> {
     throw new Error();
   }

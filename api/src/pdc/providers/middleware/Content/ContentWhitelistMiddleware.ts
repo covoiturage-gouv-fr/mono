@@ -2,6 +2,7 @@ import {
   type ContextType,
   middleware,
   type MiddlewareInterface,
+  type NextFunction,
   type ParamsType,
   type ResultType,
 } from "#/ilos/common/index.ts";
@@ -17,7 +18,7 @@ export class ContentWhitelistMiddleware implements MiddlewareInterface<ContentWh
   async process(
     params: ParamsType,
     context: ContextType,
-    next: Function,
+    next: NextFunction,
     config: ContentWhitelistMiddlewareParams,
   ): Promise<ResultType> {
     const result = await next(params, context);
@@ -40,29 +41,32 @@ export class ContentWhitelistMiddleware implements MiddlewareInterface<ContentWh
     return isArray ? data : data[0];
   }
 
-  protected whitelist(model: any[] | any, keys: object): any[] | any {
+  protected whitelist(model: unknown, keys: KeyTree): unknown {
     if (Array.isArray(model)) {
       return model.map((m) => this.whitelist(m, keys));
     }
 
-    let result = {};
-    Reflect.ownKeys(keys).map((key: string) => {
+    const source = model as KeyTree;
+    let result: KeyTree = {};
+    (Reflect.ownKeys(keys) as string[]).map((key) => {
       const keyValue = keys[key];
       if (keyValue === true) {
         if (key === "*") {
-          result = model;
+          result = source;
         } else {
-          result[key] = model[key];
+          result[key] = source[key];
         }
       } else if (key === "*") {
-        result = this.whitelist(model, keyValue);
-      } else if (key in model) {
-        result[key] = this.whitelist(model[key], keyValue);
+        result = this.whitelist(model, keyValue as KeyTree) as KeyTree;
+      } else if (key in source) {
+        result[key] = this.whitelist(source[key], keyValue as KeyTree);
       }
     });
     return result;
   }
 }
+
+type KeyTree = Record<string, unknown>;
 
 export type ContentWhitelistMiddlewareParams = string[];
 

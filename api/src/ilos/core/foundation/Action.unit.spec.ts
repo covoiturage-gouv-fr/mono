@@ -13,7 +13,7 @@ import {
   type ResultType,
   serviceProvider,
 } from "#/ilos/common/index.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 import { Action } from "./Action.ts";
 import { Kernel as AbstractKernel } from "./Kernel.ts";
 
@@ -104,7 +104,7 @@ describe("Foundation: Action", () => {
 
       protected async handle(
         params: ParamsType,
-        context: ContextType,
+        _context: ContextType,
       ): Promise<ResultType> {
         let count = 0;
         if ("add" in params) {
@@ -140,7 +140,7 @@ describe("Foundation: Action", () => {
 
       protected async handle(
         params: ParamsType,
-        context: ContextType,
+        _context: ContextType,
       ): Promise<ResultType> {
         let count = 0;
         if ("add" in params) {
@@ -176,7 +176,7 @@ describe("Foundation: Action", () => {
 
       protected async handle(
         params: ParamsType,
-        context: ContextType,
+        _context: ContextType,
       ): Promise<ResultType> {
         let result = "";
         if ("name" in params) {

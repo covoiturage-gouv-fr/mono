@@ -33,13 +33,13 @@ function registerCommand(
       if (def !== undefined) {
         args.push(def);
       }
-      command.option(signature, description, ...args);
+      command.option(signature, description, ...(args as [string]));
     }
   }
 
   command.action(async (...args: unknown[]) => {
     try {
-      const result = await processCommand(...args);
+      const result = await processCommand(...(args as [string]));
       if (result) {
         logger.info(result);
       }

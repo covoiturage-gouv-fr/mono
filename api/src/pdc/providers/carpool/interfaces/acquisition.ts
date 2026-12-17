@@ -28,8 +28,8 @@ export interface PatchRequest extends UpdatableCarpool, ApiVersionObject {
 export interface CancelRequest extends ApiVersionObject {
   operator_id: Id;
   operator_journey_id: Uuid;
-  cancel_code: CancelCode;
-  cancel_message: CancelMessage;
+  cancel_code?: CancelCode;
+  cancel_message?: CancelMessage;
 }
 
 // Dernier trajet d'un lot (lots triés par start_datetime, _id).

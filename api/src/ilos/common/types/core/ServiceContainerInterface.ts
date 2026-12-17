@@ -2,8 +2,8 @@ import type { ExtensionInterface } from "./ExtensionInterface.ts";
 import type { ContainerInterface, IdentifierType } from "../container/index.ts";
 import type { NewableType } from "../shared/index.ts";
 
-// export type ServiceContainerConstructorInterface<T = any> = new (parent?: ServiceContainerInterface) => T;
-export type ServiceContainerConstructorInterface<T = any> = new (
+// export type ServiceContainerConstructorInterface<T = unknown> = new (parent?: ServiceContainerInterface) => T;
+export type ServiceContainerConstructorInterface<T = unknown> = new (
   parent?: ContainerInterface,
 ) => T;
 
@@ -19,15 +19,15 @@ export interface ServiceContainerInterface {
   getContainer(): ContainerInterface;
 
   get<T>(identifier: IdentifierType<T>): T;
-  bind(ctor: NewableType<any>, identifier?: IdentifierType): void;
-  ensureIsBound(identifier: IdentifierType, fallback?: NewableType<any>): void;
-  overrideBinding(identifier: IdentifierType, ctor: NewableType<any>): void;
+  bind(ctor: NewableType<unknown>, identifier?: IdentifierType): void;
+  ensureIsBound(identifier: IdentifierType, fallback?: NewableType<unknown>): void;
+  overrideBinding(identifier: IdentifierType, ctor: NewableType<unknown>): void;
 }
 
 export abstract class ServiceContainerInterfaceResolver implements ServiceContainerInterface {
   readonly extensions: NewableType<ExtensionInterface>[] = [];
 
-  registerHooks(hooker: object, identifier?: IdentifierType): void {
+  registerHooks(_hooker: object, __identifier?: IdentifierType): void {
     throw new Error();
   }
 
@@ -35,19 +35,19 @@ export abstract class ServiceContainerInterfaceResolver implements ServiceContai
     throw new Error();
   }
 
-  get<T>(identifier: IdentifierType<T>): T {
+  get<T>(_identifier: IdentifierType<T>): T {
     throw new Error();
   }
 
-  bind(ctor: NewableType<any>, identifier?: IdentifierType): void {
+  bind(_ctor: NewableType<unknown>, _identifier?: IdentifierType): void {
     throw new Error();
   }
 
-  ensureIsBound(identifier: IdentifierType, fallback?: NewableType<any>): void {
+  ensureIsBound(_identifier: IdentifierType, _fallback?: NewableType<unknown>): void {
     throw new Error();
   }
 
-  overrideBinding(identifier: IdentifierType, ctor: NewableType<any>): void {
+  overrideBinding(_identifier: IdentifierType, _ctor: NewableType<unknown>): void {
     throw new Error();
   }
 }

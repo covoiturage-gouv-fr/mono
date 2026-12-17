@@ -9,7 +9,7 @@ export interface TerritoriesRepositoryInterface {
 }
 
 export abstract class TerritoriesRepositoryInterfaceResolver implements TerritoriesRepositoryInterface {
-  async getTerritoryById(id: number): Promise<TerritoryWithSiret | null> {
+  async getTerritoryById(_id: number): Promise<TerritoryWithSiret | null> {
     throw new Error("Not implemented");
   }
 }

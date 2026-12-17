@@ -11,26 +11,26 @@ export interface GeoProviderInterface
 }
 
 export abstract class GeoProviderInterfaceResolver implements GeoProviderInterface {
-  async inseeToPosition(insee: string): Promise<PointInterface> {
+  async inseeToPosition(_insee: string): Promise<PointInterface> {
     throw new Error();
   }
 
-  async literalToPosition(literal: string): Promise<PointInterface> {
+  async literalToPosition(_literal: string): Promise<PointInterface> {
     throw new Error();
   }
 
-  async positionToInsee(geo: PointInterface): Promise<string> {
+  async positionToInsee(_geo: PointInterface): Promise<string> {
     throw new Error();
   }
 
   async getRouteMeta(
-    start: PointInterface,
-    end: PointInterface,
+    _start: PointInterface,
+    _end: PointInterface,
   ): Promise<RouteMeta> {
     throw new Error();
   }
 
-  async checkAndComplete(data: PartialGeoInterface): Promise<GeoInterface> {
+  async checkAndComplete(_data: PartialGeoInterface): Promise<GeoInterface> {
     throw new Error();
   }
 }

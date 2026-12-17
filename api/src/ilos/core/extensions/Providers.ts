@@ -13,9 +13,9 @@ export class Providers implements RegisterHookInterface {
     // TODO add require: ['*'] in order to process this extension last
   });
 
-  protected readonly alias: (NewableType<any> | [IdentifierType, NewableType<any>])[];
+  protected readonly alias: (NewableType<unknown> | [IdentifierType, NewableType<unknown>])[];
   constructor(
-    alias: (NewableType<any> | [IdentifierType, NewableType<any>])[],
+    alias: (NewableType<unknown> | [IdentifierType, NewableType<unknown>])[],
   ) {
     this.alias = alias;
     //

@@ -6,7 +6,6 @@ import {
 } from "#/pdc/services/auth/dto/Credentials.ts";
 import { newExceptionFromHttpStatus } from "#/ilos/common/newExceptionFromHttpStatus.ts";
 import { env } from "./config.ts";
-import { faker } from "./faker.ts";
 import type { RPCResponse } from "./types.ts";
 
 export type HTTPResponse<T = string | object | null> = {
@@ -161,7 +160,7 @@ export class API {
 
   public async post<T extends string | object | null>(
     url: string | URL,
-    body: object | BodyInit,
+    body: object | NonNullable<RequestInit["body"]>,
     searchParams?: URLSearchParams,
   ): Promise<HTTPResponse<T>> {
     return await this.request("POST", url, body, searchParams);
@@ -169,7 +168,7 @@ export class API {
 
   public async put<T extends string | object | null>(
     url: string | URL,
-    body: object | BodyInit,
+    body: object | NonNullable<RequestInit["body"]>,
     searchParams?: URLSearchParams,
   ): Promise<HTTPResponse<T>> {
     return await this.request("PUT", url, body, searchParams);
@@ -185,7 +184,7 @@ export class API {
   public async request<T extends string | object | null | void>(
     method: "GET" | "POST" | "PUT" | "DELETE",
     url: string | URL,
-    body?: object | BodyInit,
+    body?: object | NonNullable<RequestInit["body"]>,
     searchParams?: URLSearchParams,
   ): Promise<HTTPResponse<T>> {
     const input = url instanceof URL ? url : new URL(url, this.#baseUrl);

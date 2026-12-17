@@ -135,16 +135,18 @@ export class CarpoolRepository {
   ): Promise<WrittenCarpool> {
     const cl = client ?? (await this.connection.getClient().connect());
 
+    const values = data as Record<string, unknown>;
     const fields = Object.keys(data)
       .filter((key) => key in data && ["incentives"].indexOf(key) < 0)
       .map((key) => {
         if (["start_position", "end_position"].indexOf(key) >= 0) {
-          return sql`${raw(key)} = ST_SetSRID(ST_Point(${(data as any)[key].lon}, ${(data as any)[key].lat}), 4326)`;
+          const { lon, lat } = values[key] as { lon: number; lat: number };
+          return sql`${raw(key)} = ST_SetSRID(ST_Point(${lon}, ${lat}), 4326)`;
         }
         if (key === "passenger_payments") {
           return sql`${raw(key)} = ${serializePayments(data[key])}`;
         }
-        return sql`${raw(key)} = ${(data as any)[key]}`;
+        return sql`${raw(key)} = ${values[key]}`;
       });
 
     if (!fields.length) {

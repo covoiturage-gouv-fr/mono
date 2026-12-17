@@ -8,7 +8,7 @@ import {
 } from "#/ilos/common/index.ts";
 import { get } from "#/lib/object/index.ts";
 import type { ConfiguredMiddleware } from "#/pdc/providers/middleware/interfaces.ts";
-import type { NextFunction } from "express";
+import type { NextFunction } from "#/ilos/common/index.ts";
 
 // Un identifiant de périmètre soumis par l'appelant, avant le passage en tableau.
 function asIds(value: unknown): number[] {

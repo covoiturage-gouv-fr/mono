@@ -1,7 +1,7 @@
 import { Exception } from "./Exception.ts";
 
 export class UnimplementedException extends Exception {
-  constructor(data?: any) {
+  constructor(data?: unknown) {
     super("Unimplemented Error");
     this.nolog = true;
     this.rpcError = {

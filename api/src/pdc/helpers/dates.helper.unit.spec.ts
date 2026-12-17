@@ -12,27 +12,34 @@ import {
   toTzString,
 } from "./dates.helper.ts";
 
+function castDate(d: Parameters<typeof castUserStringToUTC>[0], tz?: Parameters<typeof castUserStringToUTC>[1]): Date {
+  const result = castUserStringToUTC(d, tz);
+  assert(result);
+  return result;
+}
+
 function toTzStringParis(d: Date): string {
   return toTzString(d, "Europe/Paris");
 }
 
 it("marginals", () => {
   assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", undefined), undefined);
+  // @ts-expect-error -- invalid input on purpose
   assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", null), undefined);
-  // @ts-expect-error
+  // @ts-expect-error -- invalid input on purpose
   assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", "kjahdkjhsad"), undefined);
 });
 
 it("full form Europe/Paris", () => {
   assert.deepStrictEqual(
     toISOString(
-      castUserStringToUTC("2023-01-01T00:00:00+0100", "Europe/Paris"),
+      castDate("2023-01-01T00:00:00+0100", "Europe/Paris"),
     ),
     "2022-12-31T23:00:00.000Z",
   );
   assert.deepStrictEqual(
     toTzStringParis(
-      castUserStringToUTC("2023-01-01T00:00:00+0100", "Europe/Paris"),
+      castDate("2023-01-01T00:00:00+0100", "Europe/Paris"),
     ),
     "2023-01-01T00:00:00+0100",
   );
@@ -41,13 +48,13 @@ it("full form Europe/Paris", () => {
 it("full form Indian/Reunion", () => {
   assert.deepStrictEqual(
     toISOString(
-      castUserStringToUTC("2023-01-01T00:00:00+0400", "Indian/Reunion"),
+      castDate("2023-01-01T00:00:00+0400", "Indian/Reunion"),
     ),
     "2022-12-31T20:00:00.000Z",
   );
   assert.deepStrictEqual(
     toTzString(
-      castUserStringToUTC("2023-01-01T00:00:00+0400", "Indian/Reunion"),
+      castDate("2023-01-01T00:00:00+0400", "Indian/Reunion"),
       "Indian/Reunion",
     ),
     "2023-01-01T00:00:00+0400",
@@ -56,23 +63,23 @@ it("full form Indian/Reunion", () => {
 
 it("short form Europe/Paris", () => {
   assert.deepStrictEqual(
-    toISOString(castUserStringToUTC("2023-01-01", "Europe/Paris")),
+    toISOString(castDate("2023-01-01", "Europe/Paris")),
     "2022-12-31T23:00:00.000Z",
   );
   assert.deepStrictEqual(
-    toTzStringParis(castUserStringToUTC("2023-01-01", "Europe/Paris")),
+    toTzStringParis(castDate("2023-01-01", "Europe/Paris")),
     "2023-01-01T00:00:00+0100",
   );
 });
 
 it("short form Indian/Reunion", () => {
   assert.deepStrictEqual(
-    toISOString(castUserStringToUTC("2023-01-01", "Indian/Reunion")),
+    toISOString(castDate("2023-01-01", "Indian/Reunion")),
     "2022-12-31T20:00:00.000Z",
   );
   assert.deepStrictEqual(
     toTzString(
-      castUserStringToUTC("2023-01-01", "Indian/Reunion"),
+      castDate("2023-01-01", "Indian/Reunion"),
       "Indian/Reunion",
     ),
     "2023-01-01T00:00:00+0400",
@@ -80,7 +87,7 @@ it("short form Indian/Reunion", () => {
 });
 
 it("short form Europe/Paris - add/sub days", () => {
-  const start = castUserStringToUTC("2023-01-01", "Europe/Paris");
+  const start = castDate("2023-01-01", "Europe/Paris");
   assert.deepStrictEqual(toISOString(start), "2022-12-31T23:00:00.000Z");
   assert.deepStrictEqual(toTzStringParis(start), "2023-01-01T00:00:00+0100");
 
@@ -98,7 +105,7 @@ it("short form Europe/Paris - add/sub days", () => {
 });
 
 it("short form Europe/Paris - add months", () => {
-  const start = castUserStringToUTC("2023-01-01", "Europe/Paris");
+  const start = castDate("2023-01-01", "Europe/Paris");
   assert.deepStrictEqual(toISOString(start), "2022-12-31T23:00:00.000Z");
   assert.deepStrictEqual(toTzStringParis(start), "2023-01-01T00:00:00+0100");
 
@@ -116,7 +123,7 @@ it("short form Europe/Paris - add months", () => {
 });
 
 it("short form Europe/Paris - startOfMonth 01/01", () => {
-  const start = castUserStringToUTC("2023-01-01", "Europe/Paris");
+  const start = castDate("2023-01-01", "Europe/Paris");
   assert.deepStrictEqual(toISOString(start), "2022-12-31T23:00:00.000Z");
   assert.deepStrictEqual(toTzStringParis(start), "2023-01-01T00:00:00+0100");
 
@@ -128,7 +135,7 @@ it("short form Europe/Paris - startOfMonth 01/01", () => {
 });
 
 it("short form Europe/Paris - startOfMonth 05/01", () => {
-  const start = castUserStringToUTC("2023-01-05", "Europe/Paris");
+  const start = castDate("2023-01-05", "Europe/Paris");
   assert.deepStrictEqual(toISOString(start), "2023-01-04T23:00:00.000Z");
   assert.deepStrictEqual(toTzStringParis(start), "2023-01-05T00:00:00+0100");
 
@@ -156,7 +163,7 @@ it("addMinutes subtracts with negative minutes", () => {
 });
 
 it("short form Europe/Paris - next startOfMonth 05/01", () => {
-  const start = castUserStringToUTC("2023-01-05", "Europe/Paris");
+  const start = castDate("2023-01-05", "Europe/Paris");
   assert.deepStrictEqual(toISOString(start), "2023-01-04T23:00:00.000Z");
   assert.deepStrictEqual(toTzStringParis(start), "2023-01-05T00:00:00+0100");
 
