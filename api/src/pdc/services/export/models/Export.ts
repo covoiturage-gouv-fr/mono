@@ -21,15 +21,15 @@ export type ExportTarget = (typeof ExportTarget)[keyof typeof ExportTarget];
 export type ExportError = string;
 
 export class Export {
-  public _id: number;
-  public uuid: string;
-  public target: ExportTarget;
-  public status: ExportStatus;
-  public created_by: number;
-  public filename: string;
-  public file_size: number;
-  public params: ExportParams;
-  public error: ExportError; // JSON object
+  public _id!: number;
+  public uuid!: string;
+  public target!: ExportTarget;
+  public status!: ExportStatus;
+  public created_by!: number;
+  public filename!: string;
+  public file_size!: number;
+  public params!: ExportParams;
+  public error!: ExportError; // JSON object
 
   public static fromJSON(data: any): Export {
     const export_ = new Export();

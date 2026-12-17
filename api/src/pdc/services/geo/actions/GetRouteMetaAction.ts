@@ -25,14 +25,15 @@ export class GetRouteMetaAction extends AbstractAction {
         windowMinute: 1,
       },
       async actionParamsFn(req) {
-        const q = { ...req.query };
+        const q: Record<string, unknown> = { ...req.query };
+        const { start, end } = req.query as Record<"start" | "end", { lat: string; lon: string } | undefined>;
         q.start = {
-          lat: parseFloat(q.start?.lat),
-          lon: parseFloat(q.start?.lon),
+          lat: parseFloat(start?.lat as string),
+          lon: parseFloat(start?.lon as string),
         };
         q.end = {
-          lat: parseFloat(q.end?.lat),
-          lon: parseFloat(q.end?.lon),
+          lat: parseFloat(end?.lat as string),
+          lon: parseFloat(end?.lon as string),
         };
         return q;
       },

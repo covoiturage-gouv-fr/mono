@@ -10,11 +10,11 @@ export const ExportLogEvent = {
 export type ExportLogEvent = (typeof ExportLogEvent)[keyof typeof ExportLogEvent];
 
 export class ExportLog {
-  public id: number;
-  public export_id: number;
-  public type: ExportLogEvent;
-  public message: string;
-  public created_at: Date;
+  public id!: number;
+  public export_id!: number;
+  public type!: ExportLogEvent;
+  public message!: string;
+  public created_at!: Date;
 
   public static fromJSON(data: any): ExportLog {
     const log = new ExportLog();
