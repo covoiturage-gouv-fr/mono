@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import pg from "dep:pg";
 import { ConflictException } from "@/ilos/common/index.ts";
 import { UsersRepository } from "./UsersRepository.ts";

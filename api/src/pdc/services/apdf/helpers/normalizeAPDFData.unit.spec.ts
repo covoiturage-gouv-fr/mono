@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { ExcelCampaignConfig } from "../interfaces/ExcelTypes.ts";
 import type { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 import { normalize } from "./normalizeAPDFData.helper.ts";

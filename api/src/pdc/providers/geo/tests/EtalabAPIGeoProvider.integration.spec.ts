@@ -1,15 +1,13 @@
 import process from "node:process";
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 
 import { EtalabAPIGeoProvider } from "../providers/index.ts";
 import { insee, inseeError, inseeGeo, inseeGeoError } from "./data.ts";
 
 // Appels réels à une API externe, instables depuis la CI : opt-in.
-describe({
-  name: "EtalabAPIGeoProvider (API externe)",
-  ignore: process.env["APP_TEST_EXTERNAL_API"] !== "true",
-}, () => {
+describe("EtalabAPIGeoProvider (API externe)", { skip: process.env["APP_TEST_EXTERNAL_API"] !== "true" }, () => {
   const provider = new EtalabAPIGeoProvider();
 
   it("EtalabAPIGeoProvider: positionToInsee", async () => {

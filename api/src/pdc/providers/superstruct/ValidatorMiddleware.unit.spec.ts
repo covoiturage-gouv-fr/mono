@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertRejects } from "dep:assert";
-import { beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { handler, kernel as kernelDecorator, serviceProvider } from "@/ilos/common/meta.ts";
 import { Exception } from "@/ilos/common/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";

@@ -1,6 +1,7 @@
-import { assert, assertEquals, assertObjectMatch } from "dep:assert";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import type { NextFunction } from "dep:express";
-import { describe, it } from "dep:testing-bdd";
 import { type ContextType, handler, middleware, type ParamsType } from "@/ilos/common/index.ts";
 import { Action } from "../foundation/Action.ts";
 import { Container } from "../index.ts";
@@ -273,13 +274,13 @@ describe("HandlerRegistry", () => {
     handlerRegistry.set(Bare);
     const chained = handlerRegistry.get({ signature: "chain:run" });
     assert(chained);
-    assertEquals(await chained(defaultCallOptions), "done");
-    assertEquals(trace, ["tag:a", "wrap", "tag:b", "handler"]);
+    assert.deepStrictEqual(await chained(defaultCallOptions), "done");
+    assert.deepStrictEqual(trace, ["tag:a", "wrap", "tag:b", "handler"]);
     trace.length = 0;
     const bare = handlerRegistry.get({ signature: "chain:bare" });
     assert(bare);
-    assertEquals(await bare(defaultCallOptions), "bare");
-    assertEquals(trace, ["bare"]);
+    assert.deepStrictEqual(await bare(defaultCallOptions), "bare");
+    assert.deepStrictEqual(trace, ["bare"]);
   });
 
   it("applies handler defaults and exposes the config", () => {

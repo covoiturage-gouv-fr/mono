@@ -1,7 +1,7 @@
 // deno-fmt-ignore-file
 
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import type { ContextType } from "@/ilos/common/index.ts";
 import { CastToArrayMiddleware, type HelperArgs } from "./CastToArrayMiddleware.ts";
 

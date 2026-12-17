@@ -1,12 +1,12 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import process from "node:process";
 import { PassThrough } from "node:stream";
 import { args, confirm } from "./index.ts";
 
 describe("lib/cli", () => {
   it("args() returns the user arguments, without runtime and script path", () => {
-    assertEquals(args(), process.argv.slice(2));
+    assert.deepStrictEqual(args(), process.argv.slice(2));
   });
 });
 
@@ -19,20 +19,20 @@ describe("lib/cli confirm", () => {
   };
 
   it("accepts y and Y only", async () => {
-    assertEquals(await ask("y"), true);
-    assertEquals(await ask("Y"), true);
-    assertEquals(await ask(" y "), true);
+    assert.deepStrictEqual(await ask("y"), true);
+    assert.deepStrictEqual(await ask("Y"), true);
+    assert.deepStrictEqual(await ask(" y "), true);
   });
 
   it("defaults to no on empty or any other answer", async () => {
-    assertEquals(await ask(""), false);
-    assertEquals(await ask("n"), false);
-    assertEquals(await ask("oui"), false);
+    assert.deepStrictEqual(await ask(""), false);
+    assert.deepStrictEqual(await ask("n"), false);
+    assert.deepStrictEqual(await ask("oui"), false);
   });
 
   it("is false when input closes without answer", async () => {
     const input = new PassThrough();
     input.end();
-    assertEquals(await confirm("?", { input, output: new PassThrough() }), false);
+    assert.deepStrictEqual(await confirm("?", { input, output: new PassThrough() }), false);
   });
 });

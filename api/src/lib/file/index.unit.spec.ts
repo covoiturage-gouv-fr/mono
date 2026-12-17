@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects, assertThrows } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects, assertThrows } from "@/lib/test/assert.ts";
 import { chmod, mkdir, mkdtemp, readFile as nodeReadFile, rm, stat as nodeStat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import process from "node:process";
@@ -18,9 +19,9 @@ describe("lib/file", () => {
 
   it("exists is false only for a missing path", async () => {
     const p = join(dir, "a.txt");
-    assertEquals(await exists(p), false);
+    assert.deepStrictEqual(await exists(p), false);
     await writeFile(p, "x");
-    assertEquals(await exists(p), true);
+    assert.deepStrictEqual(await exists(p), true);
   });
 
   it("exists rethrows errors other than not found", async () => {
@@ -39,14 +40,14 @@ describe("lib/file", () => {
   it("stat returns file size", async () => {
     const p = join(dir, "s.txt");
     await writeFile(p, "hello");
-    assertEquals((await stat(p)).size, 5);
+    assert.deepStrictEqual((await stat(p)).size, 5);
   });
 
   it("readFile and readTextFile return the content", async () => {
     const p = join(dir, "r.txt");
     await writeFile(p, "héllo");
-    assertEquals(new TextDecoder().decode(await readFile(p)), "héllo");
-    assertEquals(await readTextFile(p), "héllo");
+    assert.deepStrictEqual(new TextDecoder().decode(await readFile(p)), "héllo");
+    assert.deepStrictEqual(await readTextFile(p), "héllo");
   });
 
   it("readTextFile rejects on a missing file", async () => {
@@ -60,14 +61,14 @@ describe("lib/file", () => {
     const f = await read(p);
     const chunks: Uint8Array[] = [];
     for await (const c of f.readable) chunks.push(c);
-    assertEquals(new TextDecoder().decode(Buffer.concat(chunks)), "abc");
+    assert.deepStrictEqual(new TextDecoder().decode(Buffer.concat(chunks)), "abc");
   });
 
   it("remove deletes a file and ignores a missing one", async () => {
     const p = join(dir, "d.txt");
     await writeFile(p, "x");
     await remove(p);
-    assertEquals(await exists(p), false);
+    assert.deepStrictEqual(await exists(p), false);
     await remove(p);
   });
 
@@ -81,15 +82,15 @@ describe("lib/file", () => {
   it("writeSync writes text with the given mode", async () => {
     const p = join(dir, "w.txt");
     writeSync(p, "secret", { mode: 0o600 });
-    assertEquals(await nodeReadFile(p, "utf8"), "secret");
-    assertEquals((await nodeStat(p)).mode & 0o777, 0o600);
+    assert.deepStrictEqual(await nodeReadFile(p, "utf8"), "secret");
+    assert.deepStrictEqual((await nodeStat(p)).mode & 0o777, 0o600);
   });
 
   it("writeSync appends when asked", async () => {
     const p = join(dir, "ap.txt");
     writeSync(p, "a");
     writeSync(p, "b", { append: true });
-    assertEquals(await nodeReadFile(p, "utf8"), "ab");
+    assert.deepStrictEqual(await nodeReadFile(p, "utf8"), "ab");
   });
 
   it("writeSync applies the mode to an existing file", async () => {
@@ -97,17 +98,17 @@ describe("lib/file", () => {
     await writeFile(p, "old", { mode: 0o644 });
     await chmod(p, 0o644);
     writeSync(p, "new", { mode: 0o600 });
-    assertEquals((await nodeStat(p)).mode & 0o777, 0o600);
+    assert.deepStrictEqual((await nodeStat(p)).mode & 0o777, 0o600);
   });
 
   it("write creates then applies the mode to an existing file", async () => {
     const p = join(dir, "async.txt");
     await write(p, "a", { mode: 0o600 });
-    assertEquals((await nodeStat(p)).mode & 0o777, 0o600);
+    assert.deepStrictEqual((await nodeStat(p)).mode & 0o777, 0o600);
     await chmod(p, 0o644);
     await write(p, "b", { mode: 0o600 });
-    assertEquals(await nodeReadFile(p, "utf8"), "b");
-    assertEquals((await nodeStat(p)).mode & 0o777, 0o600);
+    assert.deepStrictEqual(await nodeReadFile(p, "utf8"), "b");
+    assert.deepStrictEqual((await nodeStat(p)).mode & 0o777, 0o600);
   });
 
   it("writeSync throws on an unwritable path", () => {

@@ -4,8 +4,9 @@ import type { PatchRequest } from "@/pdc/providers/carpool/interfaces/acquisitio
 import { OperatorClass, type Position } from "@/pdc/providers/carpool/interfaces/common.ts";
 import { PatchJourneyAction, patchParams } from "@/pdc/services/acquisition/actions/PatchJourneyAction.ts";
 import type { ParamsInterface } from "@/pdc/services/acquisition/contracts/patch.contract.ts";
-import { assertEquals, assertThrows } from "dep:assert";
-import { beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 
 describe("PatchJourneyAction", () => {
   class TestPatchJourneyAction extends PatchJourneyAction {

@@ -107,11 +107,11 @@ it("[getBucketCredentials] no complete pair throws without leaking values", () =
 });
 
 it("[isPlainHttpRemote] flags http only for non-local hosts", () => {
-  assertEquals(isPlainHttpRemote("http://s3.fr-par.scw.cloud"), true);
-  assertEquals(isPlainHttpRemote("http://10.0.0.5:9000"), true);
-  assertEquals(isPlainHttpRemote("https://s3.fr-par.scw.cloud"), false);
-  assertEquals(isPlainHttpRemote("http://localhost:9000"), false);
-  assertEquals(isPlainHttpRemote("http://127.0.0.1:9000"), false);
-  assertEquals(isPlainHttpRemote("http://[::1]:9000"), false);
-  assertEquals(isPlainHttpRemote("http://minioadmin:minioadmin@s3:9000"), false);
+  assert.deepStrictEqual(isPlainHttpRemote("http://s3.fr-par.scw.cloud"), true);
+  assert.deepStrictEqual(isPlainHttpRemote("http://10.0.0.5:9000"), true);
+  assert.deepStrictEqual(isPlainHttpRemote("https://s3.fr-par.scw.cloud"), false);
+  assert.deepStrictEqual(isPlainHttpRemote("http://localhost:9000"), false);
+  assert.deepStrictEqual(isPlainHttpRemote("http://127.0.0.1:9000"), false);
+  assert.deepStrictEqual(isPlainHttpRemote("http://[::1]:9000"), false);
+  assert.deepStrictEqual(isPlainHttpRemote("http://minioadmin:minioadmin@s3:9000"), false);
 });

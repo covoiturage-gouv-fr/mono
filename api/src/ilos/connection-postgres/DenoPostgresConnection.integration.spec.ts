@@ -1,6 +1,7 @@
-import { assert, assertRejects } from "dep:assert";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import pg from "dep:pg";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 import { env, setEnv } from "../../lib/env/index.ts";
 import sql from "../../lib/pg/sql.ts";
 import { DenoPostgresConnection } from "./DenoPostgresConnection.ts";
@@ -9,7 +10,7 @@ describe("DenoPostgresConnection - connection", () => {
   // Restore the original CA when done
   // as manipulating the env variables impacts the whole process.
   const originalCA = env("APP_POSTGRES_CA");
-  afterAll(() => {
+  after(() => {
     if (originalCA) setEnv("APP_POSTGRES_CA", originalCA);
     else setEnv("APP_POSTGRES_CA");
   });
@@ -297,8 +298,8 @@ describe("DenoPostgresConnection - erreur SQL hors transaction", () => {
   setEnv("APP_POSTGRES_INSECURE", "true");
   const connection = new DenoPostgresConnection({ max: 1 });
 
-  beforeAll(() => connection.up());
-  afterAll(() => connection.down());
+  before(() => connection.up());
+  after(() => connection.down());
 
   it("réutilise le même backend après une erreur SQL ordinaire", async () => {
     const [before] = await connection.query<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);

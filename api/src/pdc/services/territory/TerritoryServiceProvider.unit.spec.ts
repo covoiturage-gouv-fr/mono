@@ -1,6 +1,6 @@
 import process from "node:process";
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 // Variables factices : les configs lisent l'environnement à l'import, d'où les imports dynamiques.
 const ENV: Record<string, string> = {

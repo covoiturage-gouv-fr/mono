@@ -1,4 +1,5 @@
-import { assertEquals, assertNotEquals } from "dep:assert";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import express, { type Request, type Response } from "dep:express";
 import { MemoryStore } from "dep:express-rate-limit";
 import { preAuthRateLimiter, rateLimiter, rateLimitKey } from "./rateLimiter.ts";

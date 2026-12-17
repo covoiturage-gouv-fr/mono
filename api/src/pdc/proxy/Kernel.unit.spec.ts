@@ -1,5 +1,5 @@
-import { assert, assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import process from "node:process";
 import { identifierList } from "@/ilos/cli/constants.ts";
 import {
@@ -81,7 +81,7 @@ async function smoke() {
   const mismatches = [...built]
     .filter((ctor) => injectTokens(ctor).length !== ctor.length)
     .map((ctor) => `${ctor.name}: inject ${injectTokens(ctor).length}, constructor ${ctor.length}`);
-  assertEquals(mismatches, []);
+  assert.deepStrictEqual(mismatches, []);
   assert(built.size > 100, `only ${built.size} classes built`);
 }
 
@@ -113,9 +113,9 @@ async function resolveAll() {
   };
   visit(kernel);
 
-  assertEquals(handlers, root.getAll(handlerListIdentifier).length);
+  assert.deepStrictEqual(handlers, root.getAll(handlerListIdentifier).length);
   assert(handlers > 50, `only ${handlers} handlers`);
-  assertEquals(routers, 1);
+  assert.deepStrictEqual(routers, 1);
   const commands = await root.getAllAsync<() => { call: unknown }>(identifierList);
   for (const getCommand of commands) {
     assert(typeof getCommand().call === "function");

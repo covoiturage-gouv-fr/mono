@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { readFile } from "node:fs/promises";
 import { env_or_fail } from "@/lib/env/index.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";

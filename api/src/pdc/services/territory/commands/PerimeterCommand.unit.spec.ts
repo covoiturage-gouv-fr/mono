@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import type { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
 import type { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import { findVersionAt } from "../helpers/perimeters.ts";

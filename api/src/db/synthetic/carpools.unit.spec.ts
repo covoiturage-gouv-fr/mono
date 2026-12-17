@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertNotEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { type Commune, generateCarpools, haversine, makeIdentity, monthsBefore, statusColumns } from "./carpools.ts";
 import type { SyntheticProfile } from "./types.ts";
 

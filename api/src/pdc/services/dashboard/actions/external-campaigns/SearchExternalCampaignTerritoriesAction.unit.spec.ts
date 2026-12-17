@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { readHandlerMeta } from "@/ilos/common/index.ts";
 import type {
   ExternalCampaignsRepositoryInterfaceResolver,
@@ -42,11 +42,11 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
 
     it("GET /external-campaign/territories, distinct de la suppression par uuid", () => {
       const route = meta().apiRoute!;
-      assertEquals([route.method, route.path], ["GET", "/external-campaign/territories"]);
+      assert.deepStrictEqual([route.method, route.path], ["GET", "/external-campaign/territories"]);
     });
 
     it("limite dédiée à la recherche, hors du seau par défaut", () => {
-      assertEquals(meta().apiRoute!.rateLimiter, { key: "rl-territory-search", limit: 60, windowMinute: 1 });
+      assert.deepStrictEqual(meta().apiRoute!.rateLimiter, { key: "rl-territory-search", limit: 60, windowMinute: 1 });
     });
 
     it("cache privé d'une heure sur la réponse 200", async () => {
@@ -57,8 +57,8 @@ describe("SearchExternalCampaignTerritoriesAction", () => {
         json: (b: unknown) => (body = b),
       };
       await meta().apiRoute!.responseFn(res, [{ territory_code: "42218" }]);
-      assertEquals(headers, { "Cache-Control": "private, max-age=3600" });
-      assertEquals(body, [{ territory_code: "42218" }]);
+      assert.deepStrictEqual(headers, { "Cache-Control": "private, max-age=3600" });
+      assert.deepStrictEqual(body, [{ territory_code: "42218" }]);
     });
 
     it("le drapeau et la version de la clé d'API passent d'abord, comme les autres actions", () => {

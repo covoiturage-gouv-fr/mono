@@ -1,5 +1,6 @@
-import { assertEquals, assertNotEquals, assertObjectMatch } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import {
   type ContextType,
   handler,

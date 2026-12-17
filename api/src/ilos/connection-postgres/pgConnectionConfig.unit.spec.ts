@@ -1,8 +1,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assertEquals, assertFalse, assertObjectMatch, assertThrows } from "dep:assert";
-import { afterEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { assertObjectMatch, assertThrows } from "@/lib/test/assert.ts";
 import { setEnv } from "@/lib/env/index.ts";
 import { pgConnectionConfig } from "./pgConnectionConfig.ts";
 
@@ -15,7 +16,7 @@ describe("pgConnectionConfig", () => {
 
   it("verifies the server with the CA", () => {
     setEnv("APP_POSTGRES_CA", CA);
-    assertEquals(pgConnectionConfig(DSN), {
+    assert.deepStrictEqual(pgConnectionConfig(DSN), {
       host: "172.16.0.6",
       port: 5432,
       user: "user",
@@ -27,13 +28,13 @@ describe("pgConnectionConfig", () => {
 
   it("never hands the DSN to pg, so sslmode cannot override ssl", () => {
     setEnv("APP_POSTGRES_CA", CA);
-    assertFalse("connectionString" in pgConnectionConfig(`${DSN}?sslmode=verify-full`));
+    assert.ok(!("connectionString" in pgConnectionConfig(`${DSN}?sslmode=verify-full`)));
   });
 
   it("ignores sslmode in the DSN when a CA is set", () => {
     setEnv("APP_POSTGRES_CA", CA);
-    assertEquals(pgConnectionConfig(`${DSN}?sslmode=verify-full`), pgConnectionConfig(DSN));
-    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, { ca: CA, rejectUnauthorized: true });
+    assert.deepStrictEqual(pgConnectionConfig(`${DSN}?sslmode=verify-full`), pgConnectionConfig(DSN));
+    assert.deepStrictEqual(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, { ca: CA, rejectUnauthorized: true });
   });
 
   it("keeps IPv6 hosts without brackets", () => {
@@ -43,7 +44,7 @@ describe("pgConnectionConfig", () => {
 
   it("restores escaped newlines in the CA", () => {
     setEnv("APP_POSTGRES_CA", CA.replaceAll("\n", "\\n"));
-    assertEquals(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
+    assert.deepStrictEqual(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
   });
 
   it("fails closed without CA, insecure flag nor sslmode, whatever the environment", () => {
@@ -52,25 +53,25 @@ describe("pgConnectionConfig", () => {
   });
 
   it("sslmode without CA uses system roots, still verified, even in production", () => {
-    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, true);
+    assert.deepStrictEqual(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, true);
     setEnv("APP_ENV", "production");
-    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, true);
+    assert.deepStrictEqual(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, true);
   });
 
   it("only skips verification when insecure", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertEquals(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, { rejectUnauthorized: false });
+    assert.deepStrictEqual(pgConnectionConfig(`${DSN}?sslmode=require`).ssl, { rejectUnauthorized: false });
   });
 
   it("insecure without sslmode stays plain (local compose, CI)", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertEquals(pgConnectionConfig(DSN).ssl, false);
+    assert.deepStrictEqual(pgConnectionConfig(DSN).ssl, false);
   });
 
   it("insecure takes precedence over the CA (dev only)", () => {
     setEnv("APP_POSTGRES_CA", CA);
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertEquals(pgConnectionConfig(DSN).ssl, false);
+    assert.deepStrictEqual(pgConnectionConfig(DSN).ssl, false);
   });
 
   it("refuses insecure in production or demo", () => {
@@ -90,7 +91,7 @@ describe("pgConnectionConfig", () => {
     writeFileSync(path, `${CA}\n`);
     setEnv("APP_POSTGRES_CA_PATH", path);
     try {
-      assertEquals(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
+      assert.deepStrictEqual(pgConnectionConfig(DSN).ssl, { ca: CA, rejectUnauthorized: true });
     } finally {
       rmSync(dir, { recursive: true });
     }

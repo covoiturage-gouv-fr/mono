@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { compare, formatRange, parse, satisfies, tryParseRange } from "./index.ts";
 
 const VERSIONS = ["3.3.0", "3.4.0", "3.5.0", "3.6.0", "3.5.1", "3.5.0-rc.1"];
@@ -43,9 +44,9 @@ describe("semver", () => {
   for (const [input, formatted, satisfied] of RANGES) {
     it(`tryParseRange(${JSON.stringify(input)})`, () => {
       const range = tryParseRange(input);
-      if (formatted === null) return assertEquals(range, undefined);
-      assertEquals(formatRange(range!), formatted);
-      assertEquals(VERSIONS.map((v) => satisfies(parse(v), range!) ? 1 : 0).join(""), satisfied);
+      if (formatted === null) return assert.deepStrictEqual(range, undefined);
+      assert.deepStrictEqual(formatRange(range!), formatted);
+      assert.deepStrictEqual(VERSIONS.map((v) => satisfies(parse(v), range!) ? 1 : 0).join(""), satisfied);
     });
   }
 
@@ -54,18 +55,24 @@ describe("semver", () => {
       const { major, minor, patch, prerelease, build } = parse(v);
       return { major, minor, patch, prerelease: [...prerelease], build: [...build] };
     };
-    assertEquals(fields("3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
-    assertEquals(fields("v3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
-    assertEquals(fields("3.5.0-rc.1+b"), { major: 3, minor: 5, patch: 0, prerelease: ["rc", 1], build: ["b"] });
+    assert.deepStrictEqual(fields("3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
+    assert.deepStrictEqual(fields("v3.5.0"), { major: 3, minor: 5, patch: 0, prerelease: [], build: [] });
+    assert.deepStrictEqual(fields("3.5.0-rc.1+b"), {
+      major: 3,
+      minor: 5,
+      patch: 0,
+      prerelease: ["rc", 1],
+      build: ["b"],
+    });
     for (const v of ["3.5", "abc", "", "3.5.0.1"]) {
       assertThrows(() => parse(v), TypeError, "Cannot parse version");
     }
   });
 
   it("compare", () => {
-    assertEquals(compare(parse("3.5.0"), parse("3.4.9")), 1);
-    assertEquals(compare(parse("3.5.0"), parse("3.5.0")), 0);
-    assertEquals(compare(parse("3.5.0-rc.1"), parse("3.5.0")), -1);
-    assertEquals(compare(parse("3.4.0"), parse("3.5.0")), -1);
+    assert.deepStrictEqual(compare(parse("3.5.0"), parse("3.4.9")), 1);
+    assert.deepStrictEqual(compare(parse("3.5.0"), parse("3.5.0")), 0);
+    assert.deepStrictEqual(compare(parse("3.5.0-rc.1"), parse("3.5.0")), -1);
+    assert.deepStrictEqual(compare(parse("3.4.0"), parse("3.5.0")), -1);
   });
 });

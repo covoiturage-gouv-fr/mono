@@ -1,6 +1,7 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { type Stub, stub } from "dep:testing-mock";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
+import { type Stub, stub } from "@/lib/test/mock.ts";
 import { NotFoundException } from "@/ilos/common/index.ts";
 
 import { EtalabBaseAdresseNationaleProvider } from "../providers/index.ts";

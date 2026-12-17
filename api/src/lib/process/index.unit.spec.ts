@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, afterEach, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, it } from "node:test";
 import sinon from "dep:sinon";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,10 +18,10 @@ describe("lib/process", () => {
   const report = (process as unknown as { report?: { directory: string } }).report;
   const reportDir = mkdtempSync(join(tmpdir(), "process-report-"));
   const initialReportDir = report?.directory;
-  beforeAll(() => {
+  before(() => {
     if (report) report.directory = reportDir;
   });
-  afterAll(() => {
+  after(() => {
     if (report) report.directory = initialReportDir ?? "";
     rmSync(reportDir, { recursive: true, force: true });
   });
@@ -31,7 +31,7 @@ describe("lib/process", () => {
   });
 
   it("cwd returns the working directory", () => {
-    assertEquals(cwd(), process.cwd());
+    assert.deepStrictEqual(cwd(), process.cwd());
   });
 
   it("registerOnSignal runs the handler when the signal is received", async () => {
@@ -39,7 +39,7 @@ describe("lib/process", () => {
     disposers.push(registerOnSignal("SIGUSR2", () => void called++));
     process.kill(process.pid, "SIGUSR2");
     await until(() => called > 0);
-    assertEquals(called, 1);
+    assert.deepStrictEqual(called, 1);
   });
 
   it("registerOnSignal disposer unregisters the handler", async () => {
@@ -52,7 +52,7 @@ describe("lib/process", () => {
     await until(() => kept > 0);
     await tick();
     other();
-    assertEquals([kept, disposed], [1, 0]);
+    assert.deepStrictEqual([kept, disposed], [1, 0]);
   });
 
   it("registerGracefulShutdown closes handlers on SIGTERM then exits 0", async () => {
@@ -68,8 +68,8 @@ describe("lib/process", () => {
     ));
     process.kill(process.pid, "SIGTERM");
     await until(() => exits.length > 0);
-    assertEquals(order, ["a", "b"]);
-    assertEquals(exits, [0]);
+    assert.deepStrictEqual(order, ["a", "b"]);
+    assert.deepStrictEqual(exits, [0]);
   });
 
   it("registerGracefulShutdown exits 1 when a close handler fails, after running all handlers", async () => {
@@ -85,8 +85,8 @@ describe("lib/process", () => {
     ));
     process.kill(process.pid, "SIGTERM");
     await until(() => exits.length > 1);
-    assertEquals(order, ["b"]);
-    assertEquals(exits[0], 1);
+    assert.deepStrictEqual(order, ["b"]);
+    assert.deepStrictEqual(exits[0], 1);
   });
 
   it("registerGracefulShutdown forces exit 1 after the timeout (default 30 s)", async () => {
@@ -96,11 +96,11 @@ describe("lib/process", () => {
       disposers.push(registerGracefulShutdown([() => new Promise(() => {})], undefined, (c) => void exits.push(c)));
       process.kill(process.pid, "SIGTERM");
       for (let i = 0; i < 200 && clock.countTimers() === 0; i++) await new Promise((r) => setImmediate(r));
-      assertEquals(clock.countTimers(), 1);
+      assert.deepStrictEqual(clock.countTimers(), 1);
       clock.tick(29_999);
-      assertEquals(exits, []);
+      assert.deepStrictEqual(exits, []);
       clock.tick(1);
-      assertEquals(exits, [1]);
+      assert.deepStrictEqual(exits, [1]);
     } finally {
       clock.restore();
     }
@@ -116,15 +116,15 @@ describe("createErrorHandlers", () => {
       exitFn: (c) => void exits.push(c),
     });
     await uncaughtException(new Error("boom"));
-    assertEquals(closed, ["a"]);
-    assertEquals(exits, [1]);
+    assert.deepStrictEqual(closed, ["a"]);
+    assert.deepStrictEqual(exits, [1]);
   });
 
   it("exits 1 on unhandled rejection by default", async () => {
     const exits: number[] = [];
     const { unhandledRejection } = createErrorHandlers([], { timeout: 0, exitFn: (c) => void exits.push(c) });
     await unhandledRejection(new Error("boom"));
-    assertEquals(exits, [1]);
+    assert.deepStrictEqual(exits, [1]);
   });
 
   it("closes handlers but does not exit when exitOnUncaughtPromiseException is false", async () => {
@@ -136,8 +136,8 @@ describe("createErrorHandlers", () => {
       exitFn: (c) => void exits.push(c),
     });
     await unhandledRejection(new Error("boom"));
-    assertEquals(closed, ["a"]);
-    assertEquals(exits, []);
+    assert.deepStrictEqual(closed, ["a"]);
+    assert.deepStrictEqual(exits, []);
   });
 
   it("keeps exiting 1 when a close handler fails", async () => {
@@ -147,7 +147,7 @@ describe("createErrorHandlers", () => {
       exitFn: (c) => void exits.push(c),
     });
     await uncaughtException(new Error("boom"));
-    assertEquals(exits, [1]);
+    assert.deepStrictEqual(exits, [1]);
   });
 });
 
@@ -160,12 +160,12 @@ describe("catchErrors", () => {
   it("registers one listener per event and the disposer removes them", () => {
     const dispose = catchErrors([], { timeout: 0 });
     try {
-      assertEquals(added("uncaughtException", origUE).length, 1);
-      assertEquals(added("unhandledRejection", origUR).length, 1);
+      assert.deepStrictEqual(added("uncaughtException", origUE).length, 1);
+      assert.deepStrictEqual(added("unhandledRejection", origUR).length, 1);
     } finally {
       dispose();
     }
-    assertEquals(process.listeners("uncaughtException"), origUE);
-    assertEquals(process.listeners("unhandledRejection"), origUR);
+    assert.deepStrictEqual(process.listeners("uncaughtException"), origUE);
+    assert.deepStrictEqual(process.listeners("unhandledRejection"), origUR);
   });
 });

@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import type { ContextType, ParamsType, ResultType } from "@/ilos/common/index.ts";
 
 import { HasPermissionMiddleware } from "./HasPermissionMiddleware.ts";

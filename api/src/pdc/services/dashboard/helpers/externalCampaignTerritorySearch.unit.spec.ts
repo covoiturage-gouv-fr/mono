@@ -1,5 +1,6 @@
-import { assertEquals, assertStringIncludes } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertStringIncludes } from "@/lib/test/assert.ts";
 import { readFileSync } from "node:fs";
 import { CODE_BY_TYPE, TERRITORY_TYPES } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import {
@@ -137,10 +138,10 @@ describe("recherche de territoires : requête", () => {
   });
 
   it("dépassement de délai : SQLSTATE 57014 seulement", () => {
-    assertEquals(isStatementTimeout({ code: "57014" }), true);
-    assertEquals(isStatementTimeout({ code: "23505" }), false);
-    assertEquals(isStatementTimeout(new Error("57014")), false);
-    assertEquals(isStatementTimeout(null), false);
+    assert.deepStrictEqual(isStatementTimeout({ code: "57014" }), true);
+    assert.deepStrictEqual(isStatementTimeout({ code: "23505" }), false);
+    assert.deepStrictEqual(isStatementTimeout(new Error("57014")), false);
+    assert.deepStrictEqual(isStatementTimeout(null), false);
   });
 });
 

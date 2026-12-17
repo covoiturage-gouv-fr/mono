@@ -1,6 +1,7 @@
 import process from "node:process";
-import { assertEquals, assertThrows } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { EnvNotFoundException } from "@/lib/env/index.ts";
 import { accounts } from "./test.ts";
 
@@ -54,6 +55,6 @@ describe("auth test config", () => {
   it("accounts() ignore un compte multi-périmètre incomplet", () => {
     setRequired();
     process.env["APIE2E_AUTH_MULTI_EMAIL"] = "m@x.test";
-    assertEquals(accounts().size, 3);
+    assert.deepStrictEqual(accounts().size, 3);
   });
 });

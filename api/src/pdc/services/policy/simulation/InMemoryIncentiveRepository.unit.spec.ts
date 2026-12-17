@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { IncentiveStateEnum, IncentiveStatusEnum, type SerializedIncentiveInterface } from "../interfaces/index.ts";
 import { InMemoryIncentiveRepository } from "./InMemoryIncentiveRepository.ts";
 

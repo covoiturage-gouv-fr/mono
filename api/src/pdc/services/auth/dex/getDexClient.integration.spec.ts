@@ -1,6 +1,7 @@
 import process from "node:process";
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { dexCredentials } from "./credentials.ts";
 import { getDexClient } from "./getDexClient.ts";
 

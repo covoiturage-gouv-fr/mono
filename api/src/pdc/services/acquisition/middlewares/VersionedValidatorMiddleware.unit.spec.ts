@@ -1,6 +1,6 @@
 import type { ContextType } from "@/ilos/common/index.ts";
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { VersionedValidatorMiddleware } from "./VersionedValidatorMiddleware.ts";
 
 const schemas = { default: "a", v3_5: "b" };

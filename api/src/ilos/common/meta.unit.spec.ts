@@ -1,5 +1,5 @@
-import { assert, assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { hasIlos, kernel, provider, readIlos } from "./meta.ts";
 
 describe("ILOS static metadata", () => {
@@ -10,9 +10,9 @@ describe("ILOS static metadata", () => {
     class Child extends Parent {
       static override readonly ilos = kernel({ children: ["b"] });
     }
-    assertEquals(readIlos(Child, "config"), "parent");
-    assertEquals(readIlos(Child, "children"), ["b"]);
-    assertEquals(readIlos(Child, "missing"), undefined);
+    assert.deepStrictEqual(readIlos(Child, "config"), "parent");
+    assert.deepStrictEqual(readIlos(Child, "children"), ["b"]);
+    assert.deepStrictEqual(readIlos(Child, "missing"), undefined);
   });
 
   it("ignores keys inherited from Object.prototype", () => {
@@ -20,6 +20,6 @@ describe("ILOS static metadata", () => {
       static readonly ilos = provider();
     }
     assert(!hasIlos(Plain, "toString"));
-    assertEquals(readIlos(Plain, "constructor"), undefined);
+    assert.deepStrictEqual(readIlos(Plain, "constructor"), undefined);
   });
 });

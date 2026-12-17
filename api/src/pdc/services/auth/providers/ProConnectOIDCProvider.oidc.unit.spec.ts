@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { assertEquals, assertMatch, assertNotEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import * as client from "dep:openid-client";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
@@ -40,7 +40,7 @@ function makeProvider(requireMfa: boolean) {
 }
 
 describe("ProConnectOIDCProvider (discovery locale)", () => {
-  beforeAll(async () => {
+  before(async () => {
     server = createServer((req, res) => {
       if (req.url !== "/.well-known/openid-configuration") {
         res.writeHead(404).end("not found");
@@ -63,43 +63,43 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
-  afterAll(async () => {
+  after(async () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
   it("construit l'URL d'autorisation avec scope, state, nonce, redirect_uri et claims MFA", async () => {
     pkce = true;
     const { redirectUrl, state, nonce } = await makeProvider(true).getLoginUrl();
-    assertEquals(redirectUrl.origin + redirectUrl.pathname, `${baseUrl}/authorize`);
+    assert.deepStrictEqual(redirectUrl.origin + redirectUrl.pathname, `${baseUrl}/authorize`);
     const p = redirectUrl.searchParams;
-    assertEquals(p.get("client_id"), "client-id");
-    assertEquals(p.get("redirect_uri"), REDIRECT);
-    assertEquals(p.get("scope"), PROCONNECT_SCOPE);
-    assertEquals(p.get("state"), state);
-    assertEquals(p.get("nonce"), nonce);
-    assertEquals(p.get("claims"), mfaClaimsParameter(MFA_ACR_VALUES));
-    assertMatch(state, /^[\w-]{20,}$/);
-    assertMatch(nonce, /^[\w-]{20,}$/);
+    assert.deepStrictEqual(p.get("client_id"), "client-id");
+    assert.deepStrictEqual(p.get("redirect_uri"), REDIRECT);
+    assert.deepStrictEqual(p.get("scope"), PROCONNECT_SCOPE);
+    assert.deepStrictEqual(p.get("state"), state);
+    assert.deepStrictEqual(p.get("nonce"), nonce);
+    assert.deepStrictEqual(p.get("claims"), mfaClaimsParameter(MFA_ACR_VALUES));
+    assert.match(state, /^[\w-]{20,}$/);
+    assert.match(nonce, /^[\w-]{20,}$/);
   });
 
   it("n'envoie pas de claims sans exigence MFA", async () => {
     const { redirectUrl } = await makeProvider(false).getLoginUrl();
-    assertEquals(redirectUrl.searchParams.has("claims"), false);
+    assert.deepStrictEqual(redirectUrl.searchParams.has("claims"), false);
   });
 
   it("génère un state et un nonce différents à chaque appel", async () => {
     const provider = makeProvider(true);
     const a = await provider.getLoginUrl();
     const b = await provider.getLoginUrl();
-    assertNotEquals(a.state, b.state);
-    assertNotEquals(a.nonce, b.nonce);
+    assert.notDeepStrictEqual(a.state, b.state);
+    assert.notDeepStrictEqual(a.nonce, b.nonce);
   });
 
   it("renvoie un state cohérent avec l'URL quand le serveur ne gère pas PKCE", async () => {
     pkce = false;
     try {
       const { redirectUrl, state } = await makeProvider(true).getLoginUrl();
-      assertEquals(redirectUrl.searchParams.get("state"), state);
+      assert.deepStrictEqual(redirectUrl.searchParams.get("state"), state);
     } finally {
       pkce = true;
     }
@@ -107,10 +107,10 @@ describe("ProConnectOIDCProvider (discovery locale)", () => {
 
   it("construit l'URL de déconnexion", async () => {
     const { redirectUrl, state } = await makeProvider(true).getLogoutUrl("id-token-value");
-    assertEquals(redirectUrl.origin + redirectUrl.pathname, `${baseUrl}/session/end`);
+    assert.deepStrictEqual(redirectUrl.origin + redirectUrl.pathname, `${baseUrl}/session/end`);
     const p = redirectUrl.searchParams;
-    assertEquals(p.get("id_token_hint"), "id-token-value");
-    assertEquals(p.get("post_logout_redirect_uri"), LOGOUT_REDIRECT);
-    assertEquals(p.get("state"), state);
+    assert.deepStrictEqual(p.get("id_token_hint"), "id-token-value");
+    assert.deepStrictEqual(p.get("post_logout_redirect_uri"), LOGOUT_REDIRECT);
+    assert.deepStrictEqual(p.get("state"), state);
   });
 });

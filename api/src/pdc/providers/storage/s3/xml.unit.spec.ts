@@ -1,14 +1,15 @@
-import { assertEquals, assertLess, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { decodeXml, parseErrorCode, parseListObjectsV2 } from "./xml.ts";
 
 describe("s3 xml", () => {
   it("decodes predefined and numeric entities only", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       decodeXml("a&amp;b &lt;&gt; &quot;&apos; &#233;&#xE9; &foo; &#x110000;"),
       "a&b <> \"' éé &foo; &#x110000;",
     );
-    assertEquals(decodeXml("&amp;lt;"), "&lt;");
+    assert.deepStrictEqual(decodeXml("&amp;lt;"), "&lt;");
   });
 
   it("parses a truncated ListObjectsV2 page", () => {
@@ -21,7 +22,7 @@ describe("s3 xml", () => {
   <Contents><Key>1153/c.xlsx</Key><LastModified>2026-12-02T08:00:00Z</LastModified><ETag>"def"</ETag><Size>0</Size></Contents>
   <NextContinuationToken>a/b+c=</NextContinuationToken>
 </ListBucketResult>`);
-    assertEquals(page, {
+    assert.deepStrictEqual(page, {
       objects: [
         {
           type: "Object",
@@ -37,9 +38,12 @@ describe("s3 xml", () => {
   });
 
   it("returns no token on the last page and handles an empty listing", () => {
-    assertEquals(parseListObjectsV2("<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>"), {
-      objects: [],
-    });
+    assert.deepStrictEqual(
+      parseListObjectsV2("<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>"),
+      {
+        objects: [],
+      },
+    );
   });
 
   it("rejects unexpected documents", () => {
@@ -51,14 +55,14 @@ describe("s3 xml", () => {
     const xml = "<ListBucketResult>" + "<Contents><Key>k</Key>".repeat(2 * 1024 ** 2 / 22) + "</ListBucketResult>";
     const start = performance.now();
     assertThrows(() => parseListObjectsV2(xml), Error, "Unclosed <Contents>");
-    assertLess(performance.now() - start, 200);
+    assert.ok((performance.now() - start) < 200);
   });
 
   it("extracts the S3 error code", () => {
-    assertEquals(
+    assert.deepStrictEqual(
       parseErrorCode('<?xml version="1.0"?><Error><Code>AccessDenied</Code><Message>x</Message></Error>'),
       "AccessDenied",
     );
-    assertEquals(parseErrorCode("<html>bad gateway</html>"), undefined);
+    assert.deepStrictEqual(parseErrorCode("<html>bad gateway</html>"), undefined);
   });
 });

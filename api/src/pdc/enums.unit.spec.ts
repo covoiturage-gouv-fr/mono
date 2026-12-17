@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { CacheTTL } from "@/pdc/proxy/middlewares/cache/types.ts";
 import { BucketName } from "@/pdc/providers/storage/interfaces/BucketName.ts";
 import {
@@ -29,10 +29,10 @@ const members = (e: object) => Object.fromEntries(Object.entries(e).filter(([k])
 
 describe("enums runtime values", () => {
   it("numeric enums", () => {
-    assertEquals(members(LimitTargetEnum), { Driver: 0, Passenger: 1 });
-    assertEquals(members(LimitCounterTypeEnum), { Seats: 0, Trip: 1, DistinctTrip: 2, Amount: 3, Other: 4 });
-    assertEquals(members(MetadataLifetime), { Carpool: -1, Day: 0, Month: 1, Always: 2, Year: 3 });
-    assertEquals(members(CacheTTL), {
+    assert.deepStrictEqual(members(LimitTargetEnum), { Driver: 0, Passenger: 1 });
+    assert.deepStrictEqual(members(LimitCounterTypeEnum), { Seats: 0, Trip: 1, DistinctTrip: 2, Amount: 3, Other: 4 });
+    assert.deepStrictEqual(members(MetadataLifetime), { Carpool: -1, Day: 0, Month: 1, Always: 2, Year: 3 });
+    assert.deepStrictEqual(members(CacheTTL), {
       SECOND: 1,
       MINUTE: 60,
       HOUR: 3600,
@@ -44,9 +44,9 @@ describe("enums runtime values", () => {
   });
 
   it("carpool enums", () => {
-    assertEquals(members(OperatorClass), { A: "A", B: "B", C: "C" });
-    assertEquals(members(IncentiveCounterpartTarget), { Driver: "driver", Passenger: "passenger" });
-    assertEquals(members(CarpoolStatusEnum), {
+    assert.deepStrictEqual(members(OperatorClass), { A: "A", B: "B", C: "C" });
+    assert.deepStrictEqual(members(IncentiveCounterpartTarget), { Driver: "driver", Passenger: "passenger" });
+    assert.deepStrictEqual(members(CarpoolStatusEnum), {
       AcquisitionError: "acquisition_error",
       ValidationError: "validation_error",
       NormalizationError: "normalization_error",
@@ -58,7 +58,7 @@ describe("enums runtime values", () => {
       Pending: "pending",
       Unknown: "unknown",
     });
-    assertEquals(members(CarpoolAcquisitionStatusEnum), {
+    assert.deepStrictEqual(members(CarpoolAcquisitionStatusEnum), {
       Received: "received",
       Updated: "updated",
       Processed: "processed",
@@ -68,15 +68,15 @@ describe("enums runtime values", () => {
       TermsViolationError: "terms_violation_error",
     });
     const passFail = { Pending: "pending", Passed: "passed", Failed: "failed" };
-    assertEquals(members(CarpoolFraudStatusEnum), passFail);
-    assertEquals(members(CarpoolAnomalyStatusEnum), passFail);
+    assert.deepStrictEqual(members(CarpoolFraudStatusEnum), passFail);
+    assert.deepStrictEqual(members(CarpoolAnomalyStatusEnum), passFail);
   });
 
   it("policy enums", () => {
-    assertEquals(members(PolicyStatusEnum), { ACTIVE: "active", DRAFT: "draft", FINISHED: "finished" });
-    assertEquals(policyStatusValues, ["active", "draft", "finished"]);
-    assertEquals(members(IncentiveStateEnum), { Regular: "regular", Null: "null", Disabled: "disabled" });
-    assertEquals(members(IncentiveStatusEnum), {
+    assert.deepStrictEqual(members(PolicyStatusEnum), { ACTIVE: "active", DRAFT: "draft", FINISHED: "finished" });
+    assert.deepStrictEqual(policyStatusValues, ["active", "draft", "finished"]);
+    assert.deepStrictEqual(members(IncentiveStateEnum), { Regular: "regular", Null: "null", Disabled: "disabled" });
+    assert.deepStrictEqual(members(IncentiveStatusEnum), {
       Draft: "draft",
       Pending: "pending",
       Validated: "validated",
@@ -86,15 +86,15 @@ describe("enums runtime values", () => {
   });
 
   it("OperatorsEnum", () => {
-    assertEquals(Object.keys(members(OperatorsEnum)).length, 42);
-    assertEquals(OperatorsEnum.ATCHOUM, "25a8774f-8708-4cf7-8527-446106b64a35");
-    assertEquals(OperatorsEnum.KAROS, "10c5fbcc-08b5-490e-a2cc-8ee2890f0a80");
-    assertEquals(OperatorsEnum.YNSTANT, "d0f41313-3424-4b89-8045-076e88177e7d");
-    assertEquals(Object.values(OperatorsEnum).join(","), OPERATOR_UUIDS);
+    assert.deepStrictEqual(Object.keys(members(OperatorsEnum)).length, 42);
+    assert.deepStrictEqual(OperatorsEnum.ATCHOUM, "25a8774f-8708-4cf7-8527-446106b64a35");
+    assert.deepStrictEqual(OperatorsEnum.KAROS, "10c5fbcc-08b5-490e-a2cc-8ee2890f0a80");
+    assert.deepStrictEqual(OperatorsEnum.YNSTANT, "d0f41313-3424-4b89-8045-076e88177e7d");
+    assert.deepStrictEqual(Object.values(OperatorsEnum).join(","), OPERATOR_UUIDS);
   });
 
   it("territory enums", () => {
-    assertEquals(members(TerritoryCodeEnum), {
+    assert.deepStrictEqual(members(TerritoryCodeEnum), {
       Arr: "arr",
       City: "com",
       CityGroup: "epci",
@@ -104,7 +104,7 @@ describe("enums runtime values", () => {
       Network: "reseau",
       Country: "country",
     });
-    assertEquals(members(SeedTerritoryCodeEnum), {
+    assert.deepStrictEqual(members(SeedTerritoryCodeEnum), {
       Arr: "arr",
       City: "com",
       CityGroup: "epci",
@@ -114,7 +114,7 @@ describe("enums runtime values", () => {
   });
 
   it("export, storage and log enums", () => {
-    assertEquals(members(ExportStatus), {
+    assert.deepStrictEqual(members(ExportStatus), {
       PENDING: "pending",
       RUNNING: "running",
       UPLOADING: "uploading",
@@ -123,8 +123,12 @@ describe("enums runtime values", () => {
       SUCCESS: "success",
       FAILURE: "failure",
     });
-    assertEquals(members(ExportTarget), { DATAGOUV: "datagouv", OPERATOR: "operator", TERRITORY: "territory" });
-    assertEquals(members(ExportLogEvent), {
+    assert.deepStrictEqual(members(ExportTarget), {
+      DATAGOUV: "datagouv",
+      OPERATOR: "operator",
+      TERRITORY: "territory",
+    });
+    assert.deepStrictEqual(members(ExportLogEvent), {
       CREATED: "created",
       CANCELLED: "cancelled",
       RUNNING: "running",
@@ -133,8 +137,8 @@ describe("enums runtime values", () => {
       SEND: "send",
       UPLOAD: "upload",
     });
-    assertEquals(members(LogLevels), { INFO: "info", ERROR: "error", WARNING: "warning", DEBUG: "debug" });
-    assertEquals(members(BucketName), { Export: "export", APDF: "appels-de-fonds" });
+    assert.deepStrictEqual(members(LogLevels), { INFO: "info", ERROR: "error", WARNING: "warning", DEBUG: "debug" });
+    assert.deepStrictEqual(members(BucketName), { Export: "export", APDF: "appels-de-fonds" });
   });
 });
 

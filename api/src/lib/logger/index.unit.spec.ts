@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { type LevelName, logger, setupLogger } from "./index.ts";
 
 describe("setupLogger", () => {
@@ -16,13 +17,13 @@ describe("setupLogger", () => {
   it("règle le niveau : DEBUG laisse passer le debug", () => {
     setupLogger("DEBUG");
     logger.debug("d");
-    assertEquals(lines.length, 1);
+    assert.deepStrictEqual(lines.length, 1);
   });
 
   it("filtre le debug au niveau INFO", () => {
     setupLogger("INFO");
     logger.debug("d");
-    assertEquals(lines.length, 0);
+    assert.deepStrictEqual(lines.length, 0);
   });
 
   it("refuse un niveau inconnu", () => {

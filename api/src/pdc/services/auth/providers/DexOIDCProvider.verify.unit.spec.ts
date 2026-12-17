@@ -1,7 +1,8 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { assertEquals, assertInstanceOf, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { assertInstanceOf, assertRejects } from "@/lib/test/assert.ts";
 import { createRemoteJWKSet, errors, exportJWK, generateKeyPair, jwtVerify, SignJWT } from "dep:jose";
 import { UnauthorizedException } from "@/ilos/common/index.ts";
 import { DexOIDCProvider } from "./DexOIDCProvider.ts";
@@ -43,7 +44,7 @@ function makeProvider() {
 }
 
 describe("DexOIDCProvider.verifyToken (JWKS local)", () => {
-  beforeAll(async () => {
+  before(async () => {
     const jwks = { keys: [] as unknown[] };
     for (const alg of ["RS256", "ES256"] as const) {
       const { publicKey, privateKey } = await generateKeyPair(alg, { extractable: true });
@@ -62,14 +63,14 @@ describe("DexOIDCProvider.verifyToken (JWKS local)", () => {
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
-  afterAll(async () => {
+  after(async () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
   for (const alg of ["RS256", "ES256"] as const) {
     it(`accepte un jeton ${alg} valide et en tire les claims`, async () => {
       const token = await sign(alg, verified);
-      assertEquals(await makeProvider().verifyToken(token), {
+      assert.deepStrictEqual(await makeProvider().verifyToken(token), {
         operator_id: 1,
         role: "operator.admin",
         token_id: "key-1@example.org",
@@ -80,7 +81,7 @@ describe("DexOIDCProvider.verifyToken (JWKS local)", () => {
   async function rejected(token: string) {
     const err = await assertRejects(() => makeProvider().verifyToken(token));
     assertInstanceOf(err, UnauthorizedException);
-    assertEquals(err.rpcError?.data, "Jeton invalide");
+    assert.deepStrictEqual(err.rpcError?.data, "Jeton invalide");
   }
 
   it("rejette un jeton expiré", async () => {
@@ -115,6 +116,6 @@ describe("DexOIDCProvider.verifyToken (JWKS local)", () => {
     const token = await sign("RS256", verified, { aud: "autre" });
     const err = await assertRejects(() => jwtVerify(token, remote, { issuer: baseUrl, audience: CLIENT_ID }));
     assertInstanceOf(err, errors.JWTClaimValidationFailed);
-    assertEquals(err.claim, "aud");
+    assert.deepStrictEqual(err.claim, "aud");
   });
 });
