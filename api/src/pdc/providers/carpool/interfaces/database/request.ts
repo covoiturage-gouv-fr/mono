@@ -14,8 +14,8 @@ export interface InsertableCarpoolCancelRequest {
   operator_id: Id;
   operator_journey_id: Uuid;
   api_version: ApiVersion;
-  cancel_code: CancelCode;
-  cancel_message: CancelMessage;
+  cancel_code?: CancelCode;
+  cancel_message?: CancelMessage;
   created_at?: Date;
 }
 

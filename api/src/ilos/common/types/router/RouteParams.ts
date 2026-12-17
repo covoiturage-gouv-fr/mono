@@ -42,7 +42,7 @@ export interface RouteParams {
   /**
    * Process the request parameters before passing them to the action.
    */
-  actionParamsFn?: (req: Request) => Promise<ParamsType>;
+  actionParamsFn?: (req: Request) => ParamsType | Promise<ParamsType>;
 
   /**
    * Process the request context before passing it to the action.

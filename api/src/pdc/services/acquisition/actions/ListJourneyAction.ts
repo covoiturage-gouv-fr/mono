@@ -37,14 +37,14 @@ export class ListJourneyAction extends AbstractAction {
       rpcAnswerOnFailure: true,
       async actionParamsFn(req) {
         const { query } = req;
-        const q = {
+        const q: Record<string, unknown> = {
           ...query,
         };
         if ("offset" in q) {
-          q.offset = parseInt(q.offset, 10);
+          q.offset = parseInt(q.offset as string, 10);
         }
         if ("limit" in q) {
-          q.limit = parseInt(q.limit, 10);
+          q.limit = parseInt(q.limit as string, 10);
         }
         return q;
       },

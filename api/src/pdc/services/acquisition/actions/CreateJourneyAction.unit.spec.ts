@@ -251,9 +251,9 @@ describe("CreateJourneyAction refus 422", () => {
 
   it("départ trop ancien : type journey-expired, motifs conservés", () => {
     const e = assertThrows(() => action.validateResults({}, result(["expired"])));
-    assert.deepStrictEqual((e as { problem: { type: string } }).problem.type, "journey-expired");
+    assert.deepStrictEqual((e as unknown as { problem: { type: string } }).problem.type, "journey-expired");
     assert.deepStrictEqual(
-      (e as { rpcError: { data: { terms_violation_labels: string[] } } }).rpcError.data.terms_violation_labels,
+      (e as unknown as { rpcError: { data: { terms_violation_labels: string[] } } }).rpcError.data.terms_violation_labels,
       [
         "expired",
       ],
@@ -262,6 +262,6 @@ describe("CreateJourneyAction refus 422", () => {
 
   it("autre motif : pas de type dédié (terms-violation par défaut)", () => {
     const e = assertThrows(() => action.validateResults({}, result(["distance_too_short"])));
-    assert.deepStrictEqual((e as { problem?: unknown }).problem, undefined);
+    assert.deepStrictEqual((e as unknown as { problem?: unknown }).problem, undefined);
   });
 });
