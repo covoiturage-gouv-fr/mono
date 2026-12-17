@@ -1,5 +1,5 @@
 import { KernelInterfaceResolver, NotFoundException, provider } from "#/ilos/common/index.ts";
-import { LegacyPostgresConnection, type PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { Buffer } from "node:buffer";
 import { signature as companyFetchSignature } from "../../company/contracts/fetch.contract.ts";
 import {
@@ -20,14 +20,14 @@ export class OperatorPgRepositoryProvider implements OperatorRepositoryProviderI
   static readonly ilos = provider({
     identifier: OperatorRepositoryProviderInterfaceResolver,
   });
-  static readonly inject = [LegacyPostgresConnection, KernelInterfaceResolver] as const;
+  static readonly inject = [PostgresConnection, KernelInterfaceResolver] as const;
 
-  protected connection: LegacyPostgresConnection;
+  protected connection: PostgresConnection;
   protected kernel: KernelInterfaceResolver;
   public readonly table = "operator.operators";
 
   constructor(
-    connection: LegacyPostgresConnection,
+    connection: PostgresConnection,
     kernel: KernelInterfaceResolver,
   ) {
     this.connection = connection;

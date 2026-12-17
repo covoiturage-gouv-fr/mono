@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import sql from "#/lib/pg/sql.ts";
-import { type DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { PerimeterRepositoryProvider } from "./PerimeterRepositoryProvider.ts";
 
 // seeded territory 1 (aom:217500016) only covers 91377, 91471 and 91477 in the geo seed
@@ -10,9 +10,9 @@ const SEEDED_TERRITORY = 1;
 
 describe("PerimeterRepositoryProvider", () => {
   let repository: PerimeterRepositoryProvider;
-  let db: DenoDbContext;
+  let db: DbContext;
   let territory_id: number;
-  const { before, after } = makeDenoDbBeforeAfter();
+  const { before, after } = makeDbBeforeAfter();
 
   beforeAll(async () => {
     db = await before();
@@ -29,7 +29,7 @@ describe("PerimeterRepositoryProvider", () => {
   });
 
   async function getArrRange(id: number, from: string, to: string): Promise<string[]> {
-    const rows = await db.connection.query<{ arr: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ arr: string }>(sql`
       SELECT arr FROM territory.get_arr_range(${id}::int, ${from}::timestamptz, ${to}::timestamptz) ORDER BY arr
     `);
     return rows.map((r) => r.arr);
@@ -62,14 +62,14 @@ describe("PerimeterRepositoryProvider", () => {
   });
 
   it("keeps territory.get_com_by_territory_id results", async () => {
-    const rows = await db.connection.query<{ com: string }>(sql`
+    const { rows } = await db.connection.getClient().query<{ com: string }>(sql`
       SELECT com FROM territory.get_com_by_territory_id(${SEEDED_TERRITORY}, 2021::smallint) ORDER BY com
     `);
     assert.deepStrictEqual(rows.map((r) => r.com), ["91377", "91471", "91477"]);
   });
 
   it("lists code changes only", async () => {
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO geo.com_evolution (year, mod, old_com, new_com, l_mod) VALUES
         (2024, 32, '91471', '91999', 'fusion'),
         (2024, 10, '91477', '91477', 'changement de nom')
@@ -114,7 +114,9 @@ describe("PerimeterRepositoryProvider", () => {
     await assertRejects(() =>
       repository.createTerritory("orphelin", undefined, { arr: [], valid_from: new Date("2026-01-01"), valid_to: null })
     );
-    const rows = await db.connection.query(sql`SELECT 1 FROM territory.territory_group WHERE name = 'orphelin'`);
+    const { rows } = await db.connection.getClient().query(
+      sql`SELECT 1 FROM territory.territory_group WHERE name = 'orphelin'`,
+    );
     assert.deepStrictEqual(rows.length, 0);
   });
 
@@ -178,7 +180,7 @@ describe("PerimeterRepositoryProvider", () => {
   });
 
   it("lists the campaigns owned by the territory", async () => {
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO policy.policies (territory_id, name, status, handler, start_date, end_date)
       VALUES (${territory_id}, 'campagne du SCoT', 'draft', 'Idfm', '2026-01-01', '2027-01-01')
     `);
@@ -194,7 +196,7 @@ describe("PerimeterRepositoryProvider", () => {
 
   // last: adds a millesime that every selector resolution above would pick up
   it("get_arr resolves selectors on the latest millesime only, get_arr_range on all of them", async () => {
-    await db.connection.query(sql`
+    await db.connection.getClient().query(sql`
       INSERT INTO geo.perimeters
       SELECT (jsonb_populate_record(p, jsonb_build_object(
         'id', (SELECT MAX(id) + 1 FROM geo.perimeters), 'year', 2020, 'arr', '91000', 'com', '91000'
