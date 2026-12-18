@@ -10,7 +10,8 @@ import { CarpoolLookupRepository } from "#/pdc/providers/carpool/repositories/Ca
 import { CarpoolRepository } from "#/pdc/providers/carpool/repositories/CarpoolRepository.ts";
 import { CarpoolRequestRepository } from "#/pdc/providers/carpool/repositories/CarpoolRequestRepository.ts";
 import { CarpoolStatusRepository } from "#/pdc/providers/carpool/repositories/CarpoolStatusRepository.ts";
-import { shadowSourcePool } from "#/pdc/providers/shadow/source.ts";
+import { assertDistinctDatabases, shadowSourcePool } from "#/pdc/providers/shadow/source.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import type { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sinon from "sinon";
@@ -135,6 +136,11 @@ describe("shadow:replay, base source vers base shadow", () => {
     });
     assert.deepStrictEqual([counters.read, counters.already_replayed, counters.created], [5, 5, 0]);
     assert.deepStrictEqual(await snapshot(shadow.connection), await snapshot(prod.connection));
+  });
+
+  it("refuse une cible qui est la base source", async () => {
+    await assertDistinctDatabases(pool, shadow.connection.getClient());
+    await assertRejects(() => assertDistinctDatabases(pool, prod.connection.getClient()), Error, "même base");
   });
 
   it("la session source est en lecture seule", async () => {
