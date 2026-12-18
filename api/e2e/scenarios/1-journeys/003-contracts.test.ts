@@ -135,9 +135,20 @@ describe("Acquisition v3 : enveloppe JSON-RPC", () => {
     assert.strictEqual(patch.status, 200);
     assert.strictEqual(patch.body, "");
 
+    const patchBody = { operator_class: "B", incentives: [], start, end, distance: journey.distance + 1 };
+    const future = { ...end, datetime: new Date(Date.now() + 3600_000).toISOString() };
+    const late = await call("PATCH", `/v3/journeys/${id}`, { token, body: { ...patchBody, end: future } });
+    rpcError(late, 400, -32602, "Invalid params");
+    assert.strictEqual(late.body.error.data, "La fin du trajet ne peut pas être dans le futur");
+
     const cancel = await call("POST", `/v3/journeys/${id}/cancel`, { token, body: { code: "E2E_1", message: "test" } });
     assert.strictEqual(cancel.status, 200);
     assert.deepStrictEqual(cancel.body, { id: 1, jsonrpc: "2.0" });
+    assert.strictEqual((await call("GET", `/v3/journeys/${id}`, { token })).body.status, "canceled");
+
+    const canceled = await call("PATCH", `/v3/journeys/${id}`, { token, body: patchBody });
+    rpcError(canceled, 409, -32509, "Conflict");
+    assert.strictEqual(canceled.body.error.data, "Journey is canceled and cannot be updated");
     assert.strictEqual((await call("GET", `/v3/journeys/${id}`, { token })).body.status, "canceled");
   });
 

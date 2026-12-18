@@ -2885,7 +2885,7 @@ x-topics:
       | Champs facultatifs | acceptés | retirés, **refusés** (`400`) |
       | Identifiants opérateur | forme libre | motif `^[A-Za-z0-9_][A-Za-z0-9_-]{0,255}$` |
       | `start.datetime`, `end.datetime` | séparateur `T` ou espace | RFC 3339 strict (séparateur `T`) |
-      | `PATCH /journeys/{id}` | peu de contrôles | identifiants interdits dans le corps, dates cohérentes, `409` si annulé |
+      | `PATCH /journeys/{id}` | dates cohérentes (`400`), `409` si annulé | en plus : identifiants interdits dans le corps, départ de plus de 24 h refusé (`422`) |
       | Réponses de succès | enveloppe JSON-RPC (`POST`, `cancel`) | corps brut, sans enveloppe |
       | Erreurs | JSON-RPC | `application/problem+json` (RFC 9457) |
       | `GET /journeys`, `limit` | plafonné à 1000 | `400` au-delà de 100 |
@@ -2957,9 +2957,9 @@ x-topics:
       - `operator_journey_id` et `operator_id` ne doivent pas figurer dans le
         corps (`400`) : l'identifiant du trajet est celui du chemin ;
       - les dates sont contrôlées comme pour `POST` : fin non future, départ avant
-        l'arrivée (`400`) ;
+        l'arrivée (`400`, comme en v3.3/v3.4) ;
       - un départ de plus de 24 h est refusé (`422`, `journey-expired`) ;
-      - un trajet annulé n'est plus modifiable (`409`, `journey-canceled`).
+      - un trajet annulé n'est plus modifiable (`409`, `journey-canceled` ; `409` JSON-RPC en v3.3/v3.4).
 
       ```diff
        PATCH /v3.6/journeys/<identifiant>

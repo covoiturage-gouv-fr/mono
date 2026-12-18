@@ -219,16 +219,16 @@ describe("CarpoolAcquisitionService", () => {
     });
   });
 
-  it("Should refuse to patch a canceled carpool when asked to", async () => {
+  it("Should refuse to patch a canceled carpool, whatever the API version", async () => {
     const service = getService({});
     const canceled = await assertRejects(
       () =>
         service.patchCarpool({
           ...updatableCarpool,
-          api_version: "3.5",
+          api_version: "3.4",
           operator_id: insertableCarpool.operator_id,
           operator_journey_id: insertableCarpool.operator_journey_id,
-        }, { rejectCanceled: true }),
+        }),
       ConflictException,
     );
     assert.deepStrictEqual(canceled.problem?.type, "journey-canceled");

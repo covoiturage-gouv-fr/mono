@@ -511,6 +511,9 @@ paths:
         Permet de mettre à jour un trajet qui est en erreur suite à un problème
         de validation sur le payload.
 
+        Une fin de trajet dans le futur ou un départ postérieur à la fin sont refusés (`400`).
+        Un trajet annulé (`canceled`) ne peut plus être modifié (`409`).
+
         [Schema de la requête HTTP](/topic/topic-schemas-des-requetes-http#topic-modification-d-39-un-trajet)
       requestBody:
         required: true
@@ -541,10 +544,23 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/http_200"
+        "400":
+          $ref: "#/components/responses/http_400_rpc"
         "401":
           $ref: "#/components/responses/http_401_rpc"
         "403":
           $ref: "#/components/responses/http_403_rpc"
+        "409":
+          description: Le trajet est annulé et ne peut plus être modifié
+          content:
+            application/json:
+              example:
+                id: 1
+                jsonrpc: "2.0"
+                error:
+                  code: -32509
+                  message: Conflict
+                  data: Journey is canceled and cannot be updated
       tags:
         - Trajets courte distance
   "/journeys/{operator_journey_id}/cancel":
