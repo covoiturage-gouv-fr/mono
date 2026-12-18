@@ -320,7 +320,9 @@ just api-node shadow:compare --from 2026-12-01T00:00:00+01:00 --to 2027-01-01T00
   (`created_at` du trajet et de la requête, statut à la création) : les contrôles des CGU (`expired`, etc.) donnent le
   même résultat qu'en production. Idempotent : une requête déjà présente (même opérateur, trajet et `created_at`) est
   sautée, un trajet déjà enregistré compte comme doublon (409) ; relancer avec le même `--from` reprend là où le
-  rejeu s'est arrêté. Une erreur technique arrête la commande. Journal : compteurs seulement.
+  rejeu s'est arrêté. Les compteurs (dont `duplicate`) valent pour une exécution, pas pour le rejeu cumulé. Une erreur
+  technique arrête la commande. Refus si la base source et la base shadow sont la même base. Journal : compteurs
+  seulement.
 - `--now` (date-heure ISO 8601) remplace l'horloge de `campaign:apply` (fenêtre par défaut J-7 → J, fin des campagnes
   échues) et de `campaign:finalize` (borne J-2, reprise depuis le plus ancien brouillon de moins d'un an). Sans
   `--now`, comportement inchangé.
@@ -328,8 +330,9 @@ just api-node shadow:compare --from 2026-12-01T00:00:00+01:00 --to 2027-01-01T00
   départ du trajet (`datetime` de l'incitation), par tranches de 24 h. CSV (0600) des seuls écarts :
   `operator_id, operator_journey_id, policy_id, start_datetime, prod_amount, shadow_amount, prod_status,
   shadow_status, diff_kind` (`missing_prod`, `missing_shadow`, `amount`, `status`) ; totaux sur la sortie standard.
-- Limite connue : à la mise à jour d'un statut, le trigger `touch_updated_at` pose l'heure du rejeu sur
-  `carpool_v2.status.updated_at`.
+  Un texte commençant par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est préfixé d'une apostrophe.
+- Limites connues : portent l'heure du rejeu, pas celle de la production, `carpool_v2.status.updated_at` dès qu'un
+  statut existant est modifié (trigger `touch_updated_at`) et `carpool_v2.terms_violation_error_labels.created_at`.
 
 ## Configuration
 

@@ -6,6 +6,7 @@ import {
   provider,
   ServiceUnavailableException,
 } from "#/ilos/common/index.ts";
+import { isShadowEnv } from "#/lib/env/hardened.ts";
 import { bcrypt_hash } from "#/lib/crypto/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { randomString, v4 } from "#/lib/uuid/index.ts";
@@ -54,7 +55,7 @@ export class DexClient implements InitHookInterface {
 
   // Fail fast on a missing setting or an unreadable TLS file; gRPC itself loads on first use
   async init(): Promise<void> {
-    if (this.config.get("dex.grpc_host")) this.target();
+    if (!isShadowEnv() || this.config.get("dex.grpc_host")) this.target();
   }
 
   protected target() {

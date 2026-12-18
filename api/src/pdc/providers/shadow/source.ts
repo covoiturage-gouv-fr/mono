@@ -54,3 +54,33 @@ export function shadowSourcePoolConfig(env: Env = process.env): PoolConfig {
 export function shadowSourcePool(env: Env = process.env): pg.Pool {
   return new pg.Pool(shadowSourcePoolConfig(env));
 }
+
+type Queryable = Pick<pg.Pool, "query">;
+type DbIdentity = { system_identifier: string | null; address: string; database: string };
+
+async function identity(db: Queryable): Promise<DbIdentity> {
+  const { rows: [base] } = await db.query<{ address: string; database: string }>(
+    "SELECT coalesce(host(inet_server_addr()), 'socket') || ':' || coalesce(inet_server_port(), 0) AS address, current_database() AS database",
+  );
+  try {
+    const { rows: [control] } = await db.query<{ system_identifier: string }>(
+      "SELECT system_identifier::text AS system_identifier FROM pg_control_system()",
+    );
+    return { ...base, system_identifier: control.system_identifier };
+  } catch (e) {
+    // pg_control_system() réservé aux rôles privilégiés : repli sur l'adresse du serveur
+    if ((e as { code?: string }).code !== "42501") throw e;
+    return { ...base, system_identifier: null };
+  }
+}
+
+/** Le rejeu écrirait dans la base de référence : refus si source et cible sont la même base. */
+export async function assertDistinctDatabases(source: Queryable, target: Queryable): Promise<void> {
+  const [a, b] = await Promise.all([identity(source), identity(target)]);
+  const sameInstance = a.system_identifier && b.system_identifier
+    ? a.system_identifier === b.system_identifier
+    : a.address === b.address;
+  if (sameInstance && a.database === b.database) {
+    throw new Error("Base source et base shadow : même base, rejeu refusé");
+  }
+}

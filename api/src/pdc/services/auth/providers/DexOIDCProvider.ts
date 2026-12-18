@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from "#/ilos/common/index.ts";
+import { isShadowEnv } from "#/lib/env/hardened.ts";
 import { RedisConnection } from "#/ilos/connection-redis/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { CredentialsRepository } from "#/pdc/services/auth/providers/CredentialsRepository.ts";
@@ -87,7 +88,7 @@ export class DexOIDCProvider implements InitHookInterface {
   }
 
   async init(): Promise<void> {
-    if (this.config.get("dex.base_url")) this.getJWKS();
+    if (!isShadowEnv() || this.config.get("dex.base_url")) this.getJWKS();
   }
 
   protected getJWKS() {

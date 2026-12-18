@@ -7,7 +7,7 @@ describe("shadow:replay, garde-fous", () => {
     throw new Error("ne doit pas être appelé");
   };
   const run = (options: object, env: Record<string, string>) =>
-    Object.assign(new ShadowReplayCommand(fail as never, fail as never), { env }).call(options as never);
+    Object.assign(new ShadowReplayCommand(fail as never, fail as never, fail as never), { env }).call(options as never);
 
   it("refusé hors APP_ENV=shadow", async () => {
     await assertRejects(

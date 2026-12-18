@@ -258,6 +258,7 @@ export class CarpoolAcquisitionService {
           CarpoolAcquisitionStatusEnum.Updated,
         ),
         conn,
+        created_at,
       );
 
       await this.statusRepository.saveFraudStatus(carpool._id, CarpoolFraudStatusEnum.Pending, conn);
@@ -300,6 +301,7 @@ export class CarpoolAcquisitionService {
           CarpoolAcquisitionStatusEnum.Canceled,
         ),
         conn,
+        created_at,
       );
       await conn.query("COMMIT");
     } catch (e) {

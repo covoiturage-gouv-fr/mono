@@ -3,8 +3,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { assertThrows } from "#/lib/test/assert.ts";
-import { assertShadowEnv, parseInstant, shadowSourcePoolConfig } from "./source.ts";
+import { assertRejects, assertThrows } from "#/lib/test/assert.ts";
+import { assertDistinctDatabases, assertShadowEnv, parseInstant, shadowSourcePoolConfig } from "./source.ts";
 
 const URL_ = "postgres://shadow_ro:p%40ss@db.example:6543/prod";
 
@@ -83,5 +83,46 @@ describe("parseInstant", () => {
   it("refuse une valeur illisible ou sans fuseau", () => {
     assertThrows(() => parseInstant("hier", "--from"), Error, "--from");
     assertThrows(() => parseInstant("2026-12-12T10:35:00", "--to"), Error, "--to");
+  });
+});
+
+describe("assertDistinctDatabases", () => {
+  const db = (sysid: string | null, address: string, database: string) =>
+    ({
+      query: (text: string) => {
+        if (text.includes("pg_control_system")) {
+          return sysid === null
+            ? Promise.reject(Object.assign(new Error("permission denied"), { code: "42501" }))
+            : Promise.resolve({ rows: [{ system_identifier: sysid }] });
+        }
+        return Promise.resolve({ rows: [{ address, database }] });
+      },
+    }) as never;
+
+  it("refuse la même base (même instance, même nom)", async () => {
+    await assertRejects(
+      () => assertDistinctDatabases(db("1", "a:5432", "rpc"), db("1", "b:5432", "rpc")),
+      Error,
+      "même base",
+    );
+  });
+
+  it("accepte deux bases de la même instance, ou deux instances", async () => {
+    await assertDistinctDatabases(db("1", "a:5432", "prod"), db("1", "a:5432", "shadow"));
+    await assertDistinctDatabases(db("1", "a:5432", "rpc"), db("2", "a:5432", "rpc"));
+  });
+
+  it("sans accès à pg_control_system : adresse, port et nom de base", async () => {
+    await assertRejects(
+      () => assertDistinctDatabases(db(null, "a:5432", "rpc"), db("1", "a:5432", "rpc")),
+      Error,
+      "même base",
+    );
+    await assertDistinctDatabases(db(null, "a:5432", "rpc"), db("1", "b:5432", "rpc"));
+  });
+
+  it("une autre erreur remonte", async () => {
+    const broken = { query: () => Promise.reject(new Error("connection refused")) } as never;
+    await assertRejects(() => assertDistinctDatabases(broken, db("1", "a:5432", "rpc")), Error, "refused");
   });
 });

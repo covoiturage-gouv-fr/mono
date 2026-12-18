@@ -3,7 +3,13 @@ import { command, type CommandInterface } from "#/ilos/common/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
 import { CarpoolRequestRepository } from "#/pdc/providers/carpool/repositories/CarpoolRequestRepository.ts";
-import { assertShadowEnv, parseInstant, shadowSourcePool } from "#/pdc/providers/shadow/source.ts";
+import {
+  assertDistinctDatabases,
+  assertShadowEnv,
+  parseInstant,
+  shadowSourcePool,
+} from "#/pdc/providers/shadow/source.ts";
+import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { PgRequestSource, serviceTarget } from "../shadow/pgReplay.ts";
 import { flatten, replay } from "../shadow/replay.ts";
 
@@ -23,16 +29,18 @@ export class ShadowReplayCommand implements CommandInterface {
       { signature: "--dry-run", description: "read and count, write nothing", default: false },
     ],
   });
-  static readonly inject = [CarpoolAcquisitionService, CarpoolRequestRepository] as const;
+  static readonly inject = [CarpoolAcquisitionService, CarpoolRequestRepository, PostgresConnection] as const;
 
   protected service: CarpoolAcquisitionService;
   protected requests: CarpoolRequestRepository;
+  protected connection: PostgresConnection;
   // Commander passe (options, Command) à call() : l'environnement ne peut pas être un argument.
   env: Record<string, string | undefined> = process.env;
 
-  constructor(service: CarpoolAcquisitionService, requests: CarpoolRequestRepository) {
+  constructor(service: CarpoolAcquisitionService, requests: CarpoolRequestRepository, connection: PostgresConnection) {
     this.service = service;
     this.requests = requests;
+    this.connection = connection;
   }
 
   public async call(options: Options): Promise<string> {
@@ -46,6 +54,7 @@ export class ShadowReplayCommand implements CommandInterface {
 
     const pool = shadowSourcePool(env);
     try {
+      await assertDistinctDatabases(pool, this.connection.getClient());
       log.info("start", { from, to, rate: options.rate, dry_run: options.dryRun });
       const counters = await replay(
         new PgRequestSource(pool),
