@@ -412,7 +412,10 @@ describe("CarpoolAcquisitionService", () => {
     const operator_id = insertableCarpool.operator_id;
     // created_at is set by the DB to "now" on insert, so start_datetime must stay
     // recent (< 24h) to avoid tripping the unrelated "expired" rule.
-    const day = new Date(Date.now() - 4 * 3_600_000);
+    // Trips are counted per Paris day: keep the 150 min window on a single one.
+    const parisDay = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    const day = [4, 23].map((h) => new Date(Date.now() - h * 3_600_000))
+      .find((d) => parisDay(d) === parisDay(new Date(d.valueOf() + 150 * 60_000)))!;
 
     function tripAt(minuteOffset: number, overrides: Partial<typeof insertableCarpool>) {
       const start_datetime = new Date(day.valueOf() + minuteOffset * 60_000);
