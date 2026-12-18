@@ -1,4 +1,5 @@
 import { ConfigInterfaceResolver, type InitHookInterface, provider } from "#/ilos/common/index.ts";
+import { auditLog } from "#/pdc/proxy/audit.ts";
 import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import type { createRemoteJWKSet } from "jose";
 import * as client from "openid-client";
@@ -37,6 +38,8 @@ export type LocalUserRefusal =
   | "no_login_siren"
   | "siren_mismatch"
   | "no_scope"
+  | "sub_mismatch"
+  | "sub_taken"
   | "missing_claims"
   | "db_error";
 
@@ -192,7 +195,8 @@ export class ProConnectOIDCProvider implements InitHookInterface {
     return tokens;
   }
 
-  async getUserInfo(accessToken: string, sub: string): Promise<ProConnectUserInfo> {
+  // issuer : idp_id des claims du jeton, à défaut iss ; l'idp_id de userinfo prime.
+  async getUserInfo(accessToken: string, sub: string, issuer?: string): Promise<ProConnectUserInfo> {
     await this.#configure();
 
     const userInfo = await client.fetchUserInfo(this.clientConfig!, accessToken, sub);
@@ -208,13 +212,21 @@ export class ProConnectOIDCProvider implements InitHookInterface {
 
     if (!email || !siret) return { ...trace, user: null, reason: "missing_claims" };
 
-    const res = await this.getLocalUser(email, siret, userInfo.given_name, userInfo.usual_name as string | undefined);
+    const identity = { sub, issuer: trace.idp_id ?? issuer };
+    const res = await this.getLocalUser(
+      email,
+      siret,
+      identity,
+      userInfo.given_name,
+      userInfo.usual_name as string | undefined,
+    );
     return { ...trace, ...res };
   }
 
   protected async getLocalUser(
     email: string,
     siret: string,
+    identity: { sub: string; issuer?: string },
     given_name?: string,
     family_name?: string,
   ): Promise<LocalUserResult> {
@@ -229,6 +241,26 @@ export class ProConnectOIDCProvider implements InitHookInterface {
 
       // Tous les rattachements pointent vers des organismes supprimés : pas de session sans périmètre.
       if (!user.role.startsWith("registry.") && user.scopes.length === 0) return { user: null, reason: "no_scope" };
+
+      const link = await this.userRepository.linkProConnect(user._id, identity.sub, identity.issuer);
+      if (link === "mismatch" || link === "taken") {
+        auditLog.warn(`auth:proconnect_sub_${link}`, {
+          outcome: "refused",
+          transport: "http",
+          user_id: user._id,
+          role: user.role,
+          idp_id: identity.issuer,
+        });
+        return { user: null, reason: link === "mismatch" ? "sub_mismatch" : "sub_taken" };
+      }
+      if (link === "linked") {
+        auditLog.info("auth:proconnect_link", {
+          outcome: "ok",
+          transport: "http",
+          user_id: user._id,
+          idp_id: identity.issuer,
+        });
+      }
 
       return {
         user: {

@@ -17,6 +17,23 @@ export type LocalSiretUser = {
   scopes: UserScope[];
 };
 
+export type ProConnectLink = "linked" | "match" | "mismatch" | "taken";
+type ProConnectLinkRow = { _id: number; proconnect_sub: string | null };
+
+// État du lien compte ↔ sub ProConnect avant écriture ; « unlinked » = premier login, à enregistrer.
+export function proconnectLinkState(
+  userId: number,
+  sub: string,
+  rows: ProConnectLinkRow[],
+): Exclude<ProConnectLink, "linked"> | "unlinked" {
+  if (!sub) return "mismatch";
+  if (rows.some((r) => r._id !== userId && r.proconnect_sub === sub)) return "taken";
+  const own = rows.find((r) => r._id === userId);
+  if (!own) return "mismatch";
+  if (own.proconnect_sub === null) return "unlinked";
+  return own.proconnect_sub === sub ? "match" : "mismatch";
+}
+
 // Identité de base lue sur auth.users ; les périmètres viennent de user_scopes.
 type UserIdentityRow = {
   email: string;
@@ -104,5 +121,39 @@ export class UserRepository {
       organisation: active?.label ?? null,
       scopes,
     };
+  }
+
+  // Lie le compte au sub ProConnect au premier login ; fail-closed sur toute course ou conflit.
+  async linkProConnect(userId: number, sub: string, issuer?: string): Promise<ProConnectLink> {
+    const client = this.denoConnection.getClient();
+    const { rows } = await client.query<ProConnectLinkRow>(sql`
+      SELECT _id, proconnect_sub FROM ${raw(this.table)}
+      WHERE _id = ${userId} OR proconnect_sub = ${sub}
+    `);
+    const state = proconnectLinkState(userId, sub, rows);
+    if (state !== "unlinked") return state;
+    try {
+      const { rowCount } = await client.query(sql`
+        UPDATE ${raw(this.table)}
+        SET proconnect_sub = ${sub}, proconnect_issuer = ${issuer ?? null}
+        WHERE _id = ${userId} AND proconnect_sub IS NULL
+      `);
+      return rowCount === 1 ? "linked" : "mismatch";
+    } catch (e) {
+      if ((e as { code?: string }).code === "23505") return "taken";
+      throw e;
+    }
+  }
+
+  // Réinitialisation par l'équipe : le prochain login ProConnect relie à nouveau le compte.
+  async unlinkProConnect(email: string): Promise<number[]> {
+    if (!email.trim()) return [];
+    const { rows } = await this.denoConnection.getClient().query<{ _id: number }>(sql`
+      UPDATE ${raw(this.table)}
+      SET proconnect_sub = NULL, proconnect_issuer = NULL
+      WHERE lower(email) = ${email.trim().toLowerCase()}
+      RETURNING _id
+    `);
+    return rows.map((r) => r._id);
   }
 }

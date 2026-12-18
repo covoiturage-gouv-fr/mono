@@ -1,7 +1,8 @@
 import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
-import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
+import { type ProConnectLink, UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
+import { logger } from "#/lib/logger/index.ts";
 import { assertRejects } from "#/lib/test/assert.ts";
 import { getPermissions } from "../config/permissions.ts";
 import { errorCode } from "./proconnectLog.ts";
@@ -193,12 +194,18 @@ describe("ProConnectOIDCProvider discovery", () => {
 
 // getLocalUser est protected : exposé par sous-classe.
 class LocalUserProvider extends ProConnectOIDCProvider {
-  constructor(authenticateByEmail: () => Promise<unknown>) {
-    super(makeConfig(true), { authenticateByEmail } as unknown as UserRepository);
+  public links: Array<{ userId: number; sub: string; issuer?: string }> = [];
+
+  constructor(authenticateByEmail: () => Promise<unknown>, link: ProConnectLink = "match") {
+    const linkProConnect = (userId: number, sub: string, issuer?: string) => {
+      this.links.push({ userId, sub, issuer });
+      return Promise.resolve(link);
+    };
+    super(makeConfig(true), { authenticateByEmail, linkProConnect } as unknown as UserRepository);
   }
 
   lookup(email: string, siret: string, given_name?: string, family_name?: string) {
-    return this.getLocalUser(email, siret, given_name, family_name);
+    return this.getLocalUser(email, siret, { sub: "sub-1", issuer: "idp-1" }, given_name, family_name);
   }
 }
 
@@ -260,6 +267,65 @@ describe("ProConnectOIDCProvider.getLocalUser", () => {
     assert.deepStrictEqual(res.user.name, "Jean Dupont");
     assert.deepStrictEqual(res.user.role, "territory.admin");
     assert.deepStrictEqual(res.user.permissions, getPermissions("territory.admin"));
+  });
+});
+
+describe("ProConnectOIDCProvider lien au sub ProConnect", () => {
+  const email = "jean.dupont@idfm.fr";
+  const base = {
+    _id: 7,
+    email,
+    role: "registry.admin",
+    login_siren: null,
+    scopes: [],
+  };
+
+  function captureLogs() {
+    const lines: string[] = [];
+    const record = (msg: unknown) => {
+      lines.push(String(msg));
+      return msg;
+    };
+    mock.method(logger, "info", record);
+    mock.method(logger, "warn", record);
+    return lines;
+  }
+
+  it("premier login : enregistre le sub et l'émetteur", async () => {
+    const provider = new LocalUserProvider(() => Promise.resolve(base), "linked");
+    const res = await provider.lookup(email, "12345678900012");
+    assert.deepStrictEqual(res.user?._id, 7);
+    assert.deepStrictEqual(provider.links, [{ userId: 7, sub: "sub-1", issuer: "idp-1" }]);
+  });
+
+  it("sub déjà enregistré et identique : connexion acceptée", async () => {
+    const provider = new LocalUserProvider(() => Promise.resolve(base), "match");
+    assert.deepStrictEqual((await provider.lookup(email, "12345678900012")).user?._id, 7);
+  });
+
+  it("sub enregistré différent : refus et log d'audit sans donnée personnelle", async (t) => {
+    t.after(() => mock.restoreAll());
+    const lines = captureLogs();
+    const provider = new LocalUserProvider(() => Promise.resolve(base), "mismatch");
+    assert.deepStrictEqual(await provider.lookup(email, "12345678900012"), { user: null, reason: "sub_mismatch" });
+    const audit = lines.find((l) => l.startsWith("[audit] auth:proconnect_sub_mismatch"));
+    assert.ok(audit, lines.join("\n"));
+    assert.match(audit, /user_id=7/);
+    assert.doesNotMatch(audit, /@|sub-1/);
+  });
+
+  it("sub lié à un autre compte : refus", async () => {
+    const provider = new LocalUserProvider(() => Promise.resolve(base), "taken");
+    assert.deepStrictEqual(await provider.lookup(email, "12345678900012"), { user: null, reason: "sub_taken" });
+  });
+
+  it("ne lie rien quand un autre contrôle refuse", async () => {
+    const provider = new LocalUserProvider(
+      () => Promise.resolve({ ...base, role: "territory.admin", login_siren: "987654321" }),
+      "linked",
+    );
+    assert.deepStrictEqual((await provider.lookup(email, "12345678900012")).user, null);
+    assert.deepStrictEqual(provider.links, []);
   });
 });
 
