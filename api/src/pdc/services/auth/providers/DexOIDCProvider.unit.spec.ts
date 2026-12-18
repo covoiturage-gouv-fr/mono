@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertInstanceOf, assertRejects, assertThrows } from "#/lib/test/assert.ts";
 import { ConfigStore } from "#/ilos/core/extensions/Config.ts";
+import { setEnv } from "#/lib/env/index.ts";
 import { ServiceUnavailableException, UnauthorizedException } from "#/ilos/common/index.ts";
 import { errors } from "jose";
 import { DexOIDCProvider, parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
@@ -138,9 +139,18 @@ describe("DexOIDCProvider sans Dex (shadow)", () => {
   const provider = () => new DexOIDCProvider(config, {} as any, {} as any, {} as any);
 
   it("init passe, la vérification répond 503", async () => {
-    const p = provider();
-    await p.init();
-    await assertRejects(() => p.verifyToken("x.y.z"), ServiceUnavailableException);
+    setEnv("APP_ENV", "shadow");
+    try {
+      const p = provider();
+      await p.init();
+      await assertRejects(() => p.verifyToken("x.y.z"), ServiceUnavailableException);
+    } finally {
+      setEnv("APP_ENV");
+    }
+  });
+
+  it("DEX_BASE_URL vide hors shadow : échec au démarrage", async () => {
+    await assertRejects(() => provider().init(), ServiceUnavailableException);
   });
 
   it("l'obtention de jeton répond 503", async () => {
