@@ -108,6 +108,9 @@ describe("Validator Middleware v2", () => {
       "mois suivi de lettres": { month: "12abc" },
       "nombre négatif": { id: "-1" },
       "date hors calendrier": { date: "2024-13-45" },
+      "29 février d'une année non bissextile": { date: "2023-02-29" },
+      "date sans zéro initial": { date: "2024-1-01" },
+      "date et heure": { date: "2024-01-01T00:00:00Z" },
       "booléen inconnu": { flag: "maybe" },
       "second champ invalide après le premier": { name: 1, id: "abc" },
       "toString qui n'est pas une fonction": { name: JSON.parse('{"toString":{}}') },
@@ -145,6 +148,13 @@ describe("Validator Middleware v2", () => {
       );
       for (const message of err.rpcError?.data as string[]) {
         assert(message.length <= 300, `${message.length} caractères`);
+      }
+    });
+
+    it("date AAAA-MM-JJ valide lue à minuit UTC", async () => {
+      for (const date of ["2024-02-29", "2026-12-31"]) {
+        const out = await middleware.process({ date } as never, {} as never, next as never, Params as never);
+        assert.deepStrictEqual(out, { date: new Date(`${date}T00:00:00Z`) });
       }
     });
 

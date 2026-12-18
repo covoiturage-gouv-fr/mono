@@ -18,11 +18,11 @@ export const CoerceNumberMinMax = (type: Struct<number, null>, min: number, max:
   return coerce(size(type, Math.max(min, 0), max), string(), decimalIntOrRaw);
 };
 export const Serial = size(integer(), 0, 2147483647);
-export const DateOnly = coerce(
-  date(),
-  pattern(string(), /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/),
-  (v) => Number.isNaN(Date.parse(v)) ? v : new Date(v).toISOString().split("T")[0],
-);
+// Date du calendrier (2023-02-29 refusé), lue à minuit UTC.
+export const DateOnly = coerce(date(), pattern(string(), /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/), (v) => {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) ? d : v;
+});
 
 export const Timestamp = coerce(
   date(),
