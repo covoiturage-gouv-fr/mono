@@ -13,6 +13,9 @@ import {
 import { API } from "../../lib/API.ts";
 import { regex_jwt } from "../../lib/regex.ts";
 
+// Jamais attribué : 008 crée puis supprime (soft delete) un opérateur, qui reste lisible.
+const MISSING_OPERATOR_ID = 2_147_483_647;
+
 describe("Credentials Creation", () => {
   it("should fail to create credentials for another operator", async () => {
     const http = new API();
@@ -29,7 +32,7 @@ describe("Credentials Creation", () => {
   it("should fail a super admin creating for a missing operator", async () => {
     const http = new API();
     await http.callback<{ operator_id: number }>(ADMIN_EMAIL, ADMIN_PASSWORD);
-    await assertRejects(() => http.createCredentials(2), NotFoundException);
+    await assertRejects(() => http.createCredentials(MISSING_OPERATOR_ID), NotFoundException);
   });
 
   it("should succeed to create credentials as a super admin", async () => {
@@ -90,7 +93,7 @@ describe("Credentials Reading", () => {
   it("should fail a super admin reading for a missing operator", async () => {
     const http = new API();
     await http.callback<{ operator_id: number }>(ADMIN_EMAIL, ADMIN_PASSWORD);
-    await assertRejects(() => http.readCredentials(2), NotFoundException);
+    await assertRejects(() => http.readCredentials(MISSING_OPERATOR_ID), NotFoundException);
   });
 
   it("should succeed to read credentials as a super admin", async () => {
@@ -124,7 +127,7 @@ describe("Credentials Deletion", () => {
   it("should fail a super admin deleting for a missing operator", async () => {
     const http = new API();
     await http.callback<{ operator_id: number }>(ADMIN_EMAIL, ADMIN_PASSWORD);
-    await assertRejects(() => http.deleteCredentials(2, "token_id"), NotFoundException);
+    await assertRejects(() => http.deleteCredentials(MISSING_OPERATOR_ID, "token_id"), NotFoundException);
   });
 
   it("should succeed to delete credentials as a super admin", async () => {

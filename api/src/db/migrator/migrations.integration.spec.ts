@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { env_or_fail } from "#/lib/env/index.ts";
 import sql from "#/lib/pg/sql.ts";
-import { BASELINE, LEGACY_LAST } from "./migrations.ts";
+import { basePath, join } from "#/lib/path/index.ts";
+import { BASELINE, LEGACY_LAST, migrateSQL } from "./migrations.ts";
 import { Migrator } from "./Migrator.ts";
 
 const AUTH = "/20261209110000-create-auth-credentials";
+const NAME_UNIQUE = "/20261217100000-migrations-name-unique";
 
 describe("migrations: baseline", () => {
   const mig = new Migrator(env_or_fail("APP_POSTGRES_URL"));
@@ -27,7 +29,7 @@ describe("migrations: baseline", () => {
   it("builds the full schema on an empty database", async () => {
     await mig.migrate({ verbose: false });
 
-    assert.deepEqual(await tracked(), [BASELINE, AUTH]);
+    assert.deepEqual(await tracked(), [BASELINE, AUTH, NAME_UNIQUE]);
     const [{ views }] = await query<{ views: number }>(sql`
       SELECT count(*)::int AS views FROM information_schema.views WHERE table_schema = 'dlk_export'
     `);
@@ -54,7 +56,45 @@ describe("migrations: baseline", () => {
       LEGACY_LAST,
       BASELINE,
       AUTH,
+      NAME_UNIQUE,
     ]);
     assert.ok((await query(sql`SELECT to_regclass('auth.credentials') AS t`))[0].t);
+  });
+});
+
+describe("migrations: concurrency", () => {
+  const mig = new Migrator(env_or_fail("APP_POSTGRES_URL"));
+  const query = async <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) =>
+    (await mig.testConn.getClient().query<T>(q)).rows;
+
+  before(async () => {
+    await mig.create();
+    await mig.up();
+  });
+
+  after(async () => {
+    await mig.drop();
+    await mig.down();
+  });
+
+  it("runs each migration once when two migrators start together", async () => {
+    const path = join(basePath(), "db", "migrations");
+    const results = await Promise.allSettled([
+      migrateSQL(mig.currentConnectionString, path, false),
+      migrateSQL(mig.currentConnectionString, path, false),
+    ]);
+
+    assert.deepEqual(results.map((r) => r.status), ["fulfilled", "fulfilled"]);
+    assert.deepEqual(
+      (await query<{ name: string }>(sql`SELECT name FROM public.migrations ORDER BY id`)).map((r) => r.name),
+      [BASELINE, AUTH, NAME_UNIQUE],
+    );
+  });
+
+  it("refuses a second row with the same migration name", async () => {
+    await assert.rejects(
+      mig.testConn.getClient().query(sql`INSERT INTO public.migrations (name, run_on) VALUES (${BASELINE}, NOW())`),
+      { code: "23505" },
+    );
   });
 });
