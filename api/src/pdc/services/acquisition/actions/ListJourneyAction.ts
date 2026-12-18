@@ -3,6 +3,7 @@ import { Action as AbstractAction } from "#/ilos/core/index.ts";
 import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
 
 import { castUserStringToUTC, subDaysTz, today } from "#/pdc/helpers/dates.helper.ts";
+import { decimalIntOrRaw } from "#/pdc/helpers/string.helper.ts";
 import { castFromStatusEnum } from "#/pdc/providers/carpool/helpers/castStatus.ts";
 import { CarpoolStatusService } from "#/pdc/providers/carpool/providers/CarpoolStatusService.ts";
 import { isAfter, isBefore } from "date-fns";
@@ -14,6 +15,13 @@ const MAX_LIMIT = 1000;
 // La v3.5 refuse limit > 100 à la validation ; les versions antérieures sont écrêtées à 1000 sans erreur.
 export function listLimit(limit?: number): number {
   return Math.min(limit || 50, MAX_LIMIT);
+}
+
+export function listQuery(query: Record<string, unknown>): Record<string, unknown> {
+  const q = { ...query };
+  if ("offset" in q) q.offset = decimalIntOrRaw(q.offset);
+  if ("limit" in q) q.limit = decimalIntOrRaw(q.limit);
+  return q;
 }
 
 export class ListJourneyAction extends AbstractAction {
@@ -35,19 +43,7 @@ export class ListJourneyAction extends AbstractAction {
       },
       rpcAnswerOnSuccess: false,
       rpcAnswerOnFailure: true,
-      async actionParamsFn(req) {
-        const { query } = req;
-        const q: Record<string, unknown> = {
-          ...query,
-        };
-        if ("offset" in q) {
-          q.offset = parseInt(q.offset as string, 10);
-        }
-        if ("limit" in q) {
-          q.limit = parseInt(q.limit as string, 10);
-        }
-        return q;
-      },
+      actionParamsFn: (req) => listQuery(req.query as Record<string, unknown>),
     },
   });
   static readonly inject = [CarpoolStatusService] as const;

@@ -3,7 +3,7 @@ import { before, describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import { handler, kernel as kernelDecorator, serviceProvider } from "#/ilos/common/meta.ts";
 import { Exception, InvalidParamsException } from "#/ilos/common/index.ts";
-import { Boolean, DateOnly, Id } from "#/pdc/providers/superstruct/shared/index.ts";
+import { Boolean, DateOnly, Id, Month, Year } from "#/pdc/providers/superstruct/shared/index.ts";
 import { Action as AbstractAction, ServiceProvider as AbstractServiceProvider } from "#/ilos/core/index.ts";
 import { Kernel as AbstractKernel } from "#/ilos/framework/index.ts";
 import { ValidatorMiddleware } from "#/pdc/providers/superstruct/ValidatorMiddleware.ts";
@@ -93,12 +93,24 @@ describe("Validator Middleware v2", () => {
       id: superstruct.optional(Id),
       date: superstruct.optional(DateOnly),
       flag: superstruct.optional(Boolean),
+      year: superstruct.optional(Year),
+      month: superstruct.optional(Month),
       name: superstruct.optional(superstruct.string()),
     });
     const cases: Record<string, unknown> = {
       "nombre illisible": { id: "abc" },
+      "nombre suivi de lettres": { id: "12abc" },
+      "notation exponentielle": { id: "1e3" },
+      "nombre décimal": { id: "1.5" },
+      "nombre hexadécimal": { id: "0x10" },
+      "espace autour du nombre": { id: " 12" },
+      "année suivie de lettres": { year: "2024abc" },
+      "mois suivi de lettres": { month: "12abc" },
       "nombre négatif": { id: "-1" },
       "date hors calendrier": { date: "2024-13-45" },
+      "29 février d'une année non bissextile": { date: "2023-02-29" },
+      "date sans zéro initial": { date: "2024-1-01" },
+      "date et heure": { date: "2024-01-01T00:00:00Z" },
       "booléen inconnu": { flag: "maybe" },
       "second champ invalide après le premier": { name: 1, id: "abc" },
       "toString qui n'est pas une fonction": { name: JSON.parse('{"toString":{}}') },
@@ -139,14 +151,21 @@ describe("Validator Middleware v2", () => {
       }
     });
 
+    it("date AAAA-MM-JJ valide lue à minuit UTC", async () => {
+      for (const date of ["2024-02-29", "2026-12-31"]) {
+        const out = await middleware.process({ date } as never, {} as never, next as never, Params as never);
+        assert.deepStrictEqual(out, { date: new Date(`${date}T00:00:00Z`) });
+      }
+    });
+
     it("valeurs valides inchangées", async () => {
       const out = await middleware.process(
-        { id: "12", flag: "true" } as never,
+        { id: "12", flag: "true", year: "2024", month: "12" } as never,
         {} as never,
         next as never,
         Params as never,
       );
-      assert.deepStrictEqual(out, { id: 12, flag: true });
+      assert.deepStrictEqual(out, { id: 12, flag: true, year: 2024, month: 12 });
     });
   });
 });

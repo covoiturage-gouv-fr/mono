@@ -7,6 +7,7 @@ import type { ParamsInterface } from "#/pdc/services/acquisition/contracts/patch
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { assertThrows } from "#/lib/test/assert.ts";
+import { InvalidParamsException } from "#/ilos/common/index.ts";
 
 describe("PatchJourneyAction", () => {
   class TestPatchJourneyAction extends PatchJourneyAction {
@@ -175,8 +176,17 @@ describe("PatchJourneyAction versions", () => {
     const end = new Date(Date.now() - 1_800_000).toISOString();
     action.check(v3_5, params(start, end));
   });
-  it("v3.4 ne contrôle toujours pas les dates", () => {
-    action.check(v3_4, params("0000-01-01T00:00:00Z", "2099-01-01T00:00:00Z"));
+  it("v3.4 refuse une fin dans le futur, comme la v3.5", () => {
+    const e = assertThrows(() => action.check(v3_4, params(new Date().toISOString(), "2099-01-01T00:00:00Z")));
+    assert(e instanceof InvalidParamsException);
+  });
+  it("v3.4 refuse une fin avant le départ", () => {
+    const start = new Date(Date.now() - 1_800_000).toISOString();
+    const end = new Date(Date.now() - 3_600_000).toISOString();
+    assert(assertThrows(() => action.check(v3_4, params(start, end))) instanceof InvalidParamsException);
+  });
+  it("v3.4 n'applique pas le délai de 24 h", () => {
+    action.check(v3_4, params("2024-01-01T09:00:00Z", "2024-01-01T10:00:00Z"));
   });
 
   describe("patchParams", () => {

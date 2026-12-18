@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { InvalidParamsException } from "#/ilos/common/index.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 import {
   addDaysTz,
   addMinutes,
@@ -23,11 +25,21 @@ function toTzStringParis(d: Date): string {
 }
 
 it("marginals", () => {
-  assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", undefined), undefined);
-  // @ts-expect-error -- invalid input on purpose
-  assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", null), undefined);
-  // @ts-expect-error -- invalid input on purpose
-  assert.deepStrictEqual(castUserStringToUTC("Europe/Paris", "kjahdkjhsad"), undefined);
+  assert.deepStrictEqual(castUserStringToUTC(undefined), undefined);
+  assert.deepStrictEqual(castUserStringToUTC(null), undefined);
+});
+
+it("date illisible ou hors calendrier : erreur explicite", () => {
+  for (const d of ["kjahdkjhsad", "", "2024-02-30", "2023-02-29", "2024-13-01", "2024-1-1", "1", "2024-02-30T10:00:00Z"]) {
+    const e = assertThrows(() => castUserStringToUTC(d, "Europe/Paris"));
+    assert(e instanceof InvalidParamsException, d);
+    assert.match(e.message, /Date invalide/, d);
+    assert(e.message.includes(d), d);
+  }
+});
+
+it("29 février d'une année bissextile", () => {
+  assert.deepStrictEqual(toISOString(castDate("2024-02-29", "Europe/Paris")), "2024-02-28T23:00:00.000Z");
 });
 
 it("full form Europe/Paris", () => {

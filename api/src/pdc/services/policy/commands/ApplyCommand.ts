@@ -103,12 +103,11 @@ export class ApplyCommand implements CommandInterface {
   }
 
   public async call(options: CommandOptions): Promise<ResultType> {
+    const { tz, override } = options;
+    // Hors du try : une date invalide fait échouer la commande.
+    const from = castUserStringToUTC(options.from, tz) ?? subDaysTz(today(tz), 7);
+    const to = castUserStringToUTC(options.to, tz) ?? today(tz);
     try {
-      const { tz, override } = options;
-
-      // cast or default from/to dates
-      const from = options.from && castUserStringToUTC(options.from, tz) || subDaysTz(today(tz), 7);
-      const to = options.to && castUserStringToUTC(options.to, tz) || today(tz);
 
       if (options.dryRun) {
         return await this.dryRun(options, from, to);

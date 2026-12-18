@@ -376,6 +376,9 @@ paths:
 
         Ces trajets peuvent être listés en passant un paramètre `status` à
         `fraud_error`.
+
+        `limit` et `offset` s'écrivent en chiffres décimaux : toute autre forme
+        (`10abc`, `1e3`, `1.5`, `0x10`) est refusée (`400`).
       parameters:
         - name: status
           in: query
@@ -423,6 +426,8 @@ paths:
                   properties:
                     operator_journey_id:
                       $ref: "#/components/schemas/operator_journey_id"
+        "400":
+          $ref: "#/components/responses/http_400_rpc"
       tags:
         - Trajets courte distance
   "/journeys/{operator_journey_id}":
@@ -511,6 +516,9 @@ paths:
         Permet de mettre à jour un trajet qui est en erreur suite à un problème
         de validation sur le payload.
 
+        Une fin de trajet dans le futur ou un départ postérieur à la fin sont refusés (`400`).
+        Un trajet annulé (`canceled`) ne peut plus être modifié (`409`).
+
         [Schema de la requête HTTP](/topic/topic-schemas-des-requetes-http#topic-modification-d-39-un-trajet)
       requestBody:
         required: true
@@ -541,10 +549,23 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/http_200"
+        "400":
+          $ref: "#/components/responses/http_400_rpc"
         "401":
           $ref: "#/components/responses/http_401_rpc"
         "403":
           $ref: "#/components/responses/http_403_rpc"
+        "409":
+          description: Le trajet est annulé et ne peut plus être modifié
+          content:
+            application/json:
+              example:
+                id: 1
+                jsonrpc: "2.0"
+                error:
+                  code: -32509
+                  message: Conflict
+                  data: Journey is canceled and cannot be updated
       tags:
         - Trajets courte distance
   "/journeys/{operator_journey_id}/cancel":

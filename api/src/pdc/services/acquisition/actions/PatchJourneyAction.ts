@@ -51,17 +51,15 @@ export class PatchJourneyAction extends AbstractAction {
   protected async handle(params: ParamsInterface, context: ContextType): Promise<ResultInterface> {
     this.validateDates(params, context);
     const request = this.convertPayloadToRequest(context, params);
-    await this.acquisitionService.patchCarpool(request, {
-      rejectCanceled: isAtLeastV3_5(context.call?.api_version_range),
-    });
+    await this.acquisitionService.patchCarpool(request);
   }
 
+  // Le délai de 24 h ne vaut qu'à partir de la v3.5.
   protected validateDates(params: ParamsInterface, context: ContextType): void {
-    if (!isAtLeastV3_5(context.call?.api_version_range)) return;
     const now = new Date();
     const start = params.start.datetime;
     assertJourneyDates({ start, end: params.end.datetime, now });
-    assertJourneyNotExpired({ start, now });
+    if (isAtLeastV3_5(context.call?.api_version_range)) assertJourneyNotExpired({ start, now });
   }
 
   protected convertPayloadToRequest(context: ContextType, params: ParamsInterface): PatchRequest {

@@ -53,21 +53,16 @@ export class FinalizeCommand implements CommandInterface {
   }
 
   public async call(options: CommandOptions): Promise<ResultType> {
+    const { tz, resync: sync_incentive_sum } = options;
+    const context: ContextType = { channel: { service: "campaign" } };
+    const params: ParamsInterface = { tz, sync_incentive_sum };
+    // Hors du try : une date invalide fait échouer la commande.
+    const from = castUserStringToUTC(options.from, tz);
+    const to = castUserStringToUTC(options.to, tz);
+    if (from) params.from = toISOString(from);
+    if (to) params.to = toISOString(to);
+
     try {
-      const { tz, resync: sync_incentive_sum } = options;
-      const context: ContextType = { channel: { service: "campaign" } };
-      const params: ParamsInterface = { tz, sync_incentive_sum };
-
-      if ("from" in options && options.from) {
-        const from = castUserStringToUTC(options.from, tz);
-        if (from) params.from = toISOString(from);
-      }
-
-      if ("to" in options && options.to) {
-        const to = castUserStringToUTC(options.to, tz);
-        if (to) params.to = toISOString(to);
-      }
-
       await this.kernel.call(finalize, params, context);
 
       return "";

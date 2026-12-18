@@ -229,6 +229,16 @@ describe("PerimeterCommand", () => {
     assert.deepStrictEqual(repository.of(CUSTOM).length, 1);
   });
 
+  it("refuses an invalid date instead of falling back to now", async () => {
+    await assertRejects(() => command.call("show", [], { territory: STANDARD, at: "2024-02-30" }), Error, "2024-02-30");
+    await assertRejects(
+      () => command.call("add", ["com:91471"], { territory: STANDARD, from: "demain", yes: true }),
+      Error,
+      "demain",
+    );
+    assert.deepStrictEqual(repository.of(STANDARD), []);
+  });
+
   it("refuses unknown action", async () => {
     await assertRejects(() => command.call("drop", [], { territory: CUSTOM }), Error, "drop");
   });
