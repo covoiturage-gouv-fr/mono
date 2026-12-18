@@ -1,10 +1,11 @@
-import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { ConfigInterfaceResolver, ServiceUnavailableException } from "#/ilos/common/index.ts";
 import { type ProConnectLink, UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 import { logger } from "#/lib/logger/index.ts";
 import { assertRejects } from "#/lib/test/assert.ts";
 import { getPermissions } from "../config/permissions.ts";
+import { ConfigStore } from "#/ilos/core/extensions/Config.ts";
 import { errorCode } from "./proconnectLog.ts";
 import {
   failsMfaCheck,
@@ -332,5 +333,25 @@ describe("ProConnectOIDCProvider lien au sub ProConnect", () => {
 describe("ProConnectOIDCProvider scope", () => {
   it("demande idp_id pour tracer le fournisseur d'identité", () => {
     assert.deepStrictEqual(PROCONNECT_SCOPE.split(" ").includes("idp_id"), true);
+  });
+});
+
+describe("ProConnectOIDCProvider non configuré (shadow)", () => {
+  const provider = (proconnect: Record<string, unknown>) =>
+    new ProConnectOIDCProvider(new ConfigStore({ proconnect }), {} as UserRepository);
+
+  it("connexion : 503", async () => {
+    const p = provider({ enabled: false, require_mfa: true, base_url: undefined });
+    await p.init();
+    await assertRejects(() => p.getLoginUrl(), ServiceUnavailableException);
+  });
+
+  it("désactivé explicitement mais configuré : erreur inchangée", async () => {
+    const p = provider({
+      enabled: false,
+      require_mfa: true,
+      base_url: new URL("https://idp.example"),
+    });
+    await assertRejects(() => p.getLoginUrl(), Error, "disabled");
   });
 });
