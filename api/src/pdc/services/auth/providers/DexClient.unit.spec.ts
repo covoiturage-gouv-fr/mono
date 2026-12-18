@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { assertRejects, assertStringIncludes } from "#/lib/test/assert.ts";
 import { stub } from "#/lib/test/mock.ts";
 import { logger } from "#/lib/logger/index.ts";
-import { ConflictException } from "#/ilos/common/index.ts";
+import { ConflictException, ServiceUnavailableException } from "#/ilos/common/index.ts";
 import { DexClient, MAX_KEYS_PER_OPERATOR } from "./DexClient.ts";
 import { ConfigStore } from "#/ilos/core/extensions/Config.ts";
 
@@ -293,5 +293,13 @@ describe("DexClient config", () => {
     });
     // deno-lint-ignore no-explicit-any
     await assertRejects(() => new DexClient(config, {} as any, {} as any).init(), Error, "DEX_GRPC_CA_PATH");
+  });
+
+  it("sans hôte gRPC (shadow) : init passe, l'appel répond 503", async () => {
+    const config = new ConfigStore({ dex: { grpc_host: "", grpc_port: 5557 } });
+    // deno-lint-ignore no-explicit-any
+    const client = new DexClient(config, {} as any, {} as any);
+    await client.init();
+    await assertRejects(() => client.readByOperator(1), ServiceUnavailableException);
   });
 });

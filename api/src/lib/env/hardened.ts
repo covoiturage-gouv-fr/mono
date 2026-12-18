@@ -1,4 +1,5 @@
 import process from "node:process";
+import { EnvNotFoundException } from "./index.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -12,4 +13,12 @@ export function isHardenedEnv(env: Env = process.env): boolean {
 
 export function isShadowEnv(env: Env = process.env): boolean {
   return env.APP_ENV === "shadow";
+}
+
+// Services externes coupés en shadow : variable absente = service non configuré, échec à l'usage.
+export function env_or_fail_unless_shadow(k: string, env: Env = process.env): string {
+  const val = env[k];
+  if (val !== undefined) return val;
+  if (isShadowEnv(env)) return "";
+  throw new EnvNotFoundException(`Env key '${k}' not found`);
 }

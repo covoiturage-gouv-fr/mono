@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isHardenedEnv, isShadowEnv } from "./hardened.ts";
+import { env_or_fail_unless_shadow, isHardenedEnv, isShadowEnv } from "./hardened.ts";
+import { EnvNotFoundException } from "./index.ts";
+import { assertThrows } from "#/lib/test/assert.ts";
 
 describe("isHardenedEnv", () => {
   it("production, démo et shadow, sur NODE_ENV ou APP_ENV", () => {
@@ -22,5 +24,17 @@ describe("isShadowEnv", () => {
     assert.ok(!isShadowEnv({ NODE_ENV: "production", APP_ENV: "production" }));
     assert.ok(!isShadowEnv({ NODE_ENV: "shadow" }));
     assert.ok(!isShadowEnv({}));
+  });
+});
+
+describe("env_or_fail_unless_shadow", () => {
+  it("renvoie la valeur quand elle existe", () => {
+    assert.deepStrictEqual(env_or_fail_unless_shadow("K", { K: "v" }), "v");
+    assert.deepStrictEqual(env_or_fail_unless_shadow("K", { K: "", APP_ENV: "production" }), "");
+  });
+  it("absente : chaîne vide en shadow, erreur ailleurs", () => {
+    assert.deepStrictEqual(env_or_fail_unless_shadow("K", { APP_ENV: "shadow" }), "");
+    assertThrows(() => env_or_fail_unless_shadow("K", { APP_ENV: "production" }), EnvNotFoundException, "K");
+    assertThrows(() => env_or_fail_unless_shadow("K", {}), EnvNotFoundException, "K");
   });
 });

@@ -8,9 +8,11 @@ const KEYS = [
   "PROCONNECT_CLIENT_SECRET",
   "PROCONNECT_BASE_URL",
   "APP_SESSION_SECRET",
+  "APP_ENV",
+  "PROCONNECT_ENABLED",
 ];
 
-async function load(): Promise<{ require_mfa: boolean }> {
+async function load(): Promise<{ require_mfa: boolean; enabled: boolean; base_url?: URL }> {
   return await import(`./proconnect.ts?${Math.random()}`);
 }
 
@@ -36,5 +38,22 @@ describe("proconnect config, require_mfa", () => {
   it("true explicite", async () => {
     process.env["PROCONNECT_REQUIRE_MFA"] = "true";
     assert.equal((await load()).require_mfa, true);
+  });
+});
+
+describe("proconnect config, shadow", () => {
+  beforeEach(() => KEYS.forEach((k) => delete process.env[k]));
+  afterEach(() => KEYS.forEach((k) => delete process.env[k]));
+
+  it("sans variables en shadow : chargé, désactivé", async () => {
+    process.env["APP_ENV"] = "shadow";
+    const config = await load();
+    assert.equal(config.enabled, false);
+    assert.equal(config.base_url, undefined);
+  });
+
+  it("sans variables hors shadow : refus au chargement", async () => {
+    process.env["APP_ENV"] = "production";
+    await assert.rejects(load(), /PROCONNECT_CLIENT_ID/);
   });
 });
