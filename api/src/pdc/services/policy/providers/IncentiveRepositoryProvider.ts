@@ -151,7 +151,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
         status = ${IncentiveStatusEnum.Draft}::policy.incentive_status_enum
         ${fromFilter}
         AND datetime < ${to}::timestamp
-      ORDER BY datetime ASC
+      ORDER BY datetime ASC, _id ASC
     `;
 
     type DraftRow = {
@@ -194,6 +194,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
     data: SerializedIncentiveInterface<undefined>[],
   ): Promise<void> {
     const idSet: Set<string> = new Set();
+    // last value of a key wins, rows keep the input order so new _id follow the trip order
     const filteredData = data
       .reverse()
       .filter((d) => {
@@ -204,6 +205,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
         idSet.add(key);
         return true;
       })
+      .reverse()
       .map((i) => ({
         ...i,
         status: i.status || IncentiveStatusEnum.Draft,

@@ -17,32 +17,18 @@ export class MetadataRepositoryProvider implements MetadataRepositoryProviderInt
     this.connection = connection;
   }
 
-  protected async getSingle(
-    policyId: number,
-    key: string,
-    datetime?: Date,
-  ): Promise<SerializedStoredMetadataInterface> {
-    const { rows } = await this.connection.getClient().query<SerializedStoredMetadataInterface>(sql`
-      SELECT datetime, policy_id, key, value FROM ${raw(this.table)}
-      WHERE policy_id = ${policyId}
-        AND key = ${key}
-        ${datetime ? sql`AND datetime <= ${datetime}` : sql``}
-      ORDER BY datetime DESC, updated_at DESC
-      LIMIT 1
-    `);
-
-    return rows[0];
-  }
-
   async get(policyId: number, keys: string[], datetime?: Date): Promise<SerializedStoredMetadataInterface[]> {
-    const result = [];
-    for (const key of keys) {
-      const r = await this.getSingle(policyId, key, datetime);
-      if (r) {
-        result.push(r);
-      }
-    }
-    return result;
+    if (!keys.length) return [];
+    // latest row per key, all keys in one round trip
+    const { rows } = await this.connection.getClient().query<SerializedStoredMetadataInterface>(sql`
+      SELECT DISTINCT ON (key) datetime, policy_id, key, value FROM ${raw(this.table)}
+      WHERE policy_id = ${policyId}
+        AND key = ANY(${keys}::varchar[])
+        ${datetime ? sql`AND datetime <= ${datetime}` : sql``}
+      ORDER BY key, datetime DESC, updated_at DESC, _id DESC
+    `);
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    return keys.flatMap((k) => byKey.get(k) ?? []);
   }
 
   async set(data: SerializedStoredMetadataInterface[]): Promise<void> {

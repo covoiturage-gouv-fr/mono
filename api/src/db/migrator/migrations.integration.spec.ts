@@ -10,6 +10,7 @@ const AUTH = "/20261209110000-create-auth-credentials";
 const NAME_UNIQUE = "/20261217100000-migrations-name-unique";
 const OPERATOR = "/20261218100000-drop-operator-legacy-columns";
 const PROCONNECT_SUB = "/20261218150000-auth-users-proconnect-sub";
+const CARPOOLS_IDX = "/20261218160000-carpools-operator-id-start-datetime-idx";
 
 describe("migrations: baseline", () => {
   const mig = new Migrator(env_or_fail("APP_POSTGRES_URL"));
@@ -31,7 +32,7 @@ describe("migrations: baseline", () => {
   it("builds the full schema on an empty database", async () => {
     await mig.migrate({ verbose: false });
 
-    assert.deepEqual(await tracked(), [BASELINE, AUTH, NAME_UNIQUE, OPERATOR, PROCONNECT_SUB]);
+    assert.deepEqual(await tracked(), [BASELINE, AUTH, NAME_UNIQUE, OPERATOR, PROCONNECT_SUB, CARPOOLS_IDX]);
     const [{ views }] = await query<{ views: number }>(sql`
       SELECT count(*)::int AS views FROM information_schema.views WHERE table_schema = 'dlk_export'
     `);
@@ -86,6 +87,7 @@ describe("migrations: baseline", () => {
       NAME_UNIQUE,
       OPERATOR,
       PROCONNECT_SUB,
+      CARPOOLS_IDX,
     ]);
     assert.ok((await query(sql`SELECT to_regclass('auth.credentials') AS t`))[0].t);
   });
@@ -116,7 +118,7 @@ describe("migrations: concurrency", () => {
     assert.deepEqual(results.map((r) => r.status), ["fulfilled", "fulfilled"]);
     assert.deepEqual(
       (await query<{ name: string }>(sql`SELECT name FROM public.migrations ORDER BY id`)).map((r) => r.name),
-      [BASELINE, AUTH, NAME_UNIQUE, OPERATOR, PROCONNECT_SUB],
+      [BASELINE, AUTH, NAME_UNIQUE, OPERATOR, PROCONNECT_SUB, CARPOOLS_IDX],
     );
   });
 

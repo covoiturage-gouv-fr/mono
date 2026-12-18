@@ -109,7 +109,7 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
         ${overrideFilter}
         -- as the former set-returning calls: a trip without any known perimeter is skipped
         AND (gs.arr IS NOT NULL OR ge.arr IS NOT NULL)
-      ORDER BY cc.start_datetime ASC
+      ORDER BY cc.start_datetime ASC, cc._id ASC
     `;
     // TODO status
 
