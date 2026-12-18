@@ -327,6 +327,37 @@ wait domain port:
 
 # --------------------------------------------------------------------------------------------------
 #
+#     BENCH (local only, not in CI): scripts/bench/
+#
+# --------------------------------------------------------------------------------------------------
+
+bench_file := join(justfile_directory(), "scripts", "bench", "compose.bench.yml")
+bench_prof_dir := env_var_or_default("BENCH_PROF_DIR", "/tmp/rpc-bench")
+
+# Rebuild the Node image and start the API on the e2e stack with the prod limits (1 CPU, 512 Mo)
+[group('bench')]
+bench-up:
+  just dc_e2e -f {{ bench_file }} up -d --build --no-deps api
+
+# Open-loop HTTP load, ex: just bench-http create --rates 10,50,100 --duration 20
+[group('bench')]
+bench-http *args:
+  node scripts/bench/load.ts {{ args }}
+
+# API command in the bench container, CPU profile in $BENCH_PROF_DIR, ex: just bench-cmd campaign:apply
+[group('bench')]
+bench-cmd *command:
+  mkdir -p -m 0777 {{ bench_prof_dir }}
+  just dc_e2e -f {{ bench_file }} run --rm --no-deps -v {{ bench_prof_dir }}:/prof \
+    -e APP_POSTGRES_TIMEOUT -e APP_REQUEST_TIMEOUT -e APP_APDF_S3_UPLOAD_ENABLED api sh /bench/cmd.sh {{ command }}
+
+# Self time of a CPU profile by bucket (idle/SQL, engine, pg, GC...)
+[group('bench')]
+bench-profile file:
+  node scripts/bench/cpuprofile.ts {{ file }}
+
+# --------------------------------------------------------------------------------------------------
+#
 #     MISC.
 #
 # --------------------------------------------------------------------------------------------------

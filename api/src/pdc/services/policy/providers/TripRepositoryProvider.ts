@@ -7,6 +7,10 @@ import {
   TripRepositoryProviderInterfaceResolver,
 } from "../interfaces/index.ts";
 
+// columns of geo.get_by_code(), in its order (keys of the start/end JSON)
+const PERIMETER_COLUMNS = "p.year, p.l_arr, p.arr, p.l_com, p.com, p.l_epci, p.epci, p.l_dep, p.dep, p.l_reg, p.reg, " +
+  "p.l_country, p.country, p.l_aom, p.aom, p.l_reseau, p.reseau, p.pop, p.surface";
+
 export class TripRepositoryProvider implements TripRepositoryProviderInterfaceResolver {
   static readonly ilos = provider({
     identifier: TripRepositoryProviderInterfaceResolver,
@@ -61,18 +65,8 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
         cc.driver_travelpass_user_id IS NOT NULL as driver_has_travel_pass,
         cc.start_datetime as datetime,
         cc.distance,
-        row_to_json(
-          geo.get_by_code(
-            co.start_geo_code::varchar,
-            geo.get_latest_millesime_or(EXTRACT(year FROM cc.start_datetime)::smallint)
-          )
-        ) as start,
-        row_to_json(
-          geo.get_by_code(
-            co.end_geo_code::varchar,
-            geo.get_latest_millesime_or(EXTRACT(year FROM cc.start_datetime)::smallint)
-          )
-        ) as end,
+        row_to_json(gs) as start,
+        row_to_json(ge) as end,
         ST_X(cc.start_position::geometry)::numeric as start_lon,
         ST_Y(cc.start_position::geometry)::numeric as start_lat,
         ST_X(cc.end_position::geometry)::numeric as end_lon,
@@ -90,6 +84,21 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
       JOIN ${raw(this.statusTable)} cs
         ON cs.carpool_id = cc._id
       ${overrideJoin}
+      -- inlined geo.get_latest_millesime_or + geo.get_by_code: no volatile SQL function call per row
+      CROSS JOIN LATERAL (
+        SELECT COALESCE(
+          (SELECT max(year) FROM geo.perimeters WHERE year = EXTRACT(year FROM cc.start_datetime)::smallint),
+          (SELECT max(year) FROM geo.perimeters)
+        ) AS year
+      ) gy
+      LEFT JOIN LATERAL (
+        SELECT ${raw(PERIMETER_COLUMNS)} FROM geo.perimeters p
+        WHERE p.arr = co.start_geo_code::varchar AND p.year = gy.year LIMIT 1
+      ) gs ON true
+      LEFT JOIN LATERAL (
+        SELECT ${raw(PERIMETER_COLUMNS)} FROM geo.perimeters p
+        WHERE p.arr = co.end_geo_code::varchar AND p.year = gy.year LIMIT 1
+      ) ge ON true
       WHERE
         cc.start_datetime >= ${from}::timestamp
         AND cc.start_datetime < ${to}::timestamp
@@ -98,6 +107,8 @@ export class TripRepositoryProvider implements TripRepositoryProviderInterfaceRe
           OR co.end_geo_code = ANY(${coms}::varchar[])
         )
         ${overrideFilter}
+        -- as the former set-returning calls: a trip without any known perimeter is skipped
+        AND (gs.arr IS NOT NULL OR ge.arr IS NOT NULL)
       ORDER BY cc.start_datetime ASC
     `;
     // TODO status

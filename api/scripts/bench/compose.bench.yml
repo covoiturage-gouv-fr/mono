@@ -1,0 +1,23 @@
+# Overlay of the e2e stack (paths relative to the repo root, first compose file): API on the Node image (docker/api-node), prod limits, bench probe preloaded.
+services:
+  api:
+    image: rpc-bench-api-node
+    build:
+      context: .
+      dockerfile: docker/api-node/Dockerfile
+    command: [
+      "node",
+      "--max-old-space-size-percentage=70",
+      "--disable-proto=throw",
+      "--import",
+      "/bench/probe.ts",
+      "src/main.ts",
+      "http",
+      "8080",
+    ]
+    cpus: 1
+    mem_limit: 512m
+    environment:
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+    volumes:
+      - ./api/scripts/bench:/bench:ro
