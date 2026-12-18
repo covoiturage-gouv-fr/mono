@@ -222,6 +222,39 @@ describe("IncentiveRepositoryProvider", () => {
       assert.deepStrictEqual(ids, ["inside"]);
     });
 
+    it("findDraftIncentive breaks datetime ties by _id", async () => {
+      const at = new Date(to.getTime() - 120_000);
+      // physical order and _id order disagree
+      await db.connection.getClient().query(sql`
+        INSERT INTO ${raw(repository!.incentivesTable)}
+          (_id, policy_id, datetime, result, amount, status, state, operator_id, operator_journey_id, meta)
+        VALUES
+          (900002, ${policy_id}, ${at}, 100, 100, 'draft', 'regular', 1, 'tie-b', '{}'),
+          (900001, ${policy_id}, ${at}, 100, 100, 'draft', 'regular', 1, 'tie-a', '{}')
+      `);
+      const ids: string[] = [];
+      for await (const rows of repository!.findDraftIncentive(to, 1, from)) {
+        ids.push(...rows.filter((r) => r.operator_journey_id.startsWith("tie-")).map((r) => r.operator_journey_id));
+      }
+      await db.connection.getClient().query(sql`
+        DELETE FROM ${raw(repository!.incentivesTable)} WHERE operator_journey_id LIKE 'tie-%'
+      `);
+      assert.deepStrictEqual(ids, ["tie-a", "tie-b"]);
+    });
+
+    it("createOrUpdateMany assigns _id in input order", async () => {
+      const at = new Date(to.getTime() - 180_000);
+      await repository!.createOrUpdateMany([draft("order-1", at), draft("order-2", at), draft("order-2", at)]);
+      const { rows } = await db.connection.getClient().query<{ operator_journey_id: string }>(sql`
+        SELECT operator_journey_id FROM ${raw(repository!.incentivesTable)}
+        WHERE operator_journey_id LIKE 'order-%' ORDER BY _id
+      `);
+      await db.connection.getClient().query(sql`
+        DELETE FROM ${raw(repository!.incentivesTable)} WHERE operator_journey_id LIKE 'order-%'
+      `);
+      assert.deepStrictEqual(rows.map((r) => r.operator_journey_id), ["order-1", "order-2"]);
+    });
+
     it("latestDraft starts from orphan pending incentives", async () => {
       await db.connection.getClient().query(sql`
         UPDATE ${raw(repository!.incentivesTable)}

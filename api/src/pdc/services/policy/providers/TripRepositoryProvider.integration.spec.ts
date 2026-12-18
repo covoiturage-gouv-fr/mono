@@ -84,4 +84,41 @@ describe("TripRepositoryProvider", () => {
     assert.strictEqual(endOnly.start, null);
     assert.deepStrictEqual([endOnly.end.arr, endOnly.end.year], ["91477", 2021]);
   });
+
+  it("findTripByGeo breaks start_datetime ties by carpool _id", async () => {
+    const client = db.connection.getClient();
+    // inserted in the reverse order of their _id
+    for (const [id, journey] of [[910002, "tie-b"], [910001, "tie-a"]] as const) {
+      await client.query(sql`
+        INSERT INTO carpool_v2.carpools (
+          _id, operator_id, operator_journey_id, operator_trip_id, operator_class, start_datetime, start_position,
+          end_datetime, end_position, distance, driver_identity_key, driver_revenue, passenger_identity_key,
+          passenger_seats, passenger_contribution
+        ) VALUES (
+          ${id}, ${insertableCarpool.operator_id}, ${journey}, ${journey}, 'C', '2021-07-01T08:00:00Z',
+          ST_SetSRID(ST_MakePoint(2.2, 48.7), 4326)::geography, '2021-07-01T08:30:00Z',
+          ST_SetSRID(ST_MakePoint(2.3, 48.7), 4326)::geography, 15000, 'driver', 200, ${"passenger-" + journey}, 1, 100
+        )
+      `);
+      await client.query(
+        sql`INSERT INTO carpool_v2.status (carpool_id, acquisition_status) VALUES (${id}, 'processed')`,
+      );
+      await client.query(sql`
+        INSERT INTO carpool_v2.geo (carpool_id, start_geo_code, end_geo_code) VALUES (${id}, '91471', '91477')
+      `);
+    }
+
+    const journeys: string[] = [];
+    for await (
+      const batch of repository.findTripByGeo(
+        ["91471"],
+        new Date("2021-07-01T00:00:00Z"),
+        new Date("2021-07-02T00:00:00Z"),
+        1,
+      )
+    ) {
+      journeys.push(...batch.map((r) => r.operator_journey_id));
+    }
+    assert.deepStrictEqual(journeys, ["tie-a", "tie-b"]);
+  });
 });
