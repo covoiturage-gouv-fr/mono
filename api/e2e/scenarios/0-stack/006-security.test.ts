@@ -9,7 +9,7 @@ import { API } from "../../lib/API.ts";
  * These tests verify fixes for:
  * - C1: Session secret uses crypto.randomUUID() (not Math.random())
  * - H1: Logout does not double-redirect
- * - H2: Logout callback always destroys the session
+ * - H2: POST /auth/logout destroys the session, the callback only redirects
  * - H3: 500 errors do not leak internal details
  */
 
@@ -52,19 +52,26 @@ describe("H1/H2: Logout properly destroys session", () => {
     assertObjectMatch(response.body, { email: OPERATOR_EMAIL });
   });
 
-  it("should invalidate the session after logout callback", async () => {
-    // Verify session is active
-    const before = await http.get<Record<string, unknown>>("/auth/me");
-    assert.strictEqual(before.status, 200);
+  it("should destroy the session on POST /auth/logout", async () => {
+    assert.strictEqual((await http.get("/auth/me")).status, 200);
 
-    // Simulate the logout callback (without valid OIDC state).
-    // After H2 fix, session must be destroyed regardless of state mismatch.
-    await http.get("/auth/logout/callback?state=invalid");
+    const response = await http.post<{ redirect_url: string }>("/auth/logout", {});
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(typeof response.body.redirect_url, "string");
 
-    // Session should be destroyed -- /auth/me must return 401
-    // Note: the redirect may clear cookies; re-check auth status
-    const after = await http.get<Record<string, unknown>>("/auth/me");
-    assert.strictEqual(after.status, 401);
+    assert.strictEqual((await http.get("/auth/me")).status, 401);
+  });
+
+  it("should redirect on the logout callback without destroying the session", async () => {
+    const response = await fetch(new URL("/auth/logout/callback?state=invalid", http.baseUrl), {
+      headers: { Cookie: http.sessionCookie ?? "" },
+      redirect: "manual",
+    });
+    assert.strictEqual(response.status, 302);
+    assert.ok(response.headers.get("location"));
+    await response.body?.cancel();
+
+    assert.strictEqual((await http.get("/auth/me")).status, 200);
   });
 });
 

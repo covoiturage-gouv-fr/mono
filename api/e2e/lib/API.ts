@@ -30,6 +30,14 @@ export class API {
     return this.#accessToken;
   }
 
+  get sessionCookie(): string | null {
+    return this.#sessionCookie;
+  }
+
+  get baseUrl(): string {
+    return this.#baseUrl;
+  }
+
   /**
    * -------------------------------------------------------------------------------------------------------------------
    * AUTHENTICATION
