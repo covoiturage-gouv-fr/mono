@@ -27,6 +27,7 @@ interface CommandOptions {
   dryRun: boolean;
   out?: string;
   perimeter?: string;
+  now?: string;
 }
 
 export class ApplyCommand implements CommandInterface {
@@ -52,6 +53,10 @@ export class ApplyCommand implements CommandInterface {
       {
         signature: "-t, --to <to>",
         description: "to date <YYYY-MM-DD>",
+      },
+      {
+        signature: "--now <datetime>",
+        description: "replaces the clock (default window, campaign statuses), ISO 8601",
       },
       {
         signature: "--tz <tz>",
@@ -105,10 +110,10 @@ export class ApplyCommand implements CommandInterface {
   public async call(options: CommandOptions): Promise<ResultType> {
     const { tz, override } = options;
     // Hors du try : une date invalide fait échouer la commande.
-    const from = castUserStringToUTC(options.from, tz) ?? subDaysTz(today(tz), 7);
-    const to = castUserStringToUTC(options.to, tz) ?? today(tz);
+    const now = castUserStringToUTC(options.now, tz);
+    const from = castUserStringToUTC(options.from, tz) ?? subDaysTz(today(tz, now), 7);
+    const to = castUserStringToUTC(options.to, tz) ?? today(tz, now);
     try {
-
       if (options.dryRun) {
         return await this.dryRun(options, from, to);
       }
@@ -117,7 +122,7 @@ export class ApplyCommand implements CommandInterface {
       }
 
       // update all campaign statuses
-      await this.policyRepository.updateAllCampaignStatuses();
+      await this.policyRepository.updateAllCampaignStatuses(now);
 
       // list campaigns
       const campaigns = options.campaigns.length

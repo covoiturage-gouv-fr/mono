@@ -268,4 +268,31 @@ describe("IncentiveRepositoryProvider", () => {
       assert.deepStrictEqual((await repository!.latestDraft())?.getTime(), inside.datetime.getTime());
     });
   });
+
+  it("latestDraft looks one year back from the injected clock", async () => {
+    const old = new Date("2023-06-01T00:00:00Z");
+    await repository!.createOrUpdateMany([{
+      _id: undefined,
+      policy_id: 9998,
+      operator_id: 1,
+      operator_journey_id: "clock-old",
+      datetime: old,
+      statelessAmount: 0,
+      statefulAmount: 0,
+      status: IncentiveStatusEnum.Draft,
+      state: IncentiveStateEnum.Regular,
+      meta: [],
+    }]);
+    try {
+      assert.deepStrictEqual(
+        (await repository!.latestDraft(new Date("2024-01-01T00:00:00Z")))?.getTime(),
+        old.getTime(),
+      );
+      assert.notDeepStrictEqual((await repository!.latestDraft())?.getTime(), old.getTime());
+    } finally {
+      await db.connection.getClient().query(sql`
+        DELETE FROM ${raw(repository!.incentivesTable)} WHERE policy_id = 9998
+      `);
+    }
+  });
 });

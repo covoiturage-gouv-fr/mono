@@ -46,7 +46,8 @@ export function toTzString(
 }
 
 const SHORT_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-const ISO_DATETIME = /^([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?$/;
+const ISO_DATETIME =
+  /^([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?$/;
 
 const isCalendarDay = (day: string): boolean => {
   const d = new Date(`${day}T00:00:00Z`);
@@ -101,8 +102,8 @@ export function dateWithTz(date: Date, tz = defaultTimezone): Date {
  * @example today()
  * @example today('Europe/Paris')
  */
-export function today(tz = defaultTimezone): Date {
-  return dateWithTz(new Date(), tz);
+export function today(tz = defaultTimezone, now: Date = new Date()): Date {
+  return dateWithTz(now, tz);
 }
 
 export function addDaysTz(d: Date, days: number, tz = defaultTimezone): Date {

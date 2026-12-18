@@ -10,6 +10,7 @@ import {
   differenceInHours,
   startOfMonthTz,
   subDaysTz,
+  today,
   toISOString,
   toTzString,
 } from "./dates.helper.ts";
@@ -30,7 +31,9 @@ it("marginals", () => {
 });
 
 it("date illisible ou hors calendrier : erreur explicite", () => {
-  for (const d of ["kjahdkjhsad", "", "2024-02-30", "2023-02-29", "2024-13-01", "2024-1-1", "1", "2024-02-30T10:00:00Z"]) {
+  for (
+    const d of ["kjahdkjhsad", "", "2024-02-30", "2023-02-29", "2024-13-01", "2024-1-1", "1", "2024-02-30T10:00:00Z"]
+  ) {
     const e = assertThrows(() => castUserStringToUTC(d, "Europe/Paris"));
     assert(e instanceof InvalidParamsException, d);
     assert.match(e.message, /Date invalide/, d);
@@ -187,4 +190,10 @@ it("short form Europe/Paris - next startOfMonth 05/01", () => {
     toTzStringParis(addMonthsTz(startOfMonthTz(start), 1)),
     "2023-02-01T00:00:00+0100",
   );
+});
+
+it("today with an injected clock: midnight in tz of that instant's UTC date", () => {
+  const now = new Date("2026-12-12T10:00:00Z");
+  assert.deepStrictEqual(today("Europe/Paris", now).toISOString(), "2026-12-11T23:00:00.000Z");
+  assert.deepStrictEqual(today("UTC", now).toISOString(), "2026-12-12T00:00:00.000Z");
 });

@@ -18,6 +18,7 @@ interface CommandOptions {
   tz: Timezone;
   resync: boolean;
   clear: boolean;
+  now?: string;
 }
 
 export class FinalizeCommand implements CommandInterface {
@@ -37,6 +38,10 @@ export class FinalizeCommand implements CommandInterface {
         signature: "--tz <tz>",
         description: "timezone",
         default: "Europe/Paris",
+      },
+      {
+        signature: "--now <datetime>",
+        description: "replaces the clock (default windows, latest draft), ISO 8601",
       },
       {
         signature: "--resync",
@@ -59,15 +64,19 @@ export class FinalizeCommand implements CommandInterface {
     // Hors du try : une date invalide fait échouer la commande.
     const from = castUserStringToUTC(options.from, tz);
     const to = castUserStringToUTC(options.to, tz);
+    const now = castUserStringToUTC(options.now, tz);
     if (from) params.from = toISOString(from);
     if (to) params.to = toISOString(to);
+    if (now) params.now = toISOString(now);
 
     try {
       await this.kernel.call(finalize, params, context);
 
       return "";
     } catch (e) {
-      log.error("finalize command failed", { error: String((e as Error & { rpcError?: { data?: unknown } }).rpcError?.data || (e as Error).message) });
+      log.error("finalize command failed", {
+        error: String((e as Error & { rpcError?: { data?: unknown } }).rpcError?.data || (e as Error).message),
+      });
     }
   }
 }

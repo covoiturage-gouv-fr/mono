@@ -15,5 +15,5 @@ export abstract class IncentiveRepositoryProviderInterfaceResolver {
     batchSize?: number,
     from?: Date,
   ): AsyncGenerator<Array<SerializedIncentiveInterface<number>>, void, void>;
-  abstract latestDraft(): Promise<Date>;
+  abstract latestDraft(now?: Date): Promise<Date>;
 }
