@@ -24,6 +24,12 @@ describe("OperatorsRepository (siret et suppression)", () => {
     await repository.updateOperator({ id, name: "B2", siret: "11111111111111" });
   });
 
+  it("supprimer deux fois : 404 la seconde fois", async () => {
+    const { id } = await repository.createOperator({ name: "E", siret: "33333333333333" });
+    await repository.deleteOperator({ id });
+    await assertRejects(() => repository.deleteOperator({ id }), NotFoundException);
+  });
+
   it("updateOperator refuse un opérateur supprimé", async () => {
     const { id } = await repository.createOperator({ name: "C", siret: "44444444444444" });
     await repository.deleteOperator({ id });

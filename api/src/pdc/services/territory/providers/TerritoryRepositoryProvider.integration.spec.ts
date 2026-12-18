@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql from "#/lib/pg/sql.ts";
+import { NotFoundException } from "#/ilos/common/index.ts";
+import { assertRejects } from "#/lib/test/assert.ts";
 import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { TerritoryRepositoryProvider } from "./TerritoryRepositoryProvider.ts";
 
@@ -16,6 +18,14 @@ describe("TerritoryRepositoryProvider", () => {
 
   afterAll(async () => {
     await after(db);
+  });
+
+  it("delete twice: 404 the second time", async () => {
+    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
+      INSERT INTO territory.territory_group (name, company_id) VALUES ('Territoire supprimé', NULL) RETURNING _id
+    `);
+    await repository.delete(rows[0]._id);
+    await assertRejects(() => repository.delete(rows[0]._id), NotFoundException);
   });
 
   it("list includes territories without company", async () => {
