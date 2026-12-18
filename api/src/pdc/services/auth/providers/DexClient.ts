@@ -4,6 +4,7 @@ import {
   type InitHookInterface,
   NotFoundException,
   provider,
+  ServiceUnavailableException,
 } from "#/ilos/common/index.ts";
 import { bcrypt_hash } from "#/lib/crypto/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
@@ -53,11 +54,12 @@ export class DexClient implements InitHookInterface {
 
   // Fail fast on a missing setting or an unreadable TLS file; gRPC itself loads on first use
   async init(): Promise<void> {
-    this.target();
+    if (this.config.get("dex.grpc_host")) this.target();
   }
 
   protected target() {
     const hostname = this.config.get("dex.grpc_host");
+    if (!hostname) throw new ServiceUnavailableException("Dex non configuré");
     const port = this.config.get("dex.grpc_port");
     // optional keys need a fallback: config.get() throws on undefined
     const opt = (key: string) => this.config.get(`dex.grpc_${key}`, "") || undefined;

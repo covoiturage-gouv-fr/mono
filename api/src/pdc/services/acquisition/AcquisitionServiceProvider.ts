@@ -12,6 +12,7 @@ import { PatchJourneyAction } from "./actions/PatchJourneyAction.ts";
 import { StatusJourneyAction } from "./actions/StatusJourneyAction.ts";
 import { JourneyStatusCommand } from "./commands/JourneyStatusCommand.ts";
 import { ProcessGeoCommand } from "./commands/ProcessGeoCommand.ts";
+import { ShadowReplayCommand } from "./commands/ShadowReplayCommand.ts";
 import { config } from "./config/index.ts";
 import { VersionedValidatorMiddleware } from "./middlewares/VersionedValidatorMiddleware.ts";
 import { binding as cancelBinding, bindingV3_5 as cancelBindingV3_5 } from "./contracts/cancel.schema.ts";
@@ -26,6 +27,7 @@ export class AcquisitionServiceProvider extends AbstractServiceProvider {
     commands: [
       ProcessGeoCommand,
       JourneyStatusCommand,
+      ShadowReplayCommand,
     ],
     providers: [
       GeoProvider,

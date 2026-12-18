@@ -30,6 +30,9 @@ import { CarpoolAcquisitionStatus } from "../status/index.ts";
 
 const log = taggedLogger("[geo]");
 
+// Rejeu shadow : date de réception d'origine, sinon now() de la base.
+export type ReceivedAt = { created_at?: Date | string };
+
 export class CarpoolAcquisitionService {
   static readonly ilos = provider();
   static readonly inject = [
@@ -132,12 +135,12 @@ export class CarpoolAcquisitionService {
     return result;
   }
 
-  public async registerRequest(data: RegisterRequest): Promise<RegisterResponse> {
+  public async registerRequest(data: RegisterRequest, { created_at }: ReceivedAt = {}): Promise<RegisterResponse> {
     const conn = await this.connection.getClient().connect();
     await conn.query("BEGIN");
     try {
       const { api_version, ...carpoolData } = data;
-      const carpool = await this.carpoolRepository.register(carpoolData, conn);
+      const carpool = await this.carpoolRepository.register(carpoolData, conn, created_at);
       const request = await this.requestRepository.save(
         {
           api_version,
@@ -145,6 +148,7 @@ export class CarpoolAcquisitionService {
           operator_id: data.operator_id,
           operator_journey_id: data.operator_journey_id,
           payload: carpoolData,
+          ...(created_at ? { created_at } : {}),
         },
         conn,
       );
@@ -163,6 +167,7 @@ export class CarpoolAcquisitionService {
             CarpoolAcquisitionStatusEnum.Received,
           ),
           conn,
+          created_at,
         );
       } else {
         terms_violation_error_details = await this.verifyTermsViolation({
@@ -186,6 +191,7 @@ export class CarpoolAcquisitionService {
               : CarpoolAcquisitionStatusEnum.Received,
           ),
           conn,
+          created_at,
         );
 
         if (terms_violation_error_details.length) {
@@ -211,7 +217,7 @@ export class CarpoolAcquisitionService {
     }
   }
 
-  public async patchCarpool(data: PatchRequest): Promise<void> {
+  public async patchCarpool(data: PatchRequest, { created_at }: ReceivedAt = {}): Promise<void> {
     const conn = await this.connection.getClient().connect();
     await conn.query("BEGIN");
     try {
@@ -240,6 +246,7 @@ export class CarpoolAcquisitionService {
           operator_journey_id,
           carpool_id: carpool._id,
           payload: carpoolData,
+          ...(created_at ? { created_at } : {}),
         },
         conn,
       );
@@ -267,7 +274,7 @@ export class CarpoolAcquisitionService {
     }
   }
 
-  public async cancelRequest(data: CancelRequest): Promise<void> {
+  public async cancelRequest(data: CancelRequest, { created_at }: ReceivedAt = {}): Promise<void> {
     const conn = await this.connection.getClient().connect();
     await conn.query("BEGIN");
     try {
@@ -282,6 +289,7 @@ export class CarpoolAcquisitionService {
         {
           ...data,
           carpool_id: carpool._id,
+          ...(created_at ? { created_at } : {}),
         },
         conn,
       );

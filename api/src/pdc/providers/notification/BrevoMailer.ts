@@ -1,7 +1,8 @@
 import { ConfigInterfaceResolver, type InitHookInterface, provider } from "#/ilos/common/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
 import process from "node:process";
-import { isHardenedEnv, missingBrevoVars } from "./validate.ts";
+import { isShadowEnv } from "#/lib/env/hardened.ts";
+import { missingBrevoVars, requiresBrevo } from "./validate.ts";
 import { MailerInterfaceResolver, type MailMessage, type MailTemplate } from "./MailerInterface.ts";
 
 const log = taggedLogger("[mail]");
@@ -65,7 +66,7 @@ export class BrevoMailer extends MailerInterfaceResolver implements InitHookInte
     this.templates = this.config.get("notification.brevo.templates", {});
 
     // Prod et démo : jamais d'e-mail perdu en silence, on refuse de démarrer.
-    if (isHardenedEnv(process.env)) {
+    if (requiresBrevo(process.env)) {
       const missing = missingBrevoVars({ apiKey: this.apiKey, templates: this.templates });
       if (missing.length) throw new Error(`Brevo non configuré, variables manquantes : ${missing.join(", ")}`);
     }
@@ -76,6 +77,10 @@ export class BrevoMailer extends MailerInterfaceResolver implements InitHookInte
   }
 
   async send(message: MailMessage): Promise<void> {
+    if (isShadowEnv()) {
+      log.info("not sent (shadow)", { template: message.template });
+      return;
+    }
     if (!this.canSend(message.template)) {
       // Local, CI : rien ne part. Seules les clés des paramètres sont journalisées (pas de donnée personnelle).
       this.outbox.push(message);

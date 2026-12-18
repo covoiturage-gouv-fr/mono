@@ -14,7 +14,7 @@ describe("db / garde d'environnement", () => {
   });
 
   it("refuse tout APP_ENV hors liste", () => {
-    for (const appEnv of ["production", "prod", "demo", "staging", "preprod", "sandbox"]) {
+    for (const appEnv of ["production", "prod", "demo", "shadow", "staging", "preprod", "sandbox"]) {
       assertThrows(() => assertDataEnv({ appEnv, nodeEnv: "local" }, FAKE_ENVS), Error, "interdite", appEnv);
     }
     for (const appEnv of ["pentest", "recette"]) {

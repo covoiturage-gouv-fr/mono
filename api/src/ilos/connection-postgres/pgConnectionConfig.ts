@@ -1,19 +1,12 @@
 import { readFileSync } from "node:fs";
 import type { PoolConfig } from "pg";
 import { env_or_default, env_or_false } from "../../lib/env/index.ts";
+import { isHardenedEnv } from "../../lib/env/hardened.ts";
 import { stripIpv6Brackets } from "../../lib/net/index.ts";
-
-// NODE_ENV et APP_ENV sont tous deux contrôlés : un désaccord ne doit pas ouvrir la voie.
-const HARDENED_ENVS = ["production", "demo"];
-
-function isProduction(): boolean {
-  return [env_or_default("NODE_ENV", "local"), env_or_default("APP_ENV", "local")]
-    .some((e) => HARDENED_ENVS.includes(e));
-}
 
 export function isPostgresInsecure(): boolean {
   if (!env_or_false("APP_POSTGRES_INSECURE")) return false;
-  if (isProduction()) throw new Error("APP_POSTGRES_INSECURE is forbidden in production");
+  if (isHardenedEnv()) throw new Error("APP_POSTGRES_INSECURE is forbidden in production");
   return true;
 }
 

@@ -1,4 +1,5 @@
-import { env_or_default, env_or_fail } from "#/lib/env/index.ts";
+import { isHardenedEnv } from "#/lib/env/hardened.ts";
+import process from "node:process";
 import type { Request, Response } from "express";
 import rateLimit, {
   ipKeyGenerator,
@@ -20,6 +21,16 @@ export function rateLimitKey(req: Request): string {
   const operatorId = Number(req.stateless?.user?.operator_id);
   if (Number.isSafeInteger(operatorId) && operatorId > 0) return `operator:${operatorId}`;
   return ipRateLimitKey(req);
+}
+
+// Le facteur desserre les limites pour les suites de tests, qui se connectent en rafale.
+// En environnement durci il ne s'applique pas aux routes d'authentification : sinon une
+// simple variable d'environnement annule la protection anti-bruteforce.
+export function rateLimitFactor(scalable: boolean, env: Record<string, string | undefined> = process.env): number {
+  // APP_ENV seul : l'image Node pose NODE_ENV=production, y compris pour l'e2e.
+  if (!scalable && isHardenedEnv({ APP_ENV: env.APP_ENV })) return 1;
+  const factor = parseFloat(env.APP_RATE_LIMIT_MAX_FACTOR ?? "1");
+  return isNaN(factor) ? 1 : factor;
 }
 
 function redisStore(prefix: string): RateLimitRedisStore {
@@ -51,13 +62,7 @@ export function rateLimiter(
     ...opts,
   };
 
-  // Le facteur desserre les limites pour les suites de tests, qui se connectent en rafale.
-  // En production et en démo il ne s'applique pas aux routes d'authentification : sinon une
-  // simple variable d'environnement annule la protection anti-bruteforce.
-  const hardened = ["production", "demo"].includes(env_or_default("APP_ENV", "local"));
-  const factor = !scalable && hardened ? 1 : parseFloat(env_or_fail("APP_RATE_LIMIT_MAX_FACTOR", "1"));
-  options.max = Number(options.max) *
-    (typeof factor === "number" && !isNaN(factor) ? factor : 1);
+  options.max = Number(options.max) * rateLimitFactor(scalable);
 
   return rateLimit(options);
 }

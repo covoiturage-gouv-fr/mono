@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertInstanceOf, assertThrows } from "#/lib/test/assert.ts";
+import { assertInstanceOf, assertRejects, assertThrows } from "#/lib/test/assert.ts";
+import { ConfigStore } from "#/ilos/core/extensions/Config.ts";
 import { ServiceUnavailableException, UnauthorizedException } from "#/ilos/common/index.ts";
 import { errors } from "jose";
 import { DexOIDCProvider, parseTokenSubject, toVerificationError } from "./DexOIDCProvider.ts";
@@ -128,5 +129,21 @@ describe("DexOIDCProvider.recordUse", () => {
       throw new Error("pg down");
     }).provider.use("key-1", 7);
     await flush();
+  });
+});
+
+describe("DexOIDCProvider sans Dex (shadow)", () => {
+  const config = new ConfigStore({ dex: { base_url: "", client_id: "", client_secret: "" } });
+  // deno-lint-ignore no-explicit-any
+  const provider = () => new DexOIDCProvider(config, {} as any, {} as any, {} as any);
+
+  it("init passe, la vérification répond 503", async () => {
+    const p = provider();
+    await p.init();
+    await assertRejects(() => p.verifyToken("x.y.z"), ServiceUnavailableException);
+  });
+
+  it("l'obtention de jeton répond 503", async () => {
+    await assertRejects(() => provider().getToken("a", "b"), ServiceUnavailableException);
   });
 });

@@ -277,6 +277,60 @@ just api campaign:apply -c 1115 -f 2026-01-01 -t 2026-11-23 --dry-run --out /tmp
   trajets annulés ou en échec anomalie/fraude : comme `campaign:finalize`, leur montant n'est pas remis à zéro, à
   exclure des totaux.
 
+### Environnement shadow (`APP_ENV=shadow`)
+
+Copie de la base de production, alimentée par le rejeu des requêtes d'acquisition reçues en production, pour comparer
+les incitations calculées par deux versions de l'API. Mêmes gardes qu'en production (TLS PostgreSQL obligatoire,
+`APP_POSTGRES_INSECURE` refusé, cookie `secure`, facteur de limitation ignoré sur l'authentification, seeds, fausses
+données et login de test refusés), sans aucune sortie :
+
+- Brevo n'est pas requis et aucun e-mail ne part, même configuré ;
+- Dex, ProConnect, S3, Sentry et datalake peuvent être absents : l'API et le migrator démarrent, les routes qui en
+  dépendent répondent 503 (jetons opérateur, connexion, exports, APDF).
+
+Variables :
+
+| Variable | Rôle |
+| --- | --- |
+| `APP_ENV=shadow` | obligatoire pour `shadow:replay` et `shadow:compare` |
+| `APP_POSTGRES_URL`, `APP_POSTGRES_CA_PATH` | base shadow |
+| `APP_REDIS_URL`, `APP_REDIS_CA_PATH` | Redis (toujours requis) |
+| `APP_SESSION_SECRET`, `APP_ROUTECACHE_AUTHTOKEN` | toujours requis (valeurs propres à l'environnement) |
+| `OSRM_URL` | calcul de routes |
+| `SHADOW_SOURCE_POSTGRES_URL` | base de référence, lue en lecture seule (`carpool_v2.requests`, `policy.incentives`) |
+| `SHADOW_SOURCE_POSTGRES_CA_PATH` | CA de la base de référence : certificat et nom d'hôte vérifiés ; sans CA, `sslmode` requis |
+
+Commandes (image Node) :
+
+```bash
+# 1. Rejeu des requêtes reçues depuis l'instantané, dans l'ordre (created_at, _id)
+just api-node shadow:replay --from 2026-12-12T10:35:00Z [--to <date-heure>] [--rate 200] [--dry-run]
+# 2. Géocodage des trajets rejoués
+just api-node acquisition:geo -l -a 2026-12-12T10:35:00Z -u <fin>
+# 3. Calcul des incitations, un jour après l'autre, à l'heure du traitement de production
+just api-node campaign:apply --now 2026-12-13T03:00:00+01:00
+# 4. Finalisation à la même horloge
+just api-node campaign:finalize --now 2026-12-13T04:00:00+01:00
+# 5. Comparaison avec la production (dates de départ des trajets)
+just api-node shadow:compare --from 2026-12-01T00:00:00+01:00 --to 2027-01-01T00:00:00+01:00 --out /tmp/ecarts.csv
+```
+
+- `shadow:replay` passe chaque requête par le service d'acquisition (création, mise à jour, annulation), avec
+  l'opérateur et la version d'API de la ligne d'origine, sans jeton. La date de réception d'origine est conservée
+  (`created_at` du trajet et de la requête, statut à la création) : les contrôles des CGU (`expired`, etc.) donnent le
+  même résultat qu'en production. Idempotent : une requête déjà présente (même opérateur, trajet et `created_at`) est
+  sautée, un trajet déjà enregistré compte comme doublon (409) ; relancer avec le même `--from` reprend là où le
+  rejeu s'est arrêté. Une erreur technique arrête la commande. Journal : compteurs seulement.
+- `--now` (date-heure ISO 8601) remplace l'horloge de `campaign:apply` (fenêtre par défaut J-7 → J, fin des campagnes
+  échues) et de `campaign:finalize` (borne J-2, reprise depuis le plus ancien brouillon de moins d'un an). Sans
+  `--now`, comportement inchangé.
+- `shadow:compare` rapproche `policy.incentives` par `(operator_id, operator_journey_id, policy_id)` sur la date de
+  départ du trajet (`datetime` de l'incitation), par tranches de 24 h. CSV (0600) des seuls écarts :
+  `operator_id, operator_journey_id, policy_id, start_datetime, prod_amount, shadow_amount, prod_status,
+  shadow_status, diff_kind` (`missing_prod`, `missing_shadow`, `amount`, `status`) ; totaux sur la sortie standard.
+- Limite connue : à la mise à jour d'un statut, le trigger `touch_updated_at` pose l'heure du rejeu sur
+  `carpool_v2.status.updated_at`.
+
 ## Configuration
 
 ### Variables d'environnement

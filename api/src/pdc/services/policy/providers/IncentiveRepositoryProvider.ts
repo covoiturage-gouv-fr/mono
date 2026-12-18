@@ -286,7 +286,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
     `);
   }
 
-  async latestDraft(): Promise<Date> {
+  async latestDraft(now?: Date): Promise<Date> {
     const { rows } = await this.pgConnection.getClient().query<{ datetime: Date }>(sql`
       SELECT min(datetime) AS datetime
       FROM ${raw(this.incentivesTable)}
@@ -295,7 +295,7 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
           ${IncentiveStatusEnum.Draft}::policy.incentive_status_enum,
           ${IncentiveStatusEnum.Pending}::policy.incentive_status_enum
         )
-        AND datetime > current_timestamp - interval '1 year'
+        AND datetime > ${now ? sql`${now}::timestamptz` : raw("current_timestamp")} - interval '1 year'
     `);
     return rows[0]?.datetime;
   }

@@ -124,4 +124,22 @@ describe("PolicyRepositoryProvider", () => {
     assert.deepStrictEqual(rows.length, 1);
     assert.notDeepStrictEqual(rows[0].deleted_at, null);
   });
+
+  it("updateAllCampaignStatuses compares end_date to the injected clock", async () => {
+    const end_date = new Date(Date.now() + 30 * 86_400_000);
+    const created = await repository.create(makePolicy({ status: PolicyStatusEnum.ACTIVE, end_date }));
+    const status = async () => {
+      const { rows } = await db.connection.getClient().query<{ status: string }>(sql`
+        SELECT status FROM ${raw(repository.table)} WHERE _id = ${created._id}
+      `);
+      return rows[0].status;
+    };
+
+    await repository.updateAllCampaignStatuses(new Date(end_date.getTime() - 86_400_000));
+    assert.deepStrictEqual(await status(), PolicyStatusEnum.ACTIVE);
+    await repository.updateAllCampaignStatuses();
+    assert.deepStrictEqual(await status(), PolicyStatusEnum.ACTIVE);
+    await repository.updateAllCampaignStatuses(new Date(end_date.getTime() + 86_400_000));
+    assert.deepStrictEqual(await status(), PolicyStatusEnum.FINISHED);
+  });
 });

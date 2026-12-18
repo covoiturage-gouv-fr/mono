@@ -12,6 +12,7 @@ import { UpdateDescriptiveSheetUrlAction } from "./actions/UpdateDescriptiveShee
 import { ApplyCommand } from "./commands/ApplyCommand.ts";
 import { CompactMetasCommand } from "./commands/CompactMetasCommand.ts";
 import { FinalizeCommand } from "./commands/FinalizeCommand.ts";
+import { ShadowCompareCommand } from "./commands/ShadowCompareCommand.ts";
 import { SyncCommand } from "./commands/SyncCommand.ts";
 import { config } from "./config/index.ts";
 import { binding as applySchemaBinding } from "./contracts/apply.schema.ts";
@@ -61,7 +62,7 @@ export class PolicyServiceProvider extends AbstractServiceProvider {
       syncIncentiveSumAction,
       UpdateDescriptiveSheetUrlAction,
     ],
-    commands: [ApplyCommand, CompactMetasCommand, FinalizeCommand, SyncCommand],
+    commands: [ApplyCommand, CompactMetasCommand, FinalizeCommand, ShadowCompareCommand, SyncCommand],
     middlewares: [...defaultMiddlewareBindings, [
       "validate",
       ValidatorMiddleware,

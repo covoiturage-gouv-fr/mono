@@ -87,14 +87,14 @@ export class DexOIDCProvider implements InitHookInterface {
   }
 
   async init(): Promise<void> {
-    this.getJWKS();
+    if (this.config.get("dex.base_url")) this.getJWKS();
   }
 
   protected getJWKS() {
     if (this.JWKS) {
       return this.JWKS;
     }
-    const authBaseUrl = this.config.get("dex.base_url");
+    const authBaseUrl = this.dexBaseUrl();
     this.JWKS = createRemoteJWKSet(new URL(`${authBaseUrl}/keys`));
     return this.JWKS;
   }
@@ -159,10 +159,16 @@ export class DexOIDCProvider implements InitHookInterface {
       .catch((e) => dexLog.warn("last use not recorded", { key: keyRef(token_id), error: errorCode(e) }));
   }
 
+  protected dexBaseUrl(): string {
+    const url = this.config.get("dex.base_url");
+    if (!url) throw new ServiceUnavailableException("Dex non configuré");
+    return url;
+  }
+
   async getToken(access_key: string, secret_key: string): Promise<string> {
     const clientId = this.config.get("dex.client_id");
     const clientSecret = this.config.get("dex.client_secret");
-    const authBaseUrl = this.config.get("dex.base_url");
+    const authBaseUrl = this.dexBaseUrl();
 
     const url = new URL("/token", authBaseUrl);
     const form = new URLSearchParams();

@@ -96,7 +96,7 @@ export class InMemoryIncentiveRepository implements IncentiveRepositoryProviderI
     }
   }
 
-  latestDraft(): Promise<Date> {
+  latestDraft(_now?: Date): Promise<Date> {
     throw new Error("not used by the dry-run");
   }
 }

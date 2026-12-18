@@ -27,7 +27,7 @@ const log = taggedLogger("[campaign]");
 // TOFIX ?
 // from and to props must be strings to pass schema validation
 // we need Dates in the code.
-type DefaultParamsInterface = Omit<Required<ParamsInterface>, "from" | "to"> & {
+type DefaultParamsInterface = Omit<Required<ParamsInterface>, "from" | "to" | "now"> & {
   from: Date;
   to: Date;
 };
@@ -135,10 +135,11 @@ export class FinalizeAction extends AbstractAction {
     params: ParamsInterface,
   ): Promise<DefaultParamsInterface> {
     const tz = params.tz ?? defaultTimezone;
-    const to = castUserStringToUTC(params.to) || subDaysTz(today(tz), this.config.get("policies.finalize.to"));
+    const now = castUserStringToUTC(params.now);
+    const to = castUserStringToUTC(params.to) || subDaysTz(today(tz, now), this.config.get("policies.finalize.to"));
     const from = castUserStringToUTC(params.from) ||
-      (await this.incentiveRepository.latestDraft()) ||
-      subDaysTz(today(tz), this.config.get("policies.finalize.from"));
+      (await this.incentiveRepository.latestDraft(now)) ||
+      subDaysTz(today(tz, now), this.config.get("policies.finalize.from"));
 
     return { tz, from, to, sync_incentive_sum: !!params.sync_incentive_sum };
   }
@@ -192,7 +193,8 @@ export class FinalizeAction extends AbstractAction {
       // 4. Update incentives
       await this.incentiveRepository.updateStatefulAmount(
         updatedIncentives as unknown as SerializedIncentiveInterface<number>[], // les Incentive portent les champs sérialisés
-        IncentiveStatusEnum.Pending);
+        IncentiveStatusEnum.Pending,
+      );
 
       const duration = new Date().getTime() - bench;
       const len = updatedIncentives.length;

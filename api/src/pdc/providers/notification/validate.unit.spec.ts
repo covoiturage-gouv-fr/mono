@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isHardenedEnv, missingBrevoVars } from "./validate.ts";
+import { missingBrevoVars, requiresBrevo } from "./validate.ts";
 
 const full = {
   apiKey: "k",
@@ -17,11 +17,14 @@ describe("missingBrevoVars", () => {
   });
 });
 
-describe("isHardenedEnv", () => {
+describe("requiresBrevo", () => {
   it("production et démo, sur NODE_ENV ou APP_ENV", () => {
-    assert.ok(isHardenedEnv({ NODE_ENV: "production" }));
-    assert.ok(isHardenedEnv({ NODE_ENV: "test", APP_ENV: "demo" }));
-    assert.ok(!isHardenedEnv({ NODE_ENV: "test", APP_ENV: "local" }));
-    assert.ok(!isHardenedEnv({}));
+    assert.ok(requiresBrevo({ NODE_ENV: "production" }));
+    assert.ok(requiresBrevo({ NODE_ENV: "test", APP_ENV: "demo" }));
+    assert.ok(!requiresBrevo({ NODE_ENV: "test", APP_ENV: "local" }));
+    assert.ok(!requiresBrevo({}));
+  });
+  it("jamais en shadow, même avec NODE_ENV=production", () => {
+    assert.ok(!requiresBrevo({ NODE_ENV: "production", APP_ENV: "shadow" }));
   });
 });

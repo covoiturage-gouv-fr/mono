@@ -1,6 +1,12 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { ConfigInterfaceResolver, provider, type ProviderInterface } from "../../../ilos/common/index.ts";
+import {
+  ConfigInterfaceResolver,
+  provider,
+  type ProviderInterface,
+  ServiceUnavailableException,
+} from "../../../ilos/common/index.ts";
+import { env_or_fail_unless_shadow, isShadowEnv } from "#/lib/env/hardened.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { filenameFromPath, getBucketCredentials, getBucketName, isPlainHttpRemote } from "./helpers/buckets.ts";
@@ -28,7 +34,11 @@ export class S3StorageProvider implements ProviderInterface {
   }
 
   async init(): Promise<void> {
-    this.endpoint = env_or_fail("AWS_ENDPOINT");
+    this.endpoint = env_or_fail_unless_shadow("AWS_ENDPOINT");
+    if (!this.endpoint && isShadowEnv()) {
+      log.warn("not configured (shadow)");
+      return;
+    }
     this.region = env_or_fail("AWS_REGION");
     if (isPlainHttpRemote(this.endpoint)) {
       log.warn("plain http endpoint", { host: new URL(this.endpoint).hostname });
@@ -48,8 +58,13 @@ export class S3StorageProvider implements ProviderInterface {
     return new S3Client({ endpoint: this.endpoint, region: this.region, accessKey, secretKey });
   }
 
+  protected client(bucket: BucketName): S3Client | undefined {
+    if (!this.s3Instances.size && this.endpoint === "") throw new ServiceUnavailableException("S3 non configuré");
+    return this.s3Instances.get(bucket);
+  }
+
   async list(bucket: BucketName, folder?: string): Promise<S3ObjectList> {
-    const client = this.s3Instances.get(bucket);
+    const client = this.client(bucket);
     if (!client) {
       throw new Error(`Failed to create a client for the bucket: ${bucket}`);
     }
@@ -72,7 +87,7 @@ export class S3StorageProvider implements ProviderInterface {
     _options: Record<string, unknown> = {},
   ): Promise<string> {
     const { size } = await stat(filepath);
-    const client = this.s3Instances.get(bucket);
+    const client = this.client(bucket);
     if (!client) {
       throw new Error("Failed to create a client for the bucket");
     }
@@ -99,7 +114,7 @@ export class S3StorageProvider implements ProviderInterface {
     filekey: string,
     expiresIn: number = S3StorageProvider.SEVEN_DAY,
   ): Promise<string> {
-    const client = this.s3Instances.get(bucket);
+    const client = this.client(bucket);
     if (!client) {
       throw new Error();
     }

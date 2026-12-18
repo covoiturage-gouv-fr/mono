@@ -11,6 +11,7 @@ describe("isTestAuthEnabled", () => {
   });
   it("refuses flag in production", () => assert.deepStrictEqual(isTestAuthEnabled("production", true), false));
   it("refuses flag in demo", () => assert.deepStrictEqual(isTestAuthEnabled("demo", true), false));
+  it("refuses flag in shadow", () => assert.deepStrictEqual(isTestAuthEnabled("shadow", true), false));
   // Liste blanche : un environnement inconnu n'ouvre pas la route, même sans être listé comme interdit.
   it("refuses flag in an unknown env", () => {
     assert.deepStrictEqual(isTestAuthEnabled("staging", true), false);

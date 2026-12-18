@@ -14,6 +14,7 @@ import {
 import { InMemoryIncentiveRepository } from "../simulation/InMemoryIncentiveRepository.ts";
 import { InMemoryMetadataRepository } from "../simulation/InMemoryMetadataRepository.ts";
 import { FinalizeAction } from "./FinalizeAction.ts";
+import { subDaysTz, today } from "../helpers/index.ts";
 
 const position = {
   arr: "03007",
@@ -73,5 +74,51 @@ describe("FinalizeAction.finalizeRange", () => {
     await action.finalizeRange(new Date("2026-02-10T06:00:00Z"), new Date("2026-02-10T18:00:00Z"));
 
     assert.deepStrictEqual(incentives.all().map((i) => i.statefulAmount), [150, 150, 150, 150, 150, 150, 0]);
+  });
+});
+
+describe("FinalizeAction.defaultParams", () => {
+  class Exposed extends FinalizeAction {
+    params(p: Record<string, unknown>) {
+      return this.defaultParams(p);
+    }
+  }
+  function action(latest?: Date) {
+    const latestDraftAt: unknown[] = [];
+    const incentives = {
+      latestDraft: (...args: unknown[]) => {
+        latestDraftAt.push(args[0]);
+        return Promise.resolve(latest);
+      },
+    };
+    const config = { get: (k: string) => ({ "policies.finalize.to": 2, "policies.finalize.from": 15 })[k] };
+    return {
+      latestDraftAt,
+      action: new Exposed(
+        {} as never,
+        incentives as never,
+        {} as never,
+        {} as KernelInterfaceResolver,
+        config as unknown as ConfigInterfaceResolver,
+      ),
+    };
+  }
+
+  it("--now : to = J-2 et repli de from calculés depuis l'horloge imposée", async () => {
+    const { action: a, latestDraftAt } = action();
+    const now = new Date("2026-12-20T03:00:00Z");
+    const { from, to } = await a.params({ now: now.toISOString() });
+    assert.deepStrictEqual(latestDraftAt, [now]);
+    assert.deepStrictEqual(to, subDaysTz(today("Europe/Paris", now), 2));
+    assert.deepStrictEqual(from, subDaysTz(today("Europe/Paris", now), 15));
+  });
+
+  it("sans --now : horloge système", async () => {
+    const draft = new Date("2026-12-01T00:00:00Z");
+    const { action: a, latestDraftAt } = action(draft);
+    const { from, to } = await a.params({});
+    assert.deepStrictEqual(latestDraftAt, [undefined]);
+    assert.deepStrictEqual(to, subDaysTz(today("Europe/Paris"), 2));
+    assert.deepStrictEqual(from, draft);
   });
 });

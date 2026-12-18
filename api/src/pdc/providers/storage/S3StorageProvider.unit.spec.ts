@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { ConfigInterfaceResolver, ServiceUnavailableException } from "#/ilos/common/index.ts";
 import { setEnv } from "#/lib/env/index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";
 import { S3StorageProvider } from "./S3StorageProvider.ts";
@@ -261,5 +261,33 @@ describe("S3StorageProvider", () => {
         await rm(filepath, { force: true });
       }
     });
+  });
+});
+
+describe("S3StorageProvider sans S3 (shadow)", () => {
+  afterEach(() => {
+    setEnv("APP_ENV");
+    setS3Env("");
+    setEnv("AWS_REGION");
+    setEnv("AWS_ACCESS_KEY_ID");
+    setEnv("AWS_SECRET_ACCESS_KEY");
+  });
+
+  it("init passe, l'usage répond 503", async () => {
+    setS3Env("");
+    setEnv("AWS_REGION");
+    setEnv("AWS_ACCESS_KEY_ID");
+    setEnv("AWS_SECRET_ACCESS_KEY");
+    setEnv("APP_ENV", "shadow");
+    const provider = new S3StorageProvider(config);
+    await provider.init();
+    await assertRejects(() => provider.list(BucketName.Export), ServiceUnavailableException);
+    await assertRejects(() => provider.getSignedUrl(BucketName.APDF, "k"), ServiceUnavailableException);
+  });
+
+  it("hors shadow, AWS_ENDPOINT reste obligatoire", async () => {
+    setS3Env("");
+    setEnv("APP_ENV", "production");
+    await assertRejects(() => new S3StorageProvider(config).init(), Error, "AWS_ENDPOINT");
   });
 });

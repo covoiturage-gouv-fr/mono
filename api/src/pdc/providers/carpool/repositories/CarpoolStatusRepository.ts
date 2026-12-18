@@ -18,8 +18,12 @@ export class CarpoolStatusRepository {
     this.connection = connection;
   }
 
-  public async saveAcquisitionStatus(data: InsertableCarpoolAcquisitionStatus, client?: PoolClient): Promise<void> {
-    await this.setStatus(data.carpool_id, "acquisition", data.status, client);
+  public async saveAcquisitionStatus(
+    data: InsertableCarpoolAcquisitionStatus,
+    client?: PoolClient,
+    created_at?: Date | string,
+  ): Promise<void> {
+    await this.setStatus(data.carpool_id, "acquisition", data.status, client, created_at);
   }
 
   /**
@@ -78,15 +82,17 @@ export class CarpoolStatusRepository {
     statusType: "acquisition" | "fraud" | "anomaly",
     statusValue: string,
     client?: PoolClient,
+    created_at?: Date | string,
   ): Promise<void> {
     const cl = client ?? this.connection.getClient();
+    // À la mise à jour, le trigger touch_updated_at impose now().
     const sqlQuery = sql`
       INSERT INTO ${raw(this.table)} (
         carpool_id,
-        ${raw(statusType)}_status
+        ${raw(statusType)}_status${raw(created_at ? ", updated_at" : "")}
       ) VALUES (
         ${carpool_id},
-        ${statusValue}
+        ${statusValue}${created_at ? sql`, ${created_at}` : raw("")}
       )
       ON CONFLICT (carpool_id)
       DO UPDATE 

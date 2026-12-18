@@ -29,7 +29,7 @@ export const CSV_COLUMNS = [
   "simulated_final_status",
 ] as const satisfies ReadonlyArray<keyof SimulationRow>;
 
-function cell(value: unknown): string {
+export function cell(value: unknown): string {
   if (value === undefined || value === null) return "";
   const s = value instanceof Date ? value.toISOString() : String(value);
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;

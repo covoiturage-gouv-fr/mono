@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
 import { BrevoMailer } from "./BrevoMailer.ts";
+import { setEnv } from "#/lib/env/index.ts";
+import process from "node:process";
 
 const configured = {
   "notification.brevo.apiUrl": "https://brevo.example.com/smtp/email",
@@ -105,5 +107,34 @@ describe("BrevoMailer", () => {
     const m = await mailer(configured);
 
     await assert.rejects(m.send(message), (e: Error) => !e.message.includes("secret-key"));
+  });
+
+  describe("APP_ENV=shadow", () => {
+    const saved = { NODE_ENV: process.env.NODE_ENV, APP_ENV: process.env.APP_ENV };
+    afterEach(() => {
+      setEnv("NODE_ENV", saved.NODE_ENV);
+      setEnv("APP_ENV", saved.APP_ENV);
+    });
+
+    it("démarre sans Brevo malgré NODE_ENV=production", async () => {
+      setEnv("NODE_ENV", "production");
+      setEnv("APP_ENV", "shadow");
+      await mailer({});
+    });
+
+    it("n'envoie rien même configuré", async () => {
+      setEnv("APP_ENV", "shadow");
+      const calls = stubFetch(() => new Response("{}", { status: 201 }));
+      const m = await mailer(configured);
+      await m.send(message);
+      assert.deepStrictEqual(calls.length, 0);
+      assert.deepStrictEqual(m.outbox.length, 0);
+    });
+
+    it("production sans Brevo refuse toujours de démarrer", async () => {
+      setEnv("NODE_ENV", "production");
+      setEnv("APP_ENV", "production");
+      await assert.rejects(mailer({}), /BREVO_API_KEY/);
+    });
   });
 });

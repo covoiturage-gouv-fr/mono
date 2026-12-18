@@ -1,4 +1,9 @@
-import { ConfigInterfaceResolver, type InitHookInterface, provider } from "#/ilos/common/index.ts";
+import {
+  ConfigInterfaceResolver,
+  type InitHookInterface,
+  provider,
+  ServiceUnavailableException,
+} from "#/ilos/common/index.ts";
 import { auditLog } from "#/pdc/proxy/audit.ts";
 import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import type { createRemoteJWKSet } from "jose";
@@ -101,6 +106,10 @@ export class ProConnectOIDCProvider implements InitHookInterface {
 
   async #configure(fail = true): Promise<void> {
     if (!this.#enabled) {
+      // shadow sans PROCONNECT_BASE_URL : service absent, pas une erreur applicative
+      if (fail && !this.config.get("proconnect.base_url", null)) {
+        throw new ServiceUnavailableException("ProConnect non configuré");
+      }
       const msg = "[proconnect] is disabled! Use PROCONNECT_ENABLED=true to enable";
 
       if (fail) {

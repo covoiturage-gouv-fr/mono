@@ -299,10 +299,12 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
    *
    * For each campaign, check if it is still active and update its status
    */
-  async updateAllCampaignStatuses(): Promise<void> {
+  async updateAllCampaignStatuses(now?: Date): Promise<void> {
     await this.pgConnection.getClient().query(sql`
       UPDATE ${raw(this.table)} SET status = ${PolicyStatusEnum.FINISHED}
-      WHERE end_date < CURRENT_TIMESTAMP AND status = ${PolicyStatusEnum.ACTIVE}
+      WHERE end_date < ${
+      now ? sql`${now}::timestamptz` : raw("CURRENT_TIMESTAMP")
+    } AND status = ${PolicyStatusEnum.ACTIVE}
     `);
   }
 }

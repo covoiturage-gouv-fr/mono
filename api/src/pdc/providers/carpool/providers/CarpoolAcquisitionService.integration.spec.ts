@@ -610,4 +610,76 @@ describe("CarpoolAcquisitionService", () => {
     assert.deepStrictEqual(third.cursor?.start_datetime, start_datetime);
     assert.deepStrictEqual(last.count, 0);
   });
+
+  describe("created_at imposé (rejeu shadow)", () => {
+    const start = new Date("2026-12-13T07:00:00.000Z");
+    const receivedAt = "2026-12-13T09:15:42.123456+00:00";
+    const operator_journey_id = "shadow-replay-1";
+
+    async function times() {
+      const { rows } = await db.connection.getClient().query<
+        { carpool: string; status: string; requests: string[] }
+      >(sql`
+        SELECT
+          to_json(c.created_at) #>> '{}' AS carpool,
+          to_json(s.updated_at) #>> '{}' AS status,
+          array_agg(to_json(r.created_at) #>> '{}' ORDER BY r._id) AS requests
+        FROM carpool_v2.carpools c
+        JOIN carpool_v2.status s ON s.carpool_id = c._id
+        JOIN carpool_v2.requests r ON r.carpool_id = c._id
+        WHERE c.operator_id = 1 AND c.operator_journey_id = ${operator_journey_id}
+        GROUP BY c.created_at, s.updated_at
+      `);
+      return rows[0];
+    }
+
+    it("garde la date de réception d'origine pour le trajet, la requête et le statut", async () => {
+      const result = await getService().registerRequest({
+        ...insertableCarpool,
+        operator_journey_id,
+        operator_trip_id: operator_journey_id,
+        driver_identity_key: "shadow-driver",
+        passenger_identity_key: "shadow-passenger",
+        start_datetime: start,
+        end_datetime: new Date(start.getTime() + 1_800_000),
+        api_version: "3.2",
+      }, { created_at: receivedAt });
+
+      // 2h15 après le départ : pas « expired », alors que le départ est loin dans le passé
+      assert.deepStrictEqual(result.terms_violation_error_labels, []);
+      assert.deepStrictEqual(await times(), {
+        carpool: "2026-12-13T09:15:42.123456+00:00",
+        status: "2026-12-13T09:15:42.123456+00:00",
+        requests: ["2026-12-13T09:15:42.123456+00:00"],
+      });
+    });
+
+    it("garde la date d'origine des requêtes de mise à jour et d'annulation", async () => {
+      const service = getService();
+      await service.patchCarpool(
+        { api_version: "3.2", operator_id: 1, operator_journey_id, distance: 5_000 },
+        { created_at: "2026-12-14T08:00:00.5+00:00" },
+      );
+      await service.cancelRequest(
+        { api_version: "3.2", operator_id: 1, operator_journey_id, cancel_code: "X" },
+        { created_at: "2026-12-15T08:00:00.000001+00:00" },
+      );
+      assert.deepStrictEqual((await times())?.requests, [
+        "2026-12-13T09:15:42.123456+00:00",
+        "2026-12-14T08:00:00.5+00:00",
+        "2026-12-15T08:00:00.000001+00:00",
+      ]);
+    });
+
+    it("le rejeu d'un trajet déjà présent répond 409", async () => {
+      await assertRejects(
+        () =>
+          getService().registerRequest(
+            { ...insertableCarpool, operator_journey_id, api_version: "3.2" },
+            { created_at: receivedAt },
+          ),
+        ConflictException,
+      );
+    });
+  });
 });
