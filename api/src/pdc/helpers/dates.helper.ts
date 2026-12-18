@@ -1,4 +1,5 @@
 import { defaultTimezone } from "#/config/time.ts";
+import { InvalidParamsException } from "#/ilos/common/index.ts";
 import { addDays, addMonths, endOfDay as eod, startOfDay as sod, startOfMonth, subDays, subMonths } from "date-fns";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 
@@ -44,6 +45,21 @@ export function toTzString(
   }
 }
 
+const SHORT_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+const ISO_DATETIME = /^([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?$/;
+
+const isCalendarDay = (day: string): boolean => {
+  const d = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(day);
+};
+
+function invalidDate(d: string): InvalidParamsException {
+  const e = new InvalidParamsException(`Date invalide : ${d}`);
+  e.message = `Date invalide : « ${d} » (AAAA-MM-JJ ou date et heure ISO 8601 attendue)`;
+  return e;
+}
+
+// Absente : undefined ; fournie mais illisible ou hors calendrier : InvalidParamsException.
 export function castUserStringToUTC(
   d: Date | string | undefined | null,
   tz = defaultTimezone,
@@ -58,14 +74,16 @@ export function castUserStringToUTC(
 
   // a short-form date (YYYY-MM-DD) has no timezone
   // the User timezone is applied and the date is converted to UTC
-  if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)) {
+  if (SHORT_DATE.test(d)) {
+    if (!isCalendarDay(d)) throw invalidDate(d);
     return fromZonedTime(d, tz);
   }
 
   // a full-short date (YYYY-MM-DDTHH:mm:ssZZ) has a timezone
   // it is converted to UTC by the Date object
+  const day = ISO_DATETIME.exec(d)?.[1];
   const dd = new Date(d);
-  if (dd.toString() === "Invalid Date") return;
+  if (!day || !isCalendarDay(day) || Number.isNaN(dd.getTime())) throw invalidDate(d);
 
   return dd;
 }

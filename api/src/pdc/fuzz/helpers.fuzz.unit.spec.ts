@@ -2,6 +2,7 @@ import "./env.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { InvalidArgumentError } from "commander";
+import { InvalidParamsException } from "#/ilos/common/index.ts";
 import { coerceDate, coerceInt, coerceIntList } from "#/ilos/cli/helpers/coerce.ts";
 import { safeCompare } from "#/lib/crypto/safeCompare.ts";
 import { formatRange, tryParseRange } from "#/lib/semver/index.ts";
@@ -65,10 +66,13 @@ function fuzz(label: string, property: (input: string) => void, todo?: string) {
 }
 
 describe("fuzz des helpers de parsing", () => {
-  fuzz("castUserStringToUTC : undefined ou date valide", (s) => {
-    const d = castUserStringToUTC(s);
-    assert(d === undefined || isValidDate(d), `${d}`);
-  }, "AAAA-MM-JJ hors calendrier rend Invalid Date ; le corriger changerait le repli des commandes CLI");
+  fuzz("castUserStringToUTC : date valide ou InvalidParamsException", (s) => {
+    try {
+      assert(isValidDate(castUserStringToUTC(s)), s);
+    } catch (e) {
+      if (!(e instanceof InvalidParamsException)) throw e;
+    }
+  });
 
   fuzz("toTzString ne lève pas", (s) => void toTzString(s));
 
