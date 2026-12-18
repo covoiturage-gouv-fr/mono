@@ -1,4 +1,4 @@
-const HARDENED_ENVS = ["production", "demo"];
+import { isHardenedEnv, isShadowEnv } from "#/lib/env/hardened.ts";
 
 const TEMPLATE_VARS = {
   welcome: "BREVO_TEMPLATE_WELCOME",
@@ -8,9 +8,9 @@ const TEMPLATE_VARS = {
   exportSupport: "BREVO_TEMPLATE_EXPORT_SUPPORT",
 } as const;
 
-// NODE_ENV et APP_ENV sont tous deux contrôlés : un désaccord ne doit pas désactiver la vérification.
-export function isHardenedEnv(env: Record<string, string | undefined>): boolean {
-  return [env.NODE_ENV, env.APP_ENV].some((e) => e !== undefined && HARDENED_ENVS.includes(e));
+// Prod et démo : Brevo obligatoire. Shadow : durci mais sans aucune sortie, e-mail coupé.
+export function requiresBrevo(env: Record<string, string | undefined>): boolean {
+  return isHardenedEnv(env) && !isShadowEnv(env);
 }
 
 /** Noms (jamais les valeurs) des variables Brevo manquantes. */

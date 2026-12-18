@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import express, { type Request, type Response } from "express";
 import { MemoryStore } from "express-rate-limit";
-import { preAuthRateLimiter, rateLimiter, rateLimitKey } from "./rateLimiter.ts";
+import { preAuthRateLimiter, rateLimiter, rateLimitFactor, rateLimitKey } from "./rateLimiter.ts";
 
 const fakeReq = (
   ip: string,
@@ -131,7 +131,11 @@ describe("rateLimiter 429", () => {
     try {
       await (await fetch(`http://127.0.0.1:${port}${path}`)).text();
       const res = await fetch(`http://127.0.0.1:${port}${path}`);
-      return { status: res.status, type: res.headers.get("content-type"), body: await res.json() as { type: string; status: number } };
+      return {
+        status: res.status,
+        type: res.headers.get("content-type"),
+        body: await res.json() as { type: string; status: number },
+      };
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -196,7 +200,11 @@ describe("preAuthRateLimiter", () => {
     await serve(async (port) => {
       const get = async (path: string, ip: string) => {
         const res = await fetch(`http://127.0.0.1:${port}${path}`, { headers: { "x-forwarded-for": ip } });
-        return { status: res.status, type: res.headers.get("content-type"), body: await res.json().catch(() => null) as { type: string } };
+        return {
+          status: res.status,
+          type: res.headers.get("content-type"),
+          body: await res.json().catch(() => null) as { type: string },
+        };
       };
       await get("/v3.5/journeys", "203.0.113.1");
       const v35 = await get("/v3.5/journeys", "203.0.113.1");
@@ -209,5 +217,21 @@ describe("preAuthRateLimiter", () => {
       assert.deepStrictEqual(v34.status, 429);
       assert.deepStrictEqual(v34.body, { error: { code: 429, message: "Too many requests" } });
     });
+  });
+});
+
+describe("rateLimitFactor", () => {
+  it("applies APP_RATE_LIMIT_MAX_FACTOR outside hardened envs", () => {
+    assert.deepStrictEqual(rateLimitFactor(false, { APP_ENV: "local", APP_RATE_LIMIT_MAX_FACTOR: "10" }), 10);
+  });
+  it("ignores the factor on auth routes in production, demo and shadow", () => {
+    for (const APP_ENV of ["production", "demo", "shadow"]) {
+      assert.deepStrictEqual(rateLimitFactor(false, { APP_ENV, APP_RATE_LIMIT_MAX_FACTOR: "10" }), 1);
+    }
+  });
+  it("keeps the factor on scalable routes, defaults to 1 when invalid", () => {
+    assert.deepStrictEqual(rateLimitFactor(true, { APP_ENV: "shadow", APP_RATE_LIMIT_MAX_FACTOR: "3" }), 3);
+    assert.deepStrictEqual(rateLimitFactor(true, { APP_RATE_LIMIT_MAX_FACTOR: "nope" }), 1);
+    assert.deepStrictEqual(rateLimitFactor(true, {}), 1);
   });
 });

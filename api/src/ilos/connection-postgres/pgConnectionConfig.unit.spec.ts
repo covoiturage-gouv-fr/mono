@@ -74,10 +74,10 @@ describe("pgConnectionConfig", () => {
     assert.deepStrictEqual(pgConnectionConfig(DSN).ssl, false);
   });
 
-  it("refuses insecure in production or demo", () => {
+  it("refuses insecure in production, demo or shadow", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
     for (const key of ["NODE_ENV", "APP_ENV"]) {
-      for (const env of ["production", "demo"]) {
+      for (const env of ["production", "demo", "shadow"]) {
         setEnv(key, env);
         assertThrows(() => pgConnectionConfig(DSN), Error, "forbidden in production");
         setEnv(key);
