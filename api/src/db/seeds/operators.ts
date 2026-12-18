@@ -4,10 +4,6 @@ export interface Operator {
   legal_name: string;
   siret: string;
   uuid: string;
-  company: unknown;
-  contacts: unknown;
-  bank: unknown;
-  address: unknown;
   cgu_accepted_by?: string;
   cgu_accepted_at?: Date;
 }
@@ -18,10 +14,6 @@ const defaultOperator: Operator = {
   legal_name: "",
   siret: "",
   uuid: "",
-  company: {},
-  contacts: {},
-  bank: {},
-  address: {},
 };
 
 export const maxiCovoit: Operator = {

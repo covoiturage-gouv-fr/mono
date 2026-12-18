@@ -100,8 +100,8 @@ describe("SimulationService", () => {
       operatorId = operators[0]._id;
     } else {
       const { rows: created } = await db.connection.getClient().query<{ _id: number }>(sql`
-        INSERT INTO operator.operators (_id, name, legal_name, siret, company, address, bank, contacts, uuid)
-        VALUES (9001, 'BBC Daily', 'BBC Daily', '12345678900011', '{}', '{}', '{}', '{}', ${BLABLACAR_DAILY_UUID}::uuid)
+        INSERT INTO operator.operators (_id, name, legal_name, siret, uuid)
+        VALUES (9001, 'BBC Daily', 'BBC Daily', '12345678900011', ${BLABLACAR_DAILY_UUID}::uuid)
         RETURNING _id
       `);
       operatorId = created[0]._id;

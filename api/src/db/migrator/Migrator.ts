@@ -304,16 +304,12 @@ export class Migrator {
   async seedOperator(operator: Operator) {
     await this.testConn.getClient().query(sql`
       INSERT INTO operator.operators
-        (_id, name, legal_name, siret, company, address, bank, contacts, uuid)
+        (_id, name, legal_name, siret, uuid)
       VALUES (
         ${operator._id}::int,
         ${operator.name}::varchar,
         ${operator.legal_name}::varchar,
         ${operator.siret}::varchar,
-        ${operator.company}::json,
-        ${operator.address}::json,
-        ${operator.bank}::json,
-        ${operator.contacts}::json,
         ${operator.uuid}::uuid
       )
       ON CONFLICT DO NOTHING

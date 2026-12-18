@@ -154,8 +154,8 @@ export class SyntheticSeeder {
       WITH existing AS (
         SELECT _id FROM operator.operators WHERE siret = ${operator.siret} AND deleted_at IS NULL ORDER BY _id LIMIT 1
       ), created AS (
-        INSERT INTO operator.operators (name, legal_name, siret, company, address, bank, contacts, uuid)
-        SELECT ${operator.name}, ${operator.legal_name}, ${operator.siret}, '{}', '{}', '{}', '{}', ${operator.uuid}::uuid
+        INSERT INTO operator.operators (name, legal_name, siret, uuid)
+        SELECT ${operator.name}, ${operator.legal_name}, ${operator.siret}, ${operator.uuid}::uuid
         WHERE NOT EXISTS (SELECT 1 FROM existing)
         RETURNING _id
       )
