@@ -171,6 +171,8 @@ describe("Acquisition v3 : enveloppe JSON-RPC", () => {
     assert.deepStrictEqual(list.body.error.data, [": must have required property 'status'"]);
 
     rpcError(await call("GET", "/v3/journeys?status=ok&offset=10001", { token }), 400, -32602, "Invalid params");
+    rpcError(await call("GET", "/v3/journeys?status=ok&limit=10abc", { token }), 400, -32602, "Invalid params");
+    rpcError(await call("GET", "/v3/journeys?status=ok&offset=1e3", { token }), 400, -32602, "Invalid params");
     rpcError(await call("GET", `/v3/journeys/${randomUUID()}`, { token }), 404, -32504, "Not found");
     rpcError(
       await call("POST", `/v3/journeys/${randomUUID()}/cancel`, { token, body: { code: "X" } }),
@@ -245,6 +247,7 @@ describe("Acquisition v3.5 : réponses brutes et problem details", () => {
     const list = await call("GET", "/v3.5/journeys", { token });
     problem(list, 400, "validation-error");
     assert.deepStrictEqual(list.body.errors, [{ field: "", message: "La propriété « status » est obligatoire." }]);
+    problem(await call("GET", "/v3.5/journeys?status=ok&limit=1e3", { token }), 400, "validation-error");
 
     problem(await call("GET", `/v3.5/journeys/${randomUUID()}`, { token }), 404, "not-found");
   });

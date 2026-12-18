@@ -15,3 +15,6 @@ export function sanitize(str: string, maxLength = 4096): string {
     .toLowerCase()
     .substring(0, maxLength);
 }
+
+// Seule une suite de chiffres devient un nombre : « 10abc », « 1e3 » ou « 0x10 » restent des chaînes, refusées à la validation.
+export const decimalIntOrRaw = (v: unknown): unknown => typeof v === "string" && /^[0-9]{1,15}$/.test(v) ? Number(v) : v;

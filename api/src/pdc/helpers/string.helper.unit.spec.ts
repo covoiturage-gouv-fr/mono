@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { sanitize } from "./string.helper.ts";
+import { decimalIntOrRaw, sanitize } from "./string.helper.ts";
 
 // sanitize campaign names
 describe("sanitize helper", () => {
@@ -46,4 +46,20 @@ describe("sanitize helper", () => {
       assert.deepStrictEqual(sanitize(src, 128), trg);
     });
   }
+});
+
+describe("decimalIntOrRaw", () => {
+  it("lit un entier décimal", () => {
+    assert.strictEqual(decimalIntOrRaw("0"), 0);
+    assert.strictEqual(decimalIntOrRaw("10"), 10);
+    assert.strictEqual(decimalIntOrRaw("2147483647"), 2147483647);
+  });
+
+  it("laisse intacte toute autre valeur, que la validation refusera", () => {
+    for (const v of ["10abc", "1e3", "-1", " 10", "10 ", "1.5", "0x10", "", "Infinity", "9".repeat(16)]) {
+      assert.strictEqual(decimalIntOrRaw(v), v);
+    }
+    assert.deepStrictEqual(decimalIntOrRaw(["1", "2"]), ["1", "2"]);
+    assert.strictEqual(decimalIntOrRaw(undefined), undefined);
+  });
 });

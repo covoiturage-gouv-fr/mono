@@ -563,6 +563,9 @@ paths:
 
         Ces trajets peuvent être listés en passant un paramètre `status` à
         `fraud_error`.
+
+        `limit` et `offset` s'écrivent en chiffres décimaux : toute autre forme
+        (`10abc`, `1e3`, `1.5`, `0x10`) est refusée (`400`).
       parameters:
         - name: status
           in: query
@@ -615,6 +618,8 @@ paths:
                   properties:
                     operator_journey_id:
                       $ref: "#/components/schemas/operator_journey_id"
+        "400":
+          $ref: "#/components/responses/http_400_rpc"
       tags:
         - Trajets courte distance
   "/journeys/{operator_journey_id}":

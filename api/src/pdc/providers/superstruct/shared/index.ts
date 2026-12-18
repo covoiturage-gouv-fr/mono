@@ -12,12 +12,10 @@ import {
   type Struct,
   union,
 } from "#/lib/superstruct/index.ts";
+import { decimalIntOrRaw } from "#/pdc/helpers/string.helper.ts";
 // Les coercers ne lèvent pas : une valeur illisible reste telle quelle et la struct la refuse.
 export const CoerceNumberMinMax = (type: Struct<number, null>, min: number, max: number) => {
-  return coerce(size(type, Math.max(min, 0), max), string(), (v) => {
-    const parsed = parseInt(v, 10);
-    return Number.isNaN(parsed) ? v : parsed;
-  });
+  return coerce(size(type, Math.max(min, 0), max), string(), decimalIntOrRaw);
 };
 export const Serial = size(integer(), 0, 2147483647);
 export const DateOnly = coerce(
