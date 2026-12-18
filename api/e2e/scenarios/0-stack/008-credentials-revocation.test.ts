@@ -45,6 +45,7 @@ describe("Credentials revocation", () => {
     assert.strictEqual((await app.get(journeys)).status, 200);
 
     assert.strictEqual((await admin.delete(`/v3/dashboard/operator/${operator_id}`)).status, 200);
+    assert.strictEqual((await admin.delete(`/v3/dashboard/operator/${operator_id}`)).status, 404);
 
     assert.strictEqual((await app.get(journeys)).status, 401);
     await assertRejects(() => issueToken(access_key, secret_key));

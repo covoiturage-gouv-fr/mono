@@ -113,7 +113,7 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
     const query = sql`
       UPDATE ${raw(this.table)}
       SET deleted_at = NOW()
-      WHERE _id = ${params.id}
+      WHERE _id = ${params.id} AND deleted_at IS NULL
       RETURNING _id
     `;
     const { rows } = await this.pgConnection.getClient().query(query);
