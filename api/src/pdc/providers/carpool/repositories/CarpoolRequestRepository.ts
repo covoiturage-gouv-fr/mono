@@ -2,7 +2,7 @@ import { provider } from "#/ilos/common/index.ts";
 import { type PoolClient, PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import { DatabaseException } from "../exceptions/DatabaseException.ts";
-import type { InsertableCarpoolRequest, WrittenCarpoolRequest } from "../interfaces/index.ts";
+import type { Id, InsertableCarpoolRequest, WrittenCarpoolRequest } from "../interfaces/index.ts";
 
 export class CarpoolRequestRepository {
   static readonly ilos = provider();
@@ -49,5 +49,22 @@ export class CarpoolRequestRepository {
       throw new DatabaseException();
     }
     return request;
+  }
+
+  /** Rejeu shadow : une requête est identifiée par sa date de réception d'origine. */
+  public async exists(
+    data: { operator_id: Id; operator_journey_id: string; created_at: Date | string },
+    client?: PoolClient,
+  ): Promise<boolean> {
+    const cl = client ?? this.connection.getClient();
+    const { rows } = await cl.query<{ found: boolean }>(sql`
+      SELECT EXISTS (
+        SELECT 1 FROM ${raw(this.table)}
+        WHERE operator_id = ${data.operator_id}
+          AND operator_journey_id = ${data.operator_journey_id}
+          AND created_at = ${data.created_at}::timestamptz
+      ) AS found
+    `);
+    return rows[0]?.found === true;
   }
 }
