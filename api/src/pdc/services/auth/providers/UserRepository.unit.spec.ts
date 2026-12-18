@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { UserRepository } from "./UserRepository.ts";
+import { proconnectLinkState, UserRepository } from "./UserRepository.ts";
 
 type Query = { text: string; values: unknown[] };
 
@@ -30,5 +30,32 @@ describe("UserRepository.authenticateByEmail", () => {
     assert.deepStrictEqual(update.text.includes("WHERE _id ="), true);
     assert.deepStrictEqual(update.values.includes(42), true);
     assert.deepStrictEqual(update.values.includes("Jean@Example.COM"), false);
+  });
+});
+
+describe("proconnectLinkState", () => {
+  it("unlinked quand le compte n'a pas encore de sub", () => {
+    assert.deepStrictEqual(proconnectLinkState(1, "s", [{ _id: 1, proconnect_sub: null }]), "unlinked");
+  });
+
+  it("match quand le sub enregistré est identique", () => {
+    assert.deepStrictEqual(proconnectLinkState(1, "s", [{ _id: 1, proconnect_sub: "s" }]), "match");
+  });
+
+  it("mismatch quand le sub enregistré diffère", () => {
+    assert.deepStrictEqual(proconnectLinkState(1, "s", [{ _id: 1, proconnect_sub: "autre" }]), "mismatch");
+  });
+
+  it("taken quand le sub est lié à un autre compte", () => {
+    const rows = [{ _id: 1, proconnect_sub: null }, { _id: 2, proconnect_sub: "s" }];
+    assert.deepStrictEqual(proconnectLinkState(1, "s", rows), "taken");
+  });
+
+  it("mismatch quand le compte a disparu", () => {
+    assert.deepStrictEqual(proconnectLinkState(1, "s", []), "mismatch");
+  });
+
+  it("mismatch quand le sub est vide", () => {
+    assert.deepStrictEqual(proconnectLinkState(1, "", [{ _id: 1, proconnect_sub: null }]), "mismatch");
   });
 });

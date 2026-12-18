@@ -221,6 +221,7 @@ Commandes principales :
 | `just api acquisition:geo` | Traiter le géocodage des acquisitions |
 | `just api company:fetch <siret>` | Récupérer les données entreprise (INSEE SIRENE) |
 | `just api journey:status <op_id> <journey_id>` | Vérifier le statut d'un trajet |
+| `just api user:unlink-proconnect --email <e-mail>` | Délier un compte de son identité ProConnect |
 
 ### Périmètre des territoires (`territory.territory_perimeters`)
 
@@ -409,6 +410,9 @@ Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le d
 | `PROCONNECT_REDIRECT_URL` | Non | `${APP_API_URL}/auth/login/callback` | URL de rappel après authentification, déduite de `APP_API_URL` ; à ne poser que pour un montage exotique (même origine obligatoire) |
 | `PROCONNECT_LOGOUT_REDIRECT_URL` | Non | `${APP_API_URL}/auth/logout/callback` | URL de rappel après déconnexion, déduite de `APP_API_URL` |
 | `PROCONNECT_REQUIRE_MFA` | Non | `true` | Double authentification exigée par défaut (acr `eidas0-mfa`, `eidas1-mfa`, `eidas2`, `eidas3`) ; `false` la désactive explicitement (local, CI) |
+
+Le premier login ProConnect lie le compte à l'identité ProConnect (`auth.users.proconnect_sub`, émetteur dans `proconnect_issuer`) ; ensuite, une identité différente est refusée (audit `auth:proconnect_sub_mismatch`).
+Changement d'identité légitime : `just api user:unlink-proconnect --email <e-mail>` remet le lien à NULL (audit `auth:proconnect_unlink`), le login suivant relie le compte.
 
 #### Dex (authentification opérateurs)
 

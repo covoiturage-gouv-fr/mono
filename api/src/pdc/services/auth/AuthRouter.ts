@@ -114,7 +114,11 @@ export class AuthRouter {
         start = performance.now();
         let info;
         try {
-          info = await this.proConnectOIDCProvider.getUserInfo(tokens.access_token, claims!.sub);
+          info = await this.proConnectOIDCProvider.getUserInfo(
+            tokens.access_token,
+            claims!.sub,
+            idp_id ?? str(claims?.iss),
+          );
         } catch (e) {
           proconnectLog.warn("userinfo failed", { attempt, sub, error: errorCode(e), ms: elapsed(start) });
           return refuse("login_failed");

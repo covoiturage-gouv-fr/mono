@@ -7,6 +7,7 @@ import { CreateCredentialsAction } from "./actions/CreateCredentialsAction.ts";
 import { DeleteCredentialsAction } from "./actions/DeleteCredentialsAction.ts";
 import { ReadCredentialsAction } from "./actions/ReadCredentialsAction.ts";
 import { AuthRouter } from "./AuthRouter.ts";
+import { UnlinkProConnectCommand } from "./commands/UnlinkProConnectCommand.ts";
 import { config } from "./config/index.ts";
 import { DexOIDCProvider } from "./providers/DexOIDCProvider.ts";
 import { OperatorRepository } from "./providers/OperatorRepository.ts";
@@ -29,6 +30,7 @@ export class AuthServiceProvider extends AbstractServiceProvider {
       ["validate", ValidatorMiddleware],
       ...defaultMiddlewareBindings,
     ],
+    commands: [UnlinkProConnectCommand],
     handlers: [CreateAccessTokenAction, ReadCredentialsAction, CreateCredentialsAction, DeleteCredentialsAction],
   });
 }
