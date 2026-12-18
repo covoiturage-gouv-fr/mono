@@ -655,7 +655,8 @@ describe("CarpoolAcquisitionService", () => {
     });
 
     it("garde la date d'origine des requêtes de mise à jour et d'annulation", async () => {
-      const service = getService();
+      const statusL = sinonSB.spy(statusRepository);
+      const service = getService({ statusRepository: statusL });
       await service.patchCarpool(
         { api_version: "3.2", operator_id: 1, operator_journey_id, distance: 5_000 },
         { created_at: "2026-12-14T08:00:00.5+00:00" },
@@ -666,6 +667,10 @@ describe("CarpoolAcquisitionService", () => {
       );
       assert.deepStrictEqual((await times())?.requests, [
         "2026-12-13T09:15:42.123456+00:00",
+        "2026-12-14T08:00:00.5+00:00",
+        "2026-12-15T08:00:00.000001+00:00",
+      ]);
+      assert.deepStrictEqual(statusL.saveAcquisitionStatus.getCalls().map((c) => c.args[2]), [
         "2026-12-14T08:00:00.5+00:00",
         "2026-12-15T08:00:00.000001+00:00",
       ]);
