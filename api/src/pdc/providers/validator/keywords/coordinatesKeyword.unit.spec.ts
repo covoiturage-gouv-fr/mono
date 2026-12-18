@@ -25,3 +25,8 @@ it("out of bounds lon 2", test({ lon: -181, lat: 10 }, false));
 it("out of bounds lat 1", test({ lon: 123, lat: 91 }, false));
 it("out of bounds lat 2", test({ lon: 123, lat: -91 }, false));
 it("out of bounds lon and lat", test({ lon: 1000, lat: 1000 }, false));
+it("valid lon and lat close to zero (exponential notation)", test({ lon: 1e-7, lat: -5e-7 }, true));
+it("valid lon and lat at the bounds", test({ lon: -180, lat: 90 }, true));
+it("valid lon and lat with many decimals", test({ lon: 2.123456789012345, lat: 48.123456789012345 }, true));
+it("NaN refused", test({ lon: NaN, lat: 10 }, false));
+it("Infinity refused", test({ lon: 10, lat: Infinity }, false));
