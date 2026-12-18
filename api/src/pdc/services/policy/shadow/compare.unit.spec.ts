@@ -78,3 +78,16 @@ describe("dayWindows", () => {
     assertThrows(() => dayWindows("2026-12-14T00:00:00.000Z", "2026-12-14T00:00:00.000Z"), Error, "--to");
   });
 });
+
+describe("CSV, injection de formule", () => {
+  it("préfixe d'une apostrophe les textes commençant par = + - @ tabulation ou CR", () => {
+    for (const id of ["=1+1", "+cmd", "-2", "@SUM(A1)", "\tx", "\rx"]) {
+      const { diffs } = diffIncentives([row(id, 1)], []);
+      assert.deepStrictEqual(toCsvLine(diffs[0]).split(",")[1].replace(/^"|"$/g, "").slice(0, 1), "'", id);
+    }
+  });
+  it("laisse les nombres et les textes ordinaires", () => {
+    const { diffs } = diffIncentives([{ ...row("ok-1", -5) }], []);
+    assert.deepStrictEqual(toCsvLine(diffs[0]), "4,ok-1,1,2026-12-13T07:00:00+00:00,-5,,validated,,missing_shadow");
+  });
+});

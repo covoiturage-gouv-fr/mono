@@ -39,8 +39,13 @@ const COLUMNS = [
 
 export const CSV_HEADER = COLUMNS.join(",");
 
+// CSV ouvert dans un tableur : un texte commençant par = + - @ TAB CR serait interprété comme formule.
+function safeCell(value: unknown): string {
+  return cell(typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+}
+
 export function toCsvLine(row: DiffRow): string {
-  return COLUMNS.map((c) => cell(row[c])).join(",");
+  return COLUMNS.map((c) => safeCell(row[c])).join(",");
 }
 
 export function emptyCounts(): CompareCounts {
