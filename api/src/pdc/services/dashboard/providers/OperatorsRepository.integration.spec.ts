@@ -1,6 +1,6 @@
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
-import { NotFoundException } from "#/ilos/common/index.ts";
+import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
 import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { OperatorsRepository } from "./OperatorsRepository.ts";
 
@@ -18,10 +18,22 @@ describe("OperatorsRepository (siret et suppression)", () => {
     await after(db);
   });
 
-  it("autorise plusieurs opérateurs avec le même SIRET", async () => {
-    await repository.createOperator({ name: "A", siret: "11111111111111" });
-    const { id } = await repository.createOperator({ name: "B", siret: "11111111111111" });
-    await repository.updateOperator({ id, name: "B2", siret: "11111111111111" });
+  it("refuse de créer un opérateur avec le SIRET d'un opérateur actif (409)", async () => {
+    const { id } = await repository.createOperator({ name: "A", siret: "11111111111111" });
+    await assertRejects(() => repository.createOperator({ name: "B", siret: "11111111111111" }), ConflictException);
+    await repository.updateOperator({ id, name: "A2", siret: "11111111111111" });
+  });
+
+  it("accepte le SIRET d'un opérateur supprimé", async () => {
+    const { id } = await repository.createOperator({ name: "D", siret: "22222222222222" });
+    await repository.deleteOperator({ id });
+    await repository.createOperator({ name: "D2", siret: "22222222222222" });
+  });
+
+  it("supprimer deux fois : 404 la seconde fois", async () => {
+    const { id } = await repository.createOperator({ name: "E", siret: "33333333333333" });
+    await repository.deleteOperator({ id });
+    await assertRejects(() => repository.deleteOperator({ id }), NotFoundException);
   });
 
   it("updateOperator refuse un opérateur supprimé", async () => {

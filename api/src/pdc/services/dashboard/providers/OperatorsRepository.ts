@@ -1,4 +1,4 @@
-import { NotFoundException, provider } from "#/ilos/common/index.ts";
+import { ConflictException, NotFoundException, provider } from "#/ilos/common/index.ts";
 import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "#/lib/pg/sql.ts";
 import { likeContains } from "#/lib/pg/likeContains.ts";
@@ -88,17 +88,18 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
   async createOperator(
     data: CreateOperatorDataInterface,
   ): Promise<CreateOperatorResultInterface> {
+    // Contrôle applicatif : des SIRET en double peuvent exister en base, une contrainte unique n'est pas posée.
     const query = sql`
-      INSERT INTO ${raw(this.table)} (
-        name, siret
-      ) VALUES (
-        ${data.name}, ${data.siret}
+      INSERT INTO ${raw(this.table)} (name, siret)
+      SELECT ${data.name}, ${data.siret}::varchar
+      WHERE NOT EXISTS (
+        SELECT 1 FROM ${raw(this.table)} WHERE siret = ${data.siret} AND deleted_at IS NULL
       )
       RETURNING _id as id, created_at, name, siret
     `;
     const { rows } = await this.pgConnection.getClient().query<{ id: number }>(query);
     if (rows.length !== 1) {
-      throw new Error(`Unable to create operator ${data}`);
+      throw new ConflictException(`Un opérateur actif porte déjà le SIRET ${data.siret}`, { type: "about:blank" });
     }
     return {
       success: true,
@@ -113,7 +114,7 @@ export class OperatorsRepository implements OperatorsRepositoryInterface {
     const query = sql`
       UPDATE ${raw(this.table)}
       SET deleted_at = NOW()
-      WHERE _id = ${params.id}
+      WHERE _id = ${params.id} AND deleted_at IS NULL
       RETURNING _id
     `;
     const { rows } = await this.pgConnection.getClient().query(query);

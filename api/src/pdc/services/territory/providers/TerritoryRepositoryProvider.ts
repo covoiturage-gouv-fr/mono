@@ -229,7 +229,7 @@ export class TerritoryRepositoryProvider implements TerritoryRepositoryProviderI
       text: `
       UPDATE ${this.table}
         SET deleted_at = NOW()
-        WHERE _id = $1
+        WHERE _id = $1 AND deleted_at IS NULL
       `,
       values: [id],
     };

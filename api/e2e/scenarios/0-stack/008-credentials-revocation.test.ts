@@ -33,18 +33,21 @@ describe("Credentials revocation", () => {
   it("deletes the keys of a deleted operator and refuses their tokens", async () => {
     const admin = new API();
     await admin.callback(ADMIN_EMAIL, ADMIN_PASSWORD);
+    const siret = faker.extra.siret();
     const created = await admin.post<{ id: number }>("/v3/dashboard/operator", {
       name: `revocation ${faker.string.alphanumeric(8)}`,
-      siret: faker.extra.siret(),
+      siret,
     });
     assert.strictEqual(created.status, 200);
     const operator_id = created.body.id;
+    assert.strictEqual((await admin.post("/v3/dashboard/operator", { name: "doublon", siret })).status, 409);
 
     const { access_key, secret_key } = await admin.createCredentials(operator_id);
     const app = await issueToken(access_key, secret_key);
     assert.strictEqual((await app.get(journeys)).status, 200);
 
     assert.strictEqual((await admin.delete(`/v3/dashboard/operator/${operator_id}`)).status, 200);
+    assert.strictEqual((await admin.delete(`/v3/dashboard/operator/${operator_id}`)).status, 404);
 
     assert.strictEqual((await app.get(journeys)).status, 401);
     await assertRejects(() => issueToken(access_key, secret_key));
