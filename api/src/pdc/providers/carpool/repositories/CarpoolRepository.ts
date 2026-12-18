@@ -27,6 +27,7 @@ export class CarpoolRepository {
   public async register(
     data: InsertableCarpool,
     client?: PoolClient,
+    created_at?: Date | string,
   ): Promise<WrittenCarpool> {
     const cl = client ?? (await this.connection.getClient().connect());
     if (!client) {
@@ -61,7 +62,7 @@ export class CarpoolRepository {
         passenger_over_18,
         passenger_seats,
         passenger_contribution,
-        passenger_payments
+        passenger_payments${raw(created_at ? ", created_at" : "")}
       ) VALUES(
         ${data.operator_id},
         ${data.operator_journey_id},
@@ -89,7 +90,7 @@ export class CarpoolRepository {
         ${data.passenger_over_18},
         ${data.passenger_seats},
         ${data.passenger_contribution},
-        ${serializePayments(data.passenger_payments)}
+        ${serializePayments(data.passenger_payments)}${created_at ? sql`, ${created_at}` : raw("")}
       )
       ON CONFLICT (operator_id, operator_journey_id) DO NOTHING
       RETURNING _id, uuid, created_at, updated_at, false::boolean as conflict
