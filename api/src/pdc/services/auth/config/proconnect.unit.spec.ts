@@ -54,6 +54,6 @@ describe("proconnect config, shadow", () => {
 
   it("sans variables hors shadow : refus au chargement", async () => {
     process.env["APP_ENV"] = "production";
-    await assert.rejects(load(), /PROCONNECT_CLIENT_ID/);
+    await assert.rejects(load(), /PROCONNECT_BASE_URL/);
   });
 });
