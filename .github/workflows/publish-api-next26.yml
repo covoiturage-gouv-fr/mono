@@ -1,0 +1,48 @@
+name: Publish API next26
+description: Build and push the Node API image from next26, tagged outside the Flux filters.
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [next26]
+
+jobs:
+  build:
+    name: Build and Push API Node Image
+    if: ${{ github.ref == 'refs/heads/next26' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # never matches v3.x.x nor v3.x.x-rc.N
+      - name: Compute tag
+        id: tag
+        env:
+          SHA: ${{ github.sha }}
+        run: echo "tag=next26-$(date -u +%Y%m%d.%H%M)-${SHA::9}" >> "$GITHUB_OUTPUT"
+      - name: Build and Push API Node Image
+        uses: $/.github/actions/build-image
+        with:
+          name: api
+          context: .
+          tag: ${{ steps.tag.outputs.tag }}
+          dockerfile: ./docker/api-node/Dockerfile
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Summary
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: echo "ghcr.io/${GITHUB_REPOSITORY_OWNER}/api:${TAG}" >> "$GITHUB_STEP_SUMMARY"
