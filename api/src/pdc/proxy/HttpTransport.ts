@@ -26,9 +26,7 @@ import { join } from "#/lib/path/index.ts";
 import { Sentry, SentryProvider, setupExpressErrorHandler } from "#/pdc/providers/sentry/index.ts";
 import { shouldHandleError } from "#/pdc/providers/sentry/scrub.ts";
 import { registerExpressRoute } from "#/pdc/proxy/helpers/registerExpressRoute.ts";
-import { asyncHandler } from "./helpers/asyncHandler.ts";
 import { flushCacheHandler } from "./helpers/flushCacheHandler.ts";
-import { createRPCPayload } from "./helpers/createRPCPayload.ts";
 import { problemDocHandler } from "./helpers/problemDocHandler.ts";
 import { versions } from "./config/API_VERSION.ts";
 import { startHealthServer } from "./helpers/healthServer.ts";
@@ -38,6 +36,7 @@ import { dataWrapMiddleware, errorHandlerMiddleware } from "./middlewares/index.
 import { notFoundMiddleware } from "./middlewares/notFoundMiddleware.ts";
 import { bodyMiddlewares } from "./middlewares/originGuard.ts";
 import { authRateLimiter, monHonorCertificateRateLimiter, rateLimiter } from "./middlewares/rateLimiter.ts";
+import { honorRoute } from "./helpers/honorRoute.ts";
 import { sessionMiddleware } from "./middlewares/sessionMiddleware.ts";
 
 const log = taggedLogger("[http]");
@@ -260,16 +259,7 @@ export class HttpTransport implements TransportInterface {
     this.app.post(
       "/honor",
       monHonorCertificateRateLimiter(),
-      asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
-        await this.kernel.handle(
-          createRPCPayload(
-            "honor:save",
-            { type: req.body.type, employer: req.body.employer },
-            { permissions: ["common.honor.save"] },
-          ),
-        );
-        res.status(201).json({ saved: true });
-      }),
+      honorRoute(this.kernel),
     );
   }
 
