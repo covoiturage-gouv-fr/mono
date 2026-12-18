@@ -132,6 +132,21 @@ describe("MetadataRepositoryProvider", () => {
     ]);
   });
 
+  it("Should read the last inserted row on equal datetime", async () => {
+    const datetime = new Date("2020-06-01");
+    await repository.set([
+      { policy_id: 2, key: "tie", value: 1, datetime },
+      { policy_id: 2, key: "tie", value: 2, datetime },
+    ]);
+    assert.deepStrictEqual(await repository.get(2, ["tie", "none"]), [{
+      policy_id: 2,
+      key: "tie",
+      value: 2,
+      datetime,
+    }]);
+    assert.deepStrictEqual(await repository.get(2, []), []);
+  });
+
   it("Should delete meta", async () => {
     const data = [
       {
