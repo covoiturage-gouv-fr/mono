@@ -76,7 +76,7 @@ Le runtime reste Deno ; la chaîne Node 26 cohabite (`package.json`, `package-lo
 
 - Outillage : `nix develop .#api-node`, puis `just node-install`, `just node-typecheck`, `just check-erasable` (syntaxe refusée par la suppression des types : enum, propriétés de paramètre, décorateurs), `just check-pins`, `just node-audit`. Lancement sous Node : `just serve-node`, `just api-node <commande>`, `just migrate-node`. Image : `docker/api-node/Dockerfile` ; `just migrate` y tourne sous Node (Deno absent), CA PostgreSQL via `APP_POSTGRES_CA_PATH` ou `APP_POSTGRES_CA`.
 - Syntaxe : pas de décorateur (ILOS : `static readonly ilos = handler({...})` et `static readonly inject = [...] as const`), pas d'`enum` (objets `as const`), pas de propriété de paramètre, `import type` pour les types.
-- Node 26.15.0 exigé (`engines` + `engine-strict`), TypeScript 7 (`tsc` natif) en `noEmit` : Node exécute le TypeScript par suppression des types (`erasableSyntaxOnly`), sans build.
+- Node 26.15.0 minimum en local (`engines` + `engine-strict`), image en 26.15.1 (correctif de sécurité), (`engines` + `engine-strict`) TypeScript 7 (`tsc` natif) en `noEmit` : Node exécute le TypeScript par suppression des types (`erasableSyntaxOnly`), sans build.
 - `.npmrc` : `ignore-scripts`, `save-exact`, `allow-git=none`, `engine-strict`, `audit-level=high`, `min-release-age=7` (jours, npm >= 11.10).
 - Options d'exécution prévues, toutes vérifiées sur Node 26.15.0 :
   - `NODE_OPTIONS="--disable-proto=throw --max-old-space-size-percentage=70"` : `__proto__` lève `ERR_PROTO_ACCESS` ; tas V8 = 70 % de la mémoire.
