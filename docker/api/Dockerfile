@@ -8,6 +8,8 @@ RUN useradd --uid 1993 --user-group deno \
   && chown deno:deno /app/
 
 ENV DENO_DIR=/app/
+# readOnlyRootFilesystem: latest.txt never written, so every run would call dl.deno.land
+ENV DENO_NO_UPDATE_CHECK=1
 ENV DENO_INSTALL_ROOT=/usr/local
 
 ARG DENO_VERSION
