@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import sql from "#/lib/pg/sql.ts";
-import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
+import { type DbContext, insertUser, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
@@ -32,31 +33,61 @@ describe("UsersRepository purge selection", () => {
 
   beforeAll(async () => {
     db = await before();
-    repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
+    repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection), new PersonalDataProvider());
     // A: à avertir (operator, inactif 13 mois, jamais averti)
-    await db.connection.getClient().query(sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at)
-      VALUES ('warn@purge.test', 'A', 'A', 'operator.user', now() - '13 months'::interval)`);
+    await insertUser(db.connection, {
+      email: "warn@purge.test",
+      firstname: "A",
+      lastname: "A",
+      role: "operator.user",
+      columns: { last_login_at: sql`now() - '13 months'::interval` },
+    });
     // B: registry exclu (inactif mais registry.admin)
-    await db.connection.getClient().query(sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at)
-      VALUES ('registry@purge.test', 'B', 'B', 'registry.admin', now() - '13 months'::interval)`);
+    await insertUser(db.connection, {
+      email: "registry@purge.test",
+      firstname: "B",
+      lastname: "B",
+      role: "registry.admin",
+      columns: { last_login_at: sql`now() - '13 months'::interval` },
+    });
     // C: récent, non éligible
-    await db.connection.getClient().query(sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at)
-      VALUES ('recent@purge.test', 'C', 'C', 'territory.user', now() - '1 month'::interval)`);
+    await insertUser(db.connection, {
+      email: "recent@purge.test",
+      firstname: "C",
+      lastname: "C",
+      role: "territory.user",
+      columns: { last_login_at: sql`now() - '1 month'::interval` },
+    });
     // D: à supprimer (averti il y a 8 jours, pas reconnecté)
-    await db.connection.getClient().query(
-      sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at, deletion_warned_at)
-      VALUES ('delete@purge.test', 'D', 'D', 'operator.user', now() - '13 months'::interval, now() - '8 days'::interval)`,
-    );
+    await insertUser(db.connection, {
+      email: "delete@purge.test",
+      firstname: "D",
+      lastname: "D",
+      role: "operator.user",
+      columns: {
+        last_login_at: sql`now() - '13 months'::interval`,
+        deletion_warned_at: sql`now() - '8 days'::interval`,
+      },
+    });
     // E: averti il y a 8 jours MAIS reconnecté depuis (last_login > warned) → survit
-    await db.connection.getClient().query(
-      sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at, deletion_warned_at)
-      VALUES ('reconnected@purge.test', 'E', 'E', 'operator.user', now() - '1 hour'::interval, now() - '8 days'::interval)`,
-    );
+    await insertUser(db.connection, {
+      email: "reconnected@purge.test",
+      firstname: "E",
+      lastname: "E",
+      role: "operator.user",
+      columns: { last_login_at: sql`now() - '1 hour'::interval`, deletion_warned_at: sql`now() - '8 days'::interval` },
+    });
     // F: registry averti il y a 8 jours, pas reconnecté → JAMAIS supprimé (exclusion registry sur la requête destructive)
-    await db.connection.getClient().query(
-      sql`INSERT INTO auth.users (email, firstname, lastname, role, last_login_at, deletion_warned_at)
-      VALUES ('registry-delete@purge.test', 'F', 'F', 'registry.admin', now() - '13 months'::interval, now() - '8 days'::interval)`,
-    );
+    await insertUser(db.connection, {
+      email: "registry-delete@purge.test",
+      firstname: "F",
+      lastname: "F",
+      role: "registry.admin",
+      columns: {
+        last_login_at: sql`now() - '13 months'::interval`,
+        deletion_warned_at: sql`now() - '8 days'::interval`,
+      },
+    });
   });
   afterAll(async () => {
     await after(db);
@@ -73,7 +104,7 @@ describe("UsersRepository purge selection", () => {
 
   it("markUserWarned: pose deletion_warned_at", async () => {
     const { rows: [{ _id }] } = await db.connection.getClient().query<{ _id: number }>(sql`
-      SELECT _id FROM auth.users WHERE email = 'warn@purge.test'`);
+      SELECT user_id AS _id FROM auth.user_personal_data WHERE email_index = 'warn@purge.test'`);
     await repository.markUserWarned(_id);
     const { rows } = await db.connection.getClient().query<{ deletion_warned_at: string | null }>(sql`
       SELECT deletion_warned_at FROM auth.users WHERE _id = ${_id}`);
@@ -84,11 +115,11 @@ describe("UsersRepository purge selection", () => {
     const rows = await repository.findUsersToDelete("7 days");
     const ids = new Set(rows.map((r) => r._id));
     const { rows: [{ _id: delId }] } = await db.connection.getClient().query<{ _id: number }>(sql`
-      SELECT _id FROM auth.users WHERE email = 'delete@purge.test'`);
+      SELECT user_id AS _id FROM auth.user_personal_data WHERE email_index = 'delete@purge.test'`);
     const { rows: [{ _id: recoId }] } = await db.connection.getClient().query<{ _id: number }>(sql`
-      SELECT _id FROM auth.users WHERE email = 'reconnected@purge.test'`);
+      SELECT user_id AS _id FROM auth.user_personal_data WHERE email_index = 'reconnected@purge.test'`);
     const { rows: [{ _id: registryId }] } = await db.connection.getClient().query<{ _id: number }>(sql`
-      SELECT _id FROM auth.users WHERE email = 'registry-delete@purge.test'`);
+      SELECT user_id AS _id FROM auth.user_personal_data WHERE email_index = 'registry-delete@purge.test'`);
     assert.deepStrictEqual(ids.has(delId), true);
     assert.deepStrictEqual(ids.has(recoId), false); // reconnecté depuis l'avertissement
     assert.deepStrictEqual(ids.has(registryId), false); // registry exclu même averti et non reconnecté
@@ -100,7 +131,7 @@ describe("UsersRepository purge selection", () => {
     const removedIds = new Set(removed.map((r) => r._id));
 
     const { rows: remaining } = await db.connection.getClient().query<{ email: string }>(sql`
-      SELECT email FROM auth.users WHERE email IN ('delete@purge.test', 'reconnected@purge.test', 'registry-delete@purge.test')`);
+      SELECT email FROM auth.user_personal_data WHERE email_index IN ('delete@purge.test', 'reconnected@purge.test', 'registry-delete@purge.test')`);
     const remainingEmails = remaining.map((r) => r.email);
 
     assert.deepStrictEqual(removed.length, 1); // seul delete@purge.test est éligible

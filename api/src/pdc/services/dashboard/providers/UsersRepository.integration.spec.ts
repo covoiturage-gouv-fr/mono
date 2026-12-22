@@ -3,6 +3,7 @@ import { after as afterAll, before as beforeAll, describe, it } from "node:test"
 import { assertRejects } from "#/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
 import sql from "#/lib/pg/sql.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 import { UsersRepository } from "./UsersRepository.ts";
@@ -19,7 +20,7 @@ describe("UsersRepository", () => {
   beforeAll(async () => {
     db = await before();
     scopeRepository = new UserScopeRepository(db.connection);
-    repository = new UsersRepository(db.connection, scopeRepository);
+    repository = new UsersRepository(db.connection, scopeRepository, new PersonalDataProvider());
   });
 
   afterAll(async () => {
@@ -197,7 +198,7 @@ describe("UsersRepository multi-scope (pivot)", () => {
 
   beforeAll(async () => {
     db = await before();
-    repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
+    repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection), new PersonalDataProvider());
     await ensureTerritory(310);
     await ensureTerritory(311);
   });
@@ -412,7 +413,7 @@ describe("UsersRepository : accès et e-mail", () => {
 
   beforeAll(async () => {
     db = await before();
-    repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection));
+    repository = new UsersRepository(db.connection, new UserScopeRepository(db.connection), new PersonalDataProvider());
     for (const id of [310, 311]) {
       await db.connection.getClient().query(sql`
         INSERT INTO territory.territory_group (_id, company_id, name)

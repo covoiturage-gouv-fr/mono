@@ -25,6 +25,7 @@ import { CreateJourneyAction } from "#/pdc/services/acquisition/actions/CreateJo
 import { PatchJourneyAction } from "#/pdc/services/acquisition/actions/PatchJourneyAction.ts";
 import { UpdateUserAction } from "#/pdc/services/dashboard/actions/users/UpdateUserAction.ts";
 import { MANAGE_SCOPES_PERMISSION } from "#/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { UsersRepository } from "#/pdc/services/dashboard/providers/UsersRepository.ts";
 import { isAtLeastV3_5 } from "#/pdc/services/acquisition/contracts/apiVersion.ts";
 import { bootValidator, discoverInputs, macro, schemaOf } from "./inputs.ts";
@@ -45,9 +46,10 @@ const acquisition = {
 };
 const createAction = new CreateJourneyAction(validator, acquisition as never);
 const patchAction = new PatchJourneyAction(acquisition as never);
-const emptyDb = { getClient: () => ({ query: () => Promise.resolve({ rows: [] }) }) };
+const emptyClient = { query: () => Promise.resolve({ rows: [] }), release: () => {} };
+const emptyDb = { getClient: () => ({ ...emptyClient, connect: () => Promise.resolve(emptyClient) }) };
 const updateUserAction = new UpdateUserAction(
-  new UsersRepository(emptyDb as never, {} as never),
+  new UsersRepository(emptyDb as never, {} as never, new PersonalDataProvider()),
   { destroyByUser: async () => undefined } as never,
   {} as never,
 );

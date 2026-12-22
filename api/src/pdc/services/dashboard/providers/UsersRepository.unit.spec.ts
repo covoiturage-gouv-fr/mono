@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { assertRejects } from "#/lib/test/assert.ts";
 import pg from "pg";
 import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { UsersRepository } from "./UsersRepository.ts";
 
 type Query = { text: string; values: unknown[] };
@@ -14,17 +15,20 @@ describe("UsersRepository (e-mail)", () => {
   let updatedRows: unknown[] = [{ _id: 7 }];
   const scopes: Array<[number, number, boolean]> = [];
 
+  const run = (q: Query | string) => {
+    if (typeof q === "string") return Promise.resolve({ rows: [] });
+    queries.push(q);
+    if (q.text.includes("SELECT user_id")) return Promise.resolve({ rows: taken ? [{ _id: 99 }] : [] });
+    if (q.text.includes("INSERT INTO") || q.text.includes("UPDATE")) {
+      if (insertError) return Promise.reject(insertError);
+      return Promise.resolve({ rows: q.text.includes("UPDATE") ? updatedRows : [{ _id: 7 }] });
+    }
+    return Promise.resolve({ rows: [] });
+  };
   const connection = {
     getClient: () => ({
-      query: (q: Query) => {
-        queries.push(q);
-        if (q.text.includes("lower(email)")) return Promise.resolve({ rows: taken ? [{ _id: 99 }] : [] });
-        if (q.text.includes("INSERT INTO") || q.text.includes("UPDATE")) {
-          if (insertError) return Promise.reject(insertError);
-          return Promise.resolve({ rows: q.text.includes("UPDATE") ? updatedRows : [{ _id: 7 }] });
-        }
-        return Promise.resolve({ rows: [] });
-      },
+      query: run,
+      connect: async () => ({ query: run, release: () => {} }),
     }),
   };
   const userScopeRepository = {
@@ -33,7 +37,7 @@ describe("UsersRepository (e-mail)", () => {
     },
   };
   // deno-lint-ignore no-explicit-any
-  const repository = new UsersRepository(connection as any, userScopeRepository as any);
+  const repository = new UsersRepository(connection as any, userScopeRepository as any, new PersonalDataProvider());
 
   const base = { firstname: "A", lastname: "B", role: "territory.user" as const, territory_id: 5 };
   const reset = () => {
