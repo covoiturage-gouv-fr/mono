@@ -1,3 +1,4 @@
+import process from "node:process";
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 
@@ -52,10 +53,10 @@ describe("config des services utilisant SessionRepository", () => {
     it(`${service} résout connections.redis`, async () => {
       const previous = new Map<string, string | undefined>();
       const set = (key: string, value: string) => {
-        previous.set(key, Deno.env.get(key));
-        Deno.env.set(key, value);
+        previous.set(key, process.env[key]);
+        process.env[key] = value;
       };
-      for (const key of PLACEHOLDERS) if (!Deno.env.get(key)) set(key, "http://x.test");
+      for (const key of PLACEHOLDERS) if (!process.env[key]) set(key, "http://x.test");
       for (const [key, value] of Object.entries(ENV)) set(key, value);
       try {
         const { config } = service === "territory"
@@ -64,7 +65,7 @@ describe("config des services utilisant SessionRepository", () => {
         const { ConfigStore } = await import("@/ilos/core/extensions/Config.ts");
         assertEquals(typeof new ConfigStore(config).get("connections.redis"), "object");
       } finally {
-        for (const [key, value] of previous) value === undefined ? Deno.env.delete(key) : Deno.env.set(key, value);
+        for (const [key, value] of previous) value === undefined ? delete process.env[key] : process.env[key] = value;
       }
     });
   }

@@ -1,6 +1,7 @@
 import { assert, assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { parse } from "dep:yaml";
+import { readFileSync } from "node:fs";
 import { Struct, validate } from "@/lib/superstruct/index.ts";
 import {
   CreateExternalCampaign,
@@ -25,7 +26,7 @@ type Schema = {
   maxLength?: number;
   type?: string;
 };
-const spec = parse(Deno.readTextFileSync(new URL("../../../../../specs/api-v3.6.yaml", import.meta.url))) as {
+const spec = parse(readFileSync(new URL("../../../../../specs/api-v3.6.yaml", import.meta.url), "utf8")) as {
   components: { schemas: Record<string, Schema> };
   tags: { name: string; description: string }[];
 };

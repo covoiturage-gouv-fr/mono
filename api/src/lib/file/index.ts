@@ -1,4 +1,6 @@
 import { env_or_default } from "@/lib/env/index.ts";
+import { chmodSync, createReadStream, type Stats, writeFileSync } from "node:fs";
+import { chmod, readFile as fsReadFile, stat as fsStat, unlink, writeFile } from "node:fs/promises";
 
 /**
  * Create a new temporary directory if it doesn't exist yet.
@@ -15,43 +17,20 @@ export function getTmpDir(): string {
   );
 }
 
-export type OpenFileOptions = Deno.OpenOptions;
-export type OpenFileDescriptor = Deno.FsFile;
+const isNotFound = (error: unknown): boolean => (error as NodeJS.ErrnoException)?.code === "ENOENT";
 
-/**
- * Create and open a file for reading and writing.
- *
- * @example
- * const fd = await open("example.txt", { read: true, write: true });
- * fd.close();
- *
- * @example
- * const df = await open("example.txt", { write: true, append: true });
- * await fd.write(new TextEncoder().encode("Hello, World!"));
- * await fd.write(new TextEncoder().encode("Hello, World!"));
- * fd.close();
- *
- * @param filepath
- * @param options
- * @returns
- */
-export async function open(filepath: string, options: OpenFileOptions = { read: true }): Promise<OpenFileDescriptor> {
-  return Deno.open(filepath, {
-    ...options,
-    create: true,
-  });
-}
+export type WriteFileOptions = { mode?: number; append?: boolean };
 
-export async function read(filepath: string): Promise<Deno.FsFile> {
+export async function read(filepath: string): Promise<{ readable: ReadableStream<Uint8Array> }> {
   if (!await exists(filepath)) {
     throw new Error(`File not found: ${filepath}`);
   }
 
-  return Deno.open(filepath, { read: true });
+  return { readable: ReadableStream.from<Uint8Array>(createReadStream(filepath)) };
 }
 
-export function stat(filepath: string): Promise<Deno.FileInfo> {
-  return Deno.stat(filepath);
+export function stat(filepath: string): Promise<Stats> {
+  return fsStat(filepath);
 }
 
 export async function exists(filepath: string): Promise<boolean> {
@@ -59,30 +38,37 @@ export async function exists(filepath: string): Promise<boolean> {
     await stat(filepath);
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFound(error)) {
       return false;
     }
     throw error;
   }
 }
 
-export async function readFile(filepath: string) {
-  return Deno.readFile(filepath);
+export function readFile(filepath: string) {
+  return fsReadFile(filepath);
 }
 
-export async function readTextFile(filepath: string): Promise<string> {
-  return Deno.readTextFile(filepath);
+export function readTextFile(filepath: string): Promise<string> {
+  return fsReadFile(filepath, "utf8");
 }
 
-export function writeSync(filepath: string, data: string, options?: Deno.WriteFileOptions): void {
-  return Deno.writeTextFileSync(filepath, data, options);
+export function writeSync(filepath: string, data: string, options: WriteFileOptions = {}): void {
+  writeFileSync(filepath, data, { mode: options.mode, flag: options.append ? "a" : "w" });
+  // `mode` only applies on creation with Node: enforce it on existing files too
+  if (options.mode !== undefined) chmodSync(filepath, options.mode);
+}
+
+export async function write(filepath: string, data: string, options: WriteFileOptions = {}): Promise<void> {
+  await writeFile(filepath, data, { mode: options.mode, flag: options.append ? "a" : "w" });
+  if (options.mode !== undefined) await chmod(filepath, options.mode);
 }
 
 export async function remove(filepath: string): Promise<void> {
   try {
-    await Deno.remove(filepath);
+    await unlink(filepath);
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) {
+    if (!isNotFound(error)) {
       throw new Error(`Failed to remove file ${filepath}: ${(error as Error).message}`);
     }
     // File doesn't exist, which is fine for a remove operation

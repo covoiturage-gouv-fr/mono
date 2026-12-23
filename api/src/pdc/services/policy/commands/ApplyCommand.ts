@@ -1,4 +1,5 @@
 import { command, CommandInterface, ContextType, KernelInterfaceResolver, ResultType } from "@/ilos/common/index.ts";
+import { write } from "@/lib/file/index.ts";
 import { taggedLogger } from "@/lib/logger/tagged.ts";
 import { get } from "@/lib/object/index.ts";
 import { CampaignRepository } from "@/pdc/providers/campaign/repositories/CampaignRepository.ts";
@@ -154,7 +155,7 @@ export class ApplyCommand implements CommandInterface {
       to,
       perimeter: options.perimeter,
     });
-    await Deno.writeTextFile(options.out, toCsv(rows), { mode: 0o600 });
+    await write(options.out, toCsv(rows), { mode: 0o600 });
     log.info("dry-run written", { policy_id: options.campaigns[0], out: options.out, trips: rows.length });
     return "";
   }

@@ -1,3 +1,4 @@
+import process from "node:process";
 import { assertEquals, assertRejects } from "dep:assert";
 import { afterEach, describe, it } from "dep:testing-bdd";
 import { ContextType, NotFoundException } from "@/ilos/common/index.ts";
@@ -9,20 +10,22 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
   const ctx = { call: {}, channel: { service: "proxy" } } as ContextType;
   const KEY = "APP_FEATURE_EXTERNAL_CAMPAIGNS";
 
-  afterEach(() => Deno.env.delete(KEY));
+  afterEach(() => {
+    delete process.env[KEY];
+  });
 
   it("404 quand la variable est absente", async () => {
-    Deno.env.delete(KEY);
+    delete process.env[KEY];
     await assertRejects(() => middleware.process({}, ctx, next, undefined), NotFoundException);
   });
 
   it("404 quand la variable vaut autre chose que true", async () => {
-    Deno.env.set(KEY, "false");
+    process.env[KEY] = "false";
     await assertRejects(() => middleware.process({}, ctx, next, undefined), NotFoundException);
   });
 
   it("passe quand la variable vaut true", async () => {
-    Deno.env.set(KEY, "true");
+    process.env[KEY] = "true";
     assertEquals(await middleware.process({}, ctx, next, undefined), "next() called");
   });
 
@@ -36,21 +39,21 @@ describe("ExternalCampaignsFeatureMiddleware", () => {
       ({ call: { user: { role: "operator.admin" }, api_version_range }, channel: { service: "proxy" } }) as ContextType;
 
     it("passe en v3.6", async () => {
-      Deno.env.set(KEY, "true");
+      process.env[KEY] = "true";
       for (const v of ["3.6", "3.6.0", "v3.6"]) {
         assertEquals(await middleware.process({}, apiKey(v), next, undefined), "next() called", v);
       }
     });
 
     it("404 avant la v3.6, même flag allumé", async () => {
-      Deno.env.set(KEY, "true");
+      process.env[KEY] = "true";
       for (const v of ["3", "3.3", "3.4", "3.5", "v3.5", "3.x", "", "*"]) {
         await assertRejects(() => middleware.process({}, apiKey(v), next, undefined), NotFoundException, undefined, v);
       }
     });
 
     it("l'espace partenaires (session) reste en /v3", async () => {
-      Deno.env.set(KEY, "true");
+      process.env[KEY] = "true";
       assertEquals(await middleware.process({}, session("3"), next, undefined), "next() called");
     });
   });
