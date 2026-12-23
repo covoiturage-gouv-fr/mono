@@ -86,6 +86,10 @@ La production est correcte, mais les commits d'origine de `next` n'ont pas été
 
   Les rc de la version publiée sont de toute façon dépassés.
 
+### Déploiement non lancé après une release
+
+Ne pas relancer semantic-release : la release est déjà publiée. Si le job `release` échoue après la publication (commentaires de release), `release-deploy` part quand même. Sinon, relancer le seul job `release-deploy` du run, ou lancer chaque workflow par `gh workflow run <fichier> --ref <tag>` avec les entrées : `-f env=demo|production` (observatory, partner), `-f cible=recette|stable` (techdoc).
+
 ### Prérelease abandonnée
 
 La demo suit la plus haute version : pas de retour arrière automatique. Publier une version supérieure, ou suspendre l'automatisation Flux côté infra. Le schéma de la base demo reste migré jusqu'au prochain reset.
