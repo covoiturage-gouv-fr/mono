@@ -494,12 +494,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          for tag in $(gh api "repos/$GH_REPO/releases?per_page=5" --jq '.[] | select(.draft | not) | .tag_name'); do
-            if [ "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA" ]; then
-              echo "tag=$tag" >> "$GITHUB_OUTPUT"
-              break
-            fi
-          done
+          tag=$(gh api "repos/$GH_REPO/releases?per_page=1" --jq '.[0].tag_name')
+          sha=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+          if [ "$sha" = "$GITHUB_SHA" ]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::aucune release publiée sur $GITHUB_SHA"
+          fi
 
   release-deploy:
     name: (chore) deploy release
