@@ -88,7 +88,7 @@ La production est correcte, mais les commits d'origine de `next` n'ont pas été
 
 ### Déploiement non lancé après une release
 
-Ne pas relancer semantic-release : la release est déjà publiée. Relancer le seul job `release-deploy` du run. S'il a été sauté parce que le job `release` a échoué après la publication, lancer chaque workflow par `gh workflow run <fichier> --ref <tag>` avec les entrées : `-f env=demo|production` (observatory, partner), `-f cible=recette|stable` (techdoc).
+Ne pas relancer semantic-release : la release est déjà publiée. Si le job `release` échoue après la publication (commentaires de release), `release-deploy` part quand même. Sinon, relancer le seul job `release-deploy` du run, ou lancer chaque workflow par `gh workflow run <fichier> --ref <tag>` avec les entrées : `-f env=demo|production` (observatory, partner), `-f cible=recette|stable` (techdoc).
 
 ### Prérelease abandonnée
 

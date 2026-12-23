@@ -469,8 +469,8 @@ jobs:
       issues: write # release comments
       pull-requests: write # release comments
     outputs:
-      published: ${{ steps.semantic.outputs.new_release_published }}
-      tag: ${{ steps.semantic.outputs.new_release_git_tag }}
+      published: ${{ steps.semantic.outputs.new_release_published == 'true' || steps.recover.outputs.tag != '' }}
+      tag: ${{ steps.semantic.outputs.new_release_git_tag || steps.recover.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -486,6 +486,20 @@ jobs:
             conventional-changelog-conventionalcommits@8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The release comments come after publication: if they fail, the action sets no output
+      - name: Recover a release published before the failure
+        id: recover
+        if: ${{ failure() && steps.semantic.outcome == 'failure' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for tag in $(gh api "repos/$GH_REPO/releases?per_page=5" --jq '.[] | select(.draft | not) | .tag_name'); do
+            if [ "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA" ]; then
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
 
   release-deploy:
     name: (chore) deploy release
