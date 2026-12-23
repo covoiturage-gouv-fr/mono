@@ -1,8 +1,0 @@
-.venv/
-staticfiles/
-medias/
-**/__pycache__/
-**/tests/
-README.md
-justfile
-.env*
