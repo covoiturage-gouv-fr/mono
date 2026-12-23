@@ -465,17 +465,19 @@ jobs:
       - observatory-smoke
       - zizmor
     permissions:
-      contents: read
-      actions: read # required by semantic-release
-      issues: write # required by semantic-release
-      security-events: write # required by semantic-release
-      pull-requests: read # required by semantic-release
+      contents: write # tag and release
+      issues: write # release comments
+      pull-requests: write # release comments
+    outputs:
+      published: ${{ steps.semantic.outputs.new_release_published }}
+      tag: ${{ steps.semantic.outputs.new_release_git_tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false # otherwise, the token used is GITHUB_TOKEN, instead of your personal token
+          persist-credentials: false # semantic-release authenticates itself through the GITHUB_TOKEN env var
       - name: Semantic Release
+        id: semantic
         uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
         with:
           # Required by the conventionalcommits preset used in .releaserc
@@ -483,4 +485,32 @@ jobs:
           extra_plugins: |
             conventional-changelog-conventionalcommits@8
         env:
-          GITHUB_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN_RELEASE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release-deploy:
+    name: (chore) deploy release
+    runs-on: ubuntu-latest
+    needs: [release]
+    # always(): a skipped upstream job would skip this one, and a new push would
+    # cancel the run after publication, leaving the release undeployed
+    if: ${{ always() && needs.release.outputs.published == 'true' }}
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch deployments
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          rc=0
+          run() { gh workflow run "$@" --ref "$TAG" || { echo "::error::$1 non lancé"; rc=1; }; }
+          case "$TAG" in
+            *-*) env=demo cible=recette ;;
+            *)   env=production cible=stable; run deploy-attestation.yml ;;
+          esac
+          run deploy-api.yml
+          run deploy-observatory.yml -f env="$env"
+          run deploy-partner.yml -f env="$env"
+          run deploy-techdoc.yml -f cible="$cible"
+          exit "$rc"

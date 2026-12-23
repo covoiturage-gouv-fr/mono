@@ -121,10 +121,12 @@ datalake / cms / other docker/ dirs / .github ...) can **never** cut a release, 
 - A data-only PR retitled `fix(api)` to force a release: gate 2 ok, but gate 1 sees no app
   files -> `release` job skipped -> still no release.
 
-**Why it matters:** `deploy-api` / `deploy-partner` / `deploy-observatory` fire on
-`release: published` and build an image tagged with the **release tag**, which the cluster
-deploys. A manual `workflow_dispatch` builds a `github.sha`-tagged image the cluster does not
-reference -> no rollout. A real release is the only way to deploy app code.
+**Why it matters:** the `release` job publishes the tag, then the `release-deploy` job dispatches
+`deploy-api` / `deploy-partner` / `deploy-observatory` / `deploy-techdoc` (and `deploy-attestation`
+for stable) on that tag. They build an image tagged with the **release tag**, which the cluster
+deploys. `on: release` remains for releases published by hand. A manual dispatch on a branch,
+not a tag, still builds a `github.sha`-tagged image the cluster does not reference -> no rollout.
+A real release is the only way to deploy app code.
 
 **Where it deploys depends on `$BASE`** (step 1b): merged into `next` -> `rc` in **demo only**;
 merged into `main` -> stable in **production** (the API also redeploys demo; the apps keep the last `rc` there). A prerelease migrates the demo database:
