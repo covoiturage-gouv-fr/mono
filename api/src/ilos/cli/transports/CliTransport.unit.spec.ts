@@ -13,26 +13,28 @@ import { CliTransport } from "./CliTransport.ts";
 
 describe("Cli transport", () => {
   const fake = sinon.fake();
-  @commandDecorator({
-    signature: "hello <name>",
-    description: "The hello world command",
-    options: [
-      {
-        signature: "-h, --hi",
-        description: "Say hi",
-      },
-    ],
-  })
   class BasicCommand {
+    static readonly ilos = commandDecorator({
+      signature: "hello <name>",
+      description: "The hello world command",
+      options: [
+        {
+          signature: "-h, --hi",
+          description: "Say hi",
+        },
+      ],
+    });
+
     public async call(name: string, options?: any): Promise<void> {
       fake(name, options);
     }
   }
 
-  @kernelDecorator({
-    commands: [BasicCommand],
-  })
   class BasicKernel extends Kernel {
+    static readonly ilos = kernelDecorator({
+      commands: [BasicCommand],
+    });
+
     override readonly extensions: NewableType<ExtensionInterface>[] = [CommandExtension];
   }
 

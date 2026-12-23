@@ -7,14 +7,16 @@ import { alias } from "../contracts/create.schema.ts";
 import { phoneComplianceHelper } from "../helpers/phoneComplianceHelper.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("registry.operator.create"), [
-    "validate",
-    alias,
-  ]],
-})
 export class CreateOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("registry.operator.create"), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {

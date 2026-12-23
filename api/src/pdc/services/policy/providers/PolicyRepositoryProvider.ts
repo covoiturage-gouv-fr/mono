@@ -9,10 +9,12 @@ import { PolicyRepositoryProviderInterfaceResolver, SerializedPolicyInterface } 
 
 const log = taggedLogger("[campaign]");
 
-@provider({
-  identifier: PolicyRepositoryProviderInterfaceResolver,
-})
 export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfaceResolver {
+  static readonly ilos = provider({
+    identifier: PolicyRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly table = "policy.policies";
   public readonly getTerritorySelectorFn = "territory.get_selector_by_territory_id";
   private readonly tableTerritory = "territory.territory_group";

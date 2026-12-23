@@ -1,4 +1,4 @@
-import { provider } from "@/ilos/common/Decorators.ts";
+import { provider } from "@/ilos/common/meta.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
 import {
@@ -30,10 +30,12 @@ export abstract class TerritoryRepositoryInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: TerritoryRepositoryInterfaceResolver,
-})
 export class TerritoryRepository {
+  static readonly ilos = provider({
+    identifier: TerritoryRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly territoryTable = "territory.territory_group";
   public readonly pivotTable = "territory.territory_group_selector";
   public readonly geoTable = "geo.perimeters";

@@ -16,10 +16,12 @@ export abstract class LogRepositoryInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: LogRepositoryInterfaceResolver,
-})
 export class LogRepository {
+  static readonly ilos = provider({
+    identifier: LogRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   protected readonly table = "export.logs";
 
   constructor(protected connection: DenoPostgresConnection) {}

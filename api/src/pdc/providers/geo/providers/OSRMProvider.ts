@@ -7,8 +7,9 @@ import { PointInterface, RouteMeta, RouteMetaProviderInterface } from "../interf
 
 const log = taggedLogger("[geo]");
 
-@provider()
 export class OSRMProvider implements RouteMetaProviderInterface {
+  static readonly ilos = provider();
+
   // Requires port-forwarding: just forward osrm in the infra repository
   protected domain = env_or_fail(
     "OSRM_URL",

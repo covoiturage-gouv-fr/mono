@@ -9,10 +9,12 @@ import {
 
 import { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
 
-@provider({
-  identifier: CompanyRepositoryProviderInterfaceResolver,
-})
 export class CompanyRepositoryProvider implements CompanyRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: CompanyRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly table = "company.companies";
 
   constructor(protected pgConnection: DenoPostgresConnection) {}

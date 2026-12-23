@@ -75,8 +75,10 @@ export type ProConnectUserInfo = {
   has_siret: boolean;
 };
 
-@provider()
 export class ProConnectOIDCProvider implements InitHookInterface {
+  static readonly ilos = provider();
+  static readonly inject = [ConfigInterfaceResolver, UserRepository] as const;
+
   #enabled = false;
   protected JWKS: ReturnType<typeof createRemoteJWKSet> | undefined;
   protected clientConfig: client.Configuration | undefined;

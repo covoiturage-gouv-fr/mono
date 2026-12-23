@@ -6,10 +6,11 @@ import {
   ServiceContainerInterface,
 } from "@/ilos/common/index.ts";
 
-@extension({
-  name: "middlewares",
-})
 export class Middlewares implements RegisterHookInterface {
+  static readonly ilos = extension({
+    name: "middlewares",
+  });
+
   constructor(
     protected readonly middlewares: (NewableType<MiddlewareInterface> | [
       string,
@@ -30,14 +31,7 @@ export class Middlewares implements RegisterHookInterface {
         const [id, target] = def;
         container.bind(id).to(target);
       } else {
-        const identifier = Reflect.getMetadata(
-          "extension:identifier",
-          def,
-        ) as string;
         container.bind(def).toSelf();
-        if (identifier) {
-          container.bind(identifier).toService(def);
-        }
       }
     }
   }

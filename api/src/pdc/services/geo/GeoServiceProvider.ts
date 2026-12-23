@@ -11,16 +11,17 @@ import { binding as getPointByAddressBinding } from "./contracts/getPointByAddre
 import { binding as getPointByCodeBinding } from "./contracts/getPointByCode.schema.ts";
 import { binding as getRouteMeta } from "./contracts/getRouteMeta.schema.ts";
 
-@serviceProvider({
-  config,
-  providers: [GeoProvider],
-  validator: [getPointByAddressBinding, getPointByCodeBinding, getRouteMeta],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ]],
-  handlers: [GetPointByAddressAction, GetPointByCodeAction, GetRouteMetaAction],
-})
 export class GeoServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [GeoProvider],
+    validator: [getPointByAddressBinding, getPointByCodeBinding, getRouteMeta],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ]],
+    handlers: [GetPointByAddressAction, GetPointByCodeAction, GetRouteMetaAction],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

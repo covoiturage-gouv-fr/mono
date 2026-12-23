@@ -10,14 +10,16 @@ import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/Opera
 
 const log = taggedLogger("[operator]");
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("registry.operator.delete"), [
-    "validate",
-    alias,
-  ]],
-})
 export class DeleteOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("registry.operator.delete"), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver, DexClient] as const;
+
   constructor(private operatorRepository: OperatorRepositoryProviderInterfaceResolver, private dexClient: DexClient) {
     super();
   }

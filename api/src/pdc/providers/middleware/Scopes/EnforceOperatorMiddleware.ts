@@ -1,4 +1,4 @@
-import { middleware } from "@/ilos/common/Decorators.ts";
+import { middleware } from "@/ilos/common/meta.ts";
 import {
   ContextType,
   ForbiddenException,
@@ -11,8 +11,9 @@ import { get } from "@/lib/object/index.ts";
 import { NextFunction } from "dep:express";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
-@middleware()
 export class EnforceOperatorMiddleware implements MiddlewareInterface<void> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

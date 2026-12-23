@@ -11,10 +11,12 @@ import {
   GeoRepositoryProviderInterfaceResolver,
 } from "../interfaces/GeoRepositoryProviderInterface.ts";
 
-@provider({
-  identifier: GeoRepositoryProviderInterfaceResolver,
-})
 export class GeoRepositoryProvider implements GeoRepositoryProviderInterface {
+  static readonly ilos = provider({
+    identifier: GeoRepositoryProviderInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly getMillesimeFunction = "geo.get_latest_millesime";
 
   constructor(protected pgConnection: DenoPostgresConnection) {}

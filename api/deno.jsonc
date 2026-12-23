@@ -5,8 +5,6 @@
     "dep:expect": "jsr:@std/expect@^1.0.14",
     "dep:testing-mock": "jsr:@std/testing@^1.0.9/mock",
     "dep:testing-bdd": "jsr:@std/testing@^1.0.9/bdd",
-    "dep:reflect-metadata": "npm:reflect-metadata@0.2.2",
-    "dep:inversify": "npm:inversify@6.2.2",
     "dep:http": "node:http",
     "dep:superstruct": "jsr:@superstruct/core@^2",
     "dep:yaml": "jsr:@std/yaml@^1",
@@ -63,15 +61,6 @@
     "dep:grpc": "npm:@grpc/grpc-js@^1.14",
     "dep:grpc-proto-loader": "npm:@grpc/proto-loader@^0.8",
     "dep:sinon": "npm:sinon@^22"
-  },
-  "compilerOptions": {
-    // keep them even if deprecated as the code uses legacy decorators
-    // and removing the experimentalDecorators option will enable standard decorators.
-    // https://www.typescriptlang.org/tsconfig/#emitDecoratorMetadata
-    //      emitDecoratorMetadata is required for inversify
-    "experimentalDecorators": true,
-    // /!\  but not supported by standard decorators
-    "emitDecoratorMetadata": true
   },
   "nodeModulesDir": "none",
   "fmt": {

@@ -6,8 +6,10 @@ import {
 } from "../../policy/contracts/find.contract.ts";
 import { handlerConfig } from "../contracts/export.contract.ts";
 
-@provider()
 export class CheckCampaign {
+  static readonly ilos = provider();
+  static readonly inject = [KernelInterfaceResolver] as const;
+
   constructor(private kernel: KernelInterfaceResolver) {}
 
   async call(

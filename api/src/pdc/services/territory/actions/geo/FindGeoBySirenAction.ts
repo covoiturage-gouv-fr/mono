@@ -11,19 +11,21 @@ import { alias } from "@/pdc/services/territory/contracts/findGeoBySiren.schema.
 import { blacklist } from "../../config/filterOutput.ts";
 import { GeoRepositoryProviderInterfaceResolver } from "../../interfaces/GeoRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("common.territory.list"),
-    ["validate", alias],
-    contentBlacklistMiddleware(...blacklist),
-  ],
-  apiRoute: {
-    path: "/territory/findGeoBySiren",
-    method: "POST",
-  },
-})
 export class FindGeoBySirenAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("common.territory.list"),
+      ["validate", alias],
+      contentBlacklistMiddleware(...blacklist),
+    ],
+    apiRoute: {
+      path: "/territory/findGeoBySiren",
+      method: "POST",
+    },
+  });
+  static readonly inject = [GeoRepositoryProviderInterfaceResolver] as const;
+
   constructor(private geoRepository: GeoRepositoryProviderInterfaceResolver) {
     super();
   }

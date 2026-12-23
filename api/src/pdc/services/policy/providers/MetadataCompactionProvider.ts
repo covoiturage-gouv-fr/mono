@@ -1,4 +1,4 @@
-import { provider } from "../../../../ilos/common/Decorators.ts";
+import { provider } from "../../../../ilos/common/meta.ts";
 import { DenoPostgresConnection } from "../../../../ilos/connection-postgres/DenoPostgresConnection.ts";
 import sql, { raw } from "../../../../lib/pg/sql.ts";
 
@@ -7,8 +7,10 @@ interface CompactOptions {
   batchSize?: number;
 }
 
-@provider()
 export class MetadataCompactionProvider {
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection] as const;
+
   public readonly table = "policy.policy_metas";
 
   constructor(protected connection: DenoPostgresConnection) {}

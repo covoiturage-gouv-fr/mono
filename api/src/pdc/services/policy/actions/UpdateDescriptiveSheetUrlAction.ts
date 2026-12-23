@@ -5,18 +5,20 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/up
 import { alias } from "../contracts/updateDescriptiveSheetUrl.schema.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    hasPermissionMiddleware("registry.policy.patch"),
-    ["validate", alias],
-  ],
-  apiRoute: {
-    path: "/policies/update/descriptive-sheet-url",
-    method: "POST",
-  },
-})
 export class UpdateDescriptiveSheetUrlAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      hasPermissionMiddleware("registry.policy.patch"),
+      ["validate", alias],
+    ],
+    apiRoute: {
+      path: "/policies/update/descriptive-sheet-url",
+      method: "POST",
+    },
+  });
+  static readonly inject = [PolicyRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private repository: PolicyRepositoryProviderInterfaceResolver,
   ) {

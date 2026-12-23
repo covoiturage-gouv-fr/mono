@@ -1,10 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import {
-  InitHookInterface,
-  provider,
-  serviceProvider,
-} from "@/ilos/common/index.ts";
+import { InitHookInterface, provider, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
 import { Providers } from "./Providers.ts";
 
@@ -16,19 +12,21 @@ describe("Providers extension", () => {
       }
     }
 
-    @provider({
-      identifier: ProviderResolver,
-    })
     class Provider {
+      static readonly ilos = provider({
+        identifier: ProviderResolver,
+      });
+
       scream(): string {
         return "AAA";
       }
     }
 
-    @serviceProvider({
-      providers: [Provider],
-    })
     class ServiceProvider extends ServiceContainer {
+      static readonly ilos = serviceProvider({
+        providers: [Provider],
+      });
+
       extensions = [Providers];
     }
     const test = new ServiceProvider();
@@ -47,10 +45,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @provider({
-      identifier: [ProviderResolver, "aaa"],
-    })
     class Provider {
+      static readonly ilos = provider({
+        identifier: [ProviderResolver, "aaa"],
+      });
+
       screamed = 0;
       scream(): string {
         this.screamed = 1;
@@ -58,10 +57,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [Provider],
-    })
     class ServiceProvider extends ServiceContainer {
+      static readonly ilos = serviceProvider({
+        providers: [Provider],
+      });
+
       extensions = [Providers];
     }
 
@@ -82,10 +82,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @provider({
-      identifier: ProviderResolver,
-    })
     class Provider implements InitHookInterface {
+      static readonly ilos = provider({
+        identifier: ProviderResolver,
+      });
+
       screamType = "AAA";
       init() {
         this.screamType = "BBB";
@@ -95,10 +96,11 @@ describe("Providers extension", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [Provider],
-    })
     class ServiceProvider extends ServiceContainer {
+      static readonly ilos = serviceProvider({
+        providers: [Provider],
+      });
+
       extensions = [Providers];
     }
     const test = new ServiceProvider();

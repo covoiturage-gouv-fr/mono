@@ -7,19 +7,21 @@ import { alias } from "../contracts/patchContacts.schema.ts";
 import { phoneComplianceHelper } from "../helpers/phoneComplianceHelper.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    copyFromContextMiddleware("call.user.operator_id", "_id"),
-    ["validate", alias],
-    hasPermissionByScopeMiddleware("registry.operator.patchContacts", [
-      "operator.operator.patchContacts",
-      "call.user.operator_id",
-      "_id",
-    ]),
-  ],
-})
 export class PatchContactsOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      copyFromContextMiddleware("call.user.operator_id", "_id"),
+      ["validate", alias],
+      hasPermissionByScopeMiddleware("registry.operator.patchContacts", [
+        "operator.operator.patchContacts",
+        "call.user.operator_id",
+        "_id",
+      ]),
+    ],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {

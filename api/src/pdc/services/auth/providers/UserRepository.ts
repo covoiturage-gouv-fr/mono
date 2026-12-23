@@ -27,8 +27,10 @@ type UserIdentityRow = {
   analytics_id: string;
 };
 
-@provider()
 export class UserRepository {
+  static readonly ilos = provider();
+  static readonly inject = [DenoPostgresConnection, UserScopeRepository] as const;
+
   public readonly table = "auth.users";
 
   constructor(

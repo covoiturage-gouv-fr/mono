@@ -6,14 +6,16 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/sa
 import { alias } from "../contracts/save.schema.ts";
 import { HonorRepositoryInterfaceResolver } from "../providers/HonorRepositoryProvider.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [
-    ["validate", alias],
-    hasPermissionMiddleware("common.honor.save"),
-  ],
-})
 export class SaveAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [
+      ["validate", alias],
+      hasPermissionMiddleware("common.honor.save"),
+    ],
+  });
+  static readonly inject = [HonorRepositoryInterfaceResolver] as const;
+
   constructor(private pg: HonorRepositoryInterfaceResolver) {
     super();
   }

@@ -17,24 +17,26 @@ export type ResultInterface = {
   name: string;
 }[];
 
-@handler({
-  service: "dashboard",
-  method: "campaignApdf",
-  middlewares: [
-    ["validate", CampaignApdf],
-    ...copyGroupIdAndApplyGroupPermissionMiddlewares({
-      territory: "territory.apdf.list",
-      operator: "operator.apdf.list",
-      registry: "registry.apdf.list",
-    }),
-  ],
-  apiRoute: {
-    path: "/dashboard/campaign-apdf",
-    action: "dashboard:campaignApdf",
-    method: "GET",
-  },
-})
 export class CampaignApdfAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "campaignApdf",
+    middlewares: [
+      ["validate", CampaignApdf],
+      ...copyGroupIdAndApplyGroupPermissionMiddlewares({
+        territory: "territory.apdf.list",
+        operator: "operator.apdf.list",
+        registry: "registry.apdf.list",
+      }),
+    ],
+    apiRoute: {
+      path: "/dashboard/campaign-apdf",
+      action: "dashboard:campaignApdf",
+      method: "GET",
+    },
+  });
+  static readonly inject = [CampaignsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: CampaignsRepositoryInterfaceResolver) {
     super();
   }

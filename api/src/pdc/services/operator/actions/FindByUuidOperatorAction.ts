@@ -6,14 +6,16 @@ import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/fi
 import { alias } from "../contracts/findbyuuid.schema.ts";
 import { OperatorRepositoryProviderInterfaceResolver } from "../interfaces/OperatorRepositoryProviderInterface.ts";
 
-@handler({
-  ...handlerConfig,
-  middlewares: [hasPermissionMiddleware("common.operator.find"), [
-    "validate",
-    alias,
-  ]],
-})
 export class FindByUuidOperatorAction extends AbstractAction {
+  static readonly ilos = handler({
+    ...handlerConfig,
+    middlewares: [hasPermissionMiddleware("common.operator.find"), [
+      "validate",
+      alias,
+    ]],
+  });
+  static readonly inject = [OperatorRepositoryProviderInterfaceResolver] as const;
+
   constructor(
     private operatorRepository: OperatorRepositoryProviderInterfaceResolver,
   ) {

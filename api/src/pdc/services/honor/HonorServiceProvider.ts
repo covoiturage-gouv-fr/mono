@@ -9,16 +9,17 @@ import { binding as saveBinding } from "./contracts/save.schema.ts";
 import { binding as statsBinding } from "./contracts/stats.schema.ts";
 import { HonorRepositoryProvider } from "./providers/HonorRepositoryProvider.ts";
 
-@serviceProvider({
-  config,
-  providers: [HonorRepositoryProvider],
-  validator: [saveBinding, statsBinding],
-  middlewares: [...defaultMiddlewareBindings, [
-    "validate",
-    ValidatorMiddleware,
-  ]],
-  handlers: [StatsAction, SaveAction],
-})
 export class HonorServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    providers: [HonorRepositoryProvider],
+    validator: [saveBinding, statsBinding],
+    middlewares: [...defaultMiddlewareBindings, [
+      "validate",
+      ValidatorMiddleware,
+    ]],
+    handlers: [StatsAction, SaveAction],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [ValidatorExtension];
 }

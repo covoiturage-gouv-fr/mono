@@ -20,11 +20,13 @@ interface NotificationOptions {
 
 const log = taggedLogger("[mail]");
 
-@provider({
-  identifier: NotificationTransporterInterfaceResolver,
-})
 export class NotificationMailTransporter
   implements NotificationTransporterInterface<MailTemplateNotificationInterface, Partial<SendMailOptions>> {
+  static readonly ilos = provider({
+    identifier: NotificationTransporterInterfaceResolver,
+  });
+  static readonly inject = [ConfigInterfaceResolver, TemplateProviderInterfaceResolver] as const;
+
   transporter: Transporter | null = null;
   protected options: NotificationOptions = {} as NotificationOptions;
 

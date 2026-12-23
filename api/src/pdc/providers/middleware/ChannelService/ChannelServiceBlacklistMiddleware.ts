@@ -12,9 +12,9 @@ import { ConfiguredMiddleware } from "../interfaces.ts";
 /*
  * Filter call from channel service
  */
-@middleware()
-export class ChannelServiceBlacklistMiddleware
-  implements MiddlewareInterface<ChannelServiceBlacklistMiddlewareParams> {
+export class ChannelServiceBlacklistMiddleware implements MiddlewareInterface<ChannelServiceBlacklistMiddlewareParams> {
+  static readonly ilos = middleware();
+
   async process(
     params: ParamsType,
     context: ContextType,

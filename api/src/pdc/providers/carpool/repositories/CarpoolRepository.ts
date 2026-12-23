@@ -12,8 +12,10 @@ import {
   WrittenCarpool,
 } from "../interfaces/index.ts";
 
-@provider()
 export class CarpoolRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
   readonly table = "carpool_v2.carpools";
   readonly incentiveTable = "carpool_v2.operator_incentives";
 

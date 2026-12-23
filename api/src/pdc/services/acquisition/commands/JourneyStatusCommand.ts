@@ -2,12 +2,14 @@ import { command, CommandInterface, NotFoundException } from "@/ilos/common/inde
 import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
 import { lastApiVersion } from "@/pdc/proxy/config/API_VERSION.ts";
 
-@command({
-  signature: "journey:status <operator_id> <operator_journey_id...>",
-  description: "Get the status of a journey",
-  options: [],
-})
 export class JourneyStatusCommand implements CommandInterface {
+  static readonly ilos = command({
+    signature: "journey:status <operator_id> <operator_journey_id...>",
+    description: "Get the status of a journey",
+    options: [],
+  });
+  static readonly inject = [CarpoolStatusService] as const;
+
   constructor(
     private statusService: CarpoolStatusService,
   ) {

@@ -10,10 +10,11 @@ import { currency } from "./helpers/currency.ts";
 import { TemplateInterface, TemplateProviderInterface, TemplateProviderInterfaceResolver } from "./interfaces/index.ts";
 import { StaticTemplateInterface } from "./interfaces/TemplateInterface.ts";
 
-@provider({
-  identifier: TemplateProviderInterfaceResolver,
-})
 export class HandlebarsTemplateProvider implements TemplateProviderInterface, InitHookInterface {
+  static readonly ilos = provider({
+    identifier: TemplateProviderInterfaceResolver,
+  });
+
   protected helpers: Map<string, HelperDelegate> = new Map([[
     "currency",
     currency,

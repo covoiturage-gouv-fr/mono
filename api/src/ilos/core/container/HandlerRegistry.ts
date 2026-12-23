@@ -5,10 +5,10 @@ import {
   FunctionalHandlerInterface,
   HandlerConfigType,
   HandlerInterface,
-  HandlerMeta,
   MiddlewareInterface,
   NewableType,
   ParamsType,
+  readHandlerMeta,
   ResultType,
   SingleMiddlewareConfigType,
 } from "@/ilos/common/index.ts";
@@ -56,14 +56,7 @@ export class HandlerRegistry {
    * @memberof Container
    */
   set(handler: NewableType<HandlerInterface>): void {
-    const service = Reflect.getMetadata(HandlerMeta.SERVICE, handler);
-    const method = Reflect.getMetadata(HandlerMeta.METHOD, handler);
-    const version = Reflect.getMetadata(HandlerMeta.VERSION, handler);
-    const local = Reflect.getMetadata(HandlerMeta.LOCAL, handler);
-    const apiRoute = Reflect.getMetadata(HandlerMeta.API_ROUTE, handler);
-
-    const middlewares = Reflect.getMetadata(HandlerMeta.MIDDLEWARES, handler) ||
-      [];
+    const { service, method, version, local, apiRoute, middlewares = [] } = readHandlerMeta(handler);
     const handlerConfig = normalizeHandlerConfig({
       service,
       method,

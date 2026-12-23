@@ -14,10 +14,12 @@ export abstract class UserRepositoryInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: UserRepositoryInterfaceResolver,
-})
 export class UserRepository {
+  static readonly ilos = provider({
+    identifier: UserRepositoryInterfaceResolver,
+  });
+  static readonly inject = [DenoPostgresConnection] as const;
+
   protected readonly table = "auth.users";
 
   constructor(protected connection: DenoPostgresConnection) {}

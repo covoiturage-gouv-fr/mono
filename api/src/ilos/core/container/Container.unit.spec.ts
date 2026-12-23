@@ -1,25 +1,23 @@
-import { assertEquals } from "dep:assert";
+import { assert, assertEquals, assertStrictEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import {
-  handler,
-  HandlerInterface,
-  lib,
-  provider,
-} from "@/ilos/common/index.ts";
+import { handler, HandlerInterface, lib, middleware, provider } from "@/ilos/common/index.ts";
 import { Container } from "../index.ts";
 
 describe("Container", () => {
   it("should define a handler and call it using a generic lib()", async () => {
-    @lib()
     class _Hello {
+      static readonly ilos = lib();
+
       public world = "!!";
     }
 
-    @handler({
-      service: "test",
-      method: "hello",
-    })
     class Test implements HandlerInterface {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hello",
+      });
+      static readonly inject = [_Hello] as const;
+
       public readonly middlewares = [];
       constructor(public hello: _Hello) {}
 
@@ -46,13 +44,16 @@ describe("Container", () => {
   });
 
   it("should inject a provider", async () => {
-    @lib()
     class _HelloLib {
+      static readonly ilos = lib();
+
       public world = "yeah";
     }
 
-    @provider()
     class _Hello {
+      static readonly ilos = provider();
+      static readonly inject = [_HelloLib] as const;
+
       public world = "!!";
       constructor(public helloLib: _HelloLib) {}
       boot() {
@@ -60,11 +61,13 @@ describe("Container", () => {
       }
     }
 
-    @handler({
-      service: "test",
-      method: "hello",
-    })
     class Test implements HandlerInterface {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hello",
+      });
+      static readonly inject = [_Hello] as const;
+
       public readonly middlewares = [];
       constructor(public hello: _Hello) {}
 
@@ -90,16 +93,19 @@ describe("Container", () => {
   });
 
   it("should work without a boot provider", async () => {
-    @provider()
     class _Hello {
+      static readonly ilos = provider();
+
       public world = "yeah";
     }
 
-    @handler({
-      service: "test",
-      method: "hello",
-    })
     class Test implements HandlerInterface {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hello",
+      });
+      static readonly inject = [_Hello] as const;
+
       public readonly middlewares = [];
       constructor(public hello: _Hello) {}
 
@@ -123,5 +129,223 @@ describe("Container", () => {
       context: null,
     });
     assertEquals(hbis, "yeah");
+  });
+  it("resolves bindings as singletons and calls boot once after construction", () => {
+    let constructed = 0;
+    let booted = 0;
+    class Booted {
+      static readonly ilos = provider();
+
+      public ready = false;
+      constructor() {
+        constructed += 1;
+      }
+      boot() {
+        booted += 1;
+        this.ready = true;
+      }
+    }
+    class UsesBooted {
+      static readonly ilos = handler({ service: "test", method: "boot" });
+      static readonly inject = [Booted] as const;
+
+      constructor(public booted: Booted) {}
+    }
+    const container = new Container();
+    container.bind(Booted).toSelf();
+    container.bind(UsesBooted).toSelf();
+    const a = container.get(UsesBooted);
+    const b = container.get(UsesBooted);
+    assertStrictEquals(a, b);
+    assertStrictEquals(a.booted, container.get(Booted));
+    assert(a.booted.ready);
+    assertEquals(constructed, 1);
+    assertEquals(booted, 1);
+  });
+
+  it("does not call boot on handlers or middlewares", () => {
+    let booted = 0;
+    class NoBootHandler {
+      static readonly ilos = handler({ service: "test", method: "noboot" });
+
+      boot() {
+        booted += 1;
+      }
+    }
+    class NoBootMiddleware {
+      static readonly ilos = middleware();
+
+      boot() {
+        booted += 1;
+      }
+    }
+    const container = new Container();
+    container.get(NoBootHandler);
+    container.get(NoBootMiddleware);
+    assertEquals(booted, 0);
+  });
+
+  it("injects tokens in constructor order and aliases share the singleton", () => {
+    abstract class FooResolver {
+      abstract name(): string;
+    }
+    class Foo extends FooResolver {
+      static readonly ilos = provider({ identifier: FooResolver });
+
+      name() {
+        return "foo";
+      }
+    }
+    class Bar {
+      static readonly ilos = provider();
+    }
+    class Ordered {
+      static readonly ilos = handler({ service: "test", method: "order" });
+      static readonly inject = [Bar, FooResolver] as const;
+
+      constructor(public bar: Bar, public foo: FooResolver) {}
+    }
+    const container = new Container();
+    container.bind(Foo).toSelf();
+    container.bind(FooResolver).toService(Foo);
+    const h = container.get(Ordered);
+    assert(h.bar instanceof Bar);
+    assertEquals(h.foo.name(), "foo");
+    assertStrictEquals(h.foo, container.get(Foo));
+  });
+
+  it("looks up parent bindings and autobinds classes in the requesting container", () => {
+    class Shared {
+      static readonly ilos = provider();
+    }
+    class Local {
+      static readonly ilos = provider();
+    }
+    const parent = new Container();
+    parent.bind(Shared).toSelf();
+    const child = parent.createChild();
+    assertStrictEquals(child.parent, parent);
+    assertStrictEquals(child.root, parent);
+    assertStrictEquals(child.get(Shared), parent.get(Shared));
+    const local = child.get(Local);
+    assert(child.isBound(Local));
+    assert(!parent.isBound(Local));
+    assert(parent.get(Local) !== local);
+  });
+
+  it("resolves dependencies from the requesting container", () => {
+    abstract class DepResolver {
+      abstract value(): string;
+    }
+    class Consumer {
+      static readonly ilos = provider();
+      static readonly inject = [DepResolver] as const;
+
+      constructor(public dep: DepResolver) {}
+    }
+    const parent = new Container();
+    parent.bind(Consumer).toSelf();
+    const child = parent.createChild();
+    child.bind(DepResolver).toConstantValue({ value: () => "child" });
+    assertEquals(child.get(Consumer).dep.value(), "child");
+  });
+
+  it("getAll returns the bindings of the nearest container defining the identifier", () => {
+    const key = Symbol.for("test:list");
+    const parent = new Container();
+    parent.bind(key).toConstantValue(1);
+    parent.bind(key).toConstantValue(2);
+    const child = parent.createChild();
+    assertEquals(child.getAll(key), [1, 2]);
+    child.bind(key).toConstantValue(3);
+    assertEquals(child.getAll(key), [3]);
+    assertThrows(() => parent.get(key));
+    assertThrows(() => parent.getAll(Symbol.for("test:missing")));
+  });
+
+  it("unbinds and rebinds only local bindings", () => {
+    const key = Symbol.for("test:rebind");
+    const parent = new Container();
+    parent.bind(key).toConstantValue("parent");
+    const child = parent.createChild();
+    assertThrows(() => child.unbind(key));
+    assertThrows(() => child.rebind(key));
+    parent.rebind(key).toConstantValue("rebound");
+    assertEquals(child.get(key), "rebound");
+    parent.unbind(key);
+    assert(!child.isBound(key));
+    assertThrows(() => child.get(key));
+  });
+
+  it("resolve() builds an instance without keeping the binding", () => {
+    class Temp {
+      static readonly ilos = provider();
+    }
+    const container = new Container();
+    const a = container.resolve(Temp);
+    assert(a instanceof Temp);
+    assert(!container.isBound(Temp));
+    assert(container.resolve(Temp) !== a);
+  });
+
+  it("binds factories and constructors", () => {
+    const factoryKey = Symbol.for("test:factory");
+    const ctorKey = Symbol.for("test:ctor");
+    class Made {
+      constructor(public cfg: unknown = undefined) {}
+    }
+    const container = new Container();
+    container.bind(factoryKey).toFactory(() => (cfg: unknown) => new Made(cfg));
+    const factory = container.get<(cfg: unknown) => Made>(factoryKey);
+    assertEquals(factory("x").cfg, "x");
+    container.bind(ctorKey).to(Made);
+    assert(container.get(ctorKey) instanceof Made);
+  });
+  it("rejects a class whose inject list is shorter than its constructor", () => {
+    class Dep {}
+    class Missing {
+      constructor(public dep: Dep) {}
+    }
+    class Partial {
+      static readonly inject = [Dep] as const;
+      constructor(public dep: Dep, public other: Dep) {}
+    }
+    const container = new Container();
+    assertThrows(() => container.get(Missing), Error, "Missing");
+    assertThrows(() => container.get(Partial), Error, "Partial");
+  });
+
+  it("resolves service aliases on every call from the requesting container", () => {
+    abstract class TargetResolver {}
+    class TargetA extends TargetResolver {}
+    class TargetB extends TargetResolver {}
+    const alias = Symbol.for("test:alias");
+    const parent = new Container();
+    parent.bind(alias).toService(TargetResolver);
+    const childA = parent.createChild();
+    const childB = parent.createChild();
+    childA.bind(TargetResolver).toConstantValue(new TargetA());
+    childB.bind(TargetResolver).toConstantValue(new TargetB());
+    assert(childA.get(alias) instanceof TargetA);
+    assert(childB.get(alias) instanceof TargetB);
+    assertStrictEquals(childA.get(alias), childA.get(TargetResolver));
+    const rebound = new TargetB();
+    childA.rebind(TargetResolver).toConstantValue(rebound);
+    assertStrictEquals(childA.get(alias), rebound);
+  });
+  it("wraps boot errors and keeps the original as cause", () => {
+    const original = new Error("boom");
+    class Failing {
+      static readonly ilos = provider();
+      boot() {
+        throw original;
+      }
+    }
+    const error = assertThrows(
+      () => new Container().get(Failing),
+      Error,
+      "@postConstruct error in class Failing: boom",
+    );
+    assertStrictEquals(error.cause, original);
   });
 });

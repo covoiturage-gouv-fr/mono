@@ -54,8 +54,15 @@ export function parseTokenSubject(name: string | undefined): { role: string; ope
   return { role, operator_id: Number(operatorId) };
 }
 
-@provider()
 export class DexOIDCProvider implements InitHookInterface {
+  static readonly ilos = provider();
+  static readonly inject = [
+    ConfigInterfaceResolver,
+    RevokedCredentialsRepository,
+    CredentialsRepository,
+    RedisConnection,
+  ] as const;
+
   protected JWKS: ReturnType<typeof createRemoteJWKSet> | undefined;
 
   constructor(

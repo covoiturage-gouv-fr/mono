@@ -7,8 +7,10 @@ import { CarpoolGeo, Id, Position, ProcessGeoCursor, UpsertableCarpoolGeo } from
 
 const log = taggedLogger("[geo]");
 
-@provider()
 export class CarpoolGeoRepository {
+  static readonly ilos = provider();
+  static readonly inject = [LegacyPostgresConnection] as const;
+
   readonly table = "carpool_v2.geo";
   readonly carpoolTable = "carpool_v2.carpools";
 

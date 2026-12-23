@@ -33,10 +33,12 @@ export abstract class TerritoryServiceInterfaceResolver {
   }
 }
 
-@provider({
-  identifier: TerritoryServiceInterfaceResolver,
-})
 export class TerritoryService {
+  static readonly ilos = provider({
+    identifier: TerritoryServiceInterfaceResolver,
+  });
+  static readonly inject = [TerritoryRepositoryInterfaceResolver] as const;
+
   protected readonly defaultResolveResult = null;
 
   constructor(

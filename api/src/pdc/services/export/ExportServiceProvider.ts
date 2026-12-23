@@ -68,20 +68,21 @@ const validators = [
   failBinding,
 ];
 
-@serviceProvider({
-  config,
-  commands,
-  handlers,
-  providers: [...externalProviders, ...repositories, ...services],
-  validator: [...validators],
-  middlewares: [
-    ...defaultMiddlewareBindings,
-    ["validate", ValidatorMiddleware],
-    ["timezone", DefaultTimezoneMiddleware],
-    ownScopeGuardMiddlewareBinding,
-  ],
-})
 export class ExportServiceProvider extends AbstractServiceProvider {
+  static readonly ilos = serviceProvider({
+    config,
+    commands,
+    handlers,
+    providers: [...externalProviders, ...repositories, ...services],
+    validator: [...validators],
+    middlewares: [
+      ...defaultMiddlewareBindings,
+      ["validate", ValidatorMiddleware],
+      ["timezone", DefaultTimezoneMiddleware],
+      ownScopeGuardMiddlewareBinding,
+    ],
+  });
+
   override readonly extensions: NewableType<ExtensionInterface>[] = [
     CommandExtension,
     ValidatorExtension,

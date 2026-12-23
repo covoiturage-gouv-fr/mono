@@ -1,8 +1,13 @@
-import { assertEquals } from "dep:assert";
+import { assert, assertEquals, assertStrictEquals } from "dep:assert";
+import { NextFunction } from "dep:express";
 import { describe, it } from "dep:testing-bdd";
 import {
+  children,
+  ConfigInterfaceResolver,
   ContextType,
   handler,
+  kernel,
+  middleware,
   ParamsType,
   provider,
   ProviderInterface,
@@ -10,17 +15,19 @@ import {
   serviceProvider,
 } from "@/ilos/common/index.ts";
 import { Action } from "./Action.ts";
+import { Kernel } from "./Kernel.ts";
 import { ServiceProvider as ParentServiceProvider } from "./ServiceProvider.ts";
 
 describe("Foundation: ServiceProvider", () => {
   const defaultContext = { channel: { service: "" } };
 
   it("should register handler", async () => {
-    @handler({
-      service: "test",
-      method: "add",
-    })
     class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "test",
+        method: "add",
+      });
+
       protected async handle(
         params: ParamsType,
         _context: ContextType,
@@ -36,10 +43,11 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @serviceProvider({
-      handlers: [BasicAction],
-    })
-    class BasicServiceProvider extends ParentServiceProvider {}
+    class BasicServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({
+        handlers: [BasicAction],
+      });
+    }
 
     const sp = new BasicServiceProvider();
     await sp.register();
@@ -64,8 +72,9 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @provider()
     class Test implements ProviderInterface {
+      static readonly ilos = provider();
+
       protected base: string = "";
       boot() {
         this.base = "Hello";
@@ -75,11 +84,13 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @handler({
-      service: "test",
-      method: "hi",
-    })
     class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hi",
+      });
+      static readonly inject = [TestResolver] as const;
+
       constructor(private test: TestResolver) {
         super();
       }
@@ -94,11 +105,12 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [[TestResolver, new Test()]],
-      handlers: [BasicAction],
-    })
-    class BasicServiceProvider extends ParentServiceProvider {}
+    class BasicServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({
+        providers: [[TestResolver, new Test()]],
+        handlers: [BasicAction],
+      });
+    }
 
     const sp = new BasicServiceProvider();
     await sp.register();
@@ -124,10 +136,11 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @provider({
-      identifier: TestResolver,
-    })
     class Test implements ProviderInterface {
+      static readonly ilos = provider({
+        identifier: TestResolver,
+      });
+
       protected base: string = "";
       boot() {
         this.base = "Hello";
@@ -139,11 +152,13 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @handler({
-      service: "test",
-      method: "hi",
-    })
     class BasicAction extends Action {
+      static readonly ilos = handler({
+        service: "test",
+        method: "hi",
+      });
+      static readonly inject = [TestResolver] as const;
+
       constructor(private test: TestResolver) {
         super();
       }
@@ -158,11 +173,13 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @handler({
-      service: "test",
-      method: "add",
-    })
     class BasicTwoAction extends Action {
+      static readonly ilos = handler({
+        service: "test",
+        method: "add",
+      });
+      static readonly inject = [TestResolver] as const;
+
       constructor(private test: TestResolver) {
         super();
       }
@@ -181,18 +198,20 @@ describe("Foundation: ServiceProvider", () => {
       }
     }
 
-    @serviceProvider({
-      providers: [Test],
-      handlers: [BasicTwoAction],
-    })
-    class BasicTwoServiceProvider extends ParentServiceProvider {}
+    class BasicTwoServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({
+        providers: [Test],
+        handlers: [BasicTwoAction],
+      });
+    }
 
-    @serviceProvider({
-      providers: [Test],
-      children: [BasicTwoServiceProvider],
-      handlers: [BasicAction],
-    })
-    class BasicServiceProvider extends ParentServiceProvider {}
+    class BasicServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({
+        providers: [Test],
+        children: [BasicTwoServiceProvider],
+        handlers: [BasicAction],
+      });
+    }
 
     const sp = new BasicServiceProvider();
     await sp.register();
@@ -227,5 +246,83 @@ describe("Foundation: ServiceProvider", () => {
       context: defaultContext,
     });
     assertEquals(responseTwoBis, "Hi 42");
+  });
+  it("registers children in their own child container", async () => {
+    class PingAction extends Action {
+      static readonly ilos = handler({ service: "child", method: "ping" });
+
+      protected override async handle(): Promise<ResultType> {
+        return "pong";
+      }
+    }
+    class ChildServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({ handlers: [PingAction] });
+    }
+    class RootServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({ children: [ChildServiceProvider] });
+    }
+    const sp = new RootServiceProvider();
+    await sp.register();
+    await sp.init();
+    const container = sp.getContainer();
+    const child = container.get(ChildServiceProvider);
+    assert(child instanceof ChildServiceProvider);
+    assertEquals(container.getAll(children), [child]);
+    assertStrictEquals(child.getContainer().parent, container);
+    const ping = container.getHandler({ signature: "child:ping" });
+    assertEquals(await ping({ method: "", params: {}, context: defaultContext }), "pong");
+  });
+
+  it("binds middlewares by alias and handlers use them", async () => {
+    class Upper {
+      static readonly ilos = middleware();
+
+      async process(params: ParamsType, context: ContextType, next: NextFunction) {
+        return String(await next(params, context)).toUpperCase();
+      }
+    }
+    class EchoAction extends Action {
+      static readonly ilos = handler({ service: "mw", method: "echo", middlewares: ["upper"] });
+
+      protected override async handle(params: ParamsType): Promise<ResultType> {
+        return params.text;
+      }
+    }
+    class MwServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({ middlewares: [["upper", Upper]], handlers: [EchoAction] });
+    }
+    const sp = new MwServiceProvider();
+    await sp.register();
+    await sp.init();
+    const echo = sp.getContainer().getHandler({ signature: "mw:echo" });
+    assertEquals(await echo({ method: "", params: { text: "hi" }, context: defaultContext }), "HI");
+  });
+
+  it("inherits extension config per key from the parent kernel", async () => {
+    class Inherited {
+      static readonly ilos = provider();
+    }
+    class InheritAction extends Action {
+      static readonly ilos = handler({ service: "inherit", method: "get" });
+
+      protected override async handle(): Promise<ResultType> {
+        return "inherited";
+      }
+    }
+    class InheritServiceProvider extends ParentServiceProvider {
+      static readonly ilos = serviceProvider({ handlers: [InheritAction] });
+    }
+    class ParentKernel extends Kernel {
+      static readonly ilos = kernel({ config: { hello: { world: "from parent" } }, providers: [Inherited] });
+    }
+    class ChildKernel extends ParentKernel {
+      static override readonly ilos = kernel({ children: [InheritServiceProvider] });
+    }
+    const k = new ChildKernel();
+    await k.bootstrap();
+    const container = k.getContainer();
+    assert(container.isBound(Inherited));
+    assertEquals(container.get(ConfigInterfaceResolver).get("hello.world"), "from parent");
+    assertEquals(await k.call("inherit:get", {}, defaultContext), "inherited");
   });
 });

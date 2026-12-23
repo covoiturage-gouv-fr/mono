@@ -17,20 +17,22 @@ export type ResultInterface = {
   data: OperatorResult[];
 };
 
-@handler({
-  service: "dashboard",
-  method: "operators",
-  middlewares: [
-    ["validate", Operators],
-    hasPermissionMiddleware("common.operator.list"),
-  ],
-  apiRoute: {
-    path: "/dashboard/operators",
-    action: "dashboard:operators",
-    method: "GET",
-  },
-})
 export class OperatorsAction extends AbstractAction {
+  static readonly ilos = handler({
+    service: "dashboard",
+    method: "operators",
+    middlewares: [
+      ["validate", Operators],
+      hasPermissionMiddleware("common.operator.list"),
+    ],
+    apiRoute: {
+      path: "/dashboard/operators",
+      action: "dashboard:operators",
+      method: "GET",
+    },
+  });
+  static readonly inject = [OperatorsRepositoryInterfaceResolver] as const;
+
   constructor(private repository: OperatorsRepositoryInterfaceResolver) {
     super();
   }
