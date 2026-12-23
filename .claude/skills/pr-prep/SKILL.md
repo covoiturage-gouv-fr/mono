@@ -51,7 +51,7 @@ files the branch itself changes, diffed from where it started (`origin/next` if 
 | Diff | `$BASE` | Release on merge |
 | ---- | ------- | ---------------- |
 | touches `api/`, `app-partners/`, `app-observatory/` or `docker/api/` | **`next`** (default) | prerelease `vX.Y.Z-rc.N`, **demo only** |
-| same, but the user asks for a hotfix / direct delivery | `main` | stable `vX.Y.Z`, demo + **production** |
+| same, but the user asks for a hotfix / direct delivery | `main` | stable `vX.Y.Z`, **production** (+ demo for the API) |
 | data-only (`datalake/`, `cms/`), other `docker/` dirs, `.github/`, `docs/`, `.claude/` | **`main`** | none (no demo env for these) |
 
 - Mixed app + data diff -> `next` (the app code decides), or split the data part into its own PR
@@ -121,13 +121,15 @@ datalake / cms / other docker/ dirs / .github ...) can **never** cut a release, 
 - A data-only PR retitled `fix(api)` to force a release: gate 2 ok, but gate 1 sees no app
   files -> `release` job skipped -> still no release.
 
-**Why it matters:** `deploy-api` / `deploy-partner` / `deploy-observatory` fire on
-`release: published` and build an image tagged with the **release tag**, which the cluster
-deploys. A manual `workflow_dispatch` builds a `github.sha`-tagged image the cluster does not
-reference -> no rollout. A real release is the only way to deploy app code.
+**Why it matters:** the `release` job publishes the tag, then the `release-deploy` job dispatches
+`deploy-api` / `deploy-partner` / `deploy-observatory` / `deploy-techdoc` (and `deploy-attestation`
+for stable) on that tag. They build an image tagged with the **release tag**, which the cluster
+deploys. `on: release` remains for releases published by hand. A manual dispatch on a branch,
+not a tag, still builds a `github.sha`-tagged image the cluster does not reference -> no rollout.
+A real release is the only way to deploy app code.
 
 **Where it deploys depends on `$BASE`** (step 1b): merged into `next` -> `rc` in **demo only**;
-merged into `main` -> stable in demo **and production**. A prerelease migrates the demo database:
+merged into `main` -> stable in **production** (the API also redeploys demo; the apps keep the last `rc` there). A prerelease migrates the demo database:
 its migrations must stay compatible with the next stable.
 
 ### 3. CGU freshness (refresh if stale)
