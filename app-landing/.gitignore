@@ -1,0 +1,5 @@
+.venv/
+.env
+staticfiles/
+medias/
+__pycache__/

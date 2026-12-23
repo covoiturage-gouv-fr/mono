@@ -1,0 +1,70 @@
+<h2 class="fr-h4">Secteur public</h2>
+
+<p>
+  L'indemnité est un montant forfaitaire pouvant aller jusqu'à 300&nbsp;€ par an (exonérée d'impôts et de prélèvements
+  sociaux) en fonction du nombre de déplacements réalisés&nbsp;:
+</p>
+<ul>
+  <li>100 € pour un nombre de déplacements entre 30 et 59 jours ;</li>
+  <li>200 € pour un nombre de déplacements entre 60 et 99 jours ;</li>
+  <li>300 € pour un nombre de déplacements d'au moins 100 jours</li>
+</ul>
+
+<p class="fr-highlight fr-highlight--blue-ecume">
+  <em>
+    Les champs marqués d'un <span class="fr-text-default--error" aria-hidden="true">*</span> sont obligatoires.
+  </em>
+</p>
+
+{% include "rpc/blocks/_field.html" with name="name" label="Je soussigné·e" required=True %}
+{% include "rpc/blocks/_field.html" with name="ministry" label="Employeur (Ministère / collectivité / établissement)" required=True %}
+{% include "rpc/blocks/_field.html" with name="rank" label="Poste" required=True %}
+{% include "rpc/blocks/_field.html" with name="workshare" label="Quotité de temps de travail (en pourcentage. 100 = temps plein)" required=True %}
+
+<fieldset class="fr-fieldset" id="{{ id_prefix }}year" aria-labelledby="{{ id_prefix }}year-legend">
+  <legend class="fr-fieldset__legend fr-fieldset__legend--regular" id="{{ id_prefix }}year-legend">Année d'application</legend>
+  {% include "rpc/blocks/_radio.html" with name="year" value=previous_year label=previous_year %}
+  {% include "rpc/blocks/_radio.html" with name="year" value=current_year label=current_year checked=True %}
+</fieldset>
+
+<fieldset class="fr-fieldset" id="{{ id_prefix }}mobility" aria-labelledby="{{ id_prefix }}mobility-legend">
+  <legend class="fr-fieldset__legend fr-fieldset__legend--regular" id="{{ id_prefix }}mobility-legend" data-text="mobility-legend">Départ ou arrivée en {{ current_year }}</legend>
+  {% include "rpc/blocks/_radio.html" with name="mobility" value="no" label="Non" checked=True %}
+  {% include "rpc/blocks/_radio.html" with name="mobility" value="in" label="Arrivée" %}
+  {% include "rpc/blocks/_radio.html" with name="mobility" value="out" label="Départ" %}
+</fieldset>
+
+{% include "rpc/blocks/_field.html" with name="mobility_date" label="Date d'arrivée" text_key="mobility-date-label" required=True hint="JJ/MM/AAAA" placeholder="JJ/MM/AAAA" maxlength="10" %}
+{% include "rpc/blocks/_field.html" with name="days" label="Nombre de jours covoiturés dans l'année" required=True inputmode="numeric" maxlength="3" %}
+{% include "rpc/blocks/_field.html" with name="home_address" label="Adresse du domicile" required=True address=True %}
+{% include "rpc/blocks/_field.html" with name="work_address" label="Lieu de travail" required=True address=True %}
+
+<fieldset class="fr-fieldset" id="{{ id_prefix }}certifications" aria-labelledby="{{ id_prefix }}certifications-legend" aria-describedby="{{ id_prefix }}certifications-error">
+  <legend class="fr-fieldset__legend fr-fieldset__legend--regular" id="{{ id_prefix }}certifications-legend">Je certifie que…</legend>
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_4" label="Je ne bénéficie pas d'un logement de fonction ;" %}
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_5" label="Je ne bénéficie pas d'un véhicule de fonction sur le lieu de travail ;" %}
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_6" label="Je ne bénéficie pas d'un transport collectif gratuit entre mon domicile et mon lieu de travail (uniquement pour la fonction publique hospitalière) ;" hint="Les agents de la fonction publique hospitalière ne peuvent pas bénéficier du Forfait mobilités durables, s'il existe des transports collectifs gratuits sur leur territoires, contrairement aux agents des fonctions publiques d'Etat et territoriale, qui ont désormais ce droit." %}
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_7" label="Je ne suis pas transporté gratuitement par mon employeur ;" %}
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_8" label="Je ne bénéficie pas pour le même trajet d'une prise en charge au titre des frais de déplacements temporaires ;" %}
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_9" label="Je ne bénéficie pas des dispositions du décret n°83-588 du 1er juillet 1983 ;" %}
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_10" label="J'utilise le covoiturage pendant au moins le nombre de jours requis en fonction de ma situation pour l'année soit ... jours pour l'année ... ;" text_key="days-certification" %}
+  {% include "rpc/blocks/_checkbox.html" with name="certifications" value="checkbox_11" label="Je tiens à disposition de mon employeur tout justificatif utile d'utilisation effective du covoiturage." %}
+  <p class="fr-error-text fr-hidden" id="{{ id_prefix }}certifications-error" data-error-for="certifications"></p>
+</fieldset>
+
+<h3 class="fr-h4">Signature</h3>
+
+{% include "rpc/blocks/_field.html" with name="location" label="Fait à" required=True %}
+
+<p class="fr-error-text fr-hidden" role="alert" data-submit-error>
+  La génération de l'attestation a échoué. Veuillez réessayer.
+</p>
+
+<ul class="fr-btns-group fr-btns-group--inline">
+  <li>
+    <button type="reset" class="fr-btn fr-btn--secondary">Annuler</button>
+  </li>
+  <li>
+    <button type="submit" class="fr-btn" disabled>Générer</button>
+  </li>
+</ul>

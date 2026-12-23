@@ -34,6 +34,6 @@ export class ReadCredentialsAction extends AbstractAction {
       throw new NotFoundException(`Operator with ID ${params.operator_id} does not exist`);
     }
 
-    return this.dexClient.readByOperator(params.operator_id);
+    return this.dexClient.readWithMeta(params.operator_id);
   }
 }

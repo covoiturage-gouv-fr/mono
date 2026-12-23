@@ -1,0 +1,9 @@
+<div class="fr-fieldset__element">
+  <div class="fr-checkbox-group">
+    <input type="checkbox" id="{{ id_prefix }}{{ value }}" name="{{ name }}" value="{{ value }}"{% if hint %} aria-describedby="{{ id_prefix }}{{ value }}-hint"{% endif %}>
+    <label class="fr-label" for="{{ id_prefix }}{{ value }}">
+      <span{% if text_key %} data-text="{{ text_key }}"{% endif %}>{{ label }}</span>
+      {% if hint %}<span class="fr-hint-text" id="{{ id_prefix }}{{ value }}-hint">{{ hint }}</span>{% endif %}
+    </label>
+  </div>
+</div>

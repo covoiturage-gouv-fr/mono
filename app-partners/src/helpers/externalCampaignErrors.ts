@@ -1,5 +1,5 @@
 import { parseViolations, violationLines } from "@/helpers/apiViolations";
-import { apiErrorMessage } from "@/hooks/useApi";
+import { apiErrorMessage, bareMessage } from "@/hooks/useApi";
 
 // Libellés du formulaire (ExternalCampaignForm.tsx) par champ de l'API.
 const FIELD_LABELS: Record<string, string> = {
@@ -31,13 +31,11 @@ const FIELD_LABELS: Record<string, string> = {
   autres_informations: "Autres informations",
 };
 
-const MAX_LINE_LENGTH = 300;
-
-// Une ligne par problème, séparées par « \n » ; le repli reste apiErrorMessage.
+// Une ligne par problème, séparées par « \n » ; une chaîne nue n'est relayée que si elle est connue (bareMessage), sinon message générique du statut.
 export const campaignErrorMessage = (status: number, body: unknown): string => {
-  // Les refus métier des campagnes (400 hors schéma, 403, 404, 409) sont des chaînes en français, contrairement aux autres pages.
-  if ([400, 403, 404, 409].includes(status) && typeof body === "string" && body.trim()) {
-    return body.slice(0, MAX_LINE_LENGTH);
+  if ([400, 403, 404, 409].includes(status)) {
+    const known = bareMessage(body);
+    if (known) return known;
   }
   const violations = status === 400 ? parseViolations(body) : undefined;
   // Les règles croisées arrivent rattachées à leur champ : « Date de fin : la date de fin doit suivre… ».

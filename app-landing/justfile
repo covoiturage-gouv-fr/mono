@@ -1,0 +1,25 @@
+set dotenv-load := true
+set shell := ["bash", "-euc"]
+
+# uv et python ignorent PYTHONPATH (un shell Nix peut masquer le venv)
+export PYTHONPATH := ""
+
+default:
+    @just --list
+
+install:
+    uv sync
+
+# PostgreSQL jetable sur le port 54329 (arrêt : docker stop landing-pg-test)
+db:
+    docker run -d --rm --name landing-pg-test -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54329:5432 postgres:17-alpine
+
+migrate:
+    uv run python manage.py migrate
+
+dev:
+    uv run python manage.py runserver
+
+test:
+    uv run python manage.py test
+    cd rpc/static/rpc/js && node --test 'tests/*.test.js'

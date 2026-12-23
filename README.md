@@ -105,20 +105,20 @@ Cycle de contribution recommandé avec Claude Code :
 
 Le code suit les spécifications [semver](https://semver.org/). Les versions sont publiées par semantic-release :
 
-- `main` → release stable `vX.Y.Z`, déployée en demo et en production ;
+- `main` → release stable `vX.Y.Z`, déployée en production (et en demo pour l'API) ;
 - `next` → prérelease `vX.Y.Z-rc.N`, déployée en demo seulement.
 
 Branches, méthodes de fusion, procédures et remédiations : [docs/GITFLOW.md](./docs/GITFLOW.md).
 
 Les versions sont publiées par semantic-release :
 
-- `main` → release stable `vX.Y.Z`, déployée en demo et en production ;
+- `main` → release stable `vX.Y.Z`, déployée en production (et en demo pour l'API) ;
 - `next` → prérelease `vX.Y.Z-rc.N`, déployée en demo seulement (API, espace partenaires, observatoire).
 
 Faire valider une évolution en demo :
 
 1. PR vers `next` : au merge, `vX.Y.Z-rc.N` part en demo (environ 10 min, délai de scan Flux).
-2. Une fois validée, PR `next` → `main` **en merge commit** : la release stable part en demo et en production. Un squash ne garderait que le titre de la PR et perdrait les feat/fix.
+2. Une fois validée, PR `next` → `main` **en merge commit** : la release stable part en production. Un squash ne garderait que le titre de la PR et perdrait les feat/fix.
 3. Après chaque release stable, PR `main` → `next` **en merge commit**, pour que le tag stable soit atteignable depuis `next`. Sinon semantic-release refuse de publier sur `next` (`EINVALIDNEXTVERSION`).
 
 Partout ailleurs, les PR restent en squash.

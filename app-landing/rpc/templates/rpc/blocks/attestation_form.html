@@ -1,0 +1,12 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'rpc/css/autocomplete.css' %}">
+{# method="dialog" : sans JavaScript, le formulaire ne part jamais vers le serveur #}
+<form class="rpc-attestation"
+      method="dialog"
+      novalidate
+      data-api-url="{{ api_url }}"
+      data-pdf-template="{{ pdf_template_url }}"
+      data-form-type="{{ value.form_type }}">
+  {% include form_template %}
+</form>
+<script type="module" src="{% static 'rpc/js/form.js' %}"></script>

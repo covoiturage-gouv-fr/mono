@@ -1,0 +1,33 @@
+<h2 class="fr-h4">Secteur privé</h2>
+<p class="fr-highlight fr-highlight--blue-ecume">
+  <em>
+    Les champs marqués d'un <span class="fr-text-default--error" aria-hidden="true">*</span> sont obligatoires.
+  </em>
+</p>
+
+{% include "rpc/blocks/_field.html" with name="name" label="Je soussigné·e" required=True %}
+{% include "rpc/blocks/_field.html" with name="address" label="Adresse du domicile" required=True address=True %}
+{% include "rpc/blocks/_field.html" with name="employer" label="Nom de l'employeur" required=True %}
+{% include "rpc/blocks/_field.html" with name="workshare" label="Quotité de temps de travail (en pourcentage. 100 = temps plein)" required=True %}
+
+<h3 class="fr-h4">Covoiturage</h3>
+
+{% include "rpc/blocks/_field.html" with name="distance" label="Nombre de kilomètres par trajet" hint="Facultatif" inputmode="numeric" maxlength="6" %}
+{% include "rpc/blocks/_field.html" with name="days" label="Nombre de jours covoiturés dans l'année" hint="Facultatif" inputmode="numeric" maxlength="3" %}
+
+<h3 class="fr-h4">Signature</h3>
+
+{% include "rpc/blocks/_field.html" with name="location" label="Fait à" required=True %}
+
+<p class="fr-error-text fr-hidden" role="alert" data-submit-error>
+  La génération de l'attestation a échoué. Veuillez réessayer.
+</p>
+
+<ul class="fr-btns-group fr-btns-group--inline">
+  <li>
+    <button type="reset" class="fr-btn fr-btn--secondary">Annuler</button>
+  </li>
+  <li>
+    <button type="submit" class="fr-btn" disabled>Générer</button>
+  </li>
+</ul>

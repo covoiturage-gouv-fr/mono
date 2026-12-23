@@ -33,9 +33,20 @@ describe("campaignErrorMessage", () => {
     ).toBe("Date de début : date attendue (AAAA-MM-JJ)\nTerritoire : format invalide");
   });
 
-  it("relaie un message déjà en français, en minuscule initiale", () => {
+  it("relaie un message français connu, en minuscule initiale", () => {
+    expect(
+      campaignErrorMessage(400, [
+        "autres_informations : Les balises et les caractères de contrôle ne sont pas autorisés",
+      ]),
+    ).toBe("Autres informations : les balises et les caractères de contrôle ne sont pas autorisés");
+  });
+
+  it("remplace un message inconnu, même en français", () => {
     expect(campaignErrorMessage(400, ["autres_informations : Balises interdites"])).toBe(
-      "Autres informations : balises interdites",
+      "Autres informations : valeur invalide",
+    );
+    expect(campaignErrorMessage(400, ["autres_informations : policy #12 not found"])).toBe(
+      "Autres informations : valeur invalide",
     );
   });
 
@@ -92,14 +103,14 @@ describe("campaignErrorMessage", () => {
         "Opérateurs participants : opérateurs inconnus : 7, 9",
         "Territoire : code inconnu dans le référentiel géographique pour le type com",
         "Date de début : valeur requise",
-        "inconnu : champ inconnu",
+        "Champ : champ inconnu",
       ].join("\n"),
     );
   });
 
-  it("repli sur le nom technique d'un champ inconnu", () => {
+  it("libellé générique pour un champ inconnu", () => {
     expect(campaignErrorMessage(400, ["nouveau_champ : Expected a string, but received: null"])).toBe(
-      "nouveau_champ : valeur requise",
+      "Champ : valeur requise",
     );
   });
 
@@ -114,9 +125,28 @@ describe("campaignErrorMessage", () => {
       expect(campaignErrorMessage(409, msg)).toBe(msg);
     }
     expect(campaignErrorMessage(404, "Campagne introuvable")).toBe("Campagne introuvable");
+    expect(campaignErrorMessage(404, "policy #12 not found")).toBe("Élément introuvable.");
+    expect(campaignErrorMessage(409, "Doublon quelconque en français")).toBe(
+      "Cet élément existe déjà ou est en conflit avec un autre.",
+    );
+    expect(campaignErrorMessage(400, "Un texte français inconnu")).toBe(
+      "La demande n'a pas pu être traitée. Vérifiez les informations saisies.",
+    );
+    expect(
+      campaignErrorMessage(
+        409,
+        "Vous avez atteint la limite de 20 campagnes déclarées : supprimez-en une avant d'en créer une nouvelle",
+      ),
+    ).toContain("limite de 20");
     const territoire =
       "Votre territoire n'a pas d'équivalent dans le datalake : contactez l'équipe RPC pour déclarer la campagne";
     expect(campaignErrorMessage(400, territoire)).toBe(territoire);
+  });
+
+  it("garde le message fixe pour un 403 chaîne inconnu", () => {
+    expect(campaignErrorMessage(403, "Invalid permissions")).toBe(
+      "Vous n'avez pas les droits nécessaires pour cette action.",
+    );
   });
 
   it("relaie le motif d'un 403 chaîne, sinon garde le message fixe", () => {

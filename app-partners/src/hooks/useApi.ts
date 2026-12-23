@@ -82,13 +82,64 @@ export const errorKind = (e: unknown): ApiErrorKind | undefined =>
 
 export const VALIDATION_FALLBACK = "La demande n'a pas pu être traitée. Vérifiez les informations saisies.";
 
-// Le corps de l'API est en anglais : seules les violations de champ sont traduites, jamais relayées telles quelles.
+const DATES_REVERSED = "La date de début doit précéder la date de fin";
+const DATES_REVERSED_BODIES = ["Start should be before end", DATES_REVERSED];
+
+// Messages français de l'API relayés tels quels (400 / 422 / 403) ; toute autre chaîne nue reste générique.
+// Origine : api/src/pdc/services/{dashboard,export,policy} ; campagnes externes : dashboard/providers/ExternalCampaignsRepository.ts:61-83,
+// helpers/externalCampaignAccess.ts:8,97,106, helpers/externalCampaignTerritory.ts:34, actions/external-campaigns/*Action.ts, middlewares/ExternalCampaignsFeatureMiddleware.ts:22.
+const KNOWN_MESSAGES = new Set([
+  "Export limité à votre opérateur",
+  "Export limité à votre territoire",
+  "Export impossible sans opérateur rattaché",
+  "Export impossible sans territoire rattaché",
+  "Fuseau horaire non pris en charge",
+  "Un opérateur est requis pour ce rôle",
+  "Un territoire est requis pour ce rôle",
+  "Un rôle territoire ne peut pas être rattaché à un opérateur",
+  "Modification du SIRET réservée au registre",
+  "Suppression de son propre compte interdite",
+  "Compte rattaché à un autre périmètre",
+  "Compte d'une autre famille ou d'un rang supérieur",
+  "login_siret / octroi de scope réservé à registry.admin",
+  "Attribution d'un rôle de rang supérieur interdite",
+  "Attribution d'un rôle d'une autre famille interdite",
+  "Une campagne multi-opérateurs est saisie par l'équipe RPC ou le territoire",
+  "Campagne en lecture seule : contactez l'équipe RPC",
+  "Accès à la campagne refusé",
+  "Campagne introuvable",
+  "Fonctionnalité indisponible",
+  "Vous avez déjà déclaré une campagne pour ce territoire à cette date de début",
+  "Une campagne validée existe déjà pour ce territoire à cette date de début",
+  "La campagne a été modifiée depuis votre lecture, rechargez-la",
+  "Campagne publiée : contactez l'équipe RPC pour la modifier",
+  "La campagne doit être validée avant d'être publiée",
+  "La campagne est déjà validée",
+  "La campagne est refusée : l'auteur doit la corriger avant validation",
+  "La campagne est déjà refusée",
+  "La campagne est déjà validée : elle ne peut plus être refusée",
+  "La campagne est déjà publiée",
+  "Votre territoire n'a pas d'équivalent dans le datalake : contactez l'équipe RPC pour déclarer la campagne",
+]);
+
+const KNOWN_PATTERNS = [
+  /^Vous avez atteint la limite de \d+ campagnes déclarées : supprimez-en une avant d'en créer une nouvelle$/,
+];
+
+// Chaîne nue de l'API relayée seulement si elle est connue ; dates inversées traduites ; sinon undefined (message générique du statut).
+export const bareMessage = (body: unknown): string | undefined => {
+  if (typeof body !== "string") return undefined;
+  if (DATES_REVERSED_BODIES.includes(body)) return DATES_REVERSED;
+  return KNOWN_MESSAGES.has(body) || KNOWN_PATTERNS.some((re) => re.test(body)) ? body : undefined;
+};
+
+// Le corps de l'API est en anglais : seules les violations de champ sont traduites ; une chaîne nue n'est relayée que si elle figure dans KNOWN_MESSAGES.
 export const apiErrorMessage = (status: number, body: unknown): string => {
   switch (status) {
     case 401:
       return "Votre session a expiré, reconnectez-vous.";
     case 403:
-      return "Vous n'avez pas les droits nécessaires pour cette action.";
+      return bareMessage(body) ?? "Vous n'avez pas les droits nécessaires pour cette action.";
     case 404:
       return "Élément introuvable.";
     case 409:
@@ -102,6 +153,7 @@ export const apiErrorMessage = (status: number, body: unknown): string => {
         const violations = parseViolations(body);
         const lines = violations ? violationLines(violations, COMMON_FIELD_LABELS) : [];
         if (lines.length > 0) return lines.join("\n");
+        return bareMessage(body) ?? VALIDATION_FALLBACK;
       }
       return VALIDATION_FALLBACK;
   }

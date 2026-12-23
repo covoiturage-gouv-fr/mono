@@ -1,0 +1,8 @@
+[project]
+name = "landing"
+version = "0.1.0"
+description = "Pages éditoriales du RPC (Sites Conformes) avec formulaire d'attestation sur l'honneur"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "sites-conformes==4.4.0",
+]

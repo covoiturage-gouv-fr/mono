@@ -1,3 +1,4 @@
+import { nameField } from "@/helpers/nameField";
 import AdminTable from "@/components/common/AdminTable";
 import AlertMessage from "@/components/common/AlertMessage";
 import LoadError from "@/components/common/LoadError";
@@ -71,12 +72,7 @@ export default function OperatorsTable(props: { title: string; id: number | null
     ]) ?? [];
 
   const formSchema = z.object({
-    name: z
-      .string()
-      .trim()
-      .min(3, { message: "Le nom doit contenir au moins 3 caractères" })
-      .max(256, { message: "Le nom ne peut pas dépasser 256 caractères" })
-      .regex(/^[^<>]*$/, { message: "Les caractères < et > ne sont pas autorisés" }),
+    name: nameField("Le nom"),
     siret: z.string().regex(/^\d{14}$/, { message: "Le SIRET doit contenir 14 chiffres" }),
   });
 

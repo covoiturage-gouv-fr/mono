@@ -4,22 +4,25 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.env }}
   cancel-in-progress: true
 
 on:
   workflow_dispatch:
+    inputs:
+      env:
+        description: Environnement cible
+        type: choice
+        options: [demo, production]
+        default: demo
   release:
     types: [published]
 
 jobs:
   deploy:
     name: Deploy Espace Partenaires
-    strategy:
-      matrix:
-        # prerelease (-rc.N) = demo only ; stable = variable de dépôt PARTNER_DEPLOY_ENVS (tableau JSON)
-        env: ${{ github.event.release.prerelease && fromJSON('["demo"]') || fromJSON(vars.PARTNER_DEPLOY_ENVS || '["demo", "production"]') }}
-    environment: ${{ matrix.env }}
+    # rc (next) = demo ; stable (main) = production
+    environment: ${{ inputs.env || (github.event.release.prerelease && 'demo' || 'production') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,7 +31,7 @@ jobs:
           persist-credentials: false
 
       - name: Install NodeJS
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # zizmor: ignore[cache-poisoning] v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # zizmor: ignore[cache-poisoning] v7.2.0
         with:
           node-version: "24.22.1"
           cache: "npm"
