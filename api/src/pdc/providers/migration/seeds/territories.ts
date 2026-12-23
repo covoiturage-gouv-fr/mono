@@ -1,10 +1,11 @@
-export enum TerritoryCodeEnum {
-  Arr = "arr",
-  City = "com",
-  CityGroup = "epci",
-  Mobility = "aom",
-  Id = "_id",
-}
+export const TerritoryCodeEnum = {
+  Arr: "arr",
+  City: "com",
+  CityGroup: "epci",
+  Mobility: "aom",
+  Id: "_id",
+} as const;
+export type TerritoryCodeEnum = (typeof TerritoryCodeEnum)[keyof typeof TerritoryCodeEnum];
 
 export interface TerritorySelectorsInterface {
   [TerritoryCodeEnum.Arr]?: string[];

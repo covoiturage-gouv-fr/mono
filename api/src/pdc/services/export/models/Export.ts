@@ -1,20 +1,22 @@
 import { ContextType } from "@/ilos/common/index.ts";
 import { ExportParams } from "./ExportParams.ts";
 
-export enum ExportStatus {
-  PENDING = "pending",
-  RUNNING = "running",
-  UPLOADING = "uploading",
-  UPLOADED = "uploaded",
-  NOTIFY = "notify",
-  SUCCESS = "success",
-  FAILURE = "failure",
-}
-export enum ExportTarget {
-  DATAGOUV = "datagouv",
-  OPERATOR = "operator",
-  TERRITORY = "territory",
-}
+export const ExportStatus = {
+  PENDING: "pending",
+  RUNNING: "running",
+  UPLOADING: "uploading",
+  UPLOADED: "uploaded",
+  NOTIFY: "notify",
+  SUCCESS: "success",
+  FAILURE: "failure",
+} as const;
+export type ExportStatus = (typeof ExportStatus)[keyof typeof ExportStatus];
+export const ExportTarget = {
+  DATAGOUV: "datagouv",
+  OPERATOR: "operator",
+  TERRITORY: "territory",
+} as const;
+export type ExportTarget = (typeof ExportTarget)[keyof typeof ExportTarget];
 
 export type ExportError = string;
 

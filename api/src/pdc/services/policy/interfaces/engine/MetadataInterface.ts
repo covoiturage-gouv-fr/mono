@@ -1,10 +1,11 @@
-export enum MetadataLifetime {
-  Carpool = -1,
-  Day = 0,
-  Month = 1,
-  Always = 2,
-  Year = 3,
-}
+export const MetadataLifetime = {
+  Carpool: -1,
+  Day: 0,
+  Month: 1,
+  Always: 2,
+  Year: 3,
+} as const;
+export type MetadataLifetime = (typeof MetadataLifetime)[keyof typeof MetadataLifetime];
 
 export interface MetadataVariableDefinitionInterface {
   uuid: string;
