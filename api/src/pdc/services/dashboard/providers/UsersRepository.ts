@@ -1,4 +1,4 @@
-import { PostgresError } from "dep:postgres";
+import pg from "dep:pg";
 import { ConflictException, NotFoundException, provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
 import sql, { join, raw } from "@/lib/pg/sql.ts";
@@ -304,7 +304,7 @@ export class UsersRepository implements UsersRepositoryInterface {
     try {
       return await run();
     } catch (e) {
-      if (e instanceof PostgresError && e.fields.code === UNIQUE_VIOLATION) {
+      if (e instanceof pg.DatabaseError && e.code === UNIQUE_VIOLATION) {
         throw new ConflictException(DUPLICATE_EMAIL);
       }
       throw e;

@@ -1,5 +1,6 @@
 import { provider } from "@/ilos/common/index.ts";
 import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { rollback } from "@/ilos/connection-postgres/DenoPostgresConnection.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 
 // Périmètre autorisé d'un utilisateur (operator_id XOR territory_id).
@@ -112,21 +113,24 @@ export class UserScopeRepository {
       return;
     }
 
-    using client = await this.denoConnection.getClient().connect();
+    const client = await this.denoConnection.getClient().connect();
+    let failure: Error | undefined;
     try {
-      await client.queryArray("BEGIN");
-      await client.queryObject({
+      await client.query("BEGIN");
+      await client.query({
         text: `UPDATE ${this.table} SET is_default = false WHERE user_id = $1 AND is_default`,
-        args: [userId],
+        values: [userId],
       });
-      await client.queryObject({
+      await client.query({
         text: `INSERT INTO ${this.table} (user_id, territory_id, is_default) VALUES ($1, $2, true)`,
-        args: [userId, territoryId],
+        values: [userId, territoryId],
       });
-      await client.queryArray("COMMIT");
+      await client.query("COMMIT");
     } catch (e) {
-      await client.queryArray("ROLLBACK");
+      failure = await rollback(client);
       throw e;
+    } finally {
+      client.release(failure);
     }
   }
 
@@ -140,44 +144,47 @@ export class UserScopeRepository {
 
   // Retire un territoire ; promeut MIN(_id) si le défaut partait ; refuse le dernier scope.
   async removeTerritory(userId: number, territoryId: number): Promise<void> {
-    using client = await this.denoConnection.getClient().connect();
+    const client = await this.denoConnection.getClient().connect();
+    let failure: Error | undefined;
     try {
-      await client.queryArray("BEGIN");
+      await client.query("BEGIN");
 
-      const { rows: targets } = await client.queryObject<{ _id: number; is_default: boolean }>({
+      const { rows: targets } = await client.query<{ _id: number; is_default: boolean }>({
         text: `SELECT _id, is_default FROM ${this.table} WHERE user_id = $1 AND territory_id = $2 FOR UPDATE`,
-        args: [userId, territoryId],
+        values: [userId, territoryId],
       });
       if (!targets.length) {
-        await client.queryArray("ROLLBACK");
+        await client.query("ROLLBACK");
         return;
       }
 
-      const { rows: counts } = await client.queryObject<{ n: number }>({
+      const { rows: counts } = await client.query<{ n: number }>({
         text: `SELECT count(*)::int AS n FROM ${this.table} WHERE user_id = $1`,
-        args: [userId],
+        values: [userId],
       });
       if (counts[0].n <= 1) {
         throw new Error("Impossible de retirer le dernier périmètre d'un utilisateur");
       }
 
-      await client.queryObject({
+      await client.query({
         text: `DELETE FROM ${this.table} WHERE _id = $1`,
-        args: [targets[0]._id],
+        values: [targets[0]._id],
       });
 
       if (targets[0].is_default) {
-        await client.queryObject({
+        await client.query({
           text:
             `UPDATE ${this.table} SET is_default = true WHERE _id = (SELECT MIN(_id) FROM ${this.table} WHERE user_id = $1)`,
-          args: [userId],
+          values: [userId],
         });
       }
 
-      await client.queryArray("COMMIT");
+      await client.query("COMMIT");
     } catch (e) {
-      await client.queryArray("ROLLBACK");
+      failure = await rollback(client);
       throw e;
+    } finally {
+      client.release(failure);
     }
   }
 
