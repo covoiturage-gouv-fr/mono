@@ -1,4 +1,4 @@
-import { ExtensionInterface, NewableType } from "@/ilos/common/index.ts";
+import { ExtensionInterface, NewableType } from "#/ilos/common/index.ts";
 import {
   Config,
   Handlers,

@@ -3,7 +3,7 @@
  * @see https://tech.covoiturage.beta.gouv.fr/changes for a CHANGELOG
  * @documentation https://tech.covoiturage.beta.gouv.fr/
  */
-import { env_or_default } from "@/lib/env/index.ts";
+import { env_or_default } from "#/lib/env/index.ts";
 
 export const stableVersions = ["3.3.0", "3.4.0"];
 

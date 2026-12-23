@@ -1,4 +1,4 @@
-import { errorCode, formatTaggedLine, taggedLogger } from "@/lib/logger/tagged.ts";
+import { errorCode, formatTaggedLine, taggedLogger } from "#/lib/logger/tagged.ts";
 
 // Brand : seuls maskEmail/maskSiren produisent un Masked, un email/siren en clair ne compile pas.
 export type Masked = string & { readonly __masked: unique symbol };

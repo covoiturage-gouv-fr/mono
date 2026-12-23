@@ -1,7 +1,7 @@
-import { NotFoundException } from "@/ilos/common/exceptions/index.ts";
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { NotFoundException } from "#/ilos/common/exceptions/index.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { hasPermissionMiddleware } from "../../../providers/middleware/middlewares.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/complete.contract.ts";
 import { alias } from "../contracts/complete.schema.ts";

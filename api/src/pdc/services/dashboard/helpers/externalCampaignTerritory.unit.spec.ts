@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { InvalidRequestException } from "@/ilos/common/index.ts";
+import { InvalidRequestException } from "#/ilos/common/index.ts";
 import { resolveSimulatedTerritory, toCampaignTerritory } from "./externalCampaignTerritory.ts";
 
 describe("toCampaignTerritory", () => {

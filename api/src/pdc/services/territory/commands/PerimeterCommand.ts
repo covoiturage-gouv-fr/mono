@@ -1,5 +1,5 @@
-import { command, CommandInterface, ResultType } from "@/ilos/common/index.ts";
-import { castUserStringToUTC, toTzString } from "@/pdc/helpers/dates.helper.ts";
+import { command, CommandInterface, ResultType } from "#/ilos/common/index.ts";
+import { castUserStringToUTC, toTzString } from "#/pdc/helpers/dates.helper.ts";
 import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import {
   applyOperation,

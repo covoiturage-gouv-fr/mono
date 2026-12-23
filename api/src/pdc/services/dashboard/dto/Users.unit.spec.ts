@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { validate } from "@/lib/superstruct/index.ts";
+import { validate } from "#/lib/superstruct/index.ts";
 import { CreateUser, UpdateUser } from "./Users.ts";
 
 // Contrat du formulaire utilisateur du dashboard : ce que le front sérialise doit passer.

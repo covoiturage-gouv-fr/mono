@@ -1,5 +1,5 @@
-import { provider } from "@/ilos/common/Decorators.ts";
-import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
+import { provider } from "#/ilos/common/Decorators.ts";
+import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { NotFoundException } from "../../../../ilos/common/index.ts";
 import { castToStatusEnum } from "../helpers/castStatus.ts";
 import { CarpoolLabel, CarpoolStatus } from "../interfaces/database/label.ts";

@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ConflictException, ForbiddenException } from "@/ilos/common/index.ts";
+import { ConflictException, ForbiddenException } from "#/ilos/common/index.ts";
 import {
   actorOf,
   assertCanCreate,

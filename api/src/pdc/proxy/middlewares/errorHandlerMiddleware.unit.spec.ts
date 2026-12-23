@@ -1,8 +1,8 @@
 import { assertEquals, assertFalse } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { stub } from "dep:testing-mock";
-import { ServiceUnavailableException, UnauthorizedException } from "@/ilos/common/index.ts";
-import { logger } from "@/lib/logger/index.ts";
+import { ServiceUnavailableException, UnauthorizedException } from "#/ilos/common/index.ts";
+import { logger } from "#/lib/logger/index.ts";
 import { errorHandlerMiddleware } from "./errorHandlerMiddleware.ts";
 
 function callHandler(errMessage: string, errName = "Error", extra: object = {}, originalUrl?: string) {

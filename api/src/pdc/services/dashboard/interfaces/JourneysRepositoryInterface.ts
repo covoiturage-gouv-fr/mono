@@ -1,11 +1,11 @@
-import type { ResultInterface as JourneysIncentiveByDayResultInterface } from "@/pdc/services/dashboard/actions/JourneysIncentiveByDayAction.ts";
-import type { ResultInterface as JourneysIncentiveByMonthResultInterface } from "@/pdc/services/dashboard/actions/JourneysIncentiveByMonthAction.ts";
+import type { ResultInterface as JourneysIncentiveByDayResultInterface } from "#/pdc/services/dashboard/actions/JourneysIncentiveByDayAction.ts";
+import type { ResultInterface as JourneysIncentiveByMonthResultInterface } from "#/pdc/services/dashboard/actions/JourneysIncentiveByMonthAction.ts";
 import {
   JourneysByDay as JourneysIncentiveByDayParamsInterface,
   JourneysByDay as JourneysOperatorsByDayParamsInterface,
   JourneysByMonth as JourneysIncentiveByMonthParamsInterface,
   JourneysByMonth as JourneysOperatorsByMonthParamsInterface,
-} from "@/pdc/services/dashboard/dto/Journeys.ts";
+} from "#/pdc/services/dashboard/dto/Journeys.ts";
 import type { ResultInterface as JourneysOperatorsByDayResultInterface } from "../actions/JourneysOperatorsByDayAction.ts";
 import type { ResultInterface as JourneysOperatorsByMonthResultInterface } from "../actions/JourneysOperatorsByMonthAction.ts";
 

@@ -1,15 +1,15 @@
-import { ContextType, ForbiddenException, handler, NotFoundException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { SessionRepository } from "@/pdc/services/auth/providers/SessionRepository.ts";
-import { UserScopeRepository } from "@/pdc/services/auth/providers/UserScopeRepository.ts";
-import { UpdateUser } from "@/pdc/services/dashboard/dto/Users.ts";
-import { UsersRepositoryInterfaceResolver } from "@/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
+import { ContextType, ForbiddenException, handler, NotFoundException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { SessionRepository } from "#/pdc/services/auth/providers/SessionRepository.ts";
+import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
+import { UpdateUser } from "#/pdc/services/dashboard/dto/Users.ts";
+import { UsersRepositoryInterfaceResolver } from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 import {
   canManageRole,
   MANAGE_SCOPES_PERMISSION,
   userScopeGuardMiddleware,
-} from "@/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
+} from "#/pdc/services/dashboard/middlewares/UserScopeGuardMiddleware.ts";
 export type ResultInterface = {
   success: boolean;
   message: string;

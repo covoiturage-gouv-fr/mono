@@ -1,10 +1,10 @@
-import { constants as fsConstants } from "dep:fs";
-import { access } from "dep:fs-promises";
-import { S3Client } from "dep:s3-lite-client";
-import { URL } from "dep:url";
+import { constants as fsConstants } from "node:fs";
+import { access } from "node:fs/promises";
+import { S3Client } from "@bradenmacdonald/s3-lite-client";
+import { URL } from "node:url";
 import { ConfigInterfaceResolver, provider, ProviderInterface } from "../../../ilos/common/index.ts";
 import { env_or_fail } from "../../../lib/env/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import { filenameFromPath, getBucketCredentials, getBucketName } from "./helpers/buckets.ts";
 import { S3ObjectList } from "./index.ts";
 import { BucketName } from "./interfaces/BucketName.ts";

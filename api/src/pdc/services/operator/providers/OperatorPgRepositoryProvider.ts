@@ -1,6 +1,6 @@
-import { KernelInterfaceResolver, NotFoundException, provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
-import { Buffer } from "dep:buffer";
+import { KernelInterfaceResolver, NotFoundException, provider } from "#/ilos/common/index.ts";
+import { LegacyPostgresConnection, PoolClient } from "#/ilos/connection-postgres/index.ts";
+import { Buffer } from "node:buffer";
 import { signature as companyFetchSignature } from "../../company/contracts/fetch.contract.ts";
 import {
   ParamsInterface as CompanyParamsInterface,

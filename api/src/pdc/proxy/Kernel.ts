@@ -1,9 +1,9 @@
-import { CallType, HandlerConfigType, kernel } from "@/ilos/common/index.ts";
-import { RedisConnection } from "@/ilos/connection-redis/index.ts";
-import { Kernel as BaseKernel } from "@/ilos/framework/index.ts";
-import { SentryProvider } from "@/pdc/providers/sentry/index.ts";
-import { ListCommand } from "@/pdc/proxy/commands/ListCommand.ts";
-import { AuthServiceProvider } from "@/pdc/services/auth/AuthServiceProvider.ts";
+import { CallType, HandlerConfigType, kernel } from "#/ilos/common/index.ts";
+import { RedisConnection } from "#/ilos/connection-redis/index.ts";
+import { Kernel as BaseKernel } from "#/ilos/framework/index.ts";
+import { SentryProvider } from "#/pdc/providers/sentry/index.ts";
+import { ListCommand } from "#/pdc/proxy/commands/ListCommand.ts";
+import { AuthServiceProvider } from "#/pdc/services/auth/AuthServiceProvider.ts";
 import { DenoPostgresConnection, LegacyPostgresConnection } from "../../ilos/connection-postgres/index.ts";
 import { NotificationMailTransporter } from "../providers/notification/NotificationMailTransporter.ts";
 import { HandlebarsTemplateProvider } from "../providers/template/HandlebarsTemplateProvider.ts";

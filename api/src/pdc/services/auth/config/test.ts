@@ -1,4 +1,4 @@
-import { env_or_default, env_or_fail, env_or_false } from "@/lib/env/index.ts";
+import { env_or_default, env_or_fail, env_or_false } from "#/lib/env/index.ts";
 
 export const enabled = env_or_false("APP_ENABLE_TEST_AUTH");
 

@@ -5,9 +5,9 @@ import {
   ExtensionInterface,
   kernel as kernelDecorator,
   NewableType,
-} from "@/ilos/common/index.ts";
-import { Kernel } from "@/ilos/core/index.ts";
-import sinon from "dep:sinon";
+} from "#/ilos/common/index.ts";
+import { Kernel } from "#/ilos/core/index.ts";
+import sinon from "sinon";
 import { CommandExtension } from "../extensions/CommandExtension.ts";
 import { CliTransport } from "./CliTransport.ts";
 

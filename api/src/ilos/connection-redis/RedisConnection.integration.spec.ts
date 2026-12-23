@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { env_or_default } from "@/lib/env/index.ts";
+import { env_or_default } from "#/lib/env/index.ts";
 import { RedisConnection } from "./RedisConnection.ts";
 
 describe("RedisConnection", () => {

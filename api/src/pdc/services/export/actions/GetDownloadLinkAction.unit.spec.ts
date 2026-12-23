@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType, ForbiddenException, NotFoundException } from "@/ilos/common/index.ts";
+import { ContextType, ForbiddenException, NotFoundException } from "#/ilos/common/index.ts";
 import { ExportStatus } from "../models/Export.ts";
 import { GetDownloadLinkAction } from "./GetDownloadLinkAction.ts";
 

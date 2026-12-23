@@ -1,5 +1,5 @@
-import { createServer, IncomingMessage, Server, ServerResponse } from "dep:http";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { createServer, IncomingMessage, Server, ServerResponse } from "node:http";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 
 const log = taggedLogger("[health]");
 

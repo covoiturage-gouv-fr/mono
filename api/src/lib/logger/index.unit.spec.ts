@@ -1,5 +1,5 @@
 import { assertEquals } from "dep:assert";
-import * as log from "dep:log";
+import * as log from "@std/log";
 import { describe, it } from "dep:testing-bdd";
 import { setupLogger } from "./index.ts";
 

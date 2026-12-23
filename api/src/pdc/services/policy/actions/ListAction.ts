@@ -1,8 +1,8 @@
-import { ContextType, handler, KernelInterfaceResolver } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { assertCallerHasScope } from "@/pdc/providers/middleware/Scopes/assertCallerHasScope.ts";
-import { copyFromContextMiddleware, hasPermissionMiddleware } from "@/pdc/providers/middleware/index.ts";
+import { ContextType, handler, KernelInterfaceResolver } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { assertCallerHasScope } from "#/pdc/providers/middleware/Scopes/assertCallerHasScope.ts";
+import { copyFromContextMiddleware, hasPermissionMiddleware } from "#/pdc/providers/middleware/index.ts";
 import {
   ParamsInterface as OperatorParamsInterface,
   ResultInterface as OperatorResultInterface,

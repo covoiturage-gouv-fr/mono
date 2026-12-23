@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { sha256sum } from "@/lib/crypto/index.ts";
-import { getTmpDir, remove, writeSync } from "@/lib/file/index.ts";
+import { sha256sum } from "#/lib/crypto/index.ts";
+import { getTmpDir, remove, writeSync } from "#/lib/file/index.ts";
 
 describe("crypto:sha256sum", () => {
   const str = "Hello World!";

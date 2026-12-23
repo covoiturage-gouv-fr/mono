@@ -1,4 +1,4 @@
-import { compare, parse, tryParseRange } from "dep:semver";
+import { compare, parse, tryParseRange } from "@std/semver";
 
 // Vrai si la plage ne couvre aucune version inférieure à `minimum` : /v3, /v3.4, "*" et "" restent exclus.
 export function isAtLeast(apiVersionRange: string | undefined, minimum: string): boolean {

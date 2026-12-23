@@ -1,10 +1,10 @@
-import { pgTlsOptions } from "@/ilos/connection-postgres/pgTlsOptions.ts";
-import { env_or_false } from "@/lib/env/index.ts";
-import { readTextFile } from "@/lib/file/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { extname, join } from "@/lib/path/index.ts";
-import { readdir } from "dep:fs-promises";
-import { Client as PgClient, Pool as PgPool } from "dep:postgres";
+import { pgTlsOptions } from "#/ilos/connection-postgres/pgTlsOptions.ts";
+import { env_or_false } from "#/lib/env/index.ts";
+import { readTextFile } from "#/lib/file/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { extname, join } from "#/lib/path/index.ts";
+import { readdir } from "node:fs/promises";
+import { Client as PgClient, Pool as PgPool } from "@db/postgres";
 
 const log = taggedLogger("[migrator]", { maxLength: 512 });
 

@@ -1,5 +1,5 @@
-import { InvalidParamsException, ParseErrorException, UnprocessableRequestException } from "@/ilos/common/index.ts";
-import { differenceInHours } from "@/pdc/helpers/dates.helper.ts";
+import { InvalidParamsException, ParseErrorException, UnprocessableRequestException } from "#/ilos/common/index.ts";
+import { differenceInHours } from "#/pdc/helpers/dates.helper.ts";
 
 type Dates = { start: Date; end: Date; now?: Date };
 

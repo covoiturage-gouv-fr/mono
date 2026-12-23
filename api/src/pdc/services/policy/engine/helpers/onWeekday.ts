@@ -2,8 +2,8 @@ import {
   StatelessContextInterface,
   StatelessRuleHelper,
 } from "../../interfaces/index.ts";
-import { defaultTimezone } from "@/config/time.ts";
-import { toZonedTime } from "@/pdc/helpers/dates.helper.ts";
+import { defaultTimezone } from "#/config/time.ts";
+import { toZonedTime } from "#/pdc/helpers/dates.helper.ts";
 
 interface OnWeekdayParams {
   days: number[];

@@ -1,5 +1,5 @@
-import { KernelInterface } from "@/ilos/common/index.ts";
-import { NextFunction, Request as ExpressRequest, Response as ExpressResponse } from "dep:express";
+import { KernelInterface } from "#/ilos/common/index.ts";
+import { NextFunction, Request as ExpressRequest, Response as ExpressResponse } from "express";
 import { problem, sendProblem, wantsProblem } from "../helpers/problemDetails.ts";
 import { accessTokenMiddleware } from "./accessTokenMiddleware.ts";
 

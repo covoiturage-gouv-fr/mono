@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
 import { stub } from "dep:testing-mock";
-import { logger } from "@/lib/logger/index.ts";
+import { logger } from "#/lib/logger/index.ts";
 import { logExternalCampaignEvent } from "./externalCampaignAudit.ts";
 
 describe("logExternalCampaignEvent", () => {

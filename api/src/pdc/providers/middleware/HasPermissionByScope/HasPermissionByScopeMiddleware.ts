@@ -6,9 +6,9 @@ import {
   MiddlewareInterface,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
-import { get } from "@/lib/object/index.ts";
-import { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { get } from "#/lib/object/index.ts";
+import { NextFunction } from "express";
 import { ConfiguredMiddleware } from "../interfaces.ts";
 
 /**

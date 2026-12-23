@@ -1,2 +1,2 @@
-export { Redis as RedisInterface } from "dep:redis";
+export { Redis as RedisInterface } from "ioredis";
 export { RedisConnection } from "./RedisConnection.ts";

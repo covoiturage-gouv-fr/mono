@@ -1,6 +1,6 @@
-import { provider } from "@/ilos/common/index.ts";
-import { LegacyPostgresConnection, PoolClient } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { LegacyPostgresConnection, PoolClient } from "#/ilos/connection-postgres/index.ts";
+import sql, { join, raw } from "#/lib/pg/sql.ts";
 import { SelectableCarpool, SelectableCarpoolStatus } from "../interfaces/database/lookup.ts";
 import { Id, Uuid } from "../interfaces/index.ts";
 

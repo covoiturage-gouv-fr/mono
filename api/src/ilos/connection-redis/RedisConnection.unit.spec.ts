@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { Redis } from "dep:redis";
+import { Redis } from "ioredis";
 import { RedisConnection } from "./RedisConnection.ts";
 
 class FakeClientConnection extends RedisConnection {

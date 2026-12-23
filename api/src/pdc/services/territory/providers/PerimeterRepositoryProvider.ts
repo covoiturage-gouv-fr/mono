@@ -1,6 +1,6 @@
-import { provider } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 import { TerritorySelectorsInterface } from "../contracts/common/interfaces/TerritoryCodeInterface.ts";
 import { TerritoryPerimeterInterface } from "../contracts/common/interfaces/TerritoryPerimeterInterface.ts";
 import {

@@ -1,6 +1,6 @@
 import { assert } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ContextType } from "@/ilos/common/index.ts";
+import { ContextType } from "#/ilos/common/index.ts";
 import { Export, ExportTarget } from "./Export.ts";
 
 describe("Export", () => {

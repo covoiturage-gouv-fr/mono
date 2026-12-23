@@ -1,6 +1,6 @@
-import type { RegisterHookInterface, ServiceContainerInterface } from "@/ilos/common/index.ts";
-import { ConfigInterfaceResolver, extension } from "@/ilos/common/index.ts";
-import { get } from "@/lib/object/index.ts";
+import type { RegisterHookInterface, ServiceContainerInterface } from "#/ilos/common/index.ts";
+import { ConfigInterfaceResolver, extension } from "#/ilos/common/index.ts";
+import { get } from "#/lib/object/index.ts";
 
 export class ConfigStore extends ConfigInterfaceResolver {
   constructor(protected config: { [k: string]: any }) {

@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertInstanceOf, assertStrictEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { KernelInterface, UnauthorizedException } from "@/ilos/common/index.ts";
-import { NextFunction, Request as ExpressRequest, Response } from "dep:express";
+import { KernelInterface, UnauthorizedException } from "#/ilos/common/index.ts";
+import { NextFunction, Request as ExpressRequest, Response } from "express";
 import { accessTokenMiddleware } from "./accessTokenMiddleware.ts";
 
 type VerifyFn = (token: string) => Promise<unknown>;

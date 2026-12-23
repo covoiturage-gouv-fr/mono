@@ -1,8 +1,8 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
-import { LegacyPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql from "@/lib/pg/sql.ts";
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/index.ts";
+import { LegacyPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql from "#/lib/pg/sql.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { TerritoryRepositoryProvider } from "./TerritoryRepositoryProvider.ts";
 
 describe("TerritoryRepositoryProvider", () => {

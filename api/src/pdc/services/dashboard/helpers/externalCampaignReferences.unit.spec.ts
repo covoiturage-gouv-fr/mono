@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { InvalidParamsException } from "@/ilos/common/index.ts";
+import { InvalidParamsException } from "#/ilos/common/index.ts";
 import { assertOperatorsExist, resolveDeclaredTerritory } from "./externalCampaignReferences.ts";
 
 describe("externalCampaignReferences", () => {

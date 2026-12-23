@@ -1,4 +1,4 @@
-import { basename, extname, join, parse } from "dep:path";
+import { basename, extname, join, parse } from "@std/path/posix";
 
 export { basename, extname, join, parse };
 

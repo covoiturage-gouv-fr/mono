@@ -11,7 +11,7 @@ import {
   string,
   Struct,
   union,
-} from "@/lib/superstruct/index.ts";
+} from "#/lib/superstruct/index.ts";
 export const CoerceNumberMinMax = (type: Struct<number, null>, min: number, max: number) => {
   return coerce(size(type, min, max), string(), (v) => {
     const parsed = parseInt(v, 10);

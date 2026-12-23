@@ -1,10 +1,10 @@
-import { provider } from "@/ilos/common/Decorators.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { join, raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/Decorators.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { join, raw } from "#/lib/pg/sql.ts";
 import {
   TerritoryCodeEnum,
   TerritorySelectorsInterface,
-} from "@/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
+} from "#/pdc/services/territory/contracts/common/interfaces/TerritoryCodeInterface.ts";
 
 interface PivotTerritorySelector {
   territory_group_id: number;

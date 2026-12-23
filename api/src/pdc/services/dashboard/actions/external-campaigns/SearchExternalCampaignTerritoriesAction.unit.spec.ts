@@ -1,9 +1,9 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { HandlerMeta } from "@/ilos/common/index.ts";
+import { HandlerMeta } from "#/ilos/common/index.ts";
 import type {
   ExternalCampaignsRepositoryInterfaceResolver,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
 import { SearchExternalCampaignTerritoriesAction } from "./SearchExternalCampaignTerritoriesAction.ts";
 
 const fake = () => {

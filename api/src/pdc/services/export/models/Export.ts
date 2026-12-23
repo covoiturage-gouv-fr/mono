@@ -1,4 +1,4 @@
-import { ContextType } from "@/ilos/common/index.ts";
+import { ContextType } from "#/ilos/common/index.ts";
 import { ExportParams } from "./ExportParams.ts";
 
 export enum ExportStatus {

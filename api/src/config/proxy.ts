@@ -1,6 +1,6 @@
-import { env, env_or_fail, env_or_int } from "@/lib/env/index.ts";
-import { getHostName } from "@/lib/net/index.ts";
-import { taggedLogger } from "@/lib/logger/tagged.ts";
+import { env, env_or_fail, env_or_int } from "#/lib/env/index.ts";
+import { getHostName } from "#/lib/net/index.ts";
+import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { appUrlsDiverge, mergeOrigins, pickAppUrl } from "./urls.ts";
 
 // `APP_DASHBOARD_V2_URL` est l'ancien nom de `APP_APP_URL` : à retirer des manifestes de déploiement.

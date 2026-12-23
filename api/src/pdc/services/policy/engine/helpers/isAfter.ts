@@ -1,4 +1,4 @@
-import { dateWithTz } from "@/pdc/services/policy/helpers/index.ts";
+import { dateWithTz } from "#/pdc/services/policy/helpers/index.ts";
 import { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
 
 export interface IsAfterParams {

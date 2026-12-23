@@ -11,9 +11,9 @@ import {
   ParamsType,
   ResultType,
   SingleMiddlewareConfigType,
-} from "@/ilos/common/index.ts";
-import { handlerListIdentifier } from "@/ilos/core/constants.ts";
-import { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { handlerListIdentifier } from "#/ilos/core/constants.ts";
+import { NextFunction } from "express";
 import { compose } from "../helpers/index.ts";
 import { normalizeHandlerConfig } from "../helpers/normalizeHandlerConfig.ts";
 

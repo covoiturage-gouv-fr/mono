@@ -1,5 +1,5 @@
-import { env, env_or_fail } from "@/lib/env/index.ts";
-import { basename, extname } from "@/lib/path/index.ts";
+import { env, env_or_fail } from "#/lib/env/index.ts";
+import { basename, extname } from "#/lib/path/index.ts";
 import { BucketName } from "../interfaces/BucketName.ts";
 
 export function getBucketPrefix(): string {

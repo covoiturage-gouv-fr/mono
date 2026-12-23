@@ -1,6 +1,6 @@
-import { ClientOptions, Pool } from "dep:postgres";
+import { ClientOptions, Pool } from "@db/postgres";
 import "./noDelay.ts";
-import { array, assert, boolean, number, object, pattern, refine, string, union } from "dep:superstruct";
+import { array, assert, boolean, number, object, pattern, refine, string, union } from "@superstruct/core";
 import { env_or_default } from "../../lib/env/index.ts";
 import { errorCode, taggedLogger } from "../../lib/logger/tagged.ts";
 import { pgTlsOptions } from "./pgTlsOptions.ts";

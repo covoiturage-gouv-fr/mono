@@ -1,6 +1,6 @@
-import { handler } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { internalOnlyMiddlewares } from "@/pdc/providers/middleware/index.ts";
+import { handler } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { internalOnlyMiddlewares } from "#/pdc/providers/middleware/index.ts";
 import { handlerConfig, ParamsInterface, ResultInterface } from "../contracts/syncIncentiveSum.contract.ts";
 import { alias } from "../contracts/syncIncentiveSum.schema.ts";
 import { PolicyRepositoryProviderInterfaceResolver } from "../interfaces/index.ts";

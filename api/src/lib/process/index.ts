@@ -1,4 +1,4 @@
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
 import process from "node:process";
 
 const log = taggedLogger("[boot]", { maxLength: 512 });

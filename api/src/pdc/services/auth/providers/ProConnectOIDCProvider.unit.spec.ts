@@ -1,5 +1,5 @@
-import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
-import { UserRepository } from "@/pdc/services/auth/providers/UserRepository.ts";
+import { ConfigInterfaceResolver } from "#/ilos/common/index.ts";
+import { UserRepository } from "#/pdc/services/auth/providers/UserRepository.ts";
 import { assertEquals, assertRejects } from "dep:assert";
 import { getPermissions } from "../config/permissions.ts";
 import { errorCode } from "./proconnectLog.ts";

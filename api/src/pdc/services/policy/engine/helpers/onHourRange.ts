@@ -1,6 +1,6 @@
 import { StatelessContextInterface, StatelessRuleHelper } from "../../interfaces/index.ts";
-import { defaultTimezone } from "@/config/time.ts";
-import { toTzString } from "@/pdc/helpers/dates.helper.ts";
+import { defaultTimezone } from "#/config/time.ts";
+import { toTzString } from "#/pdc/helpers/dates.helper.ts";
 
 interface OnHourRangeParams {
   // hours of the day as decimals in the [0, 24] range

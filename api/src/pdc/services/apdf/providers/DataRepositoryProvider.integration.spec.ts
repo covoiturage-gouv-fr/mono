@@ -1,7 +1,7 @@
 import { assertEquals } from "dep:assert";
 import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
 
-import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
+import { DenoDbContext, makeDenoDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
 
 import { APDFTripInterface } from "../interfaces/APDFTripInterface.ts";
 import { DataRepositoryProvider } from "./DataRepositoryProvider.ts";

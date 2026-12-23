@@ -1,4 +1,4 @@
-import type { ClientOptions } from "dep:postgres";
+import type { ClientOptions } from "@db/postgres";
 import { env_or_default, env_or_false } from "../../lib/env/index.ts";
 import { stripIpv6Brackets } from "../../lib/net/index.ts";
 

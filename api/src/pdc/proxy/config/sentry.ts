@@ -1,4 +1,4 @@
-import { env_or_fail } from "@/lib/env/index.ts";
+import { env_or_fail } from "#/lib/env/index.ts";
 
 export const dsn = env_or_fail("APP_SENTRY_DSN", "");
 export const environment = env_or_fail(

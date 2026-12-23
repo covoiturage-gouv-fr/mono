@@ -1,23 +1,23 @@
-import { ContextType, handler, NotFoundException } from "@/ilos/common/index.ts";
-import { Action as AbstractAction } from "@/ilos/core/index.ts";
-import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "@/pdc/providers/middleware/index.ts";
-import { UpdateExternalCampaign } from "@/pdc/services/dashboard/dto/ExternalCampaigns.ts";
-import { actorOf, assertCanWrite, Caller, callerOf } from "@/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
-import { logExternalCampaignEvent } from "@/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
+import { ContextType, handler, NotFoundException } from "#/ilos/common/index.ts";
+import { Action as AbstractAction } from "#/ilos/core/index.ts";
+import { copyGroupIdAndApplyGroupPermissionMiddlewares } from "#/pdc/providers/middleware/index.ts";
+import { UpdateExternalCampaign } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
+import { actorOf, assertCanWrite, Caller, callerOf } from "#/pdc/services/dashboard/helpers/externalCampaignAccess.ts";
+import { logExternalCampaignEvent } from "#/pdc/services/dashboard/helpers/externalCampaignAudit.ts";
 import {
   assertOperatorsExist,
   resolveDeclaredTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignReferences.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignReferences.ts";
 import {
   resolveOwnTerritory,
   withCallerTerritory,
-} from "@/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
+} from "#/pdc/services/dashboard/helpers/externalCampaignTerritory.ts";
 import {
   ExternalCampaignRow,
   ExternalCampaignsRepositoryInterfaceResolver,
   ResolvedTerritory,
-} from "@/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
-import { externalCampaignsFeatureMiddleware } from "@/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
+} from "#/pdc/services/dashboard/interfaces/ExternalCampaignsRepositoryInterface.ts";
+import { externalCampaignsFeatureMiddleware } from "#/pdc/services/dashboard/middlewares/ExternalCampaignsFeatureMiddleware.ts";
 
 const NOT_FOUND = "Campagne introuvable";
 

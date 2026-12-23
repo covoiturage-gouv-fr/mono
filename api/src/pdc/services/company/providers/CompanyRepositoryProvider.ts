@@ -1,13 +1,13 @@
-import { provider } from "@/ilos/common/index.ts";
-import { DenoPostgresConnection } from "@/ilos/connection-postgres/index.ts";
-import sql, { raw } from "@/lib/pg/sql.ts";
+import { provider } from "#/ilos/common/index.ts";
+import { DenoPostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import sql, { raw } from "#/lib/pg/sql.ts";
 
 import {
   CompanyRepositoryProviderInterface,
   CompanyRepositoryProviderInterfaceResolver,
 } from "../interfaces/CompanyRepositoryProviderInterface.ts";
 
-import { CompanyInterface } from "@/shared/common/interfaces/CompanyInterface2.ts";
+import { CompanyInterface } from "#/shared/common/interfaces/CompanyInterface2.ts";
 
 @provider({
   identifier: CompanyRepositoryProviderInterfaceResolver,

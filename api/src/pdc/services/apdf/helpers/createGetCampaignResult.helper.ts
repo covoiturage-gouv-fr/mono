@@ -1,4 +1,4 @@
-import { faker } from "dep:faker";
+import { faker } from "@faker-js/faker";
 import { PolicyStatusEnum } from "../../policy/contracts/common/interfaces/PolicyInterface.ts";
 import { ResultInterface as GetCampaignResultInterface } from "../../policy/contracts/find.contract.ts";
 

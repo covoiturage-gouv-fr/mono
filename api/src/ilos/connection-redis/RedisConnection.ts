@@ -3,8 +3,8 @@ import {
   ConnectionInterface,
   DestroyHookInterface,
   InitHookInterface,
-} from "@/ilos/common/index.ts";
-import { Redis, RedisOptions } from "dep:redis";
+} from "#/ilos/common/index.ts";
+import { Redis, RedisOptions } from "ioredis";
 
 /**
  * This is a workaround to make `process` available to redisio library.

@@ -1,8 +1,8 @@
 import { assertEquals, assertMatch, assertRejects } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import sinon from "dep:sinon";
-import { logger } from "@/lib/logger/index.ts";
-import { CarpoolAcquisitionService } from "@/pdc/providers/carpool/index.ts";
+import sinon from "sinon";
+import { logger } from "#/lib/logger/index.ts";
+import { CarpoolAcquisitionService } from "#/pdc/providers/carpool/index.ts";
 import { ProcessGeoCommand } from "./ProcessGeoCommand.ts";
 
 describe("ProcessGeoCommand", () => {

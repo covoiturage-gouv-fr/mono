@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "dep:assert";
 import { it } from "dep:testing-bdd";
-import { injectable } from "@/ilos/common/index.ts";
+import { injectable } from "#/ilos/common/index.ts";
 import { AbstractTemplate, HandlebarsTemplateProvider } from "./index.ts";
 
 interface TestTemplateData {

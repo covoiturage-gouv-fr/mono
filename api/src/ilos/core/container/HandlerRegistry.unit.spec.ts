@@ -1,6 +1,6 @@
 import { assert } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { handler } from "@/ilos/common/index.ts";
+import { handler } from "#/ilos/common/index.ts";
 import { Action } from "../foundation/Action.ts";
 import { Container } from "../index.ts";
 import { HandlerRegistry } from "./HandlerRegistry.ts";

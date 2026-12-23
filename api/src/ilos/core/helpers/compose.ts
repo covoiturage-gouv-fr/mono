@@ -3,8 +3,8 @@ import {
   MiddlewareInterface,
   ParamsType,
   ResultType,
-} from "@/ilos/common/index.ts";
-import { NextFunction } from "dep:express";
+} from "#/ilos/common/index.ts";
+import { NextFunction } from "express";
 
 type middlewareInstancesWithOptionsType =
   (MiddlewareInterface | [MiddlewareInterface, any])[];

@@ -1,6 +1,6 @@
-import { command, CommandInterface, NotFoundException } from "@/ilos/common/index.ts";
-import { CarpoolStatusService } from "@/pdc/providers/carpool/providers/CarpoolStatusService.ts";
-import { lastApiVersion } from "@/pdc/proxy/config/API_VERSION.ts";
+import { command, CommandInterface, NotFoundException } from "#/ilos/common/index.ts";
+import { CarpoolStatusService } from "#/pdc/providers/carpool/providers/CarpoolStatusService.ts";
+import { lastApiVersion } from "#/pdc/proxy/config/API_VERSION.ts";
 
 @command({
   signature: "journey:status <operator_id> <operator_journey_id...>",

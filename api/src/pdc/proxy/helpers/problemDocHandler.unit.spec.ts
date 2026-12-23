@@ -1,6 +1,6 @@
 import { assertEquals } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import express from "dep:express";
+import express from "express";
 import { problemDocHandler } from "./problemDocHandler.ts";
 
 async function get(path: string, served = ["3.4.0", "3.5.0", "3.6.0"]) {

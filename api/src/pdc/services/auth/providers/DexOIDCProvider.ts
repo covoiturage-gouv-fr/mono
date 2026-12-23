@@ -4,17 +4,17 @@ import {
   provider,
   ServiceUnavailableException,
   UnauthorizedException,
-} from "@/ilos/common/index.ts";
-import { RedisConnection } from "@/ilos/connection-redis/index.ts";
-import { errorCode, taggedLogger } from "@/lib/logger/tagged.ts";
-import { CredentialsRepository } from "@/pdc/services/auth/providers/CredentialsRepository.ts";
+} from "#/ilos/common/index.ts";
+import { RedisConnection } from "#/ilos/connection-redis/index.ts";
+import { errorCode, taggedLogger } from "#/lib/logger/tagged.ts";
+import { CredentialsRepository } from "#/pdc/services/auth/providers/CredentialsRepository.ts";
 import {
   keyRef,
   REVOCATION_TTL_SECONDS,
   RevokedCredentialsRepository,
-} from "@/pdc/services/auth/providers/RevokedCredentialsRepository.ts";
-import { encodeBase64 } from "dep:encoding";
-import { createRemoteJWKSet, errors, jwtVerify } from "dep:jose";
+} from "#/pdc/services/auth/providers/RevokedCredentialsRepository.ts";
+import { encodeBase64 } from "@std/encoding";
+import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 
 const dexLog = taggedLogger("[dex]");
 

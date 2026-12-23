@@ -1,10 +1,10 @@
 import { assertEquals, assertStringIncludes } from "dep:assert";
 import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
-import { KernelInterfaceResolver } from "@/ilos/common/index.ts";
-import { Cursor } from "@/ilos/connection-postgres/index.ts";
-import { APDFNameProvider } from "@/pdc/providers/storage/index.ts";
-import excel from "dep:excel";
-import sinon from "dep:sinon";
+import { KernelInterfaceResolver } from "#/ilos/common/index.ts";
+import { Cursor } from "#/ilos/connection-postgres/index.ts";
+import { APDFNameProvider } from "#/pdc/providers/storage/index.ts";
+import excel from "exceljs";
+import sinon from "sinon";
 import { PolicyStatusEnum } from "../../../policy/contracts/common/interfaces/PolicyInterface.ts";
 import { SliceInterface } from "../../../policy/contracts/common/interfaces/Slices.ts";
 import { PolicyStatsInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";

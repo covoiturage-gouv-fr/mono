@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "dep:assert";
 import { describe, it } from "dep:testing-bdd";
-import { ForbiddenException } from "@/ilos/common/index.ts";
+import { ForbiddenException } from "#/ilos/common/index.ts";
 import { CampaignsAction } from "./CampaignsAction.ts";
 
 function setup() {

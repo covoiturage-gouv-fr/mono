@@ -14,7 +14,7 @@ import {
   RPCResponseType,
   RPCSingleCallType,
   RPCSingleResponseType,
-} from "@/ilos/common/index.ts";
+} from "#/ilos/common/index.ts";
 import { promiseTimeout } from "../helpers/index.ts";
 import { hasMultipleCall } from "../helpers/types/hasMultipleCall.ts";
 import { isAnRPCException } from "../helpers/types/isAnRPCException.ts";
