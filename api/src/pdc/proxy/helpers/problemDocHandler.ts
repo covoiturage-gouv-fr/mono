@@ -1,6 +1,6 @@
 import { isAtLeast } from "@/lib/semver/isAtLeast.ts";
 import { NextFunction, Request, Response } from "dep:express";
-import { formatRange, parse, satisfies, tryParseRange } from "dep:semver";
+import { formatRange, parse, satisfies, tryParseRange } from "@/lib/semver/index.ts";
 import { problem, problemDoc, sendProblem } from "./problemDetails.ts";
 
 // Versions < 3.5 ou non servies : route inconnue (next), comme avant l'ajout de la route.
