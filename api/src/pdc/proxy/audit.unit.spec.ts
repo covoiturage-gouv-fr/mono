@@ -1,6 +1,7 @@
-import { assert, assertEquals, assertFalse, assertRejects, assertStringIncludes } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
-import { stub } from "dep:testing-mock";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects, assertStringIncludes } from "@/lib/test/assert.ts";
+import { stub } from "@/lib/test/mock.ts";
 import { ForbiddenException } from "@/ilos/common/index.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { audited, formatAuditLine, isAudited } from "./audit.ts";
@@ -30,22 +31,22 @@ describe("isAudited", () => {
   });
 
   it("ignore les lectures", () => {
-    assertFalse(isAudited("dashboard:users"));
-    assertFalse(isAudited("territory:list"));
-    assertFalse(isAudited("company:find"));
-    assertFalse(isAudited("exports:getDownloadLink"));
-    assertFalse(isAudited("unknown"));
+    assert.ok(!isAudited("dashboard:users"));
+    assert.ok(!isAudited("territory:list"));
+    assert.ok(!isAudited("company:find"));
+    assert.ok(!isAudited("exports:getDownloadLink"));
+    assert.ok(!isAudited("unknown"));
   });
 
   it("trace les écritures que le nom ne dit pas", () => {
     assert(isAudited("apdf:export"));
     assert(isAudited("policy:stats"));
-    assertFalse(isAudited("exports:list"));
+    assert.ok(!isAudited("exports:list"));
   });
 
   it("ignore l'acquisition, déjà historisée", () => {
-    assertFalse(isAudited("acquisition:create"));
-    assertFalse(isAudited("acquisition:cancel"));
+    assert.ok(!isAudited("acquisition:create"));
+    assert.ok(!isAudited("acquisition:cancel"));
   });
 });
 
@@ -57,7 +58,7 @@ describe("formatAuditLine", () => {
       ms: 12.6,
       outcome: { ok: true, result: { _id: 42 } },
     });
-    assertEquals(
+    assert.deepStrictEqual(
       line,
       "[audit] dashboard:updateUser outcome=ok ms=13 transport=http service=proxy " +
         "actor_id=5 actor_role=territory.admin actor_territory_id=12 _id=42 territory_id=12 result_id=42",
@@ -72,7 +73,7 @@ describe("formatAuditLine", () => {
       outcome: { ok: true, result: { email: "cible@example.com" } },
     });
     for (const pii of ["@", "Martin", "Jean", "0605060708", "0601020304"]) {
-      assertFalse(line.includes(pii), `${pii} dans ${line}`);
+      assert.ok(!line.includes(pii), `${pii} dans ${line}`);
     }
   });
 
@@ -102,7 +103,7 @@ describe("formatAuditLine", () => {
       outcome: { ok: true, result: { success: true, id: 43, message: "user cible@example.com created" } },
     });
     assertStringIncludes(create, "result_id=43");
-    assertFalse(create.includes("cible"));
+    assert.ok(!create.includes("cible"));
   });
 
   it("joint les listes d'identifiants numériques et reprend l'issue du résultat", () => {
@@ -113,7 +114,7 @@ describe("formatAuditLine", () => {
       outcome: { ok: true, result: { uuid: "u-1", outcome: "scope_released" } },
     });
     assertStringIncludes(line, " operator_id=3.7 ");
-    assertFalse(line.includes(" territory_id="));
+    assert.ok(!line.includes(" territory_id="));
     assertStringIncludes(line, "result_id=u-1 result=scope_released");
   });
 
@@ -124,8 +125,8 @@ describe("formatAuditLine", () => {
       ms: 1,
       outcome: { ok: true, result: null },
     });
-    assertFalse(line.includes(" _id="));
-    assertFalse(line.includes(" operator_id="));
+    assert.ok(!line.includes(" _id="));
+    assert.ok(!line.includes(" operator_id="));
   });
 
   it("marque les appels sans transport comme internes", () => {
@@ -136,7 +137,7 @@ describe("formatAuditLine", () => {
       outcome: { ok: true, result: undefined },
     });
     assertStringIncludes(line, "transport=internal service=campaign");
-    assertFalse(line.includes("actor_"));
+    assert.ok(!line.includes("actor_"));
   });
 
   it("donne le type d'erreur et le code RPC, jamais le message", () => {
@@ -147,7 +148,7 @@ describe("formatAuditLine", () => {
       outcome: { ok: false, error: new ForbiddenException("user jean.dupont@example.com") },
     });
     assertStringIncludes(line, "outcome=error error=ForbiddenException:-32503");
-    assertFalse(line.includes("jean.dupont"));
+    assert.ok(!line.includes("jean.dupont"));
   });
 });
 
@@ -159,8 +160,8 @@ describe("audited", () => {
       { method: "x", params: { _id: 7 }, context: httpContext },
       () => Promise.resolve(true),
     );
-    assertEquals(result, true);
-    assertEquals(info.calls.length, 1);
+    assert.deepStrictEqual(result, true);
+    assert.deepStrictEqual(info.calls.length, 1);
     assertStringIncludes(info.calls[0].args[0] as string, "[audit] dashboard:deleteUser outcome=ok");
   });
 
@@ -173,20 +174,20 @@ describe("audited", () => {
         () => Promise.reject(new ForbiddenException()),
       )
     );
-    assertEquals(warn.calls.length, 1);
+    assert.deepStrictEqual(warn.calls.length, 1);
     assertStringIncludes(warn.calls[0].args[0] as string, "outcome=error");
   });
 
   it("ne trace pas les lectures", async () => {
     using info = stub(logger, "info");
     await audited("dashboard:users", { method: "x", params: {}, context: httpContext }, () => Promise.resolve([]));
-    assertEquals(info.calls.length, 0);
+    assert.deepStrictEqual(info.calls.length, 0);
   });
 
   it("ne trace pas une réclamation d'export vide", async () => {
     using info = stub(logger, "info");
     await audited("exports:claim", { method: "x", params: {}, context: httpContext }, () => Promise.resolve(null));
-    assertEquals(info.calls.length, 0);
+    assert.deepStrictEqual(info.calls.length, 0);
   });
 
   it("renvoie le résultat même si le log échoue", async () => {
@@ -198,7 +199,7 @@ describe("audited", () => {
       { method: "x", params: {}, context: httpContext },
       () => Promise.resolve(true),
     );
-    assertEquals(result, true);
+    assert.deepStrictEqual(result, true);
   });
 
   it("relance l'erreur d'origine même si le log échoue", async () => {

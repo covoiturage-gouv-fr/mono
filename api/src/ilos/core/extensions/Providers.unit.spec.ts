@@ -1,10 +1,6 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
-import {
-  InitHookInterface,
-  provider,
-  serviceProvider,
-} from "@/ilos/common/index.ts";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { InitHookInterface, provider, serviceProvider } from "@/ilos/common/index.ts";
 import { ServiceContainer } from "../foundation/ServiceContainer.ts";
 import { Providers } from "./Providers.ts";
 
@@ -36,7 +32,7 @@ describe("Providers extension", () => {
     await test.register();
 
     const screamer = test.getContainer().get(ProviderResolver);
-    assertEquals(screamer.scream(), "AAA");
+    assert.deepStrictEqual(screamer.scream(), "AAA");
   });
 
   it("works with multiple bindings", async () => {
@@ -70,9 +66,9 @@ describe("Providers extension", () => {
     await test.register();
     const container = test.getContainer();
     const screamer = container.get(ProviderResolver);
-    assertEquals(screamer.scream(), "AAA");
+    assert.deepStrictEqual(screamer.scream(), "AAA");
     const screamer1 = container.get<ProviderResolver>("aaa");
-    assertEquals(screamer1.screamed, 1);
+    assert.deepStrictEqual(screamer1.screamed, 1);
   });
 
   it("works with init hook", async () => {
@@ -107,6 +103,6 @@ describe("Providers extension", () => {
     await test.init();
 
     const screamer = test.getContainer().get(ProviderResolver);
-    assertEquals(screamer.scream(), "BBB");
+    assert.deepStrictEqual(screamer.scream(), "BBB");
   });
 });

@@ -1,5 +1,5 @@
-import { assertObjectMatch } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import sql, { raw } from "@/lib/pg/sql.ts";
 import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { Id } from "../interfaces/index.ts";

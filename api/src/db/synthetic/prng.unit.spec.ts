@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertNotEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { Prng } from "./prng.ts";
 
 describe("synthetic / Prng", () => {
@@ -9,11 +10,11 @@ describe("synthetic / Prng", () => {
   };
 
   it("gives the same sequence for the same seed", () => {
-    assertEquals(draw("seed-a"), draw("seed-a"));
+    assert.deepStrictEqual(draw("seed-a"), draw("seed-a"));
   });
 
   it("gives another sequence for another seed", () => {
-    assertNotEquals(draw("seed-a"), draw("seed-b"));
+    assert.notDeepStrictEqual(draw("seed-a"), draw("seed-b"));
   });
 
   it("stays in [0, 1[", () => {
@@ -23,13 +24,13 @@ describe("synthetic / Prng", () => {
   it("draws integers within inclusive bounds", () => {
     const prng = new Prng("int");
     const values = new Set(Array.from({ length: 500 }, () => prng.int(2, 5)));
-    assertEquals([...values].sort(), [2, 3, 4, 5]);
+    assert.deepStrictEqual([...values].sort(), [2, 3, 4, 5]);
   });
 
   it("never picks a zero-weight key and refuses empty draws", () => {
     const prng = new Prng("weighted");
     const values = new Set(Array.from({ length: 500 }, () => prng.weighted({ a: 1, b: 0, c: 3 })));
-    assertEquals([...values].sort(), ["a", "c"]);
+    assert.deepStrictEqual([...values].sort(), ["a", "c"]);
     assertThrows(() => prng.weighted({ a: 0 }));
     assertThrows(() => prng.pick([]));
   });
@@ -37,7 +38,7 @@ describe("synthetic / Prng", () => {
   it("builds well-formed and reproducible uuids", () => {
     const uuid = new Prng("uuid").uuid();
     assert(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(uuid), uuid);
-    assertEquals(uuid, new Prng("uuid").uuid());
-    assertEquals(new Prng("hex").hex(64).length, 64);
+    assert.deepStrictEqual(uuid, new Prng("uuid").uuid());
+    assert.deepStrictEqual(new Prng("hex").hex(64).length, 64);
   });
 });

@@ -1,5 +1,6 @@
-import { assertEquals, assertStringIncludes } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertStringIncludes } from "@/lib/test/assert.ts";
 import excel from "dep:excel";
 import { SliceStatInterface } from "../../contracts/interfaces/PolicySliceStatInterface.ts";
 import { SlicesWorksheetWriter } from "./SlicesWorksheetWriter.ts";
@@ -42,17 +43,17 @@ describe("SlicesWorksheetWriter — layout déclaré (GEN-643)", () => {
     const ws = await render(true);
     // total normale=ligne5 (layout déterministe : 2 tranches). Le delta ne porte que sur la normale.
     assertStringIncludes(String(ws.getCell("A15").value), "Delta");
-    assertEquals(ws.getCell("B16").formula, "B5-E5"); // delta montant
-    assertEquals(ws.getCell("B17").formula, "D5-F5"); // delta trajets incités
+    assert.deepStrictEqual(ws.getCell("B16").formula, "B5-E5"); // delta montant
+    assert.deepStrictEqual(ws.getCell("B17").formula, "D5-F5"); // delta trajets incités
   });
 
   it("masque le déclaré (E/F) sur le tableau booster mais garde la contribution (G)", async () => {
     const ws = await render(true);
     // booster : bandeau=8, en-têtes=9, 1re tranche=10
-    assertEquals(ws.getCell("E9").value, null); // pas d'en-tête montant déclaré
-    assertEquals(ws.getCell("F9").value, null); // pas d'en-tête trajets déclarés
+    assert.deepStrictEqual(ws.getCell("E9").value, null); // pas d'en-tête montant déclaré
+    assert.deepStrictEqual(ws.getCell("F9").value, null); // pas d'en-tête trajets déclarés
     assertStringIncludes(String(ws.getCell("G9").value), "Contribution passagers");
-    assertEquals(ws.getCell("E10").value, null); // pas de formule déclarée sur le booster
+    assert.deepStrictEqual(ws.getCell("E10").value, null); // pas de formule déclarée sur le booster
     assertStringIncludes(ws.getCell("G10").formula, "SUMIFS(Trajets!T:T"); // contribution conservée
   });
 
@@ -60,6 +61,6 @@ describe("SlicesWorksheetWriter — layout déclaré (GEN-643)", () => {
     const ws = await render(false);
     // en-têtes en ligne 1, 1re tranche en ligne 2, colonne E = contribution passagers
     assertStringIncludes(ws.getCell("E2").formula, "SUMIFS(Trajets!T:T");
-    assertEquals(ws.getCell("F2").value, null); // pas de colonne déclarée F
+    assert.deepStrictEqual(ws.getCell("F2").value, null); // pas de colonne déclarée F
   });
 });

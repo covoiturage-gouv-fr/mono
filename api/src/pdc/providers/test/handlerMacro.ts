@@ -1,5 +1,6 @@
 import { ContextType } from "@/ilos/common/index.ts";
-import { assertEquals, assertRejects } from "dep:assert";
+import assert from "node:assert/strict";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { KernelContext } from "./helpers.ts";
 
 interface HandlerConfigInterface {
@@ -49,7 +50,7 @@ export async function assertSuccessHandler<P = unknown, R = unknown>(
     callContext,
   );
 
-  assertEquals(result, response);
+  assert.deepStrictEqual(result, response);
 }
 
 export async function assertErrorHandler<P = unknown, R = unknown>(

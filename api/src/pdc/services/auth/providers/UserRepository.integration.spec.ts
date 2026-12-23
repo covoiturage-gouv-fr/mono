@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
@@ -53,12 +53,12 @@ describe("UserRepository.authenticateByEmail", () => {
 
     const user = await repository.authenticateByEmail(email);
 
-    assertEquals(user?.login_siren, "123456789");
-    assertEquals(user?.territory_id, 300);
-    assertEquals(user?.operator_id, null);
-    assertEquals(user?.scopes.length, 2);
+    assert.deepStrictEqual(user?.login_siren, "123456789");
+    assert.deepStrictEqual(user?.territory_id, 300);
+    assert.deepStrictEqual(user?.operator_id, null);
+    assert.deepStrictEqual(user?.scopes.length, 2);
     // défaut en tête (is_default DESC)
-    assertEquals(user?.scopes[0].territory_id, 300);
+    assert.deepStrictEqual(user?.scopes[0].territory_id, 300);
   });
 
   it("returns login_siret", async () => {
@@ -67,7 +67,7 @@ describe("UserRepository.authenticateByEmail", () => {
 
     const user = await repository.authenticateByEmail(email);
 
-    assertEquals(user?.login_siret, "12345678900012");
+    assert.deepStrictEqual(user?.login_siret, "12345678900012");
   });
 
   it("falls back to MIN(_id) scope when no default is flagged", async () => {
@@ -79,9 +79,9 @@ describe("UserRepository.authenticateByEmail", () => {
 
     const user = await repository.authenticateByEmail(email);
 
-    assertEquals(user?.login_siren, null);
-    assertEquals(user?.territory_id, 302); // MIN(_id) = premier inséré
-    assertEquals(user?.scopes.length, 2);
+    assert.deepStrictEqual(user?.login_siren, null);
+    assert.deepStrictEqual(user?.territory_id, 302); // MIN(_id) = premier inséré
+    assert.deepStrictEqual(user?.scopes.length, 2);
   });
 
   // 9 registry.admin en production n'ont aucun périmètre : le login doit rester ouvert.
@@ -90,15 +90,15 @@ describe("UserRepository.authenticateByEmail", () => {
 
     const user = await repository.authenticateByEmail(email);
 
-    assertEquals(user?.territory_id, null);
-    assertEquals(user?.operator_id, null);
-    assertEquals(user?.siret, null);
-    assertEquals(user?.organisation, null);
-    assertEquals(user?.scopes, []);
+    assert.deepStrictEqual(user?.territory_id, null);
+    assert.deepStrictEqual(user?.operator_id, null);
+    assert.deepStrictEqual(user?.siret, null);
+    assert.deepStrictEqual(user?.organisation, null);
+    assert.deepStrictEqual(user?.scopes, []);
   });
 
   it("returns null for an unknown email", async () => {
-    assertEquals(await repository.authenticateByEmail("does-not-exist@example.com"), null);
+    assert.deepStrictEqual(await repository.authenticateByEmail("does-not-exist@example.com"), null);
   });
 });
 
@@ -125,9 +125,9 @@ describe("UserRepository.findById", () => {
     `);
     const id = rows[0]._id;
 
-    assertEquals((await repository.findById(id))?.email, email);
+    assert.deepStrictEqual((await repository.findById(id))?.email, email);
 
     await db.connection.query(sql`DELETE FROM auth.users WHERE _id = ${id}`);
-    assertEquals(await repository.findById(id), null);
+    assert.deepStrictEqual(await repository.findById(id), null);
   });
 });

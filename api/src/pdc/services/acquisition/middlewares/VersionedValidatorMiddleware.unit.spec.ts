@@ -1,6 +1,6 @@
 import { ContextType } from "@/ilos/common/index.ts";
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { VersionedValidatorMiddleware } from "./VersionedValidatorMiddleware.ts";
 
 const schemas = { default: "a", v3_5: "b" };
@@ -17,11 +17,11 @@ const run = async (range?: string) => {
 };
 
 it("v3.5 utilise le schéma v3.5", async () => {
-  assertEquals(await run(">=3.5.0 <3.6.0"), ["b"]);
+  assert.deepStrictEqual(await run(">=3.5.0 <3.6.0"), ["b"]);
 });
 
 it("les autres plages gardent le schéma historique", async () => {
-  assertEquals(await run(">=3.4.0 <3.5.0"), ["a"]);
-  assertEquals(await run(">=3.0.0 <4.0.0"), ["a"]);
-  assertEquals(await run(undefined), ["a"]);
+  assert.deepStrictEqual(await run(">=3.4.0 <3.5.0"), ["a"]);
+  assert.deepStrictEqual(await run(">=3.0.0 <4.0.0"), ["a"]);
+  assert.deepStrictEqual(await run(undefined), ["a"]);
 });

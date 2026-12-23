@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { DeleteOperatorAction } from "./DeleteOperatorAction.ts";
 
 describe("DeleteOperatorAction (operator)", () => {
@@ -18,8 +18,8 @@ describe("DeleteOperatorAction (operator)", () => {
 
     const context = { call: { user: { _id: 4, role: "registry.admin" } } } as never;
 
-    assertEquals(await action.handle({ _id: 5 }, context), true);
-    assertEquals(calls, ["keys:5", "soft-delete:5"]);
-    assertEquals(audits, [{ actor: { user_id: 4, role: "registry.admin" }, reason: "operator_deleted" }]);
+    assert.deepStrictEqual(await action.handle({ _id: 5 }, context), true);
+    assert.deepStrictEqual(calls, ["keys:5", "soft-delete:5"]);
+    assert.deepStrictEqual(audits, [{ actor: { user_id: 4, role: "registry.admin" }, reason: "operator_deleted" }]);
   });
 });

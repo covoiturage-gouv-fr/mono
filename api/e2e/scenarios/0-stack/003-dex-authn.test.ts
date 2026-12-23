@@ -1,5 +1,6 @@
-import { expect } from "dep:expect";
-import { beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { OPERATOR_EMAIL, OPERATOR_PASSWORD, SUPPORTED_VERSIONS, UNSUPPORTED_VERSIONS } from "../../config.ts";
 import { API } from "../../lib/API.ts";
 import { createOperatorJourney, toV3_5 } from "../../lib/journey.ts";
@@ -19,9 +20,9 @@ describe("DEX Authentication", () => {
     // cookie-only authentication
     http.clearAccessToken();
     const response = await http.get("/auth/me");
-    expect(response.status).toEqual(200);
-    expect(response.body).toBeDefined();
-    expect(response.body).toMatchObject({
+    assert.deepStrictEqual(response.status, 200);
+    assert.notStrictEqual(response.body, undefined);
+    assertObjectMatch(response.body, {
       operator_id: 1,
       role: "operator.admin",
     });
@@ -32,19 +33,19 @@ describe("DEX Authentication", () => {
       const journey = await createOperatorJourney();
       const payload = version === "v3.5" ? toV3_5(journey) : journey;
       const response = await http.post<CreateJourneyResponse | CreateJourneyResult>(`/${version}/journeys`, payload);
-      expect(response.body).toBeDefined();
+      assert.notStrictEqual(response.body, undefined);
 
       if (version === "v3.5") {
         // v3.5+ : réponse brute, erreurs en problem+json
-        expect(response.status).toEqual(201);
+        assert.deepStrictEqual(response.status, 201);
         const body = response.body as CreateJourneyResult;
-        expect(body.operator_journey_id).toMatch(regex_uuidV4);
-        expect(body.created_at).toMatch(regex_datetime);
+        assert.match(body.operator_journey_id, regex_uuidV4);
+        assert.match(body.created_at, regex_datetime);
       } else if ("result" in response.body) {
-        expect(response.body.result).toBeDefined();
-        expect(response.body.result.data).toBeDefined();
-        expect(response.body.result.data.operator_journey_id).toMatch(regex_uuidV4);
-        expect(response.body.result.data.created_at).toMatch(regex_datetime);
+        assert.notStrictEqual(response.body.result, undefined);
+        assert.notStrictEqual(response.body.result.data, undefined);
+        assert.match(response.body.result.data.operator_journey_id, regex_uuidV4);
+        assert.match(response.body.result.data.created_at, regex_datetime);
       } else if ("error" in response.body) {
         console.error(response.body.error);
         throw new Error(response.body.error?.message || "Unknown error");
@@ -55,8 +56,8 @@ describe("DEX Authentication", () => {
   for (const version of UNSUPPORTED_VERSIONS) {
     it(`should not be authenticated with ${version} API`, async () => {
       const response = await http.post(`/${version}/journeys`, await createOperatorJourney());
-      expect(response.ok).toBe(false);
-      expect(response.status).toEqual(404);
+      assert.strictEqual(response.ok, false);
+      assert.deepStrictEqual(response.status, 404);
     });
   }
 });

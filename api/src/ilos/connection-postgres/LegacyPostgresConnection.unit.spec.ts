@@ -1,5 +1,6 @@
-import { assertEquals, assertFalse, assertObjectMatch, assertThrows } from "dep:assert";
-import { afterEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { assertObjectMatch, assertThrows } from "@/lib/test/assert.ts";
 import { setEnv } from "@/lib/env/index.ts";
 import { legacyPgConnectionConfig } from "./LegacyPostgresConnection.ts";
 
@@ -12,15 +13,15 @@ describe("legacyPgConnectionConfig", () => {
   it("never hands the DSN to pg, so sslmode cannot override ssl", () => {
     setEnv("APP_POSTGRES_CA", CA);
     const config = legacyPgConnectionConfig(`${DSN}?sslmode=verify-full`);
-    assertFalse("connectionString" in config);
+    assert.ok(!("connectionString" in config));
     assertObjectMatch(config, { host: "172.16.0.6", port: 5432, user: "user", password: "pw", database: "rpc" });
   });
 
   it("verifies with the CA, with or without sslmode", () => {
     setEnv("APP_POSTGRES_CA", CA);
     const expected = { ca: CA, rejectUnauthorized: true };
-    assertEquals(legacyPgConnectionConfig(DSN).ssl, expected);
-    assertEquals(legacyPgConnectionConfig(`${DSN}?sslmode=verify-full`).ssl, expected);
+    assert.deepStrictEqual(legacyPgConnectionConfig(DSN).ssl, expected);
+    assert.deepStrictEqual(legacyPgConnectionConfig(`${DSN}?sslmode=verify-full`).ssl, expected);
   });
 
   it("fails closed without CA, insecure flag nor sslmode", () => {
@@ -29,16 +30,16 @@ describe("legacyPgConnectionConfig", () => {
   });
 
   it("sslmode without CA uses system roots, still verified", () => {
-    assertEquals(legacyPgConnectionConfig(`${DSN}?sslmode=verify-full`).ssl, true);
+    assert.deepStrictEqual(legacyPgConnectionConfig(`${DSN}?sslmode=verify-full`).ssl, true);
   });
 
   it("only skips verification when insecure", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertEquals(legacyPgConnectionConfig(`${DSN}?sslmode=require`).ssl, { rejectUnauthorized: false });
+    assert.deepStrictEqual(legacyPgConnectionConfig(`${DSN}?sslmode=require`).ssl, { rejectUnauthorized: false });
   });
 
   it("insecure without sslmode stays plain (local compose, CI)", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertEquals(legacyPgConnectionConfig(DSN).ssl, false);
+    assert.deepStrictEqual(legacyPgConnectionConfig(DSN).ssl, false);
   });
 });

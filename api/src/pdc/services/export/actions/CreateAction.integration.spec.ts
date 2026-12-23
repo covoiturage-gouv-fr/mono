@@ -17,8 +17,9 @@
  * - store: check response
  * - store: check existence in DB
  */
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import {
   ContextType,
   ForbiddenException,
@@ -92,7 +93,7 @@ describe("CreateAction V3", () => {
    * - stop the existing kernel connection to replace it with the test one
    * - setup the db macro with the connection
    */
-  beforeAll(async () => {
+  before(async () => {
     // Native Deno connection
     db = await denoDbBefore();
     kc = await kernelBefore();
@@ -119,7 +120,7 @@ describe("CreateAction V3", () => {
     await db.connection.query(sql`UPDATE export.exports SET status = 'success'`);
   });
 
-  afterAll(async () => {
+  after(async () => {
     await kernelAfter(kc);
     await denoDbAfter(db);
   });
@@ -152,15 +153,15 @@ describe("CreateAction V3", () => {
       async (response: ResultInterface) => {
         // assert the response
         const { uuid: _uuid, ...actual } = response;
-        assertEquals(actual, expected);
+        assert.deepStrictEqual(actual, expected);
 
         // assert the database record
         const last = (await fetchExports()).pop();
-        assertEquals(last?.target, ExportTarget.TERRITORY);
-        assertEquals(last?.status, ExportStatus.PENDING);
-        assertEquals(last?.params.get().start_at, new Date(start_at));
-        assertEquals(last?.error, null);
-        assertEquals(last?.created_by, adminUser._id);
+        assert.deepStrictEqual(last?.target, ExportTarget.TERRITORY);
+        assert.deepStrictEqual(last?.status, ExportStatus.PENDING);
+        assert.deepStrictEqual(last?.params.get().start_at, new Date(start_at));
+        assert.deepStrictEqual(last?.error, null);
+        assert.deepStrictEqual(last?.created_by, adminUser._id);
       },
     );
   });
@@ -183,7 +184,7 @@ describe("CreateAction V3", () => {
       handlerConfig,
       params,
       (response: ResultInterface) => {
-        assertEquals(response.target, ExportTarget.TERRITORY);
+        assert.deepStrictEqual(response.target, ExportTarget.TERRITORY);
       },
     );
   });
@@ -202,11 +203,11 @@ describe("CreateAction V3", () => {
       params,
       async (response: ResultInterface) => {
         // assert response
-        assertEquals(response.target, ExportTarget.TERRITORY);
+        assert.deepStrictEqual(response.target, ExportTarget.TERRITORY);
 
         // assert database record
         const last = (await fetchExports()).pop();
-        assertEquals(last?.target, ExportTarget.TERRITORY);
+        assert.deepStrictEqual(last?.target, ExportTarget.TERRITORY);
 
         // TODO
         // assert territory_id has been injected and wrapped in an array ?
@@ -240,8 +241,8 @@ describe("CreateAction V3", () => {
 
     await assertHandler(kc, adminContext, handlerConfig, params, async () => {
       const last = (await fetchExports()).pop();
-      assertEquals(last?.params.get().geo_selector, { com: ["75056"], arr: ["91471", "91477"] });
-      assertEquals(last?.params.get().display_selector, { com: ["75056"], custom: [String(custom_id)] });
+      assert.deepStrictEqual(last?.params.get().geo_selector, { com: ["75056"], arr: ["91471", "91477"] });
+      assert.deepStrictEqual(last?.params.get().display_selector, { com: ["75056"], custom: [String(custom_id)] });
     });
   });
 
@@ -259,15 +260,15 @@ describe("CreateAction V3", () => {
       params,
       async (response: ResultInterface) => {
         // assert response
-        assertEquals(response.target, ExportTarget.OPERATOR);
+        assert.deepStrictEqual(response.target, ExportTarget.OPERATOR);
 
         // assert database record
         const last = (await fetchExports()).pop();
-        assertEquals(last?.target, ExportTarget.OPERATOR);
+        assert.deepStrictEqual(last?.target, ExportTarget.OPERATOR);
 
         // assert that operator_id has been replaced by the operator's id
         // from the context (2).
-        assertEquals(last?.params.get().operator_id, [1]);
+        assert.deepStrictEqual(last?.params.get().operator_id, [1]);
       },
     );
   });

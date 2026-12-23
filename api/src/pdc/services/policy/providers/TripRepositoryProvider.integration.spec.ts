@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 import { CarpoolInterface } from "../interfaces/index.ts";
 import { TripRepositoryProvider } from "./TripRepositoryProvider.ts";
@@ -29,6 +29,6 @@ describe("TripRepositoryProvider", () => {
     ) {
       batches.push(rows);
     }
-    assertEquals(batches, []);
+    assert.deepStrictEqual(batches, []);
   });
 });

@@ -1,26 +1,24 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { MethodNotFoundException } from "@/ilos/common/index.ts";
-import {
-  getConfigBySignature,
-  getSignatureByConfig,
-} from "./normalizeHandlerConfig.ts";
+import { getConfigBySignature, getSignatureByConfig } from "./normalizeHandlerConfig.ts";
 
 describe("Helpers: normalizeHandlerConfig", () => {
   it("normalize from string works", () => {
     const { method, service, version } = getConfigBySignature(
       "service@0.0.1:method",
     );
-    assertEquals(method, "method");
-    assertEquals(service, "service");
-    assertEquals(version, "0.0.1");
+    assert.deepStrictEqual(method, "method");
+    assert.deepStrictEqual(service, "service");
+    assert.deepStrictEqual(version, "0.0.1");
   });
 
   it("normalize from string works with default version", () => {
     const { method, service, version } = getConfigBySignature("service:method");
-    assertEquals(method, "method");
-    assertEquals(service, "service");
-    assertEquals(version, "latest");
+    assert.deepStrictEqual(method, "method");
+    assert.deepStrictEqual(service, "service");
+    assert.deepStrictEqual(version, "latest");
   });
 
   it("normalize from string works raise error", () => {
@@ -47,7 +45,7 @@ describe("Helpers: normalizeHandlerConfig", () => {
       method: "method",
       version: "0.0.1",
     });
-    assertEquals(method, "service@0.0.1:method");
+    assert.deepStrictEqual(method, "service@0.0.1:method");
   });
 
   it("normalize from object works with default version", () => {
@@ -55,7 +53,7 @@ describe("Helpers: normalizeHandlerConfig", () => {
       service: "service",
       method: "method",
     });
-    assertEquals(method, "service@latest:method");
+    assert.deepStrictEqual(method, "service@latest:method");
   });
 
   it("normalize from object works raise error", () => {

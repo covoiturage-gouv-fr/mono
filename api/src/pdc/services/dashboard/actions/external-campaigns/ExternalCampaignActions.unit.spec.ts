@@ -1,6 +1,7 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
-import { stub } from "dep:testing-mock";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
+import { stub } from "@/lib/test/mock.ts";
 import { ConflictException, ForbiddenException, InvalidParamsException } from "@/ilos/common/index.ts";
 import { logger } from "@/lib/logger/index.ts";
 import type {
@@ -87,17 +88,21 @@ describe("actions des campagnes déclarées", () => {
       new CreateExternalCampaignAction(repository).handle(body as never, operator as never)
     );
     const create = calls.find((c) => c[0] === "create")!;
-    assertEquals((create[1] as { territory_label: string }).territory_label, "CC Exemple");
-    assertEquals(create[2], { user_id: 9, operator_id: 3, territory_id: null });
-    assertEquals(lines.length, 1);
-    assertEquals(lines[0].includes("action=create user_id=9 operator_id=3"), true);
-    assertEquals(lines[0].includes("Libellé"), false);
+    assert.deepStrictEqual((create[1] as { territory_label: string }).territory_label, "CC Exemple");
+    assert.deepStrictEqual(create[2], { user_id: 9, operator_id: 3, territory_id: null });
+    assert.deepStrictEqual(lines.length, 1);
+    assert.deepStrictEqual(lines[0].includes("action=create user_id=9 operator_id=3"), true);
+    assert.deepStrictEqual(lines[0].includes("Libellé"), false);
   });
 
   it("création par clé d'API : pas d'utilisateur, l'opérateur est tracé", async () => {
     const { repository, calls } = fakeRepository();
     await logged(() => new CreateExternalCampaignAction(repository).handle(body as never, apiKey as never));
-    assertEquals(calls.find((c) => c[0] === "create")![2], { user_id: null, operator_id: 3, territory_id: null });
+    assert.deepStrictEqual(calls.find((c) => c[0] === "create")![2], {
+      user_id: null,
+      operator_id: 3,
+      territory_id: null,
+    });
   });
 
   it("création : code inconnu ou opérateur inconnu = 400 avant écriture", async () => {
@@ -111,7 +116,7 @@ describe("actions des campagnes déclarées", () => {
       () => new CreateExternalCampaignAction(unknownOperator.repository).handle(body as never, operator as never),
       InvalidParamsException,
     );
-    assertEquals([...unknownCode.calls, ...unknownOperator.calls].some((c) => c[0] === "create"), false);
+    assert.deepStrictEqual([...unknownCode.calls, ...unknownOperator.calls].some((c) => c[0] === "create"), false);
   });
 
   it("création par l'équipe RPC : auteur sans périmètre, territoire simulé résolu côté serveur", async () => {
@@ -120,9 +125,9 @@ describe("actions des campagnes déclarées", () => {
       new CreateExternalCampaignAction(repository).handle({ ...body, territory_id: 7 } as never, registry as never)
     );
     const create = calls.find((c) => c[0] === "create")!;
-    assertEquals(create[2], { user_id: 1, operator_id: null, territory_id: null });
-    assertEquals((create[1] as { territory_label: string }).territory_label, "T7");
-    assertEquals(calls.some((c) => c[0] === "territoryLabel"), false);
+    assert.deepStrictEqual(create[2], { user_id: 1, operator_id: null, territory_id: null });
+    assert.deepStrictEqual((create[1] as { territory_label: string }).territory_label, "T7");
+    assert.deepStrictEqual(calls.some((c) => c[0] === "territoryLabel"), false);
   });
 
   it("modification : territoire inchangé = libellé conservé, sans requête référentiel", async () => {
@@ -131,11 +136,11 @@ describe("actions des campagnes déclarées", () => {
       new UpdateExternalCampaignAction(repository).handle(body as never, operator as never)
     );
     const update = calls.find((c) => c[0] === "update")!;
-    assertEquals((update[1] as { territory_label: string }).territory_label, "CC Exemple");
-    assertEquals(update[3], false);
-    assertEquals(calls.some((c) => c[0] === "territoryLabel"), false);
-    assertEquals(lines[0].includes("action=update"), true);
-    assertEquals(lines[0].includes("status_before=validated status_after=draft"), true);
+    assert.deepStrictEqual((update[1] as { territory_label: string }).territory_label, "CC Exemple");
+    assert.deepStrictEqual(update[3], false);
+    assert.deepStrictEqual(calls.some((c) => c[0] === "territoryLabel"), false);
+    assert.deepStrictEqual(lines[0].includes("action=update"), true);
+    assert.deepStrictEqual(lines[0].includes("status_before=validated status_after=draft"), true);
   });
 
   it("modification : territoire changé = vérifié au référentiel ; opérateur déjà listé non revérifié", async () => {
@@ -146,8 +151,8 @@ describe("actions des campagnes déclarées", () => {
         operator as never,
       )
     );
-    assertEquals(calls.find((c) => c[0] === "territoryLabel")!.slice(1), ["epci", "200000001"]);
-    assertEquals(calls.find((c) => c[0] === "unknownOperatorIds")?.[1], undefined);
+    assert.deepStrictEqual(calls.find((c) => c[0] === "territoryLabel")!.slice(1), ["epci", "200000001"]);
+    assert.deepStrictEqual(calls.find((c) => c[0] === "unknownOperatorIds")?.[1], undefined);
   });
 
   it("modification et suppression d'une campagne publiée : 409 pour l'auteur, permis à l'équipe RPC", async () => {
@@ -162,8 +167,8 @@ describe("actions des campagnes déclarées", () => {
     );
     await logged(() => new UpdateExternalCampaignAction(published.repository).handle(body as never, registry as never));
     await logged(() => new DeleteExternalCampaignAction(published.repository).handle({ uuid }, registry as never));
-    assertEquals(published.calls.find((c) => c[0] === "update")![3], true);
-    assertEquals(published.calls.find((c) => c[0] === "delete")![3], true);
+    assert.deepStrictEqual(published.calls.find((c) => c[0] === "update")![3], true);
+    assert.deepStrictEqual(published.calls.find((c) => c[0] === "delete")![3], true);
   });
 
   it("modification d'une campagne d'un autre : 403", async () => {
@@ -177,12 +182,12 @@ describe("actions des campagnes déclarées", () => {
   it("suppression : l'acteur est transmis, un log", async () => {
     const { repository, calls } = fakeRepository();
     const lines = await logged(() => new DeleteExternalCampaignAction(repository).handle({ uuid }, operator as never));
-    assertEquals(calls.find((c) => c[0] === "delete")!.slice(1), [uuid, {
+    assert.deepStrictEqual(calls.find((c) => c[0] === "delete")!.slice(1), [uuid, {
       user_id: 9,
       operator_id: 3,
       territory_id: null,
     }, false]);
-    assertEquals(lines[0].includes("action=delete") && lines[0].includes("status_after=deleted"), true);
+    assert.deepStrictEqual(lines[0].includes("action=delete") && lines[0].includes("status_after=deleted"), true);
   });
 
   it("validation, refus, publication : utilisateur RPC transmis, verrou optimiste, un log, motif absent du log", async () => {
@@ -195,12 +200,12 @@ describe("actions des campagnes déclarées", () => {
       );
       await new PublishExternalCampaignAction(repository).handle({ uuid, updated_at }, registry as never);
     });
-    assertEquals(calls.filter((c) => ["validate", "reject", "publish"].includes(c[0])), [
+    assert.deepStrictEqual(calls.filter((c) => ["validate", "reject", "publish"].includes(c[0])), [
       ["validate", uuid, updated_at, 1],
       ["reject", uuid, updated_at, "Doublon secret", 1],
       ["publish", uuid, updated_at, 1],
     ]);
-    assertEquals(lines.map((l) => l.match(/action=(\w+)/)![1]), ["validate", "reject", "publish"]);
-    assertEquals(lines.some((l) => l.includes("Doublon")), false);
+    assert.deepStrictEqual(lines.map((l) => l.match(/action=(\w+)/)![1]), ["validate", "reject", "publish"]);
+    assert.deepStrictEqual(lines.some((l) => l.includes("Doublon")), false);
   });
 });

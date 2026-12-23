@@ -1,9 +1,9 @@
-import { assertEquals } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
 import { getTzFromLon } from "./geo.helper.ts";
 
 it("getTzFromLong", () => {
-  assertEquals(getTzFromLon(2.3522), "Europe/Paris");
-  assertEquals(getTzFromLon(-61.551), "America/Guadeloupe");
-  assertEquals(getTzFromLon(55.523), "Indian/Reunion");
+  assert.deepStrictEqual(getTzFromLon(2.3522), "Europe/Paris");
+  assert.deepStrictEqual(getTzFromLon(-61.551), "America/Guadeloupe");
+  assert.deepStrictEqual(getTzFromLon(55.523), "Indian/Reunion");
 });

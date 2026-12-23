@@ -1,5 +1,6 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { LegacyDbContext, makeLegacyDbBeforeAfter } from "@/pdc/providers/test/index.ts";
 import { Id } from "../interfaces/index.ts";
 import { insertableCarpool, updatableCarpool } from "../mocks/database/carpool.ts";
@@ -100,6 +101,6 @@ describe("Carpool Repository", () => {
       text: `SELECT passenger_payments IS NULL AS is_sql_null FROM ${repository.table} WHERE _id = $1`,
       values: [carpool._id],
     });
-    assertEquals(result.rows[0].is_sql_null, true);
+    assert.deepStrictEqual(result.rows[0].is_sql_null, true);
   });
 });

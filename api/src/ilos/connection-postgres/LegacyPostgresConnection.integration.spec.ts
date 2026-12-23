@@ -1,5 +1,5 @@
-import { assert, assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
 import { env } from "@/lib/env/index.ts";
 import { LegacyPostgresConnection } from "./LegacyPostgresConnection.ts";
 
@@ -9,11 +9,11 @@ describe("LegacyPostgresConnection", () => {
     connectionString: env("APP_POSTGRES_URL"),
   });
 
-  beforeAll(async () => {
+  before(async () => {
     await connection.up();
   });
 
-  afterAll(async () => {
+  after(async () => {
     await connection.down();
   });
 
@@ -27,7 +27,7 @@ describe("LegacyPostgresConnection", () => {
 
     const count = 10;
     const parts = await cursor.read(count);
-    assertEquals(parts.length, count);
+    assert.deepStrictEqual(parts.length, count);
 
     await cursor.release();
   });
@@ -49,7 +49,7 @@ describe("LegacyPostgresConnection", () => {
       total += parts.length;
     } while (count > 0);
 
-    assertEquals(total, rowCount);
+    assert.deepStrictEqual(total, rowCount);
 
     await cursor.release();
   });

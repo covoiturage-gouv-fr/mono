@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
@@ -21,17 +21,17 @@ describe("GeoRepositoryProvider", () => {
 
   it("findBySiren returns the empty-shape result when no row matches", async () => {
     const result = await repository.findBySiren({ siren: "000000000" });
-    assertEquals(result.reg_name, null);
-    assertEquals(result.aom_name, null);
-    assertEquals(result.dep_name, null);
-    assertEquals(result.epci_name, null);
-    assertEquals(result.coms, []);
+    assert.deepStrictEqual(result.reg_name, null);
+    assert.deepStrictEqual(result.aom_name, null);
+    assert.deepStrictEqual(result.dep_name, null);
+    assert.deepStrictEqual(result.epci_name, null);
+    assert.deepStrictEqual(result.coms, []);
   });
 
   it("findBySiren takes the reg/dep branch on 2 or 3 char siren", async () => {
     const result2 = await repository.findBySiren({ siren: "00" });
     const result3 = await repository.findBySiren({ siren: "000" });
-    assertEquals(result2.reg_name, null);
-    assertEquals(result3.reg_name, null);
+    assert.deepStrictEqual(result2.reg_name, null);
+    assert.deepStrictEqual(result3.reg_name, null);
   });
 });

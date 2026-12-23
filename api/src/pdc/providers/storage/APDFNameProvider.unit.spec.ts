@@ -1,5 +1,6 @@
-import { assertEquals, assertObjectMatch } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertObjectMatch } from "@/lib/test/assert.ts";
 import { getTmpDir } from "@/lib/file/index.ts";
 import { join } from "@/lib/path/index.ts";
 import { APDFNameProvider } from "./APDFNameProvider.ts";
@@ -7,7 +8,7 @@ import { APDFNameProvider } from "./APDFNameProvider.ts";
 describe("APDFNameProvider", () => {
   it("filename", () => {
     const provider = new APDFNameProvider();
-    assertEquals(
+    assert.deepStrictEqual(
       provider.filename({
         name: "YOLO",
         datetime: new Date("2022-01-01T00:00:00Z"),
@@ -23,7 +24,7 @@ describe("APDFNameProvider", () => {
 
   it("filename null trips and amount", () => {
     const provider = new APDFNameProvider();
-    assertEquals(
+    assert.deepStrictEqual(
       provider.filepath({
         name: "YOLO",
         datetime: new Date("2022-01-01T00:00:00Z"),
@@ -39,7 +40,7 @@ describe("APDFNameProvider", () => {
 
   it("filename rounded amount", () => {
     const provider = new APDFNameProvider();
-    assertEquals(
+    assert.deepStrictEqual(
       provider.filepath({
         name: "YOLO",
         datetime: new Date("2022-01-01T00:00:00Z"),
@@ -55,7 +56,7 @@ describe("APDFNameProvider", () => {
 
   it("filepath with string", () => {
     const provider = new APDFNameProvider();
-    assertEquals(
+    assert.deepStrictEqual(
       provider.filepath("APDF-2022-01-1-2-3-4-yolo.xlsx"),
       join(getTmpDir(), "APDF-2022-01-1-2-3-4-yolo.xlsx"),
     );
@@ -63,7 +64,7 @@ describe("APDFNameProvider", () => {
 
   it("filepath with object", () => {
     const provider = new APDFNameProvider();
-    assertEquals(
+    assert.deepStrictEqual(
       provider.filepath({
         name: "YOLO",
         datetime: new Date("2022-01-01T00:00:00Z"),

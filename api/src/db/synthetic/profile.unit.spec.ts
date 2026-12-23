@@ -1,5 +1,6 @@
-import { assert, assertEquals, assertThrows } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { policies } from "@/pdc/services/policy/engine/policies/index.ts";
 import { parseTerritoryCodes } from "@/pdc/services/territory/helpers/perimeters.ts";
 import { parseReferenceDate, profileErrors } from "./profile.ts";
@@ -8,7 +9,7 @@ import { SyntheticProfile } from "./types.ts";
 
 describe("synthetic / profile", () => {
   it("parses the reference date as UTC midnight", () => {
-    assertEquals(parseReferenceDate("2026-11-01").toISOString(), "2026-11-01T00:00:00.000Z");
+    assert.deepStrictEqual(parseReferenceDate("2026-11-01").toISOString(), "2026-11-01T00:00:00.000Z");
     assertThrows(() => parseReferenceDate("01/11/2026"), Error, "invalide");
     assertThrows(() => parseReferenceDate("2026-13-01"), Error, "invalide");
   });
@@ -39,7 +40,7 @@ describe("synthetic / profile", () => {
   for (const profile of Object.values(profiles)) {
     describe(`profile ${profile.name}`, () => {
       it("is consistent", () => {
-        assertEquals(profileErrors(profile), []);
+        assert.deepStrictEqual(profileErrors(profile), []);
         parseReferenceDate(profile.referenceDate);
       });
 
@@ -62,9 +63,9 @@ describe("synthetic / profile", () => {
   it("pentest profile holds the expected accounts", () => {
     const { users, operators, territories } = getProfile("pentest");
     const count = (role: string) => users.filter((u) => u.role === role).length;
-    assertEquals([operators.length, territories.length, users.length], [2, 3, 11]);
-    assertEquals(count("registry.admin"), 1);
-    assertEquals([count("operator.admin"), count("operator.user")], [2, 2]);
-    assertEquals([count("territory.admin"), count("territory.user")], [3, 3]);
+    assert.deepStrictEqual([operators.length, territories.length, users.length], [2, 3, 11]);
+    assert.deepStrictEqual(count("registry.admin"), 1);
+    assert.deepStrictEqual([count("operator.admin"), count("operator.user")], [2, 2]);
+    assert.deepStrictEqual([count("territory.admin"), count("territory.user")], [3, 3]);
   });
 });

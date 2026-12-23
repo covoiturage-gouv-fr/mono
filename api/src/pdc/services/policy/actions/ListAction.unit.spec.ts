@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import * as common from "@/ilos/common/index.ts";
 import sinon, { SinonStub } from "dep:sinon";
 import { ResultInterface as OperatorResultInterface } from "../../operator/contracts/find.contract.ts";
@@ -134,8 +135,8 @@ describe("ListAction", () => {
     const result: ResultInterface = await listAction.handle(params, operatorSession);
 
     // Assert
-    assertEquals(result.length, 1);
-    assertEquals(result[0]._id, 1017);
+    assert.deepStrictEqual(result.length, 1);
+    assert.deepStrictEqual(result[0]._id, 1017);
   });
 
   it("(policy) ListAction: should work even if allTimeOperator is not defined", async () => {
@@ -171,8 +172,8 @@ describe("ListAction", () => {
     const result: ResultInterface = await listAction.handle(params, operatorSession);
 
     // Assert
-    assertEquals(result.length, 1);
-    assertEquals(result[0]._id, 99);
+    assert.deepStrictEqual(result.length, 1);
+    assert.deepStrictEqual(result[0]._id, 99);
   });
 
   describe("périmètre de l'appelant", () => {
@@ -192,7 +193,7 @@ describe("ListAction", () => {
         common.ForbiddenException,
       );
       await assertRejects(() => listAction.handle({}, { channel: { service: "proxy" } }), common.ForbiddenException);
-      assertEquals(repositoryStub.called, false);
+      assert.deepStrictEqual(repositoryStub.called, false);
     });
 
     it("laisse passer un compte registry, un territoire et un opérateur", async () => {
@@ -201,7 +202,7 @@ describe("ListAction", () => {
       await listAction.handle({}, asUser({ role: "registry.user" }));
       await listAction.handle({ territory_id: 1 }, asUser({ role: "territory.user", territory_id: 1 }));
       await listAction.handle({ operator_id: 4 }, asUser({ role: "operator.user", operator_id: 4 }));
-      assertEquals(repositoryStub.callCount, 3);
+      assert.deepStrictEqual(repositoryStub.callCount, 3);
     });
   });
 });

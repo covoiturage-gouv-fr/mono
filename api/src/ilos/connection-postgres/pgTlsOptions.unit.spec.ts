@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { afterEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { setEnv } from "@/lib/env/index.ts";
 import { pgTlsOptions } from "./pgTlsOptions.ts";
 
@@ -12,7 +13,7 @@ describe("pgTlsOptions", () => {
 
   it("verifies the server with the CA", () => {
     setEnv("APP_POSTGRES_CA", CA);
-    assertEquals(pgTlsOptions(DSN), {
+    assert.deepStrictEqual(pgTlsOptions(DSN), {
       hostname: "172.16.0.6",
       port: 5432,
       user: "user",
@@ -24,13 +25,13 @@ describe("pgTlsOptions", () => {
 
   it("ignores sslmode in the DSN", () => {
     setEnv("APP_POSTGRES_CA", CA);
-    assertEquals(pgTlsOptions(`${DSN}?sslmode=verify-full`), pgTlsOptions(DSN));
-    assertEquals(pgTlsOptions(`${DSN}?sslmode=require`).tls?.enforce, true);
+    assert.deepStrictEqual(pgTlsOptions(`${DSN}?sslmode=verify-full`), pgTlsOptions(DSN));
+    assert.deepStrictEqual(pgTlsOptions(`${DSN}?sslmode=require`).tls?.enforce, true);
   });
 
   it("restores escaped newlines in the CA", () => {
     setEnv("APP_POSTGRES_CA", CA.replaceAll("\n", "\\n"));
-    assertEquals(pgTlsOptions(DSN).tls?.caCertificates, [CA]);
+    assert.deepStrictEqual(pgTlsOptions(DSN).tls?.caCertificates, [CA]);
   });
 
   it("fails closed without CA, insecure flag nor sslmode, whatever the environment", () => {
@@ -40,20 +41,20 @@ describe("pgTlsOptions", () => {
 
   it("sslmode without CA verifies against system roots (DENO_CERT), even in production", () => {
     const expected = { enabled: true, enforce: true, caCertificates: [] };
-    assertEquals(pgTlsOptions(`${DSN}?sslmode=require`).tls, expected);
+    assert.deepStrictEqual(pgTlsOptions(`${DSN}?sslmode=require`).tls, expected);
     setEnv("APP_ENV", "production");
-    assertEquals(pgTlsOptions(`${DSN}?sslmode=require`).tls, expected);
+    assert.deepStrictEqual(pgTlsOptions(`${DSN}?sslmode=require`).tls, expected);
   });
 
   it("does not enforce TLS when insecure", () => {
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertEquals(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
+    assert.deepStrictEqual(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
   });
 
   it("insecure takes precedence over the CA (dev only)", () => {
     setEnv("APP_POSTGRES_CA", CA);
     setEnv("APP_POSTGRES_INSECURE", "true");
-    assertEquals(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
+    assert.deepStrictEqual(pgTlsOptions(DSN).tls, { enabled: true, enforce: false, caCertificates: [] });
   });
 
   it("refuses insecure in production or demo", () => {
@@ -71,7 +72,7 @@ describe("pgTlsOptions", () => {
     const path = Deno.makeTempFileSync();
     Deno.writeTextFileSync(path, CA);
     setEnv("APP_POSTGRES_CA_PATH", path);
-    assertEquals(pgTlsOptions(DSN).tls?.caCertificates, [CA]);
+    assert.deepStrictEqual(pgTlsOptions(DSN).tls?.caCertificates, [CA]);
     Deno.removeSync(path);
   });
 

@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
 import { isOperatorOrThrow } from "./isOperatorOrThrow.ts";
@@ -18,7 +19,7 @@ it("should throw if not in list", async () => {
 it("should return true if is driver", async () => {
   const ctx = setup("1234");
   const res = isOperatorOrThrow(ctx, ["1234"]);
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });
 
 it("should throw if not an array", async () => {

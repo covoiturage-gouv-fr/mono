@@ -1,5 +1,6 @@
-import { assert, assertRejects } from "dep:assert";
-import { afterEach, beforeEach, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { InvalidParamsException } from "@/ilos/common/exceptions/index.ts";
 import { ConfigInterfaceResolver } from "@/ilos/common/index.ts";
 import sinon from "dep:sinon";
@@ -51,7 +52,7 @@ describe("AjvValidator", () => {
     assert(result);
   });
 
-  it("should raise exception on invalid data", () => {
+  it("should raise exception on invalid data", async () => {
     const schema = {
       $schema: "http://json-schema.org/draft-07/schema#",
       $id: "myschema",
@@ -66,7 +67,7 @@ describe("AjvValidator", () => {
 
     provider.registerValidator(schema, FakeObject);
 
-    assertRejects(
+    await assertRejects(
       async () => await provider.validate(new FakeObject({ hello: 1 })),
       InvalidParamsException,
       "Invalid params",

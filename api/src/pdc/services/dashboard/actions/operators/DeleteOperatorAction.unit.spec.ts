@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 import { DeleteOperatorAction } from "./DeleteOperatorAction.ts";
 
 const context = { call: { user: { _id: 4, role: "registry.admin" } } } as never;
@@ -37,18 +38,18 @@ describe("DeleteOperatorAction (dashboard)", () => {
   it("deletes the operator's API keys before the soft delete", async () => {
     const { calls, audits, action } = setup();
     await action.handle({ id: 3 }, context);
-    assertEquals(calls, ["keys:3", "soft-delete:3", "sessions:7,8"]);
-    assertEquals(audits, [{ actor: { user_id: 4, role: "registry.admin" }, reason: "operator_deleted" }]);
+    assert.deepStrictEqual(calls, ["keys:3", "soft-delete:3", "sessions:7,8"]);
+    assert.deepStrictEqual(audits, [{ actor: { user_id: 4, role: "registry.admin" }, reason: "operator_deleted" }]);
   });
 
   it("keeps the operator when its keys cannot be deleted", async () => {
     const { calls, action } = setup(true);
     await assertRejects(() => action.handle({ id: 3 }, context), Error, "dex down");
-    assertEquals(calls, []);
+    assert.deepStrictEqual(calls, []);
   });
 
   it("still succeeds when the sessions cannot be closed", async () => {
     const { action } = setup(false, true);
-    assertEquals((await action.handle({ id: 3 }, context)).success, true);
+    assert.deepStrictEqual((await action.handle({ id: 3 }, context)).success, true);
   });
 });

@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "dep:assert";
-import { it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { assertThrows } from "@/lib/test/assert.ts";
 import { TerritoryCodeInterface } from "../../interfaces/index.ts";
 import { StatelessContext } from "../entities/Context.ts";
 import { generateCarpool } from "../tests/helpers.ts";
@@ -27,5 +28,5 @@ it("should pass if start and end is in perimeter", async () => {
     { aom: "217500016", com: "91471", reg: "11", epci: "200056232" },
   );
   const res = startsAndEndsAtOrThrow(ctx, { aom: ["217500016"] });
-  assertEquals(res, true);
+  assert.deepStrictEqual(res, true);
 });

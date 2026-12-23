@@ -1,6 +1,6 @@
 import sinon from "dep:sinon";
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { serviceProvider as serviceProviderDecorator } from "@/ilos/common/Decorators.ts";
 import { ServiceProvider as AbstractServiceProvider } from "@/ilos/core/index.ts";
 import { command } from "../command.ts";
@@ -44,6 +44,6 @@ describe("CommandExtension", () => {
     await serviceProvider.register();
     await serviceProvider.init();
     await runCommand(serviceProvider, ["", "", "hello", "john"]);
-    assertEquals(fake.getCalls().pop().args, ["john", {}]);
+    assert.deepStrictEqual(fake.getCalls().pop().args, ["john", {}]);
   });
 });

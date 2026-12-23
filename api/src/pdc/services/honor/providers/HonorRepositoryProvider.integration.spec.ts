@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
@@ -33,10 +33,10 @@ describe("HonorRepositoryProvider", () => {
       LIMIT 1
     `);
 
-    assertEquals(rows.length, 1);
-    assertEquals(rows[0].type, "public");
-    assertEquals(rows[0].employer, "ACME");
-    assertEquals(typeof rows[0]._id, "number");
+    assert.deepStrictEqual(rows.length, 1);
+    assert.deepStrictEqual(rows[0].type, "public");
+    assert.deepStrictEqual(rows[0].employer, "ACME");
+    assert.deepStrictEqual(typeof rows[0]._id, "number");
   });
 
   it("save accepts the limited type and an empty employer", async () => {
@@ -50,9 +50,9 @@ describe("HonorRepositoryProvider", () => {
       LIMIT 1
     `);
 
-    assertEquals(rows.length, 1);
-    assertEquals(rows[0].type, "limited");
-    assertEquals(rows[0].employer, "");
+    assert.deepStrictEqual(rows.length, 1);
+    assert.deepStrictEqual(rows[0].type, "limited");
+    assert.deepStrictEqual(rows[0].employer, "");
   });
 
   it("save allocates distinct _ids for repeated inserts", async () => {
@@ -66,8 +66,8 @@ describe("HonorRepositoryProvider", () => {
       ORDER BY _id
     `);
 
-    assertEquals(rows.length, 2);
-    assertEquals(rows[0]._id !== rows[1]._id, true);
+    assert.deepStrictEqual(rows.length, 2);
+    assert.deepStrictEqual(rows[0]._id !== rows[1]._id, true);
   });
 
   it("stats returns empty datasets when no rows match", async () => {
@@ -75,13 +75,13 @@ describe("HonorRepositoryProvider", () => {
 
     const result = await repository.stats({});
 
-    assertEquals(result.labels, []);
-    assertEquals(result.count, { total: 0, public: 0, limited: 0 });
-    assertEquals(result.datasets.length, 2);
-    assertEquals(result.datasets[0].label, "Public");
-    assertEquals(result.datasets[0].data, []);
-    assertEquals(result.datasets[1].label, "Limited");
-    assertEquals(result.datasets[1].data, []);
+    assert.deepStrictEqual(result.labels, []);
+    assert.deepStrictEqual(result.count, { total: 0, public: 0, limited: 0 });
+    assert.deepStrictEqual(result.datasets.length, 2);
+    assert.deepStrictEqual(result.datasets[0].label, "Public");
+    assert.deepStrictEqual(result.datasets[0].data, []);
+    assert.deepStrictEqual(result.datasets[1].label, "Limited");
+    assert.deepStrictEqual(result.datasets[1].data, []);
   });
 
   it("stats buckets rows per created_at day and per type", async () => {
@@ -96,9 +96,9 @@ describe("HonorRepositoryProvider", () => {
 
     const result = await repository.stats({});
 
-    assertEquals(result.labels, ["2024-01-01", "2024-01-02"]);
-    assertEquals(result.datasets[0].data, [2, 0]);
-    assertEquals(result.datasets[1].data, [1, 1]);
-    assertEquals(result.count, { total: 4, public: 2, limited: 2 });
+    assert.deepStrictEqual(result.labels, ["2024-01-01", "2024-01-02"]);
+    assert.deepStrictEqual(result.datasets[0].data, [2, 0]);
+    assert.deepStrictEqual(result.datasets[1].data, [1, 1]);
+    assert.deepStrictEqual(result.count, { total: 4, public: 2, limited: 2 });
   });
 });

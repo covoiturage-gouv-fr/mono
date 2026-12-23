@@ -1,6 +1,6 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
-import { stub } from "dep:testing-mock";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { stub } from "@/lib/test/mock.ts";
 import { logger } from "@/lib/logger/index.ts";
 import { logExternalCampaignEvent } from "./externalCampaignAudit.ts";
 
@@ -20,7 +20,7 @@ describe("logExternalCampaignEvent", () => {
       "8a9d2da9-39e3-4db7-be8e-12b4d2179fda",
       { before: "validated", after: "draft" },
     );
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "[external_campaign] event uuid=8a9d2da9-39e3-4db7-be8e-12b4d2179fda action=update user_id=9 operator_id=3 role=operator.admin status_before=validated status_after=draft",
     ]);
   });
@@ -33,7 +33,7 @@ describe("logExternalCampaignEvent", () => {
       "u",
       { after: "draft" },
     );
-    assertEquals(lines, [
+    assert.deepStrictEqual(lines, [
       "[external_campaign] event uuid=u action=create operator_id=3 role=operator.application status_after=draft",
     ]);
   });

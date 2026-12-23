@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { sha256sum } from "@/lib/crypto/index.ts";
 import { getTmpDir, remove, writeSync } from "@/lib/file/index.ts";
 
@@ -10,13 +10,13 @@ describe("crypto:sha256sum", () => {
   it("should return the correct hash from ReadableStream", async () => {
     const bytes = new TextEncoder().encode(str);
     const stream = ReadableStream.from<Uint8Array>([bytes]);
-    assertEquals(await sha256sum(stream), sha);
+    assert.deepStrictEqual(await sha256sum(stream), sha);
   });
 
   it("should return the correct hash from filepath", async () => {
     const path = getTmpDir() + "/hello.txt";
     writeSync(path, str, { create: true });
-    assertEquals(await sha256sum(path), sha);
+    assert.deepStrictEqual(await sha256sum(path), sha);
     await remove(path);
   });
 });

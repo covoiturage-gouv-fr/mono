@@ -1,18 +1,16 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 
 import { EtalabAPIGeoProvider } from "../providers/index.ts";
 import { insee, inseeError, inseeGeo, inseeGeoError } from "./data.ts";
 
 // Appels réels à une API externe, instables depuis la CI : opt-in.
-describe({
-  name: "EtalabAPIGeoProvider (API externe)",
-  ignore: Deno.env.get("APP_TEST_EXTERNAL_API") !== "true",
-}, () => {
+describe("EtalabAPIGeoProvider (API externe)", { skip: Deno.env.get("APP_TEST_EXTERNAL_API") !== "true" }, () => {
   const provider = new EtalabAPIGeoProvider();
 
   it("EtalabAPIGeoProvider: positionToInsee", async () => {
-    assertEquals(await provider.positionToInsee(insee.position), insee.code);
+    assert.deepStrictEqual(await provider.positionToInsee(insee.position), insee.code);
   });
 
   it("EtalabAPIGeoProvider: positionToInsee not found", async () => {
@@ -21,8 +19,8 @@ describe({
 
   it("EtalabAPIGeoProvider: inseeToPosition", async () => {
     const { lat, lon } = await provider.inseeToPosition(inseeGeo.code);
-    assertEquals(lon, inseeGeo.position.lon);
-    assertEquals(lat, inseeGeo.position.lat);
+    assert.deepStrictEqual(lon, inseeGeo.position.lon);
+    assert.deepStrictEqual(lat, inseeGeo.position.lat);
   });
 
   it("EtalabAPIGeoProvider: inseeToPosition error", async () => {

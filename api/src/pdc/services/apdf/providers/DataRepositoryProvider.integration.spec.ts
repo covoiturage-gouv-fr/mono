@@ -1,5 +1,5 @@
-import { assertEquals } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
 
@@ -33,16 +33,16 @@ describe("DataRepositoryProvider", () => {
       params.start_date,
       params.end_date,
     );
-    assertEquals(result, []);
+    assert.deepStrictEqual(result, []);
   });
 
   it("getPolicyStats returns a zero total_count when no carpools match", async () => {
     const result = await repository.getPolicyStats(params, []);
     // count(*) over empty returns 0; sum() over empty returns null
     // (pre-existing behaviour preserved by the migration).
-    assertEquals(result.total_count, 0);
-    assertEquals(result.subsidized_count, 0);
-    assertEquals(result.slices, []);
+    assert.deepStrictEqual(result.total_count, 0);
+    assert.deepStrictEqual(result.subsidized_count, 0);
+    assert.deepStrictEqual(result.slices, []);
   });
 
   it("getPolicyStats compiles the slice filter clauses without crashing", async () => {
@@ -52,8 +52,8 @@ describe("DataRepositoryProvider", () => {
       { start: 15_000 },
     ];
     const result = await repository.getPolicyStats(params, slices);
-    assertEquals(result.total_count, 0);
-    assertEquals(result.subsidized_count, 0);
+    assert.deepStrictEqual(result.total_count, 0);
+    assert.deepStrictEqual(result.subsidized_count, 0);
   });
 
   it("getPolicyCursor opens a cursor that yields no batches when no carpools match", async () => {
@@ -62,7 +62,7 @@ describe("DataRepositoryProvider", () => {
     for await (const rows of cursor.read(50)) {
       batches.push(rows);
     }
-    assertEquals(batches, []);
+    assert.deepStrictEqual(batches, []);
   });
 
   // GEN-643 : valide que la jointure latérale du montant déclaré (appariement par
@@ -73,6 +73,6 @@ describe("DataRepositoryProvider", () => {
     for await (const rows of cursor.read(50)) {
       batches.push(rows);
     }
-    assertEquals(batches, []);
+    assert.deepStrictEqual(batches, []);
   });
 });

@@ -1,5 +1,6 @@
-import { assertEquals, assertRejects } from "dep:assert";
-import { afterAll, beforeAll, describe, it } from "dep:testing-bdd";
+import assert from "node:assert/strict";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
+import { assertRejects } from "@/lib/test/assert.ts";
 
 import sql from "@/lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "@/pdc/providers/test/dbMacro.ts";
@@ -52,13 +53,13 @@ describe("UserScopeRepository", () => {
 
   it("findDefault returns the default scope", async () => {
     const uid = await seedUserWithTerritory(200);
-    assertEquals(await repository.findDefault(uid), { territory_id: 200 });
+    assert.deepStrictEqual(await repository.findDefault(uid), { territory_id: 200 });
   });
 
   it("userHasTerritory is false for a non-granted territory", async () => {
     const uid = await seedUserWithTerritory(201);
-    assertEquals(await repository.userHasTerritory(uid, 999), false);
-    assertEquals(await repository.userHasTerritory(uid, 201), true);
+    assert.deepStrictEqual(await repository.userHasTerritory(uid, 999), false);
+    assert.deepStrictEqual(await repository.userHasTerritory(uid, 201), true);
   });
 
   it("removeTerritory promotes another scope as default", async () => {
@@ -70,14 +71,14 @@ describe("UserScopeRepository", () => {
 
     await repository.removeTerritory(uid, 202);
 
-    assertEquals(await repository.userHasTerritory(uid, 202), false);
-    assertEquals(await repository.findDefault(uid), { territory_id: 203 });
+    assert.deepStrictEqual(await repository.userHasTerritory(uid, 202), false);
+    assert.deepStrictEqual(await repository.findDefault(uid), { territory_id: 203 });
   });
 
   it("removeTerritory refuses to drop the last scope", async () => {
     const uid = await seedUserWithTerritory(204);
     await assertRejects(() => repository.removeTerritory(uid, 204));
-    assertEquals(await repository.userHasTerritory(uid, 204), true);
+    assert.deepStrictEqual(await repository.userHasTerritory(uid, 204), true);
   });
 
   it("refuses a second operator scope (single_operator constraint)", async () => {
@@ -105,18 +106,18 @@ describe("UserScopeRepository", () => {
       await repository.addTerritory(uid, 211, false);
       await softDeleteTerritory(210);
 
-      assertEquals(await repository.findDefault(uid), { territory_id: 211 });
-      assertEquals((await repository.findByUser(uid)).map((s) => s.territory_id), [211]);
-      assertEquals(await repository.userHasTerritory(uid, 210), false);
-      assertEquals(await repository.userHasTerritory(uid, 211), true);
+      assert.deepStrictEqual(await repository.findDefault(uid), { territory_id: 211 });
+      assert.deepStrictEqual((await repository.findByUser(uid)).map((s) => s.territory_id), [211]);
+      assert.deepStrictEqual(await repository.userHasTerritory(uid, 210), false);
+      assert.deepStrictEqual(await repository.userHasTerritory(uid, 211), true);
     });
 
     it("renvoie aucun périmètre quand tous les rattachements sont supprimés", async () => {
       const uid = await seedUserWithTerritory(212);
       await softDeleteTerritory(212);
 
-      assertEquals(await repository.findDefault(uid), null);
-      assertEquals(await repository.findByUser(uid), []);
+      assert.deepStrictEqual(await repository.findDefault(uid), null);
+      assert.deepStrictEqual(await repository.findByUser(uid), []);
     });
 
     it("ignore un opérateur supprimé et conserve la ligne de rattachement", async () => {
@@ -128,9 +129,9 @@ describe("UserScopeRepository", () => {
       const uid = await createUser("operator.admin");
       await repository.setOperator(uid, operatorId);
 
-      assertEquals(await repository.findDefault(uid), null);
-      assertEquals(await repository.userHasOperator(uid, operatorId), false);
-      assertEquals(await repository.userIdsByOperator(operatorId), [uid]);
+      assert.deepStrictEqual(await repository.findDefault(uid), null);
+      assert.deepStrictEqual(await repository.userHasOperator(uid, operatorId), false);
+      assert.deepStrictEqual(await repository.userIdsByOperator(operatorId), [uid]);
     });
   });
 });
