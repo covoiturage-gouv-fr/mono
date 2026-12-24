@@ -5,6 +5,7 @@ import sql, { raw } from "../../../../lib/pg/sql.ts";
 interface CompactOptions {
   dryRun?: boolean;
   batchSize?: number;
+  maxRows?: number;
 }
 
 @provider()
@@ -22,23 +23,29 @@ export class MetadataCompactionProvider {
 
   /**
    * Delete superseded rows older than `before` (YYYY-MM-DD, exclusive) for one policy,
-   * by batches of keys. The latest row of every key is never deleted.
+   * by batches of keys, at most `maxRows` rows per DELETE. The latest row of every key is never deleted.
    * Returns the number of rows deleted (or that would be, in dry-run).
    */
   async compact(policyId: number, before: string, options: CompactOptions = {}): Promise<number> {
-    const { dryRun = false, batchSize = 2000 } = options;
+    const { dryRun = false, batchSize = 2000, maxRows = 100_000 } = options;
     const keys = (await this.connection.query<{ key: string }>(sql`
       SELECT DISTINCT key FROM ${raw(this.table)} WHERE policy_id = ${policyId} ORDER BY key
     `)).map((r) => r.key);
 
     let total = 0;
     for (let i = 0; i < keys.length; i += batchSize) {
-      total += await this.compactKeys(policyId, keys.slice(i, i + batchSize), before, dryRun);
+      total += await this.compactKeys(policyId, keys.slice(i, i + batchSize), before, dryRun, maxRows);
     }
     return total;
   }
 
-  private async compactKeys(policyId: number, keys: string[], before: string, dryRun: boolean): Promise<number> {
+  private async compactKeys(
+    policyId: number,
+    keys: string[],
+    before: string,
+    dryRun: boolean,
+    maxRows: number,
+  ): Promise<number> {
     // TODO: purge of closed `day` keys by retention period (DPO decision), not enabled.
     const obsolete = sql`
       WITH ranked AS (
@@ -69,11 +76,21 @@ export class MetadataCompactionProvider {
       return Number(rows[0].n);
     }
 
-    const deleted = await this.connection.query<{ _id: number }>(sql`
-      DELETE FROM ${raw(this.table)}
-      WHERE policy_id = ${policyId} AND _id IN (${obsolete})
-      RETURNING _id
-    `);
-    return deleted.length;
+    // Kept rows (latest per key or day) never match: any subset deleted leaves them unchanged.
+    let total = 0;
+    let n: number;
+    do {
+      const rows = await this.connection.query<{ n: string }>(sql`
+        WITH deleted AS (
+          DELETE FROM ${raw(this.table)}
+          WHERE policy_id = ${policyId} AND _id IN (SELECT _id FROM (${obsolete}) o LIMIT ${maxRows})
+          RETURNING 1
+        )
+        SELECT count(*) AS n FROM deleted
+      `);
+      n = Number(rows[0].n);
+      total += n;
+    } while (n >= maxRows);
+    return total;
   }
 }

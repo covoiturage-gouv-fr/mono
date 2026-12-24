@@ -22,7 +22,7 @@ interface CommandOptions {
     {
       signature: "--horizon-days <days>",
       description: "only rows older than N days (ignored with --before)",
-      default: 31,
+      default: 62,
       coerce: (v: string) => parseInt(v, 10),
     },
     {

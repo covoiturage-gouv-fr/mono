@@ -160,6 +160,40 @@ describe("MetadataCompactionProvider", () => {
     assertEquals(await compaction.compact(1, BEFORE, { batchSize: 2 }), 5);
   });
 
+  const manyRows = async () => {
+    const rows: Row[] = [];
+    for (let i = 0; i < 3; i++) {
+      for (let h = 0; h < 3; h++) {
+        rows.push({ key: `k${i}.global.campaign.global`, value: h, datetime: `2026-09-0${h + 1} 06:00:00` });
+        rows.push({ key: `k${i}.global.campaign.global`, value: h + 10, datetime: `2026-09-0${h + 1} 12:00:00` });
+      }
+      rows.push({ key: `d${i}.global.day.1-8-2026`, value: 1, datetime: "2026-09-01 00:00:00" });
+      rows.push({ key: `d${i}.global.day.1-8-2026`, value: 2, datetime: "2026-09-02 00:00:00" });
+    }
+    await insert(rows);
+  };
+
+  it("bounds rows per DELETE with the same result and total as the default", async () => {
+    await manyRows();
+    const expected = await (async () => {
+      const total = await compaction.compact(1, BEFORE);
+      return { total, kept: await values() };
+    })();
+    // 12 obsolete rows: multiple of 1, 2 and 4, not of 5
+    assertEquals(expected.total, 12);
+    for (const maxRows of [1, 2, 4, 5]) {
+      await db.connection.query(sql`TRUNCATE policy.policy_metas`);
+      await manyRows();
+      assertEquals(await compaction.compact(1, BEFORE, { maxRows, batchSize: 2 }), expected.total);
+      assertEquals(await values(), expected.kept);
+    }
+  });
+
+  it("dry-run is not bounded by maxRows", async () => {
+    await manyRows();
+    assertEquals(await compaction.compact(1, BEFORE, { dryRun: true, maxRows: 1 }), 12);
+  });
+
   it("lists policies having metas", async () => {
     await insert([
       { policy_id: 3, key: "a", value: 1, datetime: "2026-09-01 00:00:00" },
