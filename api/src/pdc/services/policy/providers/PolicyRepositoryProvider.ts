@@ -247,7 +247,7 @@ export class PolicyRepositoryProvider implements PolicyRepositoryProviderInterfa
     const { rows: metaRows } = await this.pgConnection.getClient().query<{ _id: number; datetime: Date }>(sql`
       SELECT _id, datetime FROM policy.policy_metas
       WHERE policy_id = ${campaign_id} AND key = ${key_name}
-      ORDER BY datetime DESC
+      ORDER BY datetime DESC, updated_at DESC, _id DESC
       LIMIT 1
     `);
 

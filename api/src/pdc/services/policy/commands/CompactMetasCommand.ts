@@ -1,3 +1,4 @@
+import { coerceInt } from "#/ilos/cli/index.ts";
 import { command, type CommandInterface, type ResultType } from "../../../../ilos/common/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { MetadataCompactionProvider } from "../providers/MetadataCompactionProvider.ts";
@@ -23,13 +24,13 @@ export class CompactMetasCommand implements CommandInterface {
       {
         signature: "--horizon-days <days>",
         description: "only rows older than N days (ignored with --before)",
-        default: 31,
-        coerce: (v: string) => parseInt(v, 10),
+        default: 62,
+        coerce: coerceInt,
       },
       {
         signature: "--policy <policy>",
         description: "only this campaign id",
-        coerce: (v: string) => parseInt(v, 10),
+        coerce: coerceInt,
       },
       {
         signature: "--dry-run",
@@ -46,10 +47,12 @@ export class CompactMetasCommand implements CommandInterface {
   }
 
   public async call(options: CommandOptions): Promise<ResultType> {
+    if (options.policy !== undefined && !(options.policy >= 1)) throw new Error("--policy expects an id >= 1");
+    if (!(options.horizonDays >= 1)) throw new Error("--horizon-days expects a number >= 1");
     const before = options.before ?? this.horizonDate(options.horizonDays);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) throw new Error("--before expects YYYY-MM-DD");
 
-    const policyIds = options.policy ? [options.policy] : await this.compaction.listPolicyIds();
+    const policyIds = options.policy !== undefined ? [options.policy] : await this.compaction.listPolicyIds();
     let total = 0;
     for (const policyId of policyIds) {
       const n = await this.compaction.compact(policyId, before, { dryRun: options.dryRun });
