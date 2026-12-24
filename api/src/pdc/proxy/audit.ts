@@ -7,7 +7,7 @@ const EXCLUDED_SERVICES = new Set(["acquisition"]);
 const WRITE_METHOD =
   /^(create|update|delete|patch|cancel|apply|finalize|sync|fetch|save|claim|complete|fail|accessToken)/;
 // Écritures dont le nom de méthode ne le dit pas.
-const AUDITED_SIGNATURES = new Set(["apdf:export", "policy:stats", "territory:indexAllGeo"]);
+const AUDITED_SIGNATURES = new Set(["apdf:export", "territory:indexAllGeo"]);
 // Le worker d'export interroge en boucle : une réclamation vide n'est pas une action.
 const POLLING_SIGNATURE = "exports:claim";
 
