@@ -25,7 +25,7 @@
     "deck.gl": "^9.4.1",
     "h3-js": "^4.5.0",
     "maplibre-gl": "^6.22.0",
-    "meilisearch": "^0.64.0",
+    "meilisearch": "^0.64.1",
     "next": "^16.5.2",
     "postcss": "^8.5.28",
     "qs": "^6.17.2",
