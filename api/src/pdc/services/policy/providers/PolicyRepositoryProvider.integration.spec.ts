@@ -114,6 +114,23 @@ describe("PolicyRepositoryProvider", () => {
     policy.name = name;
   });
 
+  it("syncIncentiveSum targets the latest updated meta when datetimes tie", async () => {
+    const key = "max_amount_restriction.global.campaign.global";
+    const { _id, ...policyData } = policy;
+    const { _id: policyId } = await repository.create(policyData);
+    for (const [value, updated_at] of [[5, "2026-09-01 00:00:00Z"], [6, "2026-09-02 00:00:00Z"]]) {
+      await db.connection.query(sql`
+        INSERT INTO policy.policy_metas (policy_id, key, value, datetime, updated_at)
+        VALUES (${policyId}, ${key}, ${value}, '2026-09-01 00:00:00'::timestamp, ${updated_at}::timestamptz)
+      `);
+    }
+    await repository.syncIncentiveSum(policyId);
+    const rows = await db.connection.query<{ value: number }>(sql`
+      SELECT value FROM policy.policy_metas WHERE policy_id = ${policyId} ORDER BY _id
+    `);
+    assertEquals(rows.map((r) => r.value), [5, 0]);
+  });
+
   it("Should delete policy", async () => {
     await repository.delete(policy._id);
 

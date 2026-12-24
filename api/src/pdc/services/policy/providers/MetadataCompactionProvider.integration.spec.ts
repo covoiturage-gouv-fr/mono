@@ -1,4 +1,4 @@
-import { assertEquals } from "dep:assert";
+import { assert, assertEquals, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
 import sql from "../../../../lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
@@ -9,7 +9,7 @@ interface Row {
   policy_id?: number;
   key: string;
   value: number;
-  datetime: string;
+  datetime: string | null;
   updated_at?: string;
 }
 
@@ -110,6 +110,16 @@ describe("MetadataCompactionProvider", () => {
     assertEquals(await values(), { [key]: [3] });
   });
 
+  it("keeps the dated row of a closed day key when a NULL datetime row exists", async () => {
+    const key = "k.global.day.1-8-2026";
+    await insert([
+      { key, value: 1, datetime: null, updated_at: "2026-09-01 00:00:00Z" },
+      { key, value: 2, datetime: "2026-09-02 00:00:00" },
+    ]);
+    await compaction.compact(1, BEFORE);
+    assertEquals(await values(), { [key]: [2, 1] });
+  });
+
   it("never deletes the latest row of a key, even before the bound", async () => {
     await insert([
       { key: "a.global.campaign.global", value: 1, datetime: "2026-01-01 00:00:00" },
@@ -158,6 +168,62 @@ describe("MetadataCompactionProvider", () => {
     }
     await insert(rows);
     assertEquals(await compaction.compact(1, BEFORE, { batchSize: 2 }), 5);
+  });
+
+  const manyRows = async () => {
+    const rows: Row[] = [];
+    for (let i = 0; i < 3; i++) {
+      for (let h = 0; h < 3; h++) {
+        rows.push({ key: `k${i}.global.campaign.global`, value: h, datetime: `2026-09-0${h + 1} 06:00:00` });
+        rows.push({ key: `k${i}.global.campaign.global`, value: h + 10, datetime: `2026-09-0${h + 1} 12:00:00` });
+      }
+      rows.push({ key: `d${i}.global.day.1-8-2026`, value: 1, datetime: "2026-09-01 00:00:00" });
+      rows.push({ key: `d${i}.global.day.1-8-2026`, value: 2, datetime: "2026-09-02 00:00:00" });
+    }
+    await insert(rows);
+  };
+
+  it("bounds rows per DELETE with the same result and total as the default", async () => {
+    await manyRows();
+    const expected = await (async () => {
+      const total = await compaction.compact(1, BEFORE);
+      return { total, kept: await values() };
+    })();
+    // 12 obsolete rows: multiple of 1, 2 and 4, not of 5
+    assertEquals(expected.total, 12);
+    for (const maxRows of [1, 2, 4, 5]) {
+      await db.connection.query(sql`TRUNCATE policy.policy_metas`);
+      await manyRows();
+      assertEquals(await compaction.compact(1, BEFORE, { maxRows, batchSize: 2 }), expected.total);
+      assertEquals(await values(), expected.kept);
+    }
+  });
+
+  it("deletes at most maxRows rows per DELETE", async () => {
+    const deletedPerQuery: number[] = [];
+    const spy = {
+      query: async (q: { text: string }) => {
+        const rows = await db.connection.query<{ n: string }>(q as never);
+        if (/DELETE FROM/.test(q.text)) deletedPerQuery.push(Number(rows[0].n));
+        return rows;
+      },
+    } as unknown as typeof db.connection;
+    await manyRows();
+    assertEquals(await new MetadataCompactionProvider(spy).compact(1, BEFORE, { maxRows: 5, batchSize: 100 }), 12);
+    assert(deletedPerQuery.length >= 3, `expected several DELETE, got ${deletedPerQuery}`);
+    assert(deletedPerQuery.every((n) => n <= 5), `DELETE over maxRows: ${deletedPerQuery}`);
+  });
+
+  it("refuses maxRows < 1", async () => {
+    await manyRows();
+    for (const maxRows of [0, -1]) {
+      await assertRejects(() => compaction.compact(1, BEFORE, { maxRows }));
+    }
+  });
+
+  it("dry-run is not bounded by maxRows", async () => {
+    await manyRows();
+    assertEquals(await compaction.compact(1, BEFORE, { dryRun: true, maxRows: 1 }), 12);
   });
 
   it("lists policies having metas", async () => {
