@@ -28,6 +28,7 @@ export class MetadataCompactionProvider {
    */
   async compact(policyId: number, before: string, options: CompactOptions = {}): Promise<number> {
     const { dryRun = false, batchSize = 2000, maxRows = 100_000 } = options;
+    if (!(maxRows >= 1)) throw new Error("maxRows must be >= 1");
     const keys = (await this.connection.query<{ key: string }>(sql`
       SELECT DISTINCT key FROM ${raw(this.table)} WHERE policy_id = ${policyId} ORDER BY key
     `)).map((r) => r.key);
@@ -52,9 +53,9 @@ export class MetadataCompactionProvider {
         SELECT
           _id,
           datetime,
-          row_number() OVER (PARTITION BY key ORDER BY datetime DESC, updated_at DESC, _id DESC) AS rn_key,
+          row_number() OVER (PARTITION BY key ORDER BY datetime DESC NULLS LAST, updated_at DESC, _id DESC) AS rn_key,
           row_number() OVER (
-            PARTITION BY key, datetime::date ORDER BY datetime DESC, updated_at DESC, _id DESC
+            PARTITION BY key, datetime::date ORDER BY datetime DESC NULLS LAST, updated_at DESC, _id DESC
           ) AS rn_day,
           -- scope may contain dots: only the trailing ".day.D-M-YYYY" matters (month is zero-indexed)
           regexp_match(key, '\\.day\\.(\\d+)-(\\d+)-(\\d+)$') AS day_parts

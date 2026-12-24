@@ -1,4 +1,4 @@
-import { assertEquals } from "dep:assert";
+import { assert, assertEquals, assertRejects } from "dep:assert";
 import { afterAll, beforeAll, beforeEach, describe, it } from "dep:testing-bdd";
 import sql from "../../../../lib/pg/sql.ts";
 import { DenoDbContext, makeDenoDbBeforeAfter } from "../../../providers/test/dbMacro.ts";
@@ -9,7 +9,7 @@ interface Row {
   policy_id?: number;
   key: string;
   value: number;
-  datetime: string;
+  datetime: string | null;
   updated_at?: string;
 }
 
@@ -110,6 +110,16 @@ describe("MetadataCompactionProvider", () => {
     assertEquals(await values(), { [key]: [3] });
   });
 
+  it("keeps the dated row of a closed day key when a NULL datetime row exists", async () => {
+    const key = "k.global.day.1-8-2026";
+    await insert([
+      { key, value: 1, datetime: null, updated_at: "2026-09-01 00:00:00Z" },
+      { key, value: 2, datetime: "2026-09-02 00:00:00" },
+    ]);
+    await compaction.compact(1, BEFORE);
+    assertEquals(await values(), { [key]: [2, 1] });
+  });
+
   it("never deletes the latest row of a key, even before the bound", async () => {
     await insert([
       { key: "a.global.campaign.global", value: 1, datetime: "2026-01-01 00:00:00" },
@@ -186,6 +196,28 @@ describe("MetadataCompactionProvider", () => {
       await manyRows();
       assertEquals(await compaction.compact(1, BEFORE, { maxRows, batchSize: 2 }), expected.total);
       assertEquals(await values(), expected.kept);
+    }
+  });
+
+  it("deletes at most maxRows rows per DELETE", async () => {
+    const deletedPerQuery: number[] = [];
+    const spy = {
+      query: async (q: { text: string }) => {
+        const rows = await db.connection.query<{ n: string }>(q as never);
+        if (/DELETE FROM/.test(q.text)) deletedPerQuery.push(Number(rows[0].n));
+        return rows;
+      },
+    } as unknown as typeof db.connection;
+    await manyRows();
+    assertEquals(await new MetadataCompactionProvider(spy).compact(1, BEFORE, { maxRows: 5, batchSize: 100 }), 12);
+    assert(deletedPerQuery.length >= 3, `expected several DELETE, got ${deletedPerQuery}`);
+    assert(deletedPerQuery.every((n) => n <= 5), `DELETE over maxRows: ${deletedPerQuery}`);
+  });
+
+  it("refuses maxRows < 1", async () => {
+    await manyRows();
+    for (const maxRows of [0, -1]) {
+      await assertRejects(() => compaction.compact(1, BEFORE, { maxRows }));
     }
   });
 
