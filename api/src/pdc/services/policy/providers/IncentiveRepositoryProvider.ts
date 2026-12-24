@@ -292,18 +292,4 @@ export class IncentiveRepositoryProvider implements IncentiveRepositoryProviderI
     `);
     return rows[0]?.datetime;
   }
-
-  // TODO dedup from PolicyRepositoryProvider.syncIncentiveSum
-  async updateIncentiveSum(): Promise<void> {
-    await this.pgConnection.query(sql`
-      UPDATE policy.policies p
-      SET incentive_sum = policy_incentive_sum.amount
-      FROM
-        (SELECT policy_id, coalesce(sum(amount),0)::int AS amount
-          FROM policy.incentives
-          WHERE status = 'validated'
-          GROUP BY policy_id) AS policy_incentive_sum
-      WHERE p._id = policy_incentive_sum.policy_id
-    `);
-  }
 }
