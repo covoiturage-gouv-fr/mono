@@ -7,20 +7,17 @@ import { ApplyAction } from "./actions/ApplyAction.ts";
 import { FinalizeAction } from "./actions/FinalizeAction.ts";
 import { FindAction } from "./actions/FindAction.ts";
 import { ListAction } from "./actions/ListAction.ts";
-import { StatsAction } from "./actions/StatsAction.ts";
 import { syncIncentiveSumAction } from "./actions/SyncIncentiveSumAction.ts";
 import { UpdateDescriptiveSheetUrlAction } from "./actions/UpdateDescriptiveSheetUrlAction.ts";
 import { ApplyCommand } from "./commands/ApplyCommand.ts";
 import { CompactMetasCommand } from "./commands/CompactMetasCommand.ts";
 import { FinalizeCommand } from "./commands/FinalizeCommand.ts";
-import { StatsCommand } from "./commands/StatsCommand.ts";
 import { SyncCommand } from "./commands/SyncCommand.ts";
 import { config } from "./config/index.ts";
 import { binding as applySchemaBinding } from "./contracts/apply.schema.ts";
 import { binding as finalizeSchemaBinding } from "./contracts/finalize.schema.ts";
 import { binding as findSchemaBinding } from "./contracts/find.schema.ts";
 import { binding as listSchemaBinding } from "./contracts/list.schema.ts";
-import { binding as statsSchemaBinding } from "./contracts/stats.schema.ts";
 import { binding as syncIncentiveSumSchemaBinding } from "./contracts/syncIncentiveSum.schema.ts";
 import { binding as updateDescriptiveSheetUrlSchemaBinding } from "./contracts/updateDescriptiveSheetUrl.schema.ts";
 import { IncentiveRepositoryProvider } from "./providers/IncentiveRepositoryProvider.ts";
@@ -52,7 +49,6 @@ import { PerimeterRepositoryProvider } from "../territory/providers/PerimeterRep
     finalizeSchemaBinding,
     findSchemaBinding,
     listSchemaBinding,
-    statsSchemaBinding,
     syncIncentiveSumSchemaBinding,
     updateDescriptiveSheetUrlSchemaBinding,
   ],
@@ -61,11 +57,10 @@ import { PerimeterRepositoryProvider } from "../territory/providers/PerimeterRep
     FinalizeAction,
     FindAction,
     ListAction,
-    StatsAction,
     syncIncentiveSumAction,
     UpdateDescriptiveSheetUrlAction,
   ],
-  commands: [ApplyCommand, CompactMetasCommand, FinalizeCommand, StatsCommand, SyncCommand],
+  commands: [ApplyCommand, CompactMetasCommand, FinalizeCommand, SyncCommand],
   middlewares: [...defaultMiddlewareBindings, [
     "validate",
     ValidatorMiddleware,

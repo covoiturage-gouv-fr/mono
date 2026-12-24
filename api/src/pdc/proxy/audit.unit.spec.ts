@@ -39,7 +39,6 @@ describe("isAudited", () => {
 
   it("trace les écritures que le nom ne dit pas", () => {
     assert(isAudited("apdf:export"));
-    assert(isAudited("policy:stats"));
     assertFalse(isAudited("exports:list"));
   });
 
