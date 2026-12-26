@@ -1,4 +1,5 @@
 import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { basePath, join } from "#/lib/path/index.ts";
 import sql, { join as sqlJoin, raw } from "#/lib/pg/sql.ts";
@@ -32,6 +33,8 @@ export class Migrator {
 
   public readonly dbName: string;
   public readonly hasTmpDb: boolean;
+  // Clés lues dans l'environnement : les comptes semés suivent la même version d'écriture que l'API.
+  public personalData = new PersonalDataProvider();
   public verbose = false;
 
   constructor(dbUrlString: string, createTmpDb = true) {
@@ -317,28 +320,20 @@ export class Migrator {
   }
 
   async seedUser(user: User) {
-    // DO UPDATE no-op : RETURNING doit renvoyer l'id même quand l'utilisateur existe déjà (re-seed).
-    const { rows } = await this.testConn.getClient().query<{ _id: number }>(sql`
-      INSERT INTO auth.users
-        (email, firstname, lastname, role)
-      VALUES (
-        ${user.email}::varchar,
-        ${user.firstname}::varchar,
-        ${user.lastname}::varchar,
-        ${user.role}::varchar
-      )
-      ON CONFLICT (email) DO UPDATE SET email = excluded.email
-      RETURNING _id
-    `);
+    const client = this.testConn.getClient();
+    // Re-seed : le compte existe déjà quand son e-mail est connu.
+    let userId = await this.personalData.findUserId(client, user.email);
+    if (userId === null) {
+      const { rows } = await client.query<{ _id: number }>(sql`
+        INSERT INTO auth.users (role) VALUES (${user.role}::varchar) RETURNING _id
+      `);
+      userId = rows[0]._id;
+    }
+    await this.personalData.save(client, userId, user);
 
     const operatorId = user.operator?._id ?? null;
     const territoryId = user.territory?._id ?? null;
     if (operatorId === null && territoryId === null) return;
-
-    const userId = rows[0]?._id;
-    if (!userId) {
-      throw new Error(`[migrator] identifiant introuvable pour ${user.email} : périmètre non seedé`);
-    }
 
     await this.testConn.getClient().query(sql`
       INSERT INTO auth.user_scopes (user_id, operator_id, territory_id, is_default)

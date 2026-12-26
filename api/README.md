@@ -222,6 +222,7 @@ Commandes principales :
 | `just api company:fetch <siret>` | Récupérer les données entreprise (INSEE SIRENE) |
 | `just api journey:status <op_id> <journey_id>` | Vérifier le statut d'un trajet |
 | `just api user:unlink-proconnect --email <e-mail>` | Délier un compte de son identité ProConnect |
+| `just api user:reencrypt [--batch 500] [--dry-run]` | Chiffrer les données des comptes à la version de clé courante (migration et rotation, voir « Clés de chiffrement des comptes ») |
 
 ### Périmètre des territoires (`territory.territory_perimeters`)
 
@@ -470,6 +471,46 @@ Les routes `/dashboard/{incentive,operators}/{day,month}` lisent uniquement le d
 
 Le premier login ProConnect lie le compte à l'identité ProConnect (`auth.users.proconnect_sub`, émetteur dans `proconnect_issuer`) ; ensuite, une identité différente est refusée (audit `auth:proconnect_sub_mismatch`).
 Changement d'identité légitime : `just api user:unlink-proconnect --email <e-mail>` remet le lien à NULL (audit `auth:proconnect_unlink`), le login suivant relie le compte.
+
+#### Chiffrement des données des comptes
+
+| Variable | Requis | Défaut | Description |
+| --- | --- | --- | --- |
+| `APP_ENCRYPTION_KEYS` | Non | `1:` | Trousseau `version:clé`, séparées par des virgules : `1:,2:<base64 de 32 octets>`. La version 1 est la clé vide (données en clair), toujours implicite ; une clé v1 non vide est refusée. Versions entières de 2 à 32767, sans doublon |
+| `APP_ENCRYPTION_KEY_VERSION` | Non (obligatoire dès qu'une clé v2+ est configurée) | `1` | Version utilisée pour écrire, présente dans le trousseau. Explicite (et non « la plus haute ») : tous les pods apprennent une clé avant qu'un seul écrive avec. Le job `user:reencrypt` demande exactement les mêmes deux variables que l'API |
+
+Une configuration invalide empêche le démarrage ; les messages d'erreur ne contiennent jamais de clé. Au démarrage HTTP, l'API refuse aussi de démarrer si la base contient une version de clé absente du trousseau (les numéros sont listés), et journalise une erreur, sans s'arrêter, si la version d'écriture est inférieure à une version stockée (retour arrière). Sans clé, l'e-mail et les noms des comptes sont stockés en clair ; un avertissement est journalisé en production, démo et shadow, que les clés soient absentes ou présentes avec une version d'écriture 1. Les clés viennent des secrets du cluster, injectés en variables d'environnement.
+
+Les données personnelles des comptes (e-mail, prénom, nom) sont dans `auth.user_personal_data` : AES-256-GCM, une sous-clé par usage dérivée par HKDF, version liée à chaque valeur. La recherche par e-mail passe par un index aveugle (HMAC-SHA256 de l'e-mail normalisé). Les colonnes `email`, `firstname` et `lastname` de `auth.users` ne sont plus lues ni écrites par le code ; `user:reencrypt` les vide dès qu'une clé est active. Une migration ultérieure les supprimera.
+
+La recherche des comptes (`dashboard:users`) déchiffre les comptes du périmètre en mémoire : volume de comptes faible, pas d'index texte possible sur des données chiffrées.
+
+##### Clés de chiffrement des comptes
+
+Le job `user:reencrypt` est à lancer une fois après le déploiement de cette version, même sans clé : il copie les comptes créés ou modifiés par d'anciens pods pendant le déploiement (un déclencheur transitoire sur `auth.users` reporte déjà ces écritures ; il sera supprimé avec les colonnes d'origine). À lancer quand le déploiement est terminé : plus aucun pod de la version précédente, plus aucun pod qui écrive avec la version précédente. Relancer ensuite `--dry-run` : `to_reencrypt=0` et `to_copy=0` sont attendus. Le job est idempotent, reprenable et sans danger pendant que l'API tourne ; il lui faut exactement les deux mêmes variables que l'API. La sortie donne le nombre de comptes par version avant et après (`before_vN`, `after_vN`) ; elle est en erreur si un compte n'a pu être traité, reste à une autre version ou garde ses colonnes d'origine, et refuse de tourner avec une version d'écriture inférieure à une version stockée.
+
+Si la sortie journalise `account not processed user_id=N` : la ligne de `auth.user_personal_data` de ce compte est illisible (clé absente du trousseau, donnée altérée) ou son e-mail entre en collision avec un autre compte après normalisation. Retrouver la clé de la version de la ligne (`SELECT key_version FROM auth.user_personal_data WHERE user_id = N`), ou, si la donnée est perdue, supprimer la ligne (le compte ne pourra plus se connecter) ou corriger l'e-mail en doublon, puis relancer le job.
+
+Générer une clé : `openssl rand -base64 32`, à ranger dans le gestionnaire de secrets.
+
+Première activation (v1 vers v2) :
+
+1. Déployer avec `APP_ENCRYPTION_KEYS=1:,2:<clé>` et `APP_ENCRYPTION_KEY_VERSION=1` (explicite), jusqu'à ce que tous les pods connaissent la clé.
+2. Passer `APP_ENCRYPTION_KEY_VERSION=2` et redéployer.
+3. Lancer le job `user:reencrypt` (essai à blanc : `--dry-run`).
+4. Vérifier la sortie : `after_v2` égal au nombre de comptes, plus de `after_v1`.
+
+Rotation (v2 vers v3) : mêmes étapes avec `APP_ENCRYPTION_KEYS=1:,2:<clé 2>,3:<clé 3>`, puis version 3, puis `user:reencrypt`. Retirer l'ancienne clé seulement quand son compteur est à 0 et que les anciennes sauvegardes à pouvoir restaurer ont expiré. `user:reencrypt` refuse de repasser en version 1 si des comptes sont chiffrés (il écrirait en clair).
+
+Limites :
+
+- Perdre une clé rend irrécupérables les données qu'elle protège.
+- Tant que la version 1 est dans le trousseau, l'e-mail de connexion est un paramètre SQL en clair (index de la version 1) : il apparaît dans les journaux de requêtes de la base.
+- Retour arrière : un compte créé par le nouveau code n'a pas ses colonnes d'origine, il ne peut pas se connecter sur la version précédente ; après le job en version 2, plus aucun compte ne le peut.
+- Effacer les données personnelles d'un compte (RGPD) = supprimer sa ligne de `auth.user_personal_data` ET mettre `email`, `firstname` et `lastname` à NULL dans `auth.users`, tant que ces colonnes existent.
+- Les anciens dumps et sauvegardes, et les versions mortes des lignes (jusqu'au vacuum), restent en clair jusqu'à expiration.
+- Les sessions Redis portent encore l'e-mail.
+- Ne protège pas d'une API compromise : elle détient les clés.
 
 #### Dex (authentification opérateurs)
 

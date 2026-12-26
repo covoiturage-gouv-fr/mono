@@ -4,7 +4,7 @@ import { assertRejects, assertStringIncludes } from "#/lib/test/assert.ts";
 import { ConflictException, NotFoundException } from "#/ilos/common/index.ts";
 import sql from "#/lib/pg/sql.ts";
 import { foldText } from "#/pdc/services/dashboard/helpers/externalCampaignTerritorySearch.ts";
-import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { type DbContext, insertUser, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { LIMITS } from "#/pdc/services/dashboard/dto/ExternalCampaigns.ts";
 import type {
   ExternalCampaignActor,
@@ -330,9 +330,12 @@ describe("ExternalCampaignsRepository", () => {
       ({ rows: [{ _id: op4 }] } = await db.connection.getClient().query<{ _id: number }>(sql`
         INSERT INTO operator.operators (name, siret) VALUES ('Opérateur 4', '44444444400044') RETURNING _id
       `));
-      ({ rows: [{ _id: rpcUser }] } = await db.connection.getClient().query<{ _id: number }>(sql`
-        INSERT INTO auth.users (email, firstname, lastname, role) VALUES ('rpc@example.org', 'R', 'P', 'registry.admin') RETURNING _id
-      `));
+      rpcUser = await insertUser(db.connection, {
+        email: "rpc@example.org",
+        firstname: "R",
+        lastname: "P",
+        role: "registry.admin",
+      });
     });
 
     it("refuse un brouillon avec un motif, visible en lecture, puis l'auteur corrige et resoumet", async () => {
@@ -460,10 +463,18 @@ describe("ExternalCampaignsRepository", () => {
       `)).rows[0];
 
     beforeAll(async () => {
-      ({ rows: [{ _id: user }, { _id: user2 }] } = await db.connection.getClient().query<{ _id: number }>(sql`
-        INSERT INTO auth.users (email, firstname, lastname, role)
-        VALUES ('a@example.org', 'A', 'A', 'operator.admin'), ('b@example.org', 'B', 'B', 'operator.admin') RETURNING _id
-      `));
+      user = await insertUser(db.connection, {
+        email: "a@example.org",
+        firstname: "A",
+        lastname: "A",
+        role: "operator.admin",
+      });
+      user2 = await insertUser(db.connection, {
+        email: "b@example.org",
+        firstname: "B",
+        lastname: "B",
+        role: "operator.admin",
+      });
     });
 
     it("retrouve l'auteur de la création, de chaque modification et de la suppression logique", async () => {

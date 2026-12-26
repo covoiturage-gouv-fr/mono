@@ -120,7 +120,8 @@ describe("FakeGenerator", () => {
         (SELECT count(*)::int FROM policy.policies p WHERE NOT EXISTS (
           SELECT 1 FROM territory.territory_group t WHERE t._id = p.territory_id
         )) AS policies,
-        (SELECT count(*)::int FROM auth.users u WHERE u.email LIKE ${`%@${FAKE_EMAIL_DOMAIN}`}
+        (SELECT count(*)::int FROM auth.users u
+          JOIN auth.user_personal_data pd ON pd.user_id = u._id WHERE pd.email LIKE ${`%@${FAKE_EMAIL_DOMAIN}`}
           AND u.role <> 'registry.admin' AND u.role <> 'registry.user'
           AND NOT EXISTS (SELECT 1 FROM auth.user_scopes s WHERE s.user_id = u._id AND s.is_default)) AS unscoped
     `);

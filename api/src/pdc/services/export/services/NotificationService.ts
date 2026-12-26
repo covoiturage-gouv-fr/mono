@@ -63,7 +63,9 @@ export class NotificationService {
    * Tell the export creator their export is ready (listed on the partner space)
    */
   public async success(exp: Export): Promise<void> {
-    const { email, fullname } = await this.creator(exp);
+    const creator = await this.creator(exp);
+    if (!creator) return;
+    const { email, fullname } = creator;
     await this.mailer.send({
       template: "exportSuccess",
       to: { email, name: fullname },
@@ -75,7 +77,9 @@ export class NotificationService {
    * Send an error message to the export creator
    */
   public async error(exp: Export): Promise<void> {
-    const { email, fullname } = await this.creator(exp);
+    const creator = await this.creator(exp);
+    if (!creator) return;
+    const { email, fullname } = creator;
     await this.mailer.send({
       template: "exportError",
       to: { email, name: fullname },
@@ -101,11 +105,12 @@ export class NotificationService {
     });
   }
 
-  protected async creator(exp: Export): Promise<{ email: string; fullname: string }> {
+  // null : compte sans adresse (données personnelles effacées), personne à notifier.
+  protected async creator(exp: Export): Promise<{ email: string; fullname: string } | null> {
     const user = await this.userRepository.find(exp.created_by);
     if (!user) {
       throw new Error(`Export creator ${exp.created_by} not found`);
     }
-    return { email: user.email, fullname: user.fullname };
+    return user.email ? { email: user.email, fullname: user.fullname } : null;
   }
 }
