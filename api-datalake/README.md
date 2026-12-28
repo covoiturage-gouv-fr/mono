@@ -46,7 +46,7 @@ datalake_production  ·  zone_exposed.{od,incentive,distribution,occupation,loca
   routes observatoire sont servies sous `/v3/observatory/...`. Les changements **additifs**
   restent en `/v3` ; un changement **cassant** se fait en ajoutant `/v4` — on ne casse
   jamais `/v3` en place. Les sondes `/health` et `/health/ready` sont **hors contrat** (ops),
-  non versionnées.
+  non versionnées, de même que `/robots.txt` (tout interdit, servi aussi en maintenance).
 - **Artefact = tag d'image Docker** `datalake-api:<horodatage>-<sha court>` (build → commit).
   Pas de semver / release applicative (data-only, hors du gate semantic-release).
 

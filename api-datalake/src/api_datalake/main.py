@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.errors import QueryCanceled
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, PlainTextResponse
 
 from .access_log import AccessLogMiddleware
 from .cache import close_redis, open_redis
@@ -19,16 +19,15 @@ from .routers import internal_partners, observatory
 
 logger = logging.getLogger("api_datalake")
 
-# Routes toujours servies, y compris en maintenance (sondes k8s liveness/readiness,
-# non versionnées : ce sont des sondes d'ops, pas du contrat public).
-HEALTH_PATHS = {"/health"}
+# Toujours servies en maintenance : sondes k8s et robots.txt (un 503 fait retenter les robots).
+ALWAYS_SERVED_PATHS = {"/health", "/robots.txt"}
 
 
 class MaintenanceMiddleware(BaseHTTPMiddleware):
-    """En maintenance : 503 sur tout, sauf `/health`. Court-circuite avant PG/Redis."""
+    """En maintenance : 503 sauf `ALWAYS_SERVED_PATHS`. Court-circuite avant PG/Redis."""
 
     async def dispatch(self, request, call_next):
-        if request.app.state.settings.maintenance_mode and request.url.path not in HEALTH_PATHS:
+        if request.app.state.settings.maintenance_mode and request.url.path not in ALWAYS_SERVED_PATHS:
             return JSONResponse(
                 {"status": "maintenance"},
                 status_code=503,
@@ -85,6 +84,11 @@ def create_app() -> FastAPI:
     async def health():
         """Liveness : le process répond. Toujours 200 (y compris en maintenance)."""
         return {"status": "ok"}
+
+    @app.get("/robots.txt", response_class=PlainTextResponse)
+    async def robots():
+        """Interdit tout le site aux robots."""
+        return "User-agent: *\nDisallow: /\n"
 
     @app.get("/health/ready")
     async def ready():

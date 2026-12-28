@@ -1,6 +1,6 @@
 services:
   proxy:
-    image: traefik:v3.8.2
+    image: traefik:v3.8.3
     container_name: traefik
     ports:
       - 80:80
