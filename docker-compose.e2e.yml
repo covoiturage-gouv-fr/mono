@@ -20,6 +20,8 @@ services:
       # Used when running e2e tests inside the API container (locally)
       # CI needs them in the quality-api.yml workflow
       APIE2E_API_URL: https://api.covoiturage.test
+      # The Deno image has no node: run the commands under test with the image runtime
+      APIE2E_CLI: just api
 
       # Test-only login route, opt-in flag + fixed e2e accounts (never in demo/production)
       APP_ENABLE_TEST_AUTH: "true"
