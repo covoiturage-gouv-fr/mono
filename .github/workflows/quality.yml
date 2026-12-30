@@ -217,6 +217,20 @@ jobs:
           persist-credentials: false
       - name: Build stack
         uses: $/.github/actions/build-stack
+      # The campaign scenarios run the API commands on Node
+      - name: Read Node version from the Dockerfile
+        id: node
+        working-directory: api
+        run: echo "version=$(node scripts/node-version.ts --check)" >> "$GITHUB_OUTPUT"
+      - name: Install NodeJS
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci --ignore-scripts
       - name: Run e2e tests
         working-directory: api/e2e
         run: |
@@ -225,10 +239,14 @@ jobs:
             --quiet \
             --allow-net \
             --allow-env \
+            --allow-run \
             --allow-import=cdn.esm.sh:443,deno.land:443,jsr.io:443 \
             --unsafely-ignore-certificate-errors
         env:
           APIE2E_API_URL: https://api.covoiturage.test
+          APP_POSTGRES_INSECURE: true
+          APP_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/test
+          APP_REDIS_URL: redis://localhost:6379/1
 
   # ###########################################################################################
   #

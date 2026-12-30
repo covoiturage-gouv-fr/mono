@@ -71,17 +71,28 @@ describe("ApplyAction", () => {
     sinon.restore();
   });
 
-  it("should skip a failing trip and store the others", async () => {
+  it("should store the other trips then throw when a trip fails", async () => {
     const action = setup([
       generateCarpool({ operator_journey_id: "ok-1" }),
       generateCarpool({ operator_journey_id: "ko", end: null as unknown as CarpoolInterface["end"] }),
       generateCarpool({ operator_journey_id: "ok-2" }),
     ]);
 
-    await action.handle({ policy_id: 1, from, to });
+    await assertRejects(() => action.handle({ policy_id: 1, from, to }), Error, "1 trip(s) failed");
 
     assert.deepStrictEqual(stored, ["ok-1", "ok-2"]);
     assert.deepStrictEqual(released, true);
+  });
+
+  it("should reject a policy starting exactly at the end of the range", async () => {
+    const action = setup([]);
+    const start = new Date("2026-01-01T00:00:00Z");
+
+    await assertRejects(
+      () => action.handle({ policy_id: 1, from: new Date("2025-12-25T00:00:00Z"), to: start }),
+      Error,
+      "Invalid params",
+    );
   });
 
   it("should release the cursor when processing fails", async () => {

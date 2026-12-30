@@ -77,6 +77,7 @@ export class FinalizeCommand implements CommandInterface {
       log.error("finalize command failed", {
         error: String((e as Error & { rpcError?: { data?: unknown } }).rpcError?.data || (e as Error).message),
       });
+      throw e;
     }
   }
 }

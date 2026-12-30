@@ -223,6 +223,9 @@ Commandes principales :
 | `just api journey:status <op_id> <journey_id>` | Vérifier le statut d'un trajet |
 | `just api user:unlink-proconnect --email <e-mail>` | Délier un compte de son identité ProConnect |
 
+`campaign:apply` et `campaign:finalize` sortent en code 1 en cas d'erreur. `campaign:apply` traite toutes les campagnes
+avant d'échouer si l'une d'elles, ou l'évaluation d'un trajet, est en erreur.
+
 ### Périmètre des territoires (`territory.territory_perimeters`)
 
 Un territoire (`territory.territory_group`) tire son périmètre soit de ses sélecteurs (territoire standard, suit les

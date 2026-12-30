@@ -20,7 +20,7 @@ function applyHarness() {
     },
   };
   const campaigns = {
-    findByRange: (from: Date, to: Date) => {
+    findApplicableByRange: (from: Date, to: Date) => {
       seen.range.push([from, to]);
       return Promise.resolve([7]);
     },
