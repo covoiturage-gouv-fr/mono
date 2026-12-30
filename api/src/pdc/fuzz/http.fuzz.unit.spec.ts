@@ -144,7 +144,9 @@ type Res = { status: number; text: string; ms: number };
 function send(port: number, r: Req): Promise<Res> {
   const start = performance.now();
   return new Promise((resolve, reject) => {
-    const req = request({ host: "127.0.0.1", port, method: r.method, path: r.path, headers: r.headers }, (res) => {
+    // Connexion neuve : sous Deno, un corps non lu bloque la connexion réutilisée jusqu'à son expiration.
+    const options = { host: "127.0.0.1", port, agent: false, method: r.method, path: r.path, headers: r.headers };
+    const req = request(options, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (c) => chunks.push(c));
       res.on(

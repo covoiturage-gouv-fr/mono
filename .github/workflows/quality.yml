@@ -173,8 +173,8 @@ jobs:
         run: just cache && just ci_test_unit
         working-directory: api
         env:
-          APP_POSTGRES_URL: postgres://
-          APP_REDIS_URL: redis://
+          APP_POSTGRES_URL: postgres://user:pass@localhost:5432/db
+          APP_REDIS_URL: redis://localhost:6379
 
   api-integration:
     needs: [changes, api-unit]
