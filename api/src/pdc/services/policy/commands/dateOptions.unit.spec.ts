@@ -7,7 +7,7 @@ import { FinalizeCommand } from "./FinalizeCommand.ts";
 describe("campaign:apply et campaign:finalize : dates invalides", () => {
   const fail = () => Promise.reject(new Error("ne doit pas être appelé"));
   const kernel = { call: fail } as never;
-  const stub = { updateAllCampaignStatuses: fail, findByRange: fail } as never;
+  const stub = { updateAllCampaignStatuses: fail, findApplicableByRange: fail } as never;
   const base = { campaigns: [], tz: "Europe/Paris", override: false, dryRun: false, resync: false, clear: false };
 
   for (const [option, value] of [["from", "2024-02-30"], ["to", "demain"]]) {

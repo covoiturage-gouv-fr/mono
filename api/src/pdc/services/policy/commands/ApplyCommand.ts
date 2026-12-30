@@ -120,6 +120,9 @@ export class ApplyCommand implements CommandInterface {
       if (options.perimeter || options.out) {
         throw new Error("--perimeter and --out require --dry-run");
       }
+      if (from >= to) {
+        throw new Error("from must be before to");
+      }
 
       // update all campaign statuses
       await this.policyRepository.updateAllCampaignStatuses(now);
@@ -127,8 +130,9 @@ export class ApplyCommand implements CommandInterface {
       // list campaigns
       const campaigns = options.campaigns.length
         ? options.campaigns
-        : (await this.campaignRepository.findByRange(from, to));
+        : (await this.campaignRepository.findApplicableByRange(from, to));
 
+      const failed: number[] = [];
       for (const policy_id of campaigns) {
         const context: ContextType = { channel: { service: "campaign" } };
 
@@ -153,6 +157,7 @@ export class ApplyCommand implements CommandInterface {
         try {
           await this.kernel.call(apply, params, context);
         } catch (e) {
+          failed.push(policy_id);
           const message = Error.isError(e) ? e.message : "Unknown error";
           log.error("apply failed", {
             policy_id,
@@ -164,10 +169,17 @@ export class ApplyCommand implements CommandInterface {
         }
       }
 
+      if (failed.length) {
+        throw new Error(
+          `apply failed for ${failed.length} of ${campaigns.length} campaigns (policy_id: ${failed.join(", ")})`,
+        );
+      }
+
       return "";
     } catch (e) {
       const message = Error.isError(e) ? e.message : "Unknown error";
       log.error("apply command failed", { error: String(get(e, "rpcError.data", message)) });
+      throw e;
     }
   }
 

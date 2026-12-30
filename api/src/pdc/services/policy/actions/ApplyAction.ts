@@ -77,7 +77,10 @@ export class ApplyAction extends AbstractAction {
 
     const { from, to, override } = this.defaultParams(params);
     log.info("apply policy", { policy_id: params.policy_id });
-    await this.processPolicy(params.policy_id as number, from, to, override);
+    const failed = await this.processPolicy(params.policy_id as number, from, to, override);
+    if (failed) {
+      throw new Error(`${failed} trip(s) failed`);
+    }
   }
 
   /**
@@ -96,13 +99,14 @@ export class ApplyAction extends AbstractAction {
     };
   }
 
+  /** @returns the number of trips whose evaluation failed */
   public async processPolicy(
     policy_id: number,
     from: Date,
     to: Date,
     override = false,
     options: ProcessPolicyOptions = {},
-  ): Promise<void> {
+  ): Promise<number> {
     // 1. Find policy
     const pol = await this.policyRepository.find(policy_id);
     if (!pol) {
@@ -210,5 +214,6 @@ export class ApplyAction extends AbstractAction {
     }
 
     log.info("apply finished", { policy_id, count: total, failed, ms: new Date().getTime() - bench.getTime() });
+    return failed;
   }
 }
