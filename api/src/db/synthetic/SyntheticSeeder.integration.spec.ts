@@ -159,11 +159,12 @@ describe("SyntheticSeeder", () => {
 
   it("creates users with their scope and login_siret", async () => {
     const { rows } = await db.connection.getClient().query(sql`
-      SELECT u.email, u.role, u.login_siret, s.operator_id, s.territory_id, s.is_default
+      SELECT pd.email, u.role, u.login_siret, s.operator_id, s.territory_id, s.is_default
       FROM auth.users u
+      JOIN auth.user_personal_data pd ON pd.user_id = u._id
       LEFT JOIN auth.user_scopes s ON s.user_id = u._id
-      WHERE u.email LIKE 'synth.%'
-      ORDER BY u.email
+      WHERE pd.email LIKE 'synth.%'
+      ORDER BY pd.email
     `);
     assert.deepStrictEqual(rows, [
       {

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "#/lib/pg/sql.ts";
-import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
+import { type DbContext, insertUser, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 
 import { UserRepository } from "./UserRepository.ts";
 import { UserScopeRepository } from "./UserScopeRepository.ts";
@@ -26,18 +27,20 @@ describe("UserRepository.authenticateByEmail", () => {
   // Crée un utilisateur nu (sans scope) avec un login_siren donné et renvoie {id, email}.
   async function createUser(loginSiren: string | null): Promise<{ id: number; email: string }> {
     const email = `auth-by-email-${++seq}@example.com`;
-    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, role, login_siren)
-      VALUES (${email}::varchar, 'U'::varchar, 'Auth'::varchar, 'territory.admin'::varchar, ${loginSiren}::varchar)
-      RETURNING _id
-    `);
-    return { id: rows[0]._id, email };
+    const id = await insertUser(db.connection, {
+      email,
+      firstname: "U",
+      lastname: "Auth",
+      role: "territory.admin",
+      columns: { login_siren: loginSiren },
+    });
+    return { id, email };
   }
 
   beforeAll(async () => {
     db = await before();
     scopes = new UserScopeRepository(db.connection);
-    repository = new UserRepository(db.connection, scopes);
+    repository = new UserRepository(db.connection, scopes, new PersonalDataProvider());
   });
 
   afterAll(async () => {
@@ -109,7 +112,7 @@ describe("UserRepository.findById", () => {
 
   beforeAll(async () => {
     db = await before();
-    repository = new UserRepository(db.connection, new UserScopeRepository(db.connection));
+    repository = new UserRepository(db.connection, new UserScopeRepository(db.connection), new PersonalDataProvider());
   });
 
   afterAll(async () => {
@@ -118,14 +121,9 @@ describe("UserRepository.findById", () => {
 
   it("returns the identity of an existing user and null once deleted", async () => {
     const email = "find-by-id@example.com";
-    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, role)
-      VALUES (${email}::varchar, 'U'::varchar, 'Find'::varchar, 'territory.admin'::varchar)
-      RETURNING _id
-    `);
-    const id = rows[0]._id;
+    const id = await insertUser(db.connection, { email, firstname: "U", lastname: "Find", role: "territory.admin" });
 
-    assert.deepStrictEqual((await repository.findById(id))?.email, email);
+    assert.deepStrictEqual((await repository.findById(id))?._id, id);
 
     await db.connection.getClient().query(sql`DELETE FROM auth.users WHERE _id = ${id}`);
     assert.deepStrictEqual(await repository.findById(id), null);

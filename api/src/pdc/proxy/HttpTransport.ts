@@ -23,6 +23,7 @@ import { registerOnSignal } from "#/lib/process/index.ts";
 import { env_or_false } from "#/lib/env/index.ts";
 import { taggedLogger } from "#/lib/logger/tagged.ts";
 import { join } from "#/lib/path/index.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { Sentry, SentryProvider, setupExpressErrorHandler } from "#/pdc/providers/sentry/index.ts";
 import { shouldHandleError } from "#/pdc/providers/sentry/scrub.ts";
 import { registerExpressRoute } from "#/pdc/proxy/helpers/registerExpressRoute.ts";
@@ -64,6 +65,9 @@ export class HttpTransport implements TransportInterface {
 
   async up(opts: string[] = []): Promise<void> {
     this.getProviders();
+    // Démarrage HTTP seulement : les commandes (migrate, user:reencrypt) doivent pouvoir tourner avec un trousseau partiel.
+    const container = this.kernel.getContainer();
+    await container.get(PersonalDataProvider).assertStoredVersions(container.get(PostgresConnection).getClient());
 
     const optsPort = parseInt(opts[0], 10);
     const port = optsPort || optsPort === 0 ? optsPort : this.config.get("proxy.port", 8080);

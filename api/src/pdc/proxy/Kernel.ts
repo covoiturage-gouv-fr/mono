@@ -1,6 +1,7 @@
 import { type CallType, type HandlerConfigType, kernel } from "#/ilos/common/index.ts";
 import { RedisConnection } from "#/ilos/connection-redis/index.ts";
 import { Kernel as BaseKernel } from "#/ilos/framework/index.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { SentryProvider } from "#/pdc/providers/sentry/index.ts";
 import { ListCommand } from "#/pdc/proxy/commands/ListCommand.ts";
 import { AuthServiceProvider } from "#/pdc/services/auth/AuthServiceProvider.ts";
@@ -36,6 +37,7 @@ export class Kernel extends BaseKernel {
     commands: [ListCommand],
     providers: [
       SentryProvider,
+      PersonalDataProvider,
       BrevoMailer,
       [RedisConnection, new RedisConnection(config.connections.redis)],
       [PostgresConnection, new PostgresConnection()],

@@ -1,8 +1,13 @@
 import pg from "pg";
 import { ConflictException, NotFoundException, provider } from "#/ilos/common/index.ts";
 import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
-import sql, { join, raw } from "#/lib/pg/sql.ts";
+import sql, { join, raw, type Sql } from "#/lib/pg/sql.ts";
 import { likeContains } from "#/lib/pg/likeContains.ts";
+import {
+  PERSONAL_DATA_TABLE,
+  PersonalDataProvider,
+  type PersonalDataRow,
+} from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 import type { UserResult } from "#/pdc/services/dashboard/actions/users/UsersAction.ts";
 import {
@@ -22,6 +27,8 @@ import {
 } from "#/pdc/services/dashboard/interfaces/UsersRepositoryInterface.ts";
 
 const UNIQUE_VIOLATION = "23505";
+// Verrou consultatif des créations et modifications de comptes (faible volume).
+const EMAIL_LOCK_KEY = 4_627_163_203;
 const DUPLICATE_EMAIL = "Un compte existe déjà avec cet e-mail";
 
 // Entrée de reconciliation des périmètres (formulaire, ou colonnes legacy d'un appel API direct).
@@ -35,11 +42,13 @@ export class UsersRepository implements UsersRepositoryInterface {
   static readonly ilos = provider({
     identifier: UsersRepositoryInterfaceResolver,
   });
-  static readonly inject = [PostgresConnection, UserScopeRepository] as const;
+  static readonly inject = [PostgresConnection, UserScopeRepository, PersonalDataProvider] as const;
 
   private pgConnection: PostgresConnection;
   private userScopeRepository: UserScopeRepository;
+  private personalData: PersonalDataProvider;
   private readonly table = "auth.users";
+  private readonly tablePersonalData = PERSONAL_DATA_TABLE;
   private readonly tableScopes = "auth.user_scopes";
   private readonly tableTerritory = "territory.territory_group";
   private readonly tableOperator = "operator.operators";
@@ -48,9 +57,11 @@ export class UsersRepository implements UsersRepositoryInterface {
   constructor(
     pgConnection: PostgresConnection,
     userScopeRepository: UserScopeRepository,
+    personalData: PersonalDataProvider,
   ) {
     this.pgConnection = pgConnection;
     this.userScopeRepository = userScopeRepository;
+    this.personalData = personalData;
   }
 
   async getUsers(params: UsersParamsInterface): Promise<UsersResultInterface> {
@@ -66,32 +77,27 @@ export class UsersRepository implements UsersRepositoryInterface {
     if (params.territory_id) {
       filters.push(sql`us.territory_id = ${params.territory_id}`);
     }
-    if (params.search) {
-      const pattern = likeContains(params.search);
-      filters.push(sql`(
-        users.firstname ILIKE ${pattern} ESCAPE '\\'
-        OR users.lastname ILIKE ${pattern} ESCAPE '\\'
-        OR users.email ILIKE ${pattern} ESCAPE '\\'
-        OR o.name ILIKE ${pattern} ESCAPE '\\'
-        OR tg.name ILIKE ${pattern} ESCAPE '\\'
-      )`);
-    }
     const limit = params.limit || 25;
     const page = params.page || 1;
     const offset = (page - 1) * limit;
-    const searchJoin = params.search
-      ? sql`LEFT JOIN ${raw(this.tableTerritory)} tg ON tg._id = us.territory_id LEFT JOIN ${
-        raw(this.tableOperator)
-      } o ON o._id = us.operator_id`
-      : sql``;
+
+    // Recherche : e-mail et noms sont chiffrés, donc comparés en mémoire ; seuls les noms
+    // d'opérateur et de territoire se filtrent en SQL. Le volume de comptes est faible.
+    let total: number | undefined;
+    let pageIds: number[] | undefined;
+    if (params.search) {
+      const ids = await this.searchIds(filters, params.search);
+      total = ids.length;
+      pageIds = ids.slice(offset, offset + limit);
+      filters.push(sql`users._id = ANY(${pageIds}::int[])`);
+    }
+
     // GROUP BY users._id (PK) : un user multi-territoires n'apparaît qu'une fois ;
     // le périmètre exposé est son scope par défaut dans le pivot.
     const query = sql`
       SELECT
         users._id as id,
-        users.firstname,
-        users.lastname,
-        users.email,
+        ${this.personalData.columns()},
         (ARRAY_AGG(us.operator_id ORDER BY us.is_default DESC, us._id ASC))[1] AS operator_id,
         (ARRAY_AGG(us.territory_id ORDER BY us.is_default DESC, us._id ASC))[1] AS territory_id,
         users.role,
@@ -113,47 +119,86 @@ export class UsersRepository implements UsersRepositoryInterface {
           WHERE s.user_id = users._id AND s.territory_id IS NOT NULL
         ), '[]'::json) AS scopes
       FROM ${raw(this.table)} AS users
+      LEFT JOIN ${raw(this.tablePersonalData)} pd ON pd.user_id = users._id
       LEFT JOIN ${raw(this.tableScopes)} us ON us.user_id = users._id
-      ${searchJoin}
       WHERE ${join(filters, " AND ")}
-      GROUP BY users._id
+      GROUP BY users._id, pd.user_id
       ORDER BY users._id
-      LIMIT ${limit} OFFSET ${offset}
+      ${pageIds ? sql`` : sql`LIMIT ${limit} OFFSET ${offset}`}
     `;
 
-    const { rows } = await this.pgConnection.getClient().query<UserResult>(query);
-    // Total = nombre de users distincts (le JOIN pivot démultiplie les lignes).
-    const countQuery = sql`
-      SELECT COUNT(DISTINCT users._id) as total
-      FROM ${raw(this.table)} AS users
-      LEFT JOIN ${raw(this.tableScopes)} us ON us.user_id = users._id
-      ${searchJoin}
-      WHERE ${join(filters, " AND ")}
-    `;
-    const countResponse = await this.pgConnection.getClient().query<{ total: number }>(countQuery);
-    const total = countResponse.rows[0].total;
+    const { rows } = await this.pgConnection.getClient().query<
+      Omit<UserResult, "email" | "firstname" | "lastname"> & PersonalDataRow
+    >(query);
+    if (total === undefined) {
+      // Total = nombre de users distincts (le JOIN pivot démultiplie les lignes).
+      const countResponse = await this.pgConnection.getClient().query<{ total: number }>(sql`
+        SELECT COUNT(DISTINCT users._id) as total
+        FROM ${raw(this.table)} AS users
+        LEFT JOIN ${raw(this.tableScopes)} us ON us.user_id = users._id
+        WHERE ${join(filters, " AND ")}
+      `);
+      total = countResponse.rows[0].total;
+    }
     return {
       meta: {
         total,
         page: page,
         totalPages: Math.ceil(total / limit),
       },
-      data: rows,
+      data: rows.map(({ pd_key_version, pd_email, pd_firstname, pd_lastname, ...row }) => {
+        const { email, firstname, lastname } = this.personalData.openTolerant(row.id, {
+          pd_key_version,
+          pd_email,
+          pd_firstname,
+          pd_lastname,
+        });
+        return { ...row, firstname, lastname, email: email ?? "" };
+      }),
     };
+  }
+
+  // Identifiants des comptes dont les noms, l'e-mail ou un rattachement contient la recherche (sous-chaîne littérale).
+  private async searchIds(filters: Sql[], search: string): Promise<number[]> {
+    const pattern = likeContains(search);
+    const { rows } = await this.pgConnection.getClient().query<{ id: number; name_match: boolean } & PersonalDataRow>(
+      sql`
+      SELECT
+        users._id AS id,
+        COALESCE(bool_or(o.name ILIKE ${pattern} ESCAPE '\\' OR tg.name ILIKE ${pattern} ESCAPE '\\'), false) AS name_match,
+        ${this.personalData.columns()}
+      FROM ${raw(this.table)} AS users
+      LEFT JOIN ${raw(this.tablePersonalData)} pd ON pd.user_id = users._id
+      LEFT JOIN ${raw(this.tableScopes)} us ON us.user_id = users._id
+      LEFT JOIN ${raw(this.tableTerritory)} tg ON tg._id = us.territory_id
+      LEFT JOIN ${raw(this.tableOperator)} o ON o._id = us.operator_id
+      WHERE ${join(filters, " AND ")}
+      GROUP BY users._id, pd.user_id
+      ORDER BY users._id
+    `,
+    );
+    const needle = search.toLowerCase();
+    return rows.filter((row) => {
+      if (row.name_match) return true;
+      const { email, firstname, lastname } = this.personalData.openTolerant(row.id, row);
+      return [firstname, lastname, email].some((v) => v?.toLowerCase().includes(needle));
+    }).map((row) => row.id);
   }
 
   async createUser(data: CreateUserDataInterface): Promise<CreateUserResultInterface> {
     const email = data.email.trim().toLowerCase();
-    await this.assertEmailFree(email);
+    // Un seul ordre : compte et données personnelles s'écrivent ensemble ou pas du tout.
     const query = sql`
-      INSERT INTO ${raw(this.table)} (
-        firstname, lastname, email, role, login_siret
-      ) VALUES (
-        ${data.firstname}, ${data.lastname}, ${email}, ${data.role}, ${data.login_siret ?? null}
+      WITH u AS (
+        INSERT INTO ${raw(this.table)} (role, login_siret)
+        VALUES (${data.role}, ${data.login_siret ?? null})
+        RETURNING _id
+      ), p AS (
+        ${this.personalData.upsertFromU({ email, firstname: data.firstname, lastname: data.lastname })}
       )
-      RETURNING _id
+      SELECT _id FROM u
     `;
-    const { rows } = await this.unique(() => this.pgConnection.getClient().query<{ _id: number }>(query));
+    const { rows } = await this.writeUnique(email, undefined, (db) => db.query<{ _id: number }>(query));
     if (rows.length !== 1) {
       throw new Error("Unable to create user");
     }
@@ -245,22 +290,23 @@ export class UsersRepository implements UsersRepositoryInterface {
     // viderait le SIREN à chaque modification par un admin de territoire, et le contrôle ProConnect
     // étant fail-closed, le compte ne pourrait plus se connecter.
     const email = data.email.trim().toLowerCase();
-    await this.assertEmailFree(email, data.id);
     const loginSiret = data.login_siret !== undefined ? sql`login_siret = ${data.login_siret},` : sql``;
 
     const query = sql`
-      UPDATE ${raw(this.table)}
-      SET
-        firstname = ${data.firstname},
-        lastname = ${data.lastname},
-        email = ${email},
-        role = ${data.role},
-        ${loginSiret}
-        updated_at = now()
-      WHERE _id = ${data.id}
-      RETURNING _id
+      WITH u AS (
+        UPDATE ${raw(this.table)}
+        SET
+          role = ${data.role},
+          ${loginSiret}
+          updated_at = now()
+        WHERE _id = ${data.id}
+        RETURNING _id
+      ), p AS (
+        ${this.personalData.upsertFromU({ email, firstname: data.firstname, lastname: data.lastname })}
+      )
+      SELECT _id FROM u
     `;
-    const { rows } = await this.unique(() => this.pgConnection.getClient().query<{ _id: number }>(query));
+    const { rows } = await this.writeUnique(email, data.id, (db) => db.query<{ _id: number }>(query));
     if (rows.length !== 1) {
       throw new NotFoundException(`User ${data.id} not found`);
     }
@@ -297,36 +343,49 @@ export class UsersRepository implements UsersRepositoryInterface {
     return rows[0] ?? null;
   }
 
-  private async assertEmailFree(email: string, exceptId?: number): Promise<void> {
-    const { rows } = await this.pgConnection.getClient().query<{ _id: number }>(sql`
-      SELECT _id FROM ${raw(this.table)}
-      WHERE lower(email) = ${email} AND _id IS DISTINCT FROM ${exceptId ?? null}
-      LIMIT 1
-    `);
-    if (rows.length) throw new ConflictException(DUPLICATE_EMAIL);
-  }
-
-  // Course entre le contrôle et l'écriture : l'index unique Postgres tranche.
-  private async unique<T>(run: () => Promise<T>): Promise<T> {
+  // Vérification et écriture sous un verrou global : l'index unique ne couvre pas deux versions de clé différentes.
+  private async writeUnique<T>(
+    email: string,
+    exceptId: number | undefined,
+    write: (db: pg.PoolClient) => Promise<T>,
+  ): Promise<T> {
+    const client = await this.pgConnection.getClient().connect();
+    let failure: Error | undefined;
     try {
-      return await run();
-    } catch (e) {
-      if (e instanceof pg.DatabaseError && e.code === UNIQUE_VIOLATION) {
+      await client.query("BEGIN");
+      await client.query(sql`SELECT pg_advisory_xact_lock(${EMAIL_LOCK_KEY}::bigint)`);
+      if (await this.personalData.findUserId(client, email, exceptId) !== null) {
         throw new ConflictException(DUPLICATE_EMAIL);
       }
+      const result = await write(client);
+      await client.query("COMMIT");
+      return result;
+    } catch (e) {
+      await client.query("ROLLBACK").catch((r) => failure = r);
+      if (e instanceof pg.DatabaseError && e.code === UNIQUE_VIOLATION) throw new ConflictException(DUPLICATE_EMAIL);
       throw e;
+    } finally {
+      client.release(failure);
     }
   }
 
   async findUsersToWarn(inactivity: string): Promise<InactiveUserToWarn[]> {
-    const { rows } = await this.pgConnection.getClient().query<InactiveUserToWarn>(sql`
-      SELECT _id, email, firstname, lastname
-      FROM ${raw(this.table)}
-      WHERE last_login_at < now() - ${inactivity}::interval
-        AND deletion_warned_at IS NULL
-        AND role NOT LIKE 'registry.%'
+    // JOIN : un compte sans données personnelles (effacé) n'a aucune adresse à avertir.
+    const { rows } = await this.pgConnection.getClient().query<{ _id: number } & PersonalDataRow>(sql`
+      SELECT u._id, ${this.personalData.columns()}
+      FROM ${raw(this.table)} u
+      JOIN ${raw(this.tablePersonalData)} pd ON pd.user_id = u._id
+      WHERE u.last_login_at < now() - ${inactivity}::interval
+        AND u.deletion_warned_at IS NULL
+        AND u.role NOT LIKE 'registry.%'
+      ORDER BY u._id
     `);
-    return rows;
+    const users: InactiveUserToWarn[] = [];
+    for (const row of rows) {
+      const { email, firstname, lastname } = this.personalData.openTolerant(row._id, row);
+      if (email) users.push({ _id: row._id, email, firstname, lastname });
+    }
+    return users;
   }
 
   async markUserWarned(id: number): Promise<void> {

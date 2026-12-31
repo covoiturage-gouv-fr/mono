@@ -1,6 +1,11 @@
 import { provider } from "#/ilos/common/index.ts";
 import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql, { fromObject, raw, type RawValue } from "#/lib/pg/sql.ts";
+import {
+  PERSONAL_DATA_TABLE,
+  PersonalDataProvider,
+  type PersonalDataRow,
+} from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { type UserScope, UserScopeRepository } from "#/pdc/services/auth/providers/UserScopeRepository.ts";
 
 export type LocalSiretUser = {
@@ -34,36 +39,40 @@ export function proconnectLinkState(
   return own.proconnect_sub === sub ? "match" : "mismatch";
 }
 
-// Identité de base lue sur auth.users ; les périmètres viennent de user_scopes.
-type UserIdentityRow = {
-  email: string;
+// Identité de base lue sur auth.users ; e-mail et noms viennent de user_personal_data, les périmètres de user_scopes.
+type UserIdentity = {
+  email: string | null;
   role: string;
   login_siren: string | null;
   login_siret: string | null;
   _id: number;
   analytics_id: string;
 };
+type UserIdentityRow = Omit<UserIdentity, "email"> & PersonalDataRow;
 
 export class UserRepository {
   static readonly ilos = provider();
-  static readonly inject = [PostgresConnection, UserScopeRepository] as const;
+  static readonly inject = [PostgresConnection, UserScopeRepository, PersonalDataProvider] as const;
 
   protected denoConnection: PostgresConnection;
   protected userScopeRepository: UserScopeRepository;
+  protected personalData: PersonalDataProvider;
   public readonly table = "auth.users";
 
   constructor(
     denoConnection: PostgresConnection,
     userScopeRepository: UserScopeRepository,
+    personalData: PersonalDataProvider,
   ) {
     this.denoConnection = denoConnection;
     this.userScopeRepository = userScopeRepository;
+    this.personalData = personalData;
   }
 
   // Existence du compte : sert à invalider une session dont l'utilisateur a été supprimé.
-  async findById(id: number): Promise<UserIdentityRow | null> {
-    const { rows } = await this.denoConnection.getClient().query<UserIdentityRow>(sql`
-      SELECT u.email, u.role, u.login_siren, u.login_siret, u._id, u.analytics_id
+  async findById(id: number): Promise<Omit<UserIdentity, "email"> | null> {
+    const { rows } = await this.denoConnection.getClient().query<Omit<UserIdentity, "email">>(sql`
+      SELECT u.role, u.login_siren, u.login_siret, u._id, u.analytics_id
       FROM ${raw(this.table)} u
       WHERE u._id = ${id}
       LIMIT 1
@@ -71,24 +80,30 @@ export class UserRepository {
     return rows[0] ?? null;
   }
 
+  private identity(row: UserIdentityRow): UserIdentity {
+    const { pd_key_version: _v, pd_email: _e, pd_firstname: _f, pd_lastname: _l, ...rest } = row;
+    return { ...rest, email: this.personalData.open(row).email };
+  }
+
   async authenticateByEmail(email: string, data: Record<string, RawValue> = {}): Promise<LocalSiretUser | null> {
     if (!email) return null;
     const { rows } = await this.denoConnection.getClient().query<UserIdentityRow>(sql`
       SELECT
-        u.email,
         u.role,
         u.login_siren,
         u.login_siret,
         u._id,
-        u.analytics_id
+        u.analytics_id,
+        ${this.personalData.columns()}
       FROM ${raw(this.table)} u
-      WHERE lower(u.email) = ${email.trim().toLowerCase()}
+      JOIN ${raw(PERSONAL_DATA_TABLE)} pd ON pd.user_id = u._id
+      WHERE pd.email_index = ANY(${this.personalData.emailIndexes(email)}::text[])
       ORDER BY u._id
       LIMIT 1
     `);
 
     if (!rows.length) return null;
-    const identity = rows[0];
+    const identity = this.identity(rows[0]);
 
     // Update last_login_at and other data if provided
     const fields = fromObject({ ...data, last_login_at: "NOW()", deletion_warned_at: raw("NULL") });
@@ -109,7 +124,7 @@ export class UserRepository {
       ) ?? scopes[0];
 
     return {
-      email: identity.email,
+      email: identity.email ?? email.trim().toLowerCase(),
       role: identity.role,
       login_siren: identity.login_siren,
       login_siret: identity.login_siret,
@@ -149,10 +164,11 @@ export class UserRepository {
   async unlinkProConnect(email: string): Promise<number[]> {
     if (!email.trim()) return [];
     const { rows } = await this.denoConnection.getClient().query<{ _id: number }>(sql`
-      UPDATE ${raw(this.table)}
+      UPDATE ${raw(this.table)} u
       SET proconnect_sub = NULL, proconnect_issuer = NULL
-      WHERE lower(email) = ${email.trim().toLowerCase()}
-      RETURNING _id
+      FROM ${raw(PERSONAL_DATA_TABLE)} pd
+      WHERE pd.user_id = u._id AND pd.email_index = ANY(${this.personalData.emailIndexes(email)}::text[])
+      RETURNING u._id
     `);
     return rows.map((r) => r._id);
   }

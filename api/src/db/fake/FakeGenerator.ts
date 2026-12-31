@@ -1,6 +1,7 @@
 import type { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import { bcrypt_hash } from "#/lib/crypto/index.ts";
 import sql from "#/lib/pg/sql.ts";
+import type { PersonalDataRow } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { randomString } from "#/lib/uuid/index.ts";
 import type { Dex } from "#/pdc/services/auth/dex/generated/api.ts";
 import type { Commune } from "../synthetic/carpools.ts";
@@ -9,6 +10,8 @@ import { generateEdgeCases } from "./edgeCases.ts";
 import { credentialPlans, exportPlans, honorRows } from "./extras.ts";
 import { ensureFakeGeo } from "./geo.ts";
 import { FAKE_EMAIL_DOMAIN, FAKE_EMPLOYER_PREFIX, FAKE_SIREN_PREFIX, type FakeProfile } from "./scales.ts";
+
+type Queryable = <R extends Record<string, unknown>>(q: ReturnType<typeof sql>) => Promise<{ rows: R[] }>;
 
 export type DexPasswords = Pick<Dex, "ListPasswords" | "CreatePassword" | "DeletePassword">;
 
@@ -66,10 +69,20 @@ export class FakeGenerator extends SyntheticSeeder {
   }
 
   protected async fakeUserIds(): Promise<Map<string, number>> {
-    const { rows } = await this.connection.getClient().query<{ _id: number; email: string }>(sql`
-      SELECT _id, email FROM auth.users WHERE email LIKE ${`%@${FAKE_EMAIL_DOMAIN}`}
+    return this.fakeUsers(this.connection.getClient());
+  }
+
+  // E-mail chiffré : le suffixe se teste après déchiffrement (volume de comptes faible).
+  protected async fakeUsers(db: { query: Queryable }): Promise<Map<string, number>> {
+    const { rows } = await db.query<{ user_id: number } & PersonalDataRow>(sql`
+      SELECT pd.user_id, ${this.personalData.columns()} FROM auth.user_personal_data pd
     `);
-    return new Map(rows.map((r) => [r.email, r._id]));
+    const users = new Map<string, number>();
+    for (const row of rows) {
+      const { email } = this.personalData.open(row);
+      if (email?.endsWith(`@${FAKE_EMAIL_DOMAIN}`)) users.set(email, row.user_id);
+    }
+    return users;
   }
 
   protected async seedExtraScopes(users: Map<string, number>, territories: Record<string, number>): Promise<number> {
@@ -187,7 +200,7 @@ export class FakeGenerator extends SyntheticSeeder {
       `);
       await client.query(sql`
         CREATE TEMP TABLE fake_users ON COMMIT DROP AS
-          SELECT _id FROM auth.users WHERE email LIKE ${`%@${FAKE_EMAIL_DOMAIN}`}
+          SELECT unnest(${[...(await this.fakeUsers(client)).values()]}::int[]) AS _id
       `);
       await client.query(`
         CREATE TEMP TABLE fake_terr ON COMMIT DROP AS

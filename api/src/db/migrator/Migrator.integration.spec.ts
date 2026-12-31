@@ -47,11 +47,11 @@ describe("seed", () => {
     const { rows } = await mig.testConn.getClient().query<
       { email: string; operator_id: number | null; territory_id: number | null }
     >(sql`
-        SELECT u.email, s.operator_id, s.territory_id
+        SELECT pd.email, s.operator_id, s.territory_id
         FROM auth.user_scopes s
-        JOIN auth.users u ON u._id = s.user_id
-        WHERE u.email IN (${adminMaxiCovoit.email}, ${adminIleDeFrance.email})
-        ORDER BY u.email
+        JOIN auth.user_personal_data pd ON pd.user_id = s.user_id
+        WHERE pd.email IN (${adminMaxiCovoit.email}, ${adminIleDeFrance.email})
+        ORDER BY pd.email
       `);
 
     assert.deepStrictEqual(rows, [

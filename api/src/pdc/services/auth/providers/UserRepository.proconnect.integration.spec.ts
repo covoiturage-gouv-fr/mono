@@ -3,7 +3,8 @@ import { after as afterAll, before as beforeAll, describe, it } from "node:test"
 import { readTextFile } from "#/lib/file/index.ts";
 import { basePath, join } from "#/lib/path/index.ts";
 import sql from "#/lib/pg/sql.ts";
-import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
+import { type DbContext, insertUser, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 import { UserRepository } from "./UserRepository.ts";
 import { UserScopeRepository } from "./UserScopeRepository.ts";
 
@@ -18,12 +19,8 @@ describe("UserRepository lien ProConnect", () => {
 
   async function createUser(): Promise<{ id: number; email: string }> {
     const email = `proconnect-${++seq}@example.com`;
-    const [{ _id }] = await query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, role)
-      VALUES (${email}::varchar, 'U'::varchar, 'PC'::varchar, 'registry.admin'::varchar)
-      RETURNING _id
-    `);
-    return { id: _id, email };
+    const id = await insertUser(db.connection, { email, firstname: "U", lastname: "PC", role: "registry.admin" });
+    return { id, email };
   }
 
   const stored = async (id: number) =>
@@ -33,7 +30,7 @@ describe("UserRepository lien ProConnect", () => {
 
   beforeAll(async () => {
     db = await before();
-    repository = new UserRepository(db.connection, new UserScopeRepository(db.connection));
+    repository = new UserRepository(db.connection, new UserScopeRepository(db.connection), new PersonalDataProvider());
   });
 
   afterAll(async () => {

@@ -3,7 +3,7 @@ import { after as afterAll, before as beforeAll, describe, it } from "node:test"
 import { assertRejects } from "#/lib/test/assert.ts";
 
 import sql from "#/lib/pg/sql.ts";
-import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { type DbContext, insertUser, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 
 import { UserScopeRepository } from "./UserScopeRepository.ts";
 
@@ -26,12 +26,7 @@ describe("UserScopeRepository", () => {
   // Crée un utilisateur nu (sans scope) et renvoie son _id.
   async function createUser(role = "territory.admin"): Promise<number> {
     const email = `user-scope-${++seq}@example.com`;
-    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, role)
-      VALUES (${email}::varchar, 'U'::varchar, 'Scope'::varchar, ${role}::varchar)
-      RETURNING _id
-    `);
-    return rows[0]._id;
+    return await insertUser(db.connection, { email, firstname: "U", lastname: "Scope", role });
   }
 
   // Utilisateur avec un unique territoire par défaut.

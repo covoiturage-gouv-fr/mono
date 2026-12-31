@@ -1,5 +1,6 @@
 import { PostgresConnection } from "#/ilos/connection-postgres/index.ts";
 import sql from "#/lib/pg/sql.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { parseTerritoryCodes } from "#/pdc/services/territory/helpers/perimeters.ts";
 import { PerimeterRepositoryProvider } from "#/pdc/services/territory/providers/PerimeterRepositoryProvider.ts";
 import { type Commune, generateCarpools } from "./carpools.ts";
@@ -27,6 +28,8 @@ export class SyntheticSeeder {
   protected profile: SyntheticProfile;
   protected referenceDate: Date;
   protected perimeters: PerimeterRepositoryProvider;
+  // Clés lues dans l'environnement, comme l'API.
+  protected personalData = new PersonalDataProvider();
 
   constructor(
     connection: PostgresConnection,
@@ -201,18 +204,19 @@ export class SyntheticSeeder {
     operators: Record<string, number>,
     territories: Record<string, number>,
   ): Promise<void> {
-    const { rows } = await this.connection.getClient().query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, role, login_siret)
-      VALUES (
-        ${user.email}, ${user.firstname}, ${user.lastname}, ${user.role}, ${user.login_siret ?? null}
-      )
-      ON CONFLICT (email) DO UPDATE SET
-        firstname = excluded.firstname,
-        lastname = excluded.lastname,
-        role = excluded.role,
-        login_siret = excluded.login_siret
-      RETURNING _id
-    `);
+    const client = this.connection.getClient();
+    let userId = await this.personalData.findUserId(client, user.email);
+    if (userId === null) {
+      const { rows } = await client.query<{ _id: number }>(sql`
+        INSERT INTO auth.users (role, login_siret) VALUES (${user.role}, ${user.login_siret ?? null}) RETURNING _id
+      `);
+      userId = rows[0]._id;
+    } else {
+      await client.query(sql`
+        UPDATE auth.users SET role = ${user.role}, login_siret = ${user.login_siret ?? null} WHERE _id = ${userId}
+      `);
+    }
+    await this.personalData.save(client, userId, user);
 
     const operator_id = user.operator ? operators[user.operator] : null;
     const territory_id = user.territory ? territories[user.territory] : null;
@@ -220,8 +224,8 @@ export class SyntheticSeeder {
 
     await this.connection.getClient().query(sql`
       INSERT INTO auth.user_scopes (user_id, operator_id, territory_id, is_default)
-      SELECT ${rows[0]._id}::int, ${operator_id}::int, ${territory_id}::int, true
-      WHERE NOT EXISTS (SELECT 1 FROM auth.user_scopes WHERE user_id = ${rows[0]._id}::int)
+      SELECT ${userId}::int, ${operator_id}::int, ${territory_id}::int, true
+      WHERE NOT EXISTS (SELECT 1 FROM auth.user_scopes WHERE user_id = ${userId}::int)
     `);
   }
 

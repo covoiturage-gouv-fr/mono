@@ -7,8 +7,8 @@ import { MANAGE_SCOPES_PERMISSION } from "#/pdc/services/dashboard/middlewares/U
 
 export type UserResult = {
   id: number;
-  firstname?: string;
-  lastname?: string;
+  firstname?: string | null;
+  lastname?: string | null;
   email: string;
   operator_id?: number;
   territory_id?: number;

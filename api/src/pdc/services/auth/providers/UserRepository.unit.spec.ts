@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
 import { proconnectLinkState, UserRepository } from "./UserRepository.ts";
 
 type Query = { text: string; values: unknown[] };
@@ -12,7 +13,13 @@ describe("UserRepository.authenticateByEmail", () => {
         queries.push(q);
         if (q.text.includes("SELECT")) {
           return Promise.resolve({
-            rows: [{ _id: 42, email: "jean@example.com", role: "territory.user", analytics_id: "x" }],
+            rows: [{
+              _id: 42,
+              pd_key_version: 1,
+              pd_email: "jean@example.com",
+              role: "territory.user",
+              analytics_id: "x",
+            }],
           });
         }
         return Promise.resolve({ rows: [] });
@@ -21,7 +28,7 @@ describe("UserRepository.authenticateByEmail", () => {
   };
   const scopeRepository = { findByUser: async () => [], findDefault: async () => null };
   // deno-lint-ignore no-explicit-any
-  const repository = new UserRepository(connection as any, scopeRepository as any);
+  const repository = new UserRepository(connection as any, scopeRepository as any, new PersonalDataProvider());
 
   it("met à jour la dernière connexion du compte lu, quelle que soit la casse de l'e-mail reçu", async () => {
     await repository.authenticateByEmail("Jean@Example.COM");

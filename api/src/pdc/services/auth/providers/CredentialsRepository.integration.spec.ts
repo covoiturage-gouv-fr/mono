@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { after as afterAll, before as beforeAll, describe, it } from "node:test";
 
 import sql from "#/lib/pg/sql.ts";
-import { type DbContext, makeDbBeforeAfter } from "#/pdc/providers/test/dbMacro.ts";
+import { PersonalDataProvider } from "#/pdc/providers/personal-data/PersonalDataProvider.ts";
+import { type DbContext, insertUser, makeDbBeforeAfter } from "#/pdc/providers/test/index.ts";
 
 import { CredentialsRepository } from "./CredentialsRepository.ts";
 
@@ -12,17 +13,17 @@ describe("CredentialsRepository", () => {
   const { before, after } = makeDbBeforeAfter();
 
   async function createUser(role = "operator.admin"): Promise<number> {
-    const { rows } = await db.connection.getClient().query<{ _id: number }>(sql`
-      INSERT INTO auth.users (email, firstname, lastname, role)
-      VALUES (${`cred-${crypto.randomUUID()}@example.com`}::varchar, 'Ada'::varchar, 'Lovelace'::varchar, ${role}::varchar)
-      RETURNING _id
-    `);
-    return rows[0]._id;
+    return await insertUser(db.connection, {
+      email: `cred-${crypto.randomUUID()}@example.com`,
+      firstname: "Ada",
+      lastname: "Lovelace",
+      role,
+    });
   }
 
   beforeAll(async () => {
     db = await before();
-    repository = new CredentialsRepository(db.connection);
+    repository = new CredentialsRepository(db.connection, new PersonalDataProvider());
   });
 
   afterAll(async () => {
