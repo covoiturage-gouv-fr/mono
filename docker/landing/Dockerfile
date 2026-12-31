@@ -20,7 +20,7 @@ COPY . /app
 RUN SECRET_KEY=build DATABASE_URL=postgres://build@localhost/build SF_USE_WHITENOISE=true \
     /app/.venv/bin/python manage.py collectstatic --no-input
 
-FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS runtime
+FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 
 # pip ne sert pas à l'exécution : retiré pour réduire la surface (et ses dépendances embarquées)
 RUN apt-get update && apt-get upgrade -y \
